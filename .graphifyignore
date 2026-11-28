@@ -1,0 +1,27 @@
+# Files Graphify must never index. Same syntax as .gitignore.
+# Secrets and local env
+.env
+.env.*
+!.env.example
+api.env
+*.pem
+*.key
+
+# Dependencies, build output, generated code
+node_modules/
+dist/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+apps/api/src/generated/
+pnpm-lock.yaml
+
+# Tooling and agent workspaces, not part of the project
+.git/
+.superpowers/
+graphify-out/
+apps/api/.claude/
+apps/api/.agents/
+apps/web/AGENTS.md
