@@ -9,7 +9,8 @@ Terakhir diperbarui: 28 Nov 2026
 
 - WBS 1.5 (Checklist 1.5.1, status Berjalan): monorepo pnpm, `@pulih/api` (NestJS 12, health `/api/v1/health`, Swagger `/docs`, Prisma 7.10.1 tanpa model), `@pulih/web` (Next.js 16), `@pulih/contracts`. PR #3 sudah di-merge Iqbal ke `develop`. PR #4 `develop` ke `main` terbuka.
 - Sisa kriteria 1.5.1: verifikasi di Linux (menunggu CI WBS 1.12) dan query Prisma ke database (menunggu WBS 1.7).
-- Alur kerja agen tim ditetapkan (D-008): `docs/decisions.md`, berkas handoff ini, gerbang kerja di AGENTS 12.2.
+- Alur kerja agen tim ditetapkan (D-008): `docs/decisions.md`, berkas handoff ini, gerbang kerja di AGENTS 12.2. Graph Graphify pertama ada di `graphify-out/` (D-009).
+- WBS: 1.1 Selesai, 1.7 dikembalikan ke Belum mulai, kolom bantu R ditambahkan (D-010).
 
 ## Langkah berikutnya
 
