@@ -223,6 +223,16 @@ Setelah selesai:
 3. Isi Status dan Link bukti di Checklist per deliverable. Status tugas induk di tab WBS baru menjadi Selesai setelah semua deliverable-nya selesai dan review lolos. Sebelum itu pakai Berjalan, Review, atau Testing.
 4. Jangan memasukkan secret, data pengguna, atau isi sensitif ke sheet.
 
+### 3.2 Keputusan berbasis dokumen
+
+Setiap keputusan agen harus bisa ditunjuk dasarnya di dokumen.
+
+1. Sebelum menyusun rencana, baca entri terbaru di `docs/decisions.md`. Entri di sana berlaku di atas versi dokumen yang lebih lama.
+2. Setiap rencana dan laporan mengutip bagian dokumen yang menjadi dasar, misalnya `PRD F03 FR-03.2`, `TDD 5.2`, `AGENTS 9`, atau `D-007`.
+3. Jika dokumen tidak menjawab, saling bertentangan, atau pilihan yang tersedia berdampak ke anggota lain, berhenti dan tanyakan ke Farros. Jangan memilih diam-diam dan jangan mengisi celah dengan asumsi.
+4. Setelah diputuskan, tambahkan entri di `docs/decisions.md` mengikuti aturan di berkas itu. Jika keputusan mengubah kebutuhan atau desain, ubah PRD atau TDD di PR yang sama.
+5. Keputusan kecil yang sepenuhnya di dalam area satu orang (nama variabel, susunan berkas di modulnya sendiri) tidak perlu dicatat.
+
 ## 4. Aturan lomba yang memengaruhi pekerjaan
 
 Sumber: Rulebook Web Application bagian G sampai I.
@@ -594,6 +604,7 @@ Rencana sebelum implementasi:
 ```
 Tugas: <ringkasan>  (WBS <id>, FR <id>)
 Orang yang bekerja: <Farros | Iqbal | Satria>
+Acuan dokumen: <bagian PRD, TDD, AGENTS, atau ID D-NNN di docs/decisions.md>
 Yang akan diubah: <berkas dan modul>
 Pendekatan: <beberapa kalimat>
 Tes yang ditambah: <daftar>
