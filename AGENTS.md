@@ -507,6 +507,35 @@ Gunakan skill yang tersedia bila sesuai, terutama untuk desain dan UI. Jangan me
 - Beri pendapat yang jujur. Jika rencana lemah, katakan alasannya. Jika ada hal yang dihindari atau dipoles, sebutkan biayanya. Jangan memberi validasi kosong.
 - Bedakan fakta, asumsi, rekomendasi, dan keputusan yang sudah disetujui.
 
+### 12.2 Gerbang kerja
+
+Berlaku untuk semua agen, apa pun alatnya. Setiap gerbang punya langkah manual yang wajib dijalankan. Skill di kolom terakhir hanya pelengkap jika alatmu punya skill itu (misalnya Claude Code dengan superpowers). Agen tanpa skill menjalankan langkah manualnya dan menyebut di laporan bahwa skill tidak tersedia. Dilarang mengaku menjalankan skill yang tidak dimuat.
+
+| Gerbang | Kapan | Langkah | Skill opsional |
+|---|---|---|---|
+| 1. Diskusi dan desain | Fitur baru, perubahan perilaku, arsitektur, alur pengguna | Manual: gali tujuan dan alasannya, sajikan 2 sampai 3 pendekatan beserta trade-off, minta pengguna memilih, tulis rancangan singkat, minta persetujuan, lalu susun rencana langkah yang bisa diverifikasi | `brainstorming`, lalu `writing-plans` |
+| 2. Debugging | Bug, tes gagal, perilaku aneh | Manual: reproduksi dulu, kumpulkan bukti, telusuri aliran data, uji satu hipotesis per kali, perbaiki akar masalah. Jangan menebak lalu mengubah kode | `systematic-debugging` |
+| 3. TDD | Logika yang bisa diuji (streak, kuota, uang, status, izin) | Manual: tulis tes gagal, pastikan gagal karena alasan yang benar, baru tulis kode minimal sampai lulus | `test-driven-development` |
+| 4. Review keamanan | Auth, role, kepemilikan, uang, kuota, upload, socket, enkripsi, deploy | Manual: periksa IDOR, race condition, state machine, kebocoran log dan respons, sesuai bagian 7 dan 10 | `security-review`, `requesting-code-review` |
+| 5. UI | Halaman dan komponen web | Manual: ikuti bagian 8, cek 360, 768, dan 1440 px, keyboard, fokus, kontras. Palet, font, dan token tetap wewenang Satria (bagian 8.3) | `ui-ux-pro-max`, `design-taste-frontend`, `unslop`, `dataviz` untuk grafik |
+| 6. Verifikasi | Sebelum mengklaim selesai, commit, atau membuka PR | Manual: jalankan perintah bagian 6 yang relevan, baca output-nya, laporkan hasil nyata termasuk yang gagal | `verification-before-completion` |
+| 7. Konteks kode | Menelusuri arsitektur, relasi berkas, atau dampak perubahan | Manual: baca `graphify-out/GRAPH_REPORT.md` bila ada, lalu cari dan verifikasi langsung di kode sumber. Graph bisa basi | `graphify` |
+
+Jika dua gerbang berlaku sekaligus, gerbang proses (1 atau 2) dijalankan lebih dulu, lalu gerbang lain mengikuti.
+
+### 12.3 Alat opsional
+
+rtk (pemadat output perintah shell):
+- Jika `rtk` tersedia, jalankan perintah shell lewat `rtk`, misalnya `rtk git status` atau `rtk pnpm test`.
+- Output rtk adalah hasil nyata yang dipadatkan. Jika kosong padahal seharusnya ada isi, janggal, atau bertentangan dengan exit code, ulangi dengan `rtk bypass <perintah>`.
+- Tanpa rtk, jalankan perintah biasa. Aturan bagian 6 tetap berlaku.
+
+Graphify (graph pengetahuan kode dan dokumen):
+- Hanya Farros yang membangun dan memperbarui graph (`/graphify .` pertama kali, `/graphify . --update` setelahnya), sebelum PR ke `develop` atau setelah perubahan besar (D-009).
+- Anggota lain dan agennya hanya membaca: `graphify-out/GRAPH_REPORT.md` untuk ringkasan, atau `graphify query`, `graphify path`, dan `graphify explain` jika CLI terpasang.
+- Yang di-commit hanya `graphify-out/graph.json` dan `graphify-out/GRAPH_REPORT.md`. Pengecualian indeks ada di `.graphifyignore`. Jangan menghapus pola di sana tanpa persetujuan Farros.
+- Graph bukan sumber kebenaran. Selalu verifikasi temuan di kode sumber dan dokumen.
+
 ## 13. Penggunaan AI dan tanggung jawab atas kode
 
 Rulebook mengizinkan AI dengan tiga syarat: tim bertanggung jawab atas keamanan data pengguna, memahami dan mampu menjelaskan bagian yang dibantu AI, dan mampu menunjukkan serta mempertanggungjawabkan kode sumber saat verifikasi. Final dilakukan luring dan juri boleh meminta kode ditunjukkan.
