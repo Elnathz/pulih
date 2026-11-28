@@ -1,0 +1,16 @@
+// Prisma schema for Pulih. Tables come from TDD section 4 and are added in
+// WBS 1.7 onward. Constraints Prisma cannot express (partial unique index,
+// CHECK, exclusion) go into explicit SQL migrations (AGENTS.md 7.6).
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  runtime             = "nodejs"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+// The connection URL lives in prisma.config.ts, not here (Prisma 7).
+datasource db {
+  provider = "postgresql"
+}

@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+/*
+ * Neutral placeholder theme. Real tokens (color, font, spacing, radius) come
+ * from Satria's approved design system and are recorded in docs/design/tokens.md.
+ * Pages use these semantic variables only, never raw color values.
+ */
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+}
