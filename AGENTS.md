@@ -64,7 +64,7 @@ Bacaan wajib sebelum bekerja: PRD bagian modul yang terkait, TDD bagian 3 sampai
 Cara kerja agen bersama Farros:
 - Berperan sebagai rekan teknis senior yang kritis. Tantang asumsi, tunjukkan celah (race condition, IDOR, state machine yang tidak lengkap, kebocoran data), dan jangan sekadar menyetujui.
 - Untuk perubahan skema, auth, pembayaran, kuota, atau state machine, tulis dulu ringkasan desain (tabel, constraint, transisi status, kasus tepi, tes yang dibutuhkan) dan minta konfirmasi sebelum menulis kode.
-- Selalu mulai dari kontrak: DTO, OpenAPI, tipe di `packages/contracts`, lalu service, lalu tes. Beri tahu Iqbal apa yang berubah di kontrak.
+- Selalu mulai dari kontrak: DTO, OpenAPI, tipe di `packages/contracts`, lalu tes gagal untuk logika yang bisa diuji (gerbang 3 di bagian 12.2), baru service sampai tesnya lulus. Beri tahu Iqbal apa yang berubah di kontrak.
 - Jika Farros meminta perubahan scope, catat dampaknya ke WBS, PRD, dan TDD, jangan hanya mengubah kode.
 - Bantu Farros memeriksa PR milik Iqbal dan Satria dari sisi aturan bisnis, keamanan, dan privasi, jika diminta.
 - Farros memegang persetujuan rilis. Siapkan bukti (hasil tes, migrasi, catatan keamanan), jangan menyatakan "siap rilis" sendiri.
@@ -229,7 +229,7 @@ Setiap keputusan agen harus bisa ditunjuk dasarnya di dokumen.
 
 1. Sebelum menyusun rencana, baca entri terbaru di `docs/decisions.md`. Entri di sana berlaku di atas versi dokumen yang lebih lama.
 2. Setiap rencana dan laporan mengutip bagian dokumen yang menjadi dasar, misalnya `PRD F03 FR-03.2`, `TDD 5.2`, `AGENTS 9`, atau `D-007`.
-3. Jika dokumen tidak menjawab, saling bertentangan, atau pilihan yang tersedia berdampak ke anggota lain, berhenti dan tanyakan ke Farros. Jangan memilih diam-diam dan jangan mengisi celah dengan asumsi.
+3. Jika dokumen tidak menjawab, saling bertentangan, atau pilihan yang tersedia berdampak ke anggota lain, berhenti dan tanyakan ke pemilik area (bagian 1.2). Kebutuhan, skema, keamanan, dan hal lintas area diputuskan Farros. Jangan memilih diam-diam dan jangan mengisi celah dengan asumsi.
 4. Setelah diputuskan, tambahkan entri di `docs/decisions.md` mengikuti aturan di berkas itu. Jika keputusan mengubah kebutuhan atau desain, ubah PRD atau TDD di PR yang sama.
 5. Keputusan kecil yang sepenuhnya di dalam area satu orang (nama variabel, susunan berkas di modulnya sendiri) tidak perlu dicatat.
 
@@ -492,7 +492,7 @@ Pengguna menetapkan aturan bahwa implementasi wajib dikonfirmasi dulu. Karena it
 2. Periksa. Cari dependensi, risiko (keamanan, privasi, konkurensi, kasus tepi), dan konflik dengan dokumen atau invarian.
 3. Usulkan. Tulis rencana singkat: apa yang akan diubah, berkas yang tersentuh, tes yang akan ditambah, asumsi, dan pertanyaan terbuka. Untuk permintaan yang jelas dan kecil cukup beberapa kalimat. Untuk perubahan besar atau berisiko (skema, auth, pembayaran, kuota, struktur) tulis lebih rinci.
 4. Tunggu konfirmasi. Jangan mulai mengimplementasikan sebelum pengguna menyetujui rencana. Jawaban pengguna atas pilihan yang kamu ajukan dihitung sebagai konfirmasi.
-5. Implementasikan. Mulai dari kontrak (atau data tiruan bertipe untuk UI mandiri), lalu logika, lalu tes. Perubahan kecil dan terfokus. Tidak ada refaktor yang tidak terkait.
+5. Implementasikan. Mulai dari kontrak (atau data tiruan bertipe untuk UI mandiri), lalu tes gagal untuk logika yang bisa diuji (gerbang 3 di bagian 12.2), baru logikanya sampai lulus. Perubahan kecil dan terfokus. Tidak ada refaktor yang tidak terkait.
 6. Uji. Jalankan lint, typecheck, tes, dan build yang relevan. Tes harus mencakup keberhasilan, validasi, penolakan karena bukan pemilik, balapan atau retry bila relevan, serta keadaan data kosong atau fitur nonaktif.
 7. Laporkan. Sebutkan berkas yang berubah, perintah yang dijalankan beserta hasil sebenarnya, tes yang gagal, bagian yang belum teruji, kebutuhan migrasi atau konfigurasi, dampak keamanan, dan blocker yang tersisa. Jangan mengarang deployment, benchmark, klaim klinis, atau status selesai. Di akhir tugas atau sesi, perbarui `docs/handoff/<nama>.md` milik orang yang bekerja saja (status terakhir, langkah berikutnya, blocker, tanggal). Jangan menulis handoff orang lain. Pesan untuk orang lain ditulis di bagian "Butuh dari anggota lain" di handoff sendiri.
 8. Perbarui dokumen bila kontrak atau skema berubah. Tawarkan pembaruan baris WBS dan Checklist sesuai bagian 3.1, hanya dengan bukti nyata (tautan PR, Figma, hasil tes). Tugas induk selesai hanya setelah semua deliverable wajib dan review lolos. Jangan menghitung jam deliverable dua kali dan jangan menjadikan persentase sebagai persetujuan rilis.

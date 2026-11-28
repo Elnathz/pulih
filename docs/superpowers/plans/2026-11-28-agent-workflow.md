@@ -184,9 +184,9 @@ git commit -m "chore: add shared Graphify knowledge graph"
 **Files:**
 - Add: `docs/superpowers/specs/2026-11-28-agent-workflow-design.md`, `docs/superpowers/plans/2026-11-28-agent-workflow.md`
 
-- [ ] **Step 1: Ubah status spec menjadi "Disetujui Farros 28 Nov 2026", centang tugas di rencana ini**
+- [x] **Step 1: Ubah status spec menjadi "Disetujui Farros 28 Nov 2026", centang tugas di rencana ini**
 
-- [ ] **Step 2: Commit**
+- [x] **Step 2: Commit**
 
 ```bash
 git add docs/superpowers
