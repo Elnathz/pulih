@@ -204,12 +204,12 @@ Isi tab:
 
 | Tab | Isi | Kolom yang boleh diisi |
 |---|---|---|
-| WBS | Tugas induk: Kode, Sprint, Tugas, PIC, Prioritas, Status, Estimasi, Mulai, Selesai, Dependensi, Kriteria selesai, Acuan PRD/TDD | F Status, N Bukti / PR, O Catatan |
+| WBS | Tugas induk: Kode, Sprint, Tugas, PIC, Prioritas, Status, Status checklist, Estimasi, Mulai, Selesai, Dependensi, Kriteria selesai, Acuan PRD/TDD | F Status, O Bukti / PR, P Catatan |
 | Checklist | Deliverable per tugas induk: ID detail, Kode WBS, Deliverable, Bukti atau kriteria selesai, Handoff ke, Tenggat | J Status, K Link bukti |
 | Milestone, Timeline, Kebutuhan dan Gate | Gerbang M1 sampai M5, jadwal harian, kebutuhan dan gate | Hanya dibaca |
 | Ringkasan | Angka otomatis dari WBS dan Checklist | Hanya dibaca |
 
-Nilai Status hanya dari dropdown: Belum mulai, Berjalan, Review, Testing, Selesai, Ditunda, Blocked. Kolom J Telat, P Progres, Q Jam berbobot, dan R Status checklist di tab WBS berisi rumus, jadi jangan pernah ditimpa, termasuk dengan string kosong. Rumus kolom R hanya ada di sel R5 dan mengisi baris di bawahnya otomatis, menghitung deliverable Selesai dari tab Checklist (D-010). Tanda "(cek review)" berarti semua deliverable selesai tetapi status induk belum Selesai. Tanda "(cek status)" berarti status induk Selesai padahal masih ada deliverable yang belum. Status induk tetap diisi manual setelah review, tidak mengikuti kolom R secara otomatis. Jangan mengubah estimasi jam, tanggal, PIC, atau baris milik orang lain.
+Nilai Status hanya dari dropdown: Belum mulai, Berjalan, Review, Testing, Selesai, Ditunda, Blocked. Kolom G Status checklist, K Telat, Q Progres, dan R Jam berbobot di tab WBS berisi rumus, jadi jangan pernah ditimpa, termasuk dengan string kosong. Rumus kolom G hanya ada di sel G5 dan mengisi baris di bawahnya otomatis, menghitung deliverable Selesai dari tab Checklist (D-010, D-011). Cocokkan nama header di baris 4 sebelum menulis, karena huruf kolom bisa bergeser. Tanda "(cek review)" berarti semua deliverable selesai tetapi status induk belum Selesai. Tanda "(cek status)" berarti status induk Selesai padahal masih ada deliverable yang belum. Status induk tetap diisi manual setelah review, tidak mengikuti kolom G secara otomatis. Status di tab Checklist juga diisi manual. Jangan mengubah estimasi jam, tanggal, PIC, atau baris milik orang lain.
 
 Sebelum implementasi:
 1. Cari baris tab WBS dan Checklist milik orang yang bekerja (filter kolom PIC) yang sesuai tugas.
