@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+.next/
+out/
+build/
+*.tsbuildinfo
+next-env.d.ts
+
+# Tests
+coverage/
+playwright-report/
+test-results/
+
+# Environment and secrets (only *.example files are committed)
+.env
+.env.*
+!.env.example
+api.env
+*.pem
+*.key
+
+# Local database dumps and private evidence
+*.dump
+*.sql.gz
+*.backup
+private/
+
+# Tooling
+.vercel/
+.turbo/
+.claude/settings.local.json
+*.log
+.DS_Store
+Thumbs.db

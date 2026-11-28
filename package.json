@@ -1,0 +1,27 @@
+{
+  "name": "pulih",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm -r --parallel --filter @pulih/web --filter @pulih/api run dev",
+    "dev:web": "pnpm --filter @pulih/web dev",
+    "dev:api": "pnpm --filter @pulih/api dev",
+    "lint": "pnpm -r --if-present lint",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present test",
+    "test:e2e": "pnpm --filter @pulih/api test:e2e",
+    "build": "pnpm -r --if-present build"
+  },
+  "engines": {
+    "node": ">=26.12.0 <27"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.23.0",
+      "onFail": "download"
+    }
+  },
+  "packageManager": "pnpm@12.23.0"
+}
