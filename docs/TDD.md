@@ -1,0 +1,1000 @@
+# Pulih: Technical Design Document
+
+| | |
+|---|---|
+| Tim | Tiga Mahasiswa Melawan Bandar |
+| Versi | 1.2, draft revisi desain dan milestone, 28 November 2026 |
+| Acuan | PRD v1.2, WBS TECHCOMFEST 2027, keputusan tim soal stack dan deployment |
+| Pemilik teknis | Farros (Project Lead dan Backend Engineer) |
+| Review | Iqbal (Frontend Engineer) dan Satria (UI/UX Designer dan DevOps) |
+
+## Daftar isi
+
+1. Pendahuluan
+2. Arsitektur sistem
+3. Peran, permission, dan autentikasi
+4. Skema database
+5. Layanan domain dan state machine
+6. Kontrak API
+7. Implementasi frontend
+8. Keamanan, privasi, dan batas klinis
+9. Integrasi, scheduler, dan performa
+10. Deployment, monitoring, dan pemulihan
+11. Rencana tes dan keterlacakan
+12. Tim, milestone, dan tanggung jawab
+13. Asumsi, keputusan, dan risiko
+14. Environment variable dan serah terima setup
+15. Referensi
+16. Rekayasa UI dan serah terima desain
+
+## 1. Pendahuluan
+
+Dokumen ini menerjemahkan PRD menjadi desain implementasi. ID F00 sampai F14 dan FR di PRD adalah sumber keterlacakan kebutuhan. Isinya mencakup arsitektur, peran, database, desain modul, kontrak API, status, integrasi, penanganan kegagalan, deployment, pengujian, dan keputusan yang masih terbuka.
+
+### 1.1 Baseline scope
+
+- P0: auth dan consent, edukasi, skrining anonim dan personal bersyarat, Jeda, check-in dan streak, dashboard, Karya pilot (tanpa wallet), transaksi, utang dan tujuan, direktori bantuan, feed teks saja, dan moderasi.
+- P1: booking terverifikasi, chat terkait assignment atau appointment, circle berbasis thread, laporan judol, payday, progressive benefits, dan kuis.
+- P2: sponsor, mentoring, layanan klinis, dan ekspansi.
+
+Tidak ada grup WhatsApp, DM bebas, AI psikolog, integrasi pembayaran, scraper, pemblokir perangkat, atau hadiah acak. Fitur P1 dikendalikan feature flag dan P0 harus lulus lebih dulu.
+
+### 1.2 Istilah
+
+| Istilah | Arti |
+|---|---|
+| Assignment | Satu pekerjaan Karya yang diambil satu pekerja |
+| Abstinence | Status tidak berjudi yang dilaporkan sendiri, bukan hasil verifikasi klinis |
+| Idempotensi | Request yang diulang tidak membuat efek bisnis tambahan |
+| RBAC | Izin berdasarkan role, ditambah kepemilikan dan kebijakan per resource |
+| RLS | Row Level Security PostgreSQL. Membatasi akses per baris dan bukan pengganti kebijakan di backend |
+| Outbox | Event atau notifikasi yang dicatat bersama transaksi lalu diterbitkan setelah commit |
+| Sandbox | Lingkungan demo dengan data fiktif dan tanpa pembayaran nyata |
+| Feature flag | Sakelar di server yang menentukan sebuah fitur tersedia atau ditutup |
+
+## 2. Arsitektur sistem
+
+### 2.1 Tech stack dan keputusan
+
+| Layer | Teknologi | Alasan |
+|---|---|---|
+| Runtime | Node.js LTS yang kompatibel, versi pnpm dipin | Menyamakan lokal, CI, dan server. Versi persis ditentukan setelah PoC |
+| Frontend | Next.js App Router, React, TypeScript | Dashboard interaktif. Halaman publik memakai SSR atau static |
+| UI | Tailwind CSS, shadcn/ui, Lucide, Recharts | Design system konsisten dan visualisasi data |
+| Form dan state | React Hook Form dan Zod. TanStack Query untuk server state | Validasi UX dan cache privat. Zustand hanya jika terbukti perlu |
+| Backend | NestJS modular monolith, REST `/api/v1` | Domain service, guard, DTO, transaksi, OpenAPI |
+| Data | Supabase PostgreSQL dan Prisma | Database terkelola, migrasi dan transaksi eksplisit |
+| Auth | Supabase Auth email dan password | JWT diverifikasi NestJS, role diambil dari DB |
+| Storage | Supabase Storage dengan bucket privat | Signed URL dan pembatasan akses |
+| Realtime | Socket.IO Gateway di NestJS | Satu room per conversation. HTTP tetap sumber kebenaran |
+| Testing | Vitest (web dan API), Supertest, Playwright, k6 atau Artillery | Unit, integrasi, E2E, dan beban. Semua paket memakai ESM |
+| Repo | Monorepo GitHub dengan pnpm workspaces | Satu sumber kebenaran, tidak perlu Nx atau Turborepo |
+| Delivery | Vercel (web), DEPA VPS (api), GHCR, GitHub Actions, Caddy, Cloudflare DNS | Pengembangan native, produksi dengan Docker |
+
+Catatan keputusan:
+
+- Chat tidak memakai Supabase Realtime dan Socket.IO sekaligus. Supabase Auth dan Storage tetap dipakai, tetapi tabel bisnis hanya diakses lewat NestJS.
+- Redis dan BullMQ tidak dipakai di MVP. Tambahkan jika pengukuran membuktikan perlu.
+- Paket Vercel harus sesuai ketentuan kolaborasi dan penggunaan nonkomersial. Konfigurasi final diverifikasi sebelum demo.
+
+### 2.2 Diagram komponen
+
+```mermaid
+flowchart TB
+ Browser[Browser / Next.js UI] -->|HTTPS| Web[Vercel Next.js]
+ Browser -->|HTTPS REST + WSS| Edge[Caddy / DEPA VPS]
+ Browser -->|Auth| Auth[Supabase Auth]
+ Web -->|Authorized server requests| Edge
+ Edge --> API[NestJS API + Socket.IO Gateway]
+ API --> DB[(Supabase PostgreSQL / Prisma)]
+ API --> Storage[Supabase private Storage]
+ API --> Auth
+ API -->|post-commit| WS[Private socket rooms]
+ WS --> Browser
+ CI[GitHub Actions] --> GHCR[GHCR image]
+ GHCR --> API
+```
+
+Aturan alur data:
+
+- Browser tidak mengakses tabel bisnis secara langsung.
+- Supabase Auth memberi access token. NestJS memverifikasinya lalu mengambil role dan status aktif dari database.
+- Upload dan download privat memakai signed URL yang diterbitkan backend setelah otorisasi. Tidak ada bucket publik.
+- Server component Next.js boleh memanggil API dengan kredensial user, tanpa cache publik.
+- Halaman publik tidak butuh token.
+- WSS tersambung langsung ke backend. Jangan proxy socket lewat route serverless di web.
+
+### 2.3 Prinsip desain
+
+- Backend adalah sumber kebenaran untuk uang, status, kelayakan, permission, dan agregat. Client hanya melakukan validasi UX. Owner, role, dan harga dari client tidak pernah dianggap otoritatif.
+- Alur lapisan: Controller, lalu DTO dan Guard, lalu Service dan Policy, lalu repository atau transaksi Prisma. Dependensi domain satu arah. Antarmodul lewat service contract dan event setelah commit. Hindari circular import.
+- Data privat default deny dengan least privilege dan response DTO yang eksplisit. Audit hanya berisi metadata tanpa payload sensitif. Admin tidak punya query lintas user kecuali fungsi operasional yang memang perlu.
+- Semua waktu absolut memakai `timestamptz` UTC. Tanggal check-in adalah `date` lokal. Uang IDR memakai `bigint` atau decimal eksak dan dikirim sebagai string JSON. Tidak ada float.
+- Retry harus idempotent. State machine eksplisit. Locking di server dan unique constraint. Tidak ada broadcast sebelum commit.
+- Migrasi skema berversi dan forward-compatible. Rollback aplikasi tidak otomatis me-rollback DB.
+
+### 2.4 Struktur monorepo
+
+```
+pulih/
+ apps/
+ web/src/app/(public|auth|user|partner|professional|admin)/
+ web/src/features/{recovery,karya,finance,community,consultation,...}/
+ web/src/{components,lib,hooks}/
+ api/src/modules/{auth,users,education,screening,recovery,intervention,
+ karya,finance,community,moderation,consultation,messaging,reporting,
+ notifications,audit,health}/
+ api/src/common/{guards,policies,filters,pipes,interceptors}/
+ api/prisma/{schema.prisma,migrations,seed.ts}
+ packages/contracts/ # tipe DTO dan klien OpenAPI hasil generate, tanpa secret
+ infra/caddy/Caddyfile
+ .github/workflows/{ci,release-api}.yml
+ docs/{PRD,TDD,SETUP}.md
+ AGENTS.md
+ compose.prod.yml
+ compose.dev.yml # opsional untuk tes integrasi, bukan alur harian
+ pnpm-workspace.yaml
+ pnpm-lock.yaml
+ package.json
+```
+
+Nama package: `@pulih/web`, `@pulih/api`, dan `packages/contracts`.
+
+### 2.5 Lingkungan
+
+| Env | Web dan API | Data dan auth | Tujuan |
+|---|---|---|---|
+| Local | Windows native atau WSL (filesystem Linux), port 3000 dan 3001 | Supabase development | Hot reload dan seed sintetis |
+| CI | Runner Linux, PostgreSQL uji sementara | JWT fixture atau mock Auth, lingkungan integrasi terisolasi | Lint, tes, build |
+| Staging | Vercel preview dengan backend terpisah, atau tunnel demo lokal hanya jika disetujui | Supabase dev, data sintetis | UAT dan gladi demo |
+| Produksi kompetisi | Vercel dan Docker di DEPA | Proyek Supabase kompetisi yang terpisah | Demo publik, hanya akun sintetis atau akun uji yang menyetujui |
+
+Aturan lingkungan:
+
+- Jangan menjalankan seed atau reset migrasi di produksi.
+- Demo publik tidak boleh memuat data kesehatan nyata.
+- Backend bind ke `0.0.0.0:3001` di dalam container. Hanya Caddy yang membuka port 80 dan 443 ke publik.
+- Frontend memakai `pnpm dev` native. Docker tidak wajib dalam pengembangan harian.
+- Pin Node dan pnpm. CI di Linux menangkap masalah path dan huruf besar kecil.
+- Semua paket memakai ESM (`"type": "module"` di package.json, import relatif memakai ekstensi sesuai aturan resolusi yang dipilih di tsconfig).
+- Test runner adalah Vitest untuk web, API, dan contracts. Jest tidak dipakai.
+- NestJS butuh metadata decorator untuk injeksi dependensi. PoC WBS 1.5 (28 Nov 2026) membuktikan Vitest 4 dengan Vite 8 sudah mengeluarkannya, jadi API tidak memakai plugin SWC. Buktinya tes `apps/api/src/health/health.controller.spec.ts`. Jika tes itu gagal setelah upgrade, pakai `unplugin-swc` dengan `decoratorMetadata` aktif.
+- Tes integrasi API memakai Supertest di atas Vitest dengan database tes sementara.
+
+## 3. Peran, permission, dan autentikasi
+
+### 3.1 Role matrix
+
+| Resource atau aksi | Guest | User | Partner | Professional | Moderator | Admin |
+|---|---|---|---|---|---|---|
+| Edukasi, Jeda, skrining anonim | R | R | R | R | R | R |
+| Skrining, check-in, dan keuangan sendiri | Tidak | CRUD milik sendiri | Tidak | Tidak (lihat catatan) | Tidak | Tidak |
+| Post komunitas | Tidak bisa menulis | Tulis sendiri, baca yang disetujui | Hanya lewat role User | Hanya lewat role User | Review | Kelola kebijakan |
+| Daftar Karya | Publik terbatas | Baca dan klaim | CRUD pekerjaan sendiri | Tidak | Hanya antrean laporan | Verifikasi pekerjaan |
+| Submission dan pembayaran | Tidak | Submit, konfirmasi, dan sengketa milik sendiri | Review dan bukti bayar untuk pekerjaan sendiri | Tidak | Tidak | Metadata sengketa dan reviewer yang ditugaskan |
+| Appointment | Tidak | Minta dan baca milik sendiri | Tidak | Slot dan appointment sendiri | Tidak | Verifikasi dan metadata |
+| Conversation pekerjaan | Tidak | Anggota | Anggota | Tidak | Hanya kutipan yang dilaporkan | Khusus kasus tertentu |
+| Koordinasi konsultasi | Tidak | Anggota | Tidak | Anggota | Tidak | Tanpa akses menyeluruh |
+| Laporan judol | Submit terbatas | Milik sendiri | Tidak | Tidak | Review | Kelola status resmi |
+| Konfigurasi admin, role, audit | Tidak | Tidak | Tidak | Tidak | Terbatas | Berwenang |
+
+Catatan:
+
+- Profesional hanya boleh melihat ringkasan yang diberikan user untuk appointment tertentu lewat persetujuan eksplisit, bukan seluruh catatan.
+- Role operasional boleh digabung dengan role USER.
+- Pemberian role dicatat di audit, dikendalikan server, dan dicabut seketika. Akun yang disuspend kehilangan akses tulis.
+- Untuk feed publik, user harus login. Guest hanya melihat konten edukasi.
+- Jangan pernah mengandalkan guard frontend saja atau `user_metadata` di JWT Supabase untuk role.
+
+### 3.2 Alur autentikasi
+
+1. Login, registrasi, dan verifikasi email lewat Supabase Auth. Next.js mengelola sesi lewat integrasi cookie SSR resmi, lalu token diteruskan sebagai Bearer ke NestJS lewat HTTPS. Jangan menyimpan token mentah di localStorage secara manual. Logout memutus socket dan mengosongkan query cache.
+2. Guard JWT di NestJS memvalidasi tanda tangan lewat JWKS Supabase (atau fallback SDK Auth yang tervalidasi), issuer, expiry, audience, dan subject, lalu mencari `profiles.auth_user_id`. Jangan mempercayai decode yang belum diverifikasi. Service role key tidak pernah ada di browser.
+3. Profil dibuat secara idempotent dari subject yang terautentikasi. Operasi tulis mensyaratkan email terverifikasi, persetujuan dewasa, dan status aktif. Guard role dan policy resource berlaku di setiap endpoint serta pada join dan send websocket.
+4. CORS memakai allowlist origin frontend yang persis, tanpa wildcard untuk kredensial, dan localhost dituliskan eksplisit untuk dev. Jika mutasi API memakai cookie dan bukan Bearer, wajib ada proteksi CSRF dan pengaturan SameSite. Jangan mencampur keduanya secara diam-diam.
+5. API privat memakai `Cache-Control: no-store`. Fetch server Next.js memakai `cache: no-store`. Query cache dikosongkan saat logout. Pesan galat bersifat generik dan pemulihan akun tidak membocorkan keberadaan user.
+
+### 3.3 Audit dan consent
+
+Hal yang diaudit: pemberian role, moderasi, persetujuan pekerjaan, status assignment, konfirmasi pembayaran, pelaporan resmi, dan perubahan consent.
+
+Field audit: aktor, aksi, tipe dan ID entitas, status lama dan baru (metadata nonsensitif), waktu, dan requestId.
+
+Yang tidak boleh masuk log: JWT, jurnal, isi pesan, jawaban skrining, utang, dan URL bukti.
+
+Consent dicatat per tujuan dan versi: terms, privasi, simpan skrining opsional, riwayat intervensi opsional, ringkasan untuk partner, dan notifikasi. Penarikan consent menghentikan akses atau pembagian di masa depan. Alur penghapusan harus menilai kewajiban retensi yang sah. Operator tidak punya akses bebas ke data privat.
+
+## 4. Skema database
+
+### 4.1 Konvensi dan ERD
+
+- Setiap tabel bisnis memakai primary key UUID `id`, kecuali PK komposit yang disebutkan eksplisit. Kolom `created_at` dan `updated_at` dipakai bila relevan. FK yang sering di-query diberi indeks.
+- `auth.users` dikelola Supabase dan dikaitkan lewat `profiles.auth_user_id` yang unik.
+- Kolom nullable ditandai `?`. Selain itu NOT NULL kecuali disebut lain.
+- Nilai status ditegakkan lewat enum PostgreSQL atau CHECK. Migrasi bersumber dari Prisma ditambah SQL mentah bila perlu.
+- Gunakan `onDelete: Restrict` untuk bukti keuangan dan operasional. Penghapusan privasi adalah alur eksplisit, bukan cascade luas. Konten anak yang sekali pakai boleh cascade setelah otorisasi dan tinjauan retensi.
+- Kolom uang bertipe `bigint` IDR nonnegatif dan dikirim sebagai string.
+- `idempotency_key` bertipe UUID per aktor dan aksi untuk mutasi kritis. Kunci transaksi harus unik.
+
+```mermaid
+erDiagram
+ PROFILES ||--o{ DAILY_CHECKINS : owns
+ PROFILES ||--o{ SCREENING_ATTEMPTS : owns
+ PROFILES ||--o{ INTERVENTION_SESSIONS : owns
+ PROFILES ||--o{ USER_MILESTONES : earns
+ PROFILES ||--o{ POSTS : authors
+ POSTS ||--o{ COMMENTS : has
+ PARTNERS ||--o{ JOBS : publishes
+ JOBS ||--o{ JOB_ASSIGNMENTS : allocates
+ PROFILES ||--o{ JOB_ASSIGNMENTS : claims
+ JOB_ASSIGNMENTS ||--o{ JOB_SUBMISSIONS : contains
+ JOB_ASSIGNMENTS ||--o| JOB_PAYMENTS : records
+ JOB_PAYMENTS ||--o| TRANSACTIONS : optionally_imported
+ PROFILES ||--o{ TRANSACTIONS : owns
+ PROFILES ||--o{ DEBTS : owes
+ DEBTS ||--o{ DEBT_PAYMENTS : repays
+ PROFESSIONALS ||--o{ AVAILABILITY_SLOTS : offers
+ AVAILABILITY_SLOTS ||--o{ APPOINTMENTS : history
+ PROFILES ||--o{ APPOINTMENTS : books
+ JOB_ASSIGNMENTS ||--o| CONVERSATIONS : scopes
+ APPOINTMENTS ||--o| CONVERSATIONS : scopes
+ CONVERSATIONS ||--o{ MESSAGES : contains
+ GAMBLING_REPORTS ||--o{ REPORT_EVIDENCES : contains
+```
+
+### 4.2 Akun dan sistem
+
+| Tabel | Kolom (selain id dan timestamp) | Constraint dan indeks |
+|---|---|---|
+| profiles | auth_user_id uuid, username varchar(32), timezone varchar(64), adult_confirmed_at timestamp?, status enum ACTIVE/SUSPENDED/DELETION_PENDING, locale varchar(8) | UQ auth_user_id, UQ lower(username), tidak ada email publik |
+| roles | code varchar(32), label varchar(80) | UQ code |
+| user_roles | user_id uuid FK profiles, role_id uuid FK roles, granted_by uuid? | PK user_id+role_id |
+| consents | user_id FK, purpose varchar, version varchar, granted_at timestamp, revoked_at timestamp? | Indeks user_id, purpose, granted_at |
+| audit_logs | actor_id FK?, action varchar, entity_type varchar, entity_id uuid?, request_id uuid, metadata jsonb, occurred_at timestamp | Append-only untuk role aplikasi, indeks entity, tipe, waktu |
+| feature_flags | key varchar, enabled bool, environment varchar, config jsonb | UQ key+environment, perubahan diaudit |
+| idempotency_keys | user_id FK, operation varchar, key uuid, request_hash varchar, resource_id uuid?, result_status int, expires_at timestamp | UQ user+operation+key, tidak menyimpan response sensitif |
+| notifications | recipient_id FK, type varchar, entity_id uuid?, read_at timestamp?, created_at | Indeks recipient_id, created_at, teks netral |
+| outbox_events | event_type varchar, entity_id uuid, recipient_id uuid?, payload jsonb minimal, published_at timestamp?, attempts int, next_attempt_at timestamp | Indeks published_at, next_attempt_at, tanpa isi rahasia |
+
+### 4.3 Edukasi, skrining, dan pemulihan
+
+| Tabel | Kolom | Constraint dan indeks |
+|---|---|---|
+| article_categories | slug varchar, name varchar | UQ slug |
+| articles | category_id FK, slug varchar, title varchar, body text, source_urls jsonb, author_id FK, reviewer_id FK?, reviewed_at timestamp?, status enum, published_at timestamp? | UQ slug, indeks status dan published_at, markdown disanitasi |
+| article_bookmarks | user_id FK, article_id FK | PK user_id+article_id |
+| screening_instruments | code varchar, version varchar, locale varchar, schema jsonb, scoring_config jsonb, approved_at timestamp?, source_url text, status enum | UQ code, version, locale. Immutable setelah terbit |
+| screening_attempts | user_id FK, instrument_id FK, score_ciphertext text?, interpretation_code text?, completed_at timestamp, consent_id FK | Hanya personal yang opt-in. Indeks user_id, completed_at. Guest tidak punya baris |
+| recovery_profiles | user_id FK, reasons_ciphertext text?, triggers jsonb, preferred_actions jsonb, started_on date?, hide_streak bool | UQ user_id, privat |
+| recovery_plans | user_id FK, version int, plan_json jsonb (enkripsi bagian sensitif), status ACTIVE/ARCHIVED, accepted_at timestamp | UQ user_id+version, partial UQ untuk plan aktif |
+| daily_checkins | user_id FK, local_date date, timezone_at_entry varchar, gambling_status enum NO/YES/SKIP, urge_level smallint?, triggers jsonb?, note_ciphertext text?, revision int | UQ user_id+local_date, CHECK urge 0 sampai 10, indeks user_id dan local_date desc |
+| milestones | code varchar, threshold int, basis enum CHECKIN_COUNT, label varchar, enabled bool | UQ code, threshold positif |
+| user_milestones | user_id FK, milestone_id FK, unlocked_at timestamp | PK user_id+milestone_id, tidak pernah dicabut karena kekambuhan |
+| intervention_templates | trigger_code varchar, version int, steps_json jsonb, reviewed_at timestamp?, source_url text, status enum | UQ trigger_code+version, hanya yang disetujui |
+| intervention_sessions | user_id FK, template_id FK, trigger_code varchar, before_level smallint?, after_level smallint?, chosen_actions jsonb, consent_id FK, completed_at timestamp? | Opsional, hanya pemilik, cek 0 sampai 10 |
+
+Aturan data skrining:
+
+- Jawaban mentah skrining tidak disimpan di MVP.
+- Skor anonim dihitung lokal memakai konfigurasi instrumen publik yang immutable dan sudah disetujui. Tidak ada request saat menjawab atau submit.
+- Endpoint personal menerima versi yang disetujui dan jawaban secara transien, menghitung skor di server, dan hanya menyimpan hasil minimal yang disetujui. Jawaban mentah tidak masuk log.
+- Jika instrumen belum disetujui, tidak ada skor klinis yang dibuat.
+- Label pemicu di profil pemulihan bersifat sensitif walau tanpa teks bebas. Enkripsi atau minimalkan, lalu otorisasi.
+
+### 4.4 Komunitas dan moderasi
+
+| Tabel | Kolom | Constraint dan indeks |
+|---|---|---|
+| circles | slug varchar, title varchar, description text, active bool | UQ slug, P1 |
+| circle_members | circle_id FK, user_id FK, joined_at timestamp | PK circle_id+user_id |
+| posts | author_id FK, circle_id FK?, category enum, body text, status enum PENDING/APPROVED/REJECTED/REMOVED, edited_at timestamp? | Indeks status, created_at, id. Panjang maksimal 1000 |
+| comments | post_id FK, author_id FK, parent_id FK?, body text, status enum, edited_at timestamp? | Indeks post_id, status, created_at. Panjang maksimal 500. Satu level balasan di MVP |
+| reactions | user_id FK, post_id FK, kind enum SUPPORT | PK user_id+post_id |
+| bookmarks | user_id FK, post_id FK | PK user_id+post_id |
+| user_blocks | blocker_id FK, blocked_id FK, created_at | PK pasangan, CHECK ID berbeda |
+| content_reports | reporter_id FK, post_id FK?, comment_id FK?, message_id FK?, reason_code, note_ciphertext?, status enum | Tepat satu target, indeks status dan created_at |
+| moderation_actions | moderator_id FK, report_id FK?, target_type, target_id uuid, decision enum, reason_code, created_at | Indeks target_type dan target_id, diaudit |
+| sanctions | user_id FK, action enum WARN/SUSPEND, reason_code, starts_at, ends_at?, revoked_at? | Indeks user_id dan ends_at |
+
+Ketentuan feed:
+
+- Feed hanya teks. Semua post dan komentar baru berstatus pending dan menunggu persetujuan manual selama kompetisi.
+- Tidak ada tautan eksternal yang bisa diklik, gambar, nomor telepon publik, atau pencarian user lewat nomor telepon.
+- Nama samaran bukan jaminan anonimitas. Pemberitahuan moderasi dan kanal dukungan menjelaskan batasnya.
+
+### 4.5 Karya
+
+| Tabel | Kolom | Constraint dan indeks |
+|---|---|---|
+| partners | owner_id FK profiles, display_name, status PENDING/VERIFIED/SUSPENDED, verified_by FK?, verified_at? | Indeks owner_id dan status |
+| skills | code varchar, name varchar | UQ code |
+| user_skills | user_id FK, skill_id FK, level smallint, verified_at?, verifier_id FK? | PK user_id+skill_id, level 1 sampai 4 |
+| jobs | partner_id FK, title, description, instructions, deliverable_type, acceptance_criteria, reward_idr bigint, quota int, claimed_count int default 0, deadline_at timestamp, revision_limit int, funding_status enum, status DRAFT/REVIEW/OPEN/CLOSED/CANCELLED, demo_only bool | CHECK reward >= 0, quota > 0, 0 <= claimed <= quota. Indeks status dan deadline_at |
+| job_skill_requirements | job_id FK, skill_id FK, min_level int | PK job_id+skill_id |
+| job_assignments | job_id FK, worker_id FK, status enum, reward_snapshot bigint, deadline_snapshot timestamp, criteria_snapshot text, revision_limit_snapshot int, revisions_used int, assigned_at timestamp, expires_at timestamp? | UQ job_id+worker_id, indeks worker_id dan status, tidak ada klaim ulang di MVP |
+| job_submissions | assignment_id FK, version int, text_body text?, submitted_at timestamp | UQ assignment_id+version, append-only |
+| job_submission_files | submission_id FK, object_key text, mime varchar, size_bytes bigint | UQ object_key, privat |
+| job_reviews | submission_id FK, reviewer_id FK, decision APPROVE/REVISE/REJECT, reason text?, created_at | UQ submission_id, alasan wajib jika revise atau reject |
+| job_payments | assignment_id FK, amount_idr bigint, status AWAITING/PROOF_SUBMITTED/CONFIRMED/DISPUTED, proof_object_key text?, paid_claimed_at?, confirmed_at?, payer_id FK?, receiver_id FK | UQ assignment_id, snapshot nominal dicek di service |
+| job_disputes | assignment_id FK, opened_by FK, reason text, status OPEN/RESOLVED, resolution text?, resolved_by FK? | Partial UQ assignment_id WHERE status = 'OPEN' |
+| job_status_events | assignment_id FK, actor_id FK?, from_status, to_status, reason_code, created_at | Append-only, indeks assignment_id dan created_at |
+
+Aturan kuota dan pendanaan:
+
+- Hitungan klaim adalah jumlah kursi yang pernah dialokasikan. Assignment yang batal atau kedaluwarsa tidak otomatis mengembalikan kuota di MVP. Membuka kembali slot butuh pekerjaan baru yang disetujui moderator, atau kebijakan masa depan yang eksplisit dan diaudit. Ini mencegah klaim ganda.
+- Ketersediaan diturunkan dari status dan tenggat, bukan hanya `claimed_count`.
+- Pendanaan berarti konfirmasi partner atau admin, bukan escrow atau jaminan.
+- Pendanaan dan pembayaran SANDBOX dipisah dari yang live. Saldo sintetis tidak pernah ditampilkan sebagai saldo nyata.
+
+### 4.6 Keuangan
+
+| Tabel | Kolom | Constraint dan indeks |
+|---|---|---|
+| transaction_categories | user_id FK?, code, label, direction INCOME/EXPENSE | UQ kode sistem atau user+kode, kategori di-seed |
+| transactions | user_id FK, category_id FK, direction, amount_idr bigint, occurred_on date, note_ciphertext text?, source_type MANUAL/KARYA/DEBT, source_id uuid?, voided_at timestamp?, replacement_of uuid? | amount > 0, partial UQ user_id+source_type+source_id bila tidak null, indeks user_id dan occurred_on |
+| debts | user_id FK, creditor_alias_ciphertext, initial_amount_idr bigint, outstanding_idr bigint, interest_bps int?, fees_idr bigint?, due_on date?, status ACTIVE/PAID | Nominal >= 0, tanpa kredensial atau nomor rekening asli |
+| debt_payments | debt_id FK, transaction_id FK, principal_idr bigint, interest_idr bigint, fee_idr bigint, paid_on date | UQ transaction_id, nominal >= 0, pembayaran utang dan transaksi atomik |
+| financial_goals | user_id FK, name varchar, target_idr bigint, status ACTIVE/ARCHIVED | target > 0 |
+| goal_allocations | goal_id FK, user_id FK, amount_idr bigint, allocated_on date, voided_at? | amount > 0, indeks goal_id dan tanggal, bukan saldo bank |
+| payday_plans | user_id FK, period date, income_idr bigint, status DRAFT/ACTIVE/COMPLETE | UQ user_id+period, P1 |
+| payday_items | plan_id FK, category varchar, amount_idr bigint, confirmed_at? | amount >= 0, P1 |
+
+Aturan perhitungan data:
+
+- Tidak ada pengurangan ganda. Satu pembayaran utang menghasilkan tepat satu transaksi EXPENSE. Sisa utang hanya berkurang oleh pokok, bukan bunga atau biaya.
+- Koreksi lewat reversal transaksional dan penghitungan ulang. Impor dari Karya bersifat opsional dan unik.
+- Jangan membuat klaim saldo rekening dari data yang tidak lengkap.
+- Alokasi tujuan berbeda dari transaksi kecuali dihubungkan secara eksplisit, dan tidak otomatis dihitung sebagai pengeluaran.
+
+### 4.7 Dukungan profesional dan messaging (P1)
+
+| Tabel | Kolom | Constraint dan indeks |
+|---|---|---|
+| professionals | user_id FK, display_name, category enum, credential_status, specialties jsonb, active bool, verified_at? | UQ user_id, verifikasi privat |
+| professional_verifications | professional_id FK, document_key text, reviewer_id FK?, status, checked_at? | Privat, tidak ada scan kredensial publik |
+| availability_slots | professional_id FK, starts_at timestamp, ends_at timestamp, status OPEN/HELD/BOOKED/CLOSED | CHECK starts < ends, indeks professional dan start, exclusion untuk slot yang tumpang tindih bila memungkinkan |
+| appointments | slot_id FK, user_id FK, status REQUESTED/CONFIRMED/COMPLETED/REJECTED/CANCELLED/NO_SHOW, requested_at, expires_at?, session_link_ciphertext?, supersedes_id FK? | Partial UQ slot_id WHERE status IN ('REQUESTED','CONFIRMED'), indeks user_id dan status |
+| appointment_consents | appointment_id FK, user_id FK, purpose, granted_at, revoked_at? | Indeks appointment_id, berbagi bersifat opsional dan eksplisit |
+| conversations | kind JOB/CONSULTATION/SUPPORT, assignment_id FK?, appointment_id FK?, status OPEN/READ_ONLY/CLOSED | Unik per assignment atau appointment bila tidak null, CHECK sesuai kind |
+| conversation_members | conversation_id FK, user_id FK, joined_at, revoked_at?, last_read_message_id FK? | PK conversation_id+user_id |
+| messages | conversation_id FK, sender_id FK, client_message_id uuid, body_ciphertext text, created_at, removed_at? | UQ conversation_id+sender_id+client_message_id, indeks conversation_id, created_at, id |
+| support_tickets | user_id FK, conversation_id FK, status OPEN/CLOSED, assigned_moderator_id FK? | UQ conversation_id, hanya anggota terkait |
+
+Aturan konsultasi:
+
+- Feature flag konsultasi untuk layanan klinis berbasis teks live bernilai off secara default. Di P1 hanya koordinasi appointment, kecuali profesional dan gerbang privasi serta retensi sudah menyetujui.
+- Untuk demo P1, seed appointment sintetis dan beri label jelas bahwa booking sesungguhnya belum tersedia.
+- Pakai role dan policy, bukan akses moderator umum.
+- Tidak ada lampiran publik atau file pesan di MVP.
+- Tautan sesi diverifikasi dan hanya bisa diakses peserta.
+
+### 4.8 Pelaporan
+
+| Tabel | Kolom | Constraint dan indeks |
+|---|---|---|
+| gambling_reports | reporter_id FK?, guest_token_hash varchar?, category, platform, target_ciphertext text, target_hash varchar, description_ciphertext text?, observed_at timestamp, status enum, official_reference_ciphertext? | Tepat satu dari guest atau user, indeks target_hash dan status, token berentropi tinggi |
+| report_evidences | report_id FK, object_key text, mime, size_bytes, uploaded_at | UQ object_key, privat |
+| report_status_histories | report_id FK, actor_id FK?, from_status, to_status, reason_code, created_at | Indeks report_id dan created_at, append-only |
+
+Normalisasi target: trim, hostname huruf kecil, buang fragment dan parameter pelacakan yang jelas hanya bila aman. Normalisasi ini di-HMAC agar URL mentah tidak terbuka dan hash tidak bisa ditebak. Tidak ada crawling, DNS fetch, preview URL, atau daftar publik. Duplikat persis menandai review moderator tanpa membuka data antarpelapor.
+
+### 4.9 Constraint fisik, indeks, dan migrasi
+
+- Gunakan partial unique index dan CHECK lewat migrasi SQL eksplisit, karena skema Prisma saja belum tentu bisa menyatakan semuanya.
+- Tambahkan `pgcrypto` hanya jika disetujui atau diperlukan. Pakai manajemen kunci di aplikasi, jangan bergantung pada plaintext di DB.
+- Indeks penting: feed `(status, created_at DESC, id DESC)`, check-in `(user_id, local_date)`, jobs `(status, deadline_at)`, assignments `(worker_id, status)`, appointments `(slot_id, status)`, messages `(conversation_id, created_at, id)`, notifications `(recipient_id, created_at)`, reports `(status, created_at)`. Konfirmasi dengan `EXPLAIN ANALYZE` pada beban sintetis.
+- Migrasi berjalan lewat koneksi direct atau session pool yang cocok untuk Prisma. Runtime memakai koneksi pooled dengan pool kecil. Verifikasi konektivitas IPv4 atau IPv6 dari VPS.
+- Reset skema hanya boleh di DB lokal atau tes yang khusus. Backup dulu sebelum migrasi produksi. Pakai pola expand lalu contract, dan tidak ada migrasi destruktif tanpa review.
+- Semua tabel bisnis berada di schema privat atau aksesnya dicabut dari anon dan authenticated lewat Data API Supabase. Terapkan RLS default deny pada schema yang terekspos.
+- Role DB berhak istimewa milik Prisma bisa mem-bypass RLS, jadi policy resource di aplikasi tetap wajib. Pakai kredensial runtime dengan hak minimal dan kredensial migrasi yang terpisah.
+- Kebijakan bucket Storage membatasi objek. Service key backend tidak pernah ke browser.
+
+## 5. Layanan domain dan state machine
+
+### 5.1 Pemulihan dan skrining (F03, F09, F10, F11, F12)
+
+Aturan streak:
+
+- RecoveryService menurunkan ringkasan harian dari tanggal yang berurutan.
+- Hari ini yang belum diisi bersifat provisional. Streak dihitung berakhir kemarin. Jika kemarin juga kosong, hasilnya 0.
+- Baris berstatus SKIP tetap dihitung sebagai check-in, tetapi memutus streak bebas judi yang terkonfirmasi.
+- Koreksi mundur boleh sampai 7 hari dan agregat dihitung ulang. Streak tidak boleh dibuat-buat.
+- Hitungan milestone adalah jumlah `local_date` berbeda yang punya check-in diterima. Ambang dibuka dengan `INSERT ... ON CONFLICT DO NOTHING`. Status klinis tidak pernah dipakai untuk membuka uang.
+- Perubahan zona waktu hanya berlaku untuk check-in berikutnya. `local_date` yang tersimpan tidak berubah kecuali ada koreksi yang ditinjau. Penyalahgunaan zona waktu tidak terkait imbalan uang.
+
+```
+checkIn(user, localDate, dto):
+ verifikasi pemilik, localDate dalam [today-7, today], validasi dto
+ transaksi: upsert unique(user, date), naikkan revision
+ hitung distinct date, buat milestone baru sekali saja
+ kembalikan ringkasan yang dihitung dari baris tersimpan
+```
+
+Layanan lain:
+
+- ScreeningService memuat versi instrumen yang disetujui, memvalidasi set jawaban, menghitung ulang skor untuk personal yang opt-in, dan menyimpan hasil minimal terenkripsi. Web anonim memakai konfigurasi publik yang immutable tanpa jaringan saat selesai. Tidak ada cutoff skor yang dikarang.
+- JedaService memetakan pemicu pilihan user ke template yang disetujui. User boleh melewati intensitas. Saat distres berat, rujukan tampil walau belum login.
+- DashboardService membaca sumber independen dengan query terbatas dan aturan tindakan yang deterministik. Setiap item memuat `reason_code`, `source`, dan `updated_at`. Data yang hilang dianggap tidak diketahui. Tidak ada model risiko klinis.
+- Progressive benefits adalah kesempatan belajar yang kumulatif, bukan uang tunai. Kompetensi Karya diverifikasi secara terpisah.
+
+### 5.2 Klaim, submission, dan pembayaran Karya (F04)
+
+Status pekerjaan: DRAFT, REVIEW, OPEN, CLOSED. REVIEW boleh kembali ke DRAFT. Pembatalan sebelum pekerjaan aktif butuh audit. Assignment yang aktif tidak boleh dibatalkan diam-diam.
+
+Transisi assignment di bawah ini lengkap untuk MVP.
+
+| Dari | Ke | Aktor dan syarat |
+|---|---|---|
+| none | ASSIGNED | Worker. Pekerjaan terverifikasi dan OPEN, pendanaan terkonfirmasi, tenggat belum lewat, kelayakan dan kuota lolos |
+| ASSIGNED | IN_PROGRESS | Worker mulai bekerja. Boleh satu aksi dengan klaim |
+| ASSIGNED, IN_PROGRESS, REVISION_REQUESTED | SUBMITTED | Worker mengirim versi terbaru sebelum tenggat, file tervalidasi |
+| SUBMITTED | UNDER_REVIEW | Partner membuka review, idempotent |
+| SUBMITTED, UNDER_REVIEW | REVISION_REQUESTED | Partner memberi alasan, revisions_used < limit, tenggat masih memungkinkan |
+| SUBMITTED, UNDER_REVIEW | APPROVED | Partner menerima submission terbaru |
+| APPROVED | AWAITING_PAYMENT | Sistem membuat baris pembayaran unik dalam transaksi yang sama |
+| AWAITING_PAYMENT | PROOF_SUBMITTED | Partner mengirim bukti dan nominal tepat dicatat |
+| PROOF_SUBMITTED | PAID | Worker mengonfirmasi penerimaan, pembayaran CONFIRMED secara atomik |
+| SUBMITTED, UNDER_REVIEW, PROOF_SUBMITTED, AWAITING_PAYMENT | DISPUTED | Peserta membuka kasus dengan alasan, aksi destruktif dibekukan |
+| DISPUTED | Status valid sebelumnya, PAID, atau CANCELLED | Admin yang ditugaskan menyelesaikan dengan alasan dan bukti. Tidak ada paid otomatis |
+| ASSIGNED, IN_PROGRESS | EXPIRED atau CANCELLED | Tenggat lewat atau pembatalan yang disepakati. Pekerjaan yang sudah dikirim tidak otomatis kedaluwarsa |
+
+Transaksi klaim memakai interactive transaction Prisma dengan SQL berparameter atau conditional update:
+
+```sql
+UPDATE jobs SET claimed_count = claimed_count + 1
+WHERE id = $1 AND status = 'OPEN' AND funding_status = 'CONFIRMED'
+ AND deadline_at > now() AND claimed_count < quota
+RETURNING id, reward_idr, deadline_at, acceptance_criteria, revision_limit;
+```
+
+Aturan setelah update:
+
+- Dalam transaksi yang sama, validasi konteks demo partner dan pekerjaan, lalu kelayakan dari DB tepercaya. Buat assignment unik `(job_id, worker_id)` dengan snapshot.
+- Jika tidak ada baris yang dikembalikan, jawab 409 `SLOT_UNAVAILABLE`.
+- Jika terjadi konflik unique, rollback kenaikan hitungan. Request yang sama dengan key yang sama mengembalikan resource sebelumnya.
+- Harga tidak pernah diambil dari client.
+- Untuk review dan pembayaran, kunci baris assignment atau pakai conditional update dengan versi yang diharapkan. Jawab 409 jika status sudah usang.
+- Upload bukti memakai signed URL privat dan validasi metadata. Tangkapan layar saja tidak mengonfirmasi transfer. Worker boleh mengajukan sengketa.
+- Impor pendapatan Karya hanya membuat satu transaksi bila pembayaran sudah terkonfirmasi dan worker menyetujui. Idempotent lewat source ID yang unik.
+- Assignment yang sudah Paid tetap ada walau terjadi kekambuhan. Tidak ada integrasi bank otomatis.
+
+### 5.3 Perhitungan keuangan (F05)
+
+- `balance = SUM(INCOME aktif) - SUM(EXPENSE aktif)` untuk periode terpilih. Ini bukan saldo bank. Penjumlahan memakai BigInt atau decimal.
+- `available = income - essentials - reserve - mandatory obligations`. Jika hasilnya nol atau negatif, tampilkan defisit dan rujukan dukungan.
+- `months = ceil(principal / monthlyAllocation)` hanya untuk skenario tanpa bunga dan biaya yang diketahui. Skenario lain memakai label yang jelas.
+- Pembayaran utang: kunci baris utang, validasi pokok <= sisa, buat transaksi dan debt payment, kurangi pokok, tandai lunas saat nol.
+- Reversal menghitung ulang di bawah lock. Nominal pembayaran yang terhubung tidak diedit langsung.
+- Progres tujuan = jumlah alokasi aktif dibagi target. Nominal boleh melewati target, batas hanya untuk tampilan.
+- Total alokasi payday tidak boleh melebihi pendapatan yang dideklarasikan saat plan diaktifkan. Defisit ditampilkan di draft.
+
+### 5.4 Komunitas dan moderasi (F02, F07, F14)
+
+- Status konten: PENDING menjadi APPROVED atau REJECTED, lalu REMOVED. Edit mengembalikan ke PENDING.
+- Normalisasi Unicode NFKC, hapus karakter zero-width, deteksi pola URL dan kontak, batasi panjang, sanitasi teks, dan blokir tautan eksternal secara default. Regex bersifat heuristik. Tidak ada diagnosis otomatis atau ban permanen karena kata kunci.
+- Post dan komentar baru selalu dimoderasi manual. Query feed hanya mengambil yang APPROVED dan tidak diblokir dari kedua arah.
+- Block dan mute dicek saat membaca dan berinteraksi.
+- Laporan disimpan terpisah dan moderator harus punya izin antrean.
+- Tidak ada preview tautan dan tidak ada gambar di konten.
+- Akun yang disuspend tidak bisa menulis, tetapi tetap bisa membaca pemulihan dan bantuan miliknya.
+- Laporan penyalahgunaan dari chat pekerjaan hanya menampilkan konteks minimal kepada reviewer yang ditugaskan. Tidak ada review chat klinis secara umum.
+- Kill switch mematikan posting bila tidak ada moderator yang bertugas.
+
+### 5.5 Booking dan komunikasi (F06, F13)
+
+Booking:
+
+- Pembuatan slot memeriksa waktu mulai dan selesai di masa depan serta tidak ada tumpang tindih. Gunakan exclusion constraint per profesional dan waktu bila memungkinkan, jika tidak pakai transaksi atau advisory lock.
+- Booking mengunci slot, memvalidasi OPEN dan tenggat, membuat REQUESTED, lalu mengubah slot ke HELD. Partial unique index menahan race.
+- Konfirmasi mengubah ke BOOKED. Penolakan, pembatalan, atau request kedaluwarsa mengembalikan slot ke OPEN jika masih di masa depan, selain itu CLOSED.
+- Jadwal ulang bersifat atomik: reservasi slot baru, batalkan appointment lama, buat penerus dengan `supersedes_id`. Semua di-rollback jika slot baru tidak tersedia.
+- Appointment yang sudah lewat ditandai completed atau no-show secara eksplisit, tanpa ketersediaan palsu.
+- User harus melihat ketentuan dan cakupan layanan penyedia. Tidak ada pembayaran di MVP.
+
+Conversation:
+
+- Conversation dibuat setelah assignment atau booking terkonfirmasi, dan anggota dimasukkan dalam transaksi yang sama. Konteks harus valid dan bisa ditulisi.
+- Chat pekerjaan ditutup setelah PAID atau CANCELLED kecuali ada sengketa.
+- Koordinasi konsultasi ditutup saat sesi selesai atau dibatalkan. Tindak lanjut lewat appointment baru, bukan chat tanpa akhir.
+- DM antarpengguna dinonaktifkan. Penugasan anggota tiket dukungan bersifat eksplisit.
+
+Alur pesan:
+
+1. REST `POST /conversations/:id/messages` dengan `clientMessageId`.
+2. Server memverifikasi keanggotaan dan status tulis, memvalidasi teks, lalu menyimpan pesan terenkripsi dan event outbox dalam satu transaksi.
+3. Setelah commit, kirim `message:new` berisi ID atau urutan minimal ke room privat (atau DTO lengkap yang diotorisasi bila disetujui).
+4. Client mengambil pesan lewat REST yang terotorisasi, menghapus duplikat berdasarkan id, dan mengambil riwayat cursor saat reconnect.
+
+Pengamanan socket:
+
+- Tidak ada broadcast global.
+- Handshake memverifikasi JWT dan origin. Join room memeriksa keanggotaan DB dan konteks.
+- Token kedaluwarsa memutus koneksi atau meminta autentikasi ulang. Pencabutan keanggotaan mengeluarkan user dari room.
+- Batas awal 20 pesan per menit per user dan per conversation, bisa disetel. Payload tidak di-log.
+- Jangan mengandalkan socket saja untuk durabilitas.
+
+### 5.6 Pelaporan dan edukasi (F01, F08)
+
+- Status laporan: SUBMITTED, UNDER_REVIEW, READY_TO_REPORT, FORWARDED, EXTERNAL_UPDATE. REJECTED dan NEEDS_INFO boleh dari tahap review.
+- FORWARDED butuh konfirmasi atau referensi nyata, atau laporan mandiri yang terdokumentasi dan diberi label berbeda. Jangan mengklaim sebuah situs terblokir tanpa bukti eksternal.
+- Guest menerima token pelacakan buram sekali saja. Hash disimpan dan brute force dibatasi. Laporan lain tidak pernah terungkap.
+- Ringkasan ekspor memuat target hanya sebagai teks yang tidak bisa diklik untuk pengajuan resmi. Target tidak pernah dibuka atau dipindai.
+- Publikasi edukasi butuh reviewer dan sumber. Draft tidak pernah publik. Konten publik yang disetujui boleh di-cache dengan TTL pendek dan invalidasi.
+
+## 6. Kontrak API
+
+### 6.1 Konvensi
+
+- Base path `/api/v1`. JSON UTF-8. JWT Bearer untuk endpoint privat. Guest dibatasi.
+- ID berupa UUID, tanggal `YYYY-MM-DD`, waktu RFC3339 UTC, mata uang string IDR.
+- Paginasi cursor `?limit=20&cursor=...`, maksimal 50, urutan stabil `(createdAt, id)`.
+- Sukses: `{data:..., meta:{nextCursor?}}`. Galat: `{error:{code,message,requestId,fields?}}`.
+- Kode status: 400 validasi, 401 belum autentikasi, 403 dilarang, 404 resource tidak ada atau tidak boleh diakses (mengurangi enumerasi), 409 konflik, 422 validasi domain, 429 throttled, 503 sementara tidak tersedia.
+- `Idempotency-Key` UUID untuk mutasi kritis. Key sama dengan request hash berbeda menghasilkan 409.
+- Jangan pernah menyertakan field sensitif di galat atau log.
+- OpenAPI dihasilkan dari DTO Nest. Tipe bersama di-generate ke `packages/contracts` tanpa secret. Perubahan yang merusak ditinjau secara eksplisit.
+
+### 6.2 Katalog endpoint
+
+Path relatif terhadap `/api/v1`.
+
+| Method dan path | Aktor | Request dan response, atau aturan |
+|---|---|---|
+| GET /health | Publik | Liveness saja, tanpa secret |
+| GET /ready | Ops terbatas | Kesehatan DB, status 200 atau 503 |
+| POST /me/bootstrap | Auth | username, adultConsent, timezone, hasilnya profil. Idempotent |
+| GET /me | Auth | Profil sendiri beserta role dan flag |
+| PATCH /me | User | Hanya field dalam allowlist |
+| POST /me/consents | User | purpose, version, granted, hasilnya catatan |
+| POST /me/export | User | Permintaan ekspor milik sendiri, butuh reauth baru |
+| POST /me/deletion | User | Permintaan penghapusan, butuh reauth baru |
+| GET /education/articles | Guest | category, search, cursor, hasilnya daftar terbit |
+| GET /education/articles/:slug | Guest | Detail yang disetujui |
+| POST dan PATCH /admin/articles | Admin | Draft dan edit. Aksi publish terpisah |
+| POST /admin/articles/:id/publish | Admin | Gerbang review dan sumber |
+| GET /screening/instruments/current | Guest | Hanya versi yang disetujui, respons tidak di-log |
+| POST /screening/attempts | User | version, answers (transien), saveConsent, hasilnya skor |
+| GET /screening/attempts | User | Hasil minimal milik sendiri |
+| GET dan PATCH /recovery/profile | User | Preferensi dan pemicu |
+| GET /recovery/plan | User | Versi saat ini |
+| POST /recovery/plans | User | Konfirmasi versi baru |
+| PUT /recovery/checkins/:localDate | User | status, urge?, triggers?, revision, hasilnya ringkasan |
+| GET /recovery/checkins | User | from, to, hasilnya kalender |
+| GET /recovery/summary | User | Hitungan, streak, milestone |
+| GET /interventions/templates | Guest | Template yang disetujui, ada fallback statis |
+| POST /interventions/sessions | User | trigger, template, feedback, consent, hasilnya catatan opsional |
+| GET /dashboard | User | Metrik agregat dan tindakan |
+| GET /community/posts | User | cursor, circle, hasilnya feed yang disetujui dan terlihat |
+| POST /community/posts | User | body, category, hasilnya pending |
+| PATCH dan DELETE /community/posts/:id | Pemilik | Edit lalu review ulang, atau hapus |
+| POST /community/posts/:id/comments | User | body, parentId?, hasilnya pending |
+| PUT dan DELETE /community/posts/:id/support | User | Toggle dukungan yang idempotent |
+| PUT dan DELETE /community/posts/:id/bookmark | User | Bookmark milik sendiri |
+| PUT dan DELETE /community/blocks/:userId | User | Block atau unblock |
+| POST /community/reports | User | target type dan id, reason, masuk antrean |
+| GET /community/circles | User | Circle aktif, P1 |
+| POST /community/circles/:id/join | User | Join idempotent, P1 |
+| GET /moderation/queue | Moderator | scope, status, cursor |
+| POST /moderation/cases/:id/decision | Moderator | decision, reason, diaudit |
+| GET /karya/jobs | User | Daftar tersedia, tanpa profil sensitif |
+| GET /karya/jobs/:id | User | Ketentuan, persyaratan, label pendanaan |
+| POST /partner/jobs | Partner | Buat draft |
+| PATCH /partner/jobs/:id | Partner pemilik | Hanya field draft, snapshot aktif tidak berubah |
+| POST /partner/jobs/:id/submit-review | Partner | Ketentuan tervalidasi |
+| POST /admin/jobs/:id/decision | Admin | Verifikasi pendanaan, setuju atau tolak |
+| POST /karya/jobs/:id/claim | User | Idempotency key, hasilnya snapshot assignment |
+| GET /karya/assignments | User atau partner | Assignment sesuai cakupan sendiri |
+| GET /karya/assignments/:id | Peserta | Workspace |
+| POST /karya/assignments/:id/start | Worker | Transisi status |
+| POST /karya/assignments/:id/submissions | Worker | text, fileKeys, hasilnya versi |
+| POST /karya/submissions/:id/review | Partner | decision, reason, hasilnya status |
+| POST /karya/assignments/:id/payment-proof | Partner | file key, nominal, menunggu konfirmasi |
+| POST /karya/assignments/:id/confirm-payment | Worker | Penerimaan dikonfirmasi, hasilnya PAID |
+| POST /karya/assignments/:id/disputes | Peserta | reason, hasilnya disputed |
+| POST /admin/disputes/:id/resolve | Admin yang ditugaskan | reason dan keputusan, diaudit |
+| GET /finance/transactions | User | date, category, cursor |
+| POST /finance/transactions | User | direction, amountIdr, occurredOn |
+| POST /finance/transactions/:id/void | Pemilik | reason, ada batasan untuk sumber yang terhubung |
+| POST /finance/import-karya/:paymentId | Worker | Consent opsional, source idempotent |
+| GET /finance/summary | User | Total per periode |
+| GET dan POST /finance/debts | User | Daftar dan buat milik sendiri |
+| POST /finance/debts/:id/payments | Pemilik | principal, interest, fee, tanggal |
+| GET /finance/debts/:id/projection | Pemilik | Nilai skenario, tanpa asumsi bunga palsu |
+| GET dan POST /finance/goals | User | Daftar dan buat milik sendiri |
+| POST /finance/goals/:id/allocations | Pemilik | Nominal dan tanggal aktual |
+| GET dan POST /finance/payday-plans | User | Plan P1 |
+| PATCH /finance/payday-items/:id | Pemilik | Konfirmasi item, P1 |
+| GET /support/directory | Guest | Daftar rujukan terverifikasi |
+| GET /professionals | User | Aktif dan terverifikasi, P1 |
+| GET /professionals/:id/slots | User | Slot terbuka di masa depan |
+| POST /professional/slots | Profesional | Mulai dan selesai, cek tumpang tindih |
+| POST /appointments | User | slotId, idempotency key |
+| GET /appointments | Peserta | Booking milik sendiri |
+| POST /appointments/:id/confirm | Profesional | Hanya REQUESTED |
+| POST /appointments/:id/cancel | Peserta | Aturan pembatalan |
+| POST /appointments/:id/reschedule | Peserta | newSlotId, atomik |
+| POST /appointments/:id/complete | Profesional | Setelah sesi |
+| GET /conversations | Peserta | Room yang bisa diakses |
+| GET /conversations/:id/messages | Anggota | Riwayat cursor |
+| POST /conversations/:id/messages | Anggota | clientMessageId, text |
+| POST /conversations/:id/read | Anggota | lastReadMessageId |
+| POST /uploads/sign | Auth | purpose, mime, bytes, entity, hasilnya signed key |
+| POST /reports | Guest atau user | category, target, evidence key?, hasilnya tanda terima |
+| GET /reports/:id | Pemilik atau token guest | Status sesuai cakupan |
+| POST /moderation/reports/:id/transition | Moderator | reason, bukti eksternal bila berlaku |
+| GET /notifications | Auth | Daftar milik sendiri |
+| POST /notifications/:id/read | Pemilik | Idempotent |
+| GET /admin/flags | Admin | Daftar |
+| PATCH /admin/flags/:key | Admin | Audit dan gerbang |
+
+Catatan implementasi:
+
+- Varian GET, POST, dan PATCH diimplementasikan satu per satu di OpenAPI.
+- Upload laporan guest di P1 boleh tanpa lampiran dulu untuk mencegah penyalahgunaan storage anonim. Jika diaktifkan, pakai tiket upload berumur pendek dan CAPTCHA serta rate limit.
+- Autentikasi tidak boleh dibuat dengan mempercayai user ID dari request.
+- Endpoint autentikasi ditangani SDK Supabase, bukan backend password ganda.
+
+### 6.3 Contoh payload
+
+```json
+// PUT /recovery/checkins/2026-12-03
+{"gamblingStatus":"NO","urgeLevel":3,"triggers":["STRESS"],"revision":0}
+// 200
+{"data":{"localDate":"2026-12-03","revision":1,"checkinStreak":1,"confirmedNoStreak":1,"milestones":["FIRST_CHECKIN"]}}
+```
+
+```json
+// POST /karya/jobs/{uuid}/claim (Idempotency-Key: uuid)
+{}
+// 201
+{"data":{"assignmentId":"<uuid>","status":"ASSIGNED","rewardIdr":"20000","demoOnly":true}}
+// 409
+{"error":{"code":"SLOT_UNAVAILABLE","message":"Kuota pekerjaan sudah penuh.","requestId":"<uuid>"}}
+```
+
+```json
+// POST /finance/debts/{uuid}/payments
+{"principalIdr":"750000","interestIdr":"0","feeIdr":"0","paidOn":"2026-12-05"}
+// 201
+{"data":{"paymentId":"<uuid>","outstandingIdr":"5250000","transactionId":"<uuid>"}}
+```
+
+```json
+// POST /conversations/{uuid}/messages
+{"clientMessageId":"<uuid>","text":"Apakah format hasil berupa spreadsheet?"}
+// 201
+{"data":{"id":"<uuid>","conversationId":"<uuid>","createdAt":"2026-12-05T10:00:00Z"}}
+```
+
+Event socket:
+
+| Event | Isi |
+|---|---|
+| conversation:join | {conversationId}, dijawab ack sukses atau galat |
+| message:new | {conversationId, messageId} |
+| message:read | {conversationId, lastReadMessageId} |
+| notification:new | {notificationId} |
+
+Typing indicator tidak masuk MVP. Payload event tidak memuat isi kesehatan atau keuangan. Riwayat saat reconnect diambil lewat REST. Join dan send dibatasi lajunya, keanggotaan diverifikasi di setiap aksi, dan reconnect tidak bisa menimpa pencabutan izin.
+
+## 7. Implementasi frontend
+
+Aturan umum:
+
+- Route group Next.js: `(public)`, `(auth)`, `(user)`, `(partner)`, `(professional)`, `(admin)`. Layout berbagi navigasi. Permission tercermin di UX, tetapi API yang memutuskan.
+- Halaman publik static atau SSR. Data personal dinamis dan no-store, tanpa prerender publik yang membawa secret.
+- Key TanStack Query memuat scope user atau sesi dan resource. Invalidasi setelah mutasi dan event socket, dan dikosongkan saat logout.
+- RHF dan Zod untuk input user. Galat DTO backend dipetakan ke field.
+- Navigasi keyboard, label, fokus, responsif 360px, skeleton memuat, serta keadaan kosong, galat, dan disabled.
+- Tidak ada infinite scroll atau tekanan notifikasi.
+- Jeda bisa diakses dari header publik dan dashboard, dengan fallback statis yang sudah ditinjau dan tidak bergantung pada API.
+
+| Grup halaman | Data pemilik dan keadaan tepi |
+|---|---|
+| `/`, `/edukasi`, `/skrining`, `/jeda`, `/bantuan` | Konten publik, jawaban anonim hanya lokal, fallback bila persetujuan tidak tersedia |
+| `/dashboard`, `/check-in`, `/recovery` | Ringkasan milik sendiri, tanggal yang hilang, opt-out streak, tanpa skor klinis |
+| `/cerita`, `/circles` | Teks yang disetujui, indikator pending untuk post sendiri, lapor dan block, fitur nonaktif |
+| `/karya`, `/karya/saya`, `/partner` | Daftar, workspace, 409 kuota, revisi, bukti dan konfirmasi, label sandbox |
+| `/keuangan` | Ledger, utang, dan tujuan milik sendiri, anggaran negatif, estimasi terpisah |
+| `/konsultasi`, `/professional` | Rujukan sebagai default, slot terverifikasi bila aktif, konflik booking |
+| `/lapor`, `/laporan-saya` | Bukti privat, target tidak bisa diklik, catatan status eksternal |
+| `/moderation`, `/admin` | Antrean, verifikasi, alasan, audit, flag |
+
+## 8. Keamanan, privasi, dan batas klinis
+
+Data kesehatan dan keuangan pribadi tergolong data pribadi spesifik menurut UU PDP (PRD R12). Cakupan kompetisi hanya demo sintetis. Peluncuran nyata butuh tinjauan hukum, privasi, dan profesional, juga consent, respons operasional, dan perlindungan pengguna.
+
+Kontrol umum:
+
+- TLS untuk HTTPS dan WSS. Secret di environment.
+- Bucket file privat dengan signed URL maksimal 5 menit (usulan).
+- Cek MIME sniffing dan ukuran. Hapus EXIF bila perlu. Scan atau karantina bila tersedia.
+- Tolak file executable, SVG atau HTML, dan fetch URL sembarang.
+- Allowlist awal untuk file pekerjaan: PDF, JPEG, PNG, TXT, CSV, maksimal 10 MB. Video lewat alur eksternal aman yang disetujui atau P2, tanpa tautan publik. Gambar bukti maksimal 5 MB.
+- Tolak executable dan makro spreadsheet. Periksa injeksi formula CSV pada ekspor.
+- Simpan object key, jangan pernah menyimpan signed link di log. Hapus upload yatim yang kedaluwarsa.
+
+Enkripsi:
+
+- Envelope encryption tingkat aplikasi untuk catatan, pengenal keuangan pribadi, skor skrining, isi konsultasi dan pesan, serta teks target bukti.
+- Kunci dari secret storage, dengan ID kunci berversi, authenticated encryption, dan rencana rotasi.
+- Angka saldo dan status check-in yang dibutuhkan untuk komputasi dilindungi enkripsi saat transit dan saat disimpan dari penyedia bila tersedia, dengan least privilege, RLS atau schema privat, dan policy pemilik.
+- Jangan mengklaim E2EE. Server bisa mendekripsi field yang berwenang.
+
+Lain-lain:
+
+- Tidak ada data privat di analytics klien, telemetri, parameter query URL, atau crash log.
+- Akses admin dibatasi pada role dan metadata. Eskalasi dukungan eksplisit dan diaudit.
+- Cloudflare DNS dan TLS. Jangan cache API yang terautentikasi.
+- CSP, HSTS setelah HTTPS tervalidasi, secure headers, CSRF bila memakai cookie auth, validasi request, rate limiting, dan konten yang disanitasi.
+- Tinjau dependensi dan lockfile.
+- Jangan pernah membuka situs judi nyata untuk pengujian.
+
+### 8.1 Usulan retensi
+
+Usulan ini butuh persetujuan sebelum peluncuran nyata.
+
+| Data | Penanganan yang diusulkan |
+|---|---|
+| Skrining anonim dan Jeda | Hanya di memori browser, tanpa catatan server |
+| Pemulihan dan keuangan personal | Sampai ada permintaan hapus atau kebijakan retensi. Ekspor data sendiri. Purge setelah permintaan terverifikasi dengan target 30 hari, tunduk pada kewajiban yang sah |
+| Bukti dan sengketa Karya | Simpan bukti minimal selama sengketa dan kewajiban pembayaran ada, tinjau 90 hari setelah selesai |
+| Pesan koordinasi pekerjaan | Usulan 90 hari setelah selesai kecuali ada sengketa aktif |
+| Koordinasi konsultasi | Kebijakan terpisah dengan profesional. Isi klinis dinonaktifkan sampai disetujui |
+| Laporan dan bukti | Usulan 90 hari setelah selesai, kecuali proses eksternal yang sah masih berjalan |
+| Moderasi dan audit | Usulan 180 hari untuk metadata, tanpa teks kesehatan atau keuangan |
+| Backup | Terenkripsi di luar situs, usulan 7 salinan harian, akses dibatasi, penghapusan tercermin setelah kedaluwarsa |
+
+Ini adalah default rekayasa untuk pilot sintetis, bukan penetapan retensi menurut undang-undang. Job penghapusan mencabut sesi, menghapus data dan objek privat sesuai kebijakan, menganonimkan metadata transaksi yang dipertahankan secara sah, dan mencatat status tanpa menyimpan isi sensitif.
+
+## 9. Integrasi, scheduler, dan performa
+
+| Eksternal | Penggunaan | Penanganan kegagalan |
+|---|---|---|
+| Supabase Auth | Auth dan JWT | Refresh sekali, kedaluwarsa mengarah ke login, Jeda publik tidak terpengaruh |
+| Supabase PostgreSQL | Transaksi Prisma | 503 dengan request ID, retry hanya untuk operasi aman dan idempotent |
+| Supabase Storage | File privat | Retry upload, signed key kedaluwarsa, pembersihan file yatim |
+| Vercel | Web | Cek build dan preview, halaman pemeliharaan sebagai cadangan |
+| DEPA dan Caddy | API dan WSS | Restart container, pulihkan digest GHCR sebelumnya |
+| Rujukan resmi | Tautan eksternal | Verifikasi berkala, tanpa ketersediaan karangan |
+| AduanKonten dan CekRekening | Pelaporan eksternal | Serah terima manual user atau admin, tanpa asumsi API |
+
+Scheduler:
+
+- Satu instance Nest di MVP. Scheduler memakai `@nestjs/schedule` atau cron eksplisit.
+- Job: kedaluwarsakan hold booking yang pending (tiap menit, usulan hold 15 menit, kebijakan konfirmasi mungkin butuh lebih lama), tandai assignment yang tidak dikirim dan sudah kedaluwarsa (tiap jam), retry outbox (tiap menit), bersihkan file yatim (harian), notifikasi opt-in (harian), backup (harian), verifikasi tautan (manual mingguan).
+- Update bersifat idempotent dengan WHERE status dan waktu. Tidak ada notifikasi ganda (event key). Hanya satu instance, atau pakai advisory lock bila multi-replika.
+- Jangan menghapus pekerjaan yang sudah dikirim secara otomatis. Jangan menjanjikan respons profesional 24 jam.
+
+Performa:
+
+- Cache hanya artikel dan template publik. Respons privat no-store.
+- Paginasi cursor, DTO proyeksi terbatas, hindari N+1, filter beralaskan indeks, koneksi Prisma pooled.
+- Target beban awal: 20 VU dengan alur campuran realistis (publik, check-in, daftar pekerjaan, 10 socket chat bersamaan), p95 baca di bawah 500 ms, mutasi di bawah 1 detik, galat di bawah 1%. Laporan benchmark yang sebenarnya mencatat kondisi dan bottleneck, bukan janji.
+- DEPA: 2 vCPU shared, RAM 2 GB, disk 40 GB, perkiraan Rp74 ribu per bulan berdasarkan tangkapan layar pengguna. Next.js dan DB berada di luar VPS.
+- Build image di CI. Tidak ada DB atau Redis lokal di VPS.
+- Pantau RSS, CPU, dan disk. Upgrade bila tekanan memori berkelanjutan. Latensi jaringan ke region Supabase harus diukur.
+- Batas resource dipasang konservatif setelah profiling, dengan restart policy dan rotasi log.
+
+## 10. Deployment, monitoring, dan pemulihan
+
+Setup server:
+
+- Satria sebagai PIC: Ubuntu LTS di DEPA, SSH key, user deploy non-root, SSH dibatasi, firewall hanya 80 dan 443, port 3001 tidak publik, Docker dan Compose, reverse proxy Caddy, Cloudflare DNS.
+- Farros mereview migrasi auth dan DB serta secret. Iqbal mengurus env frontend dan preview Vercel.
+- Domain khusus belum ditetapkan. Pilih `<domain>` dan `api.<domain>`, verifikasi kepemilikan, dan pakai record DNS dari Vercel serta IPv4 VPS.
+- HTTPS dan WSS wajib. Swagger tidak diekspos di produksi kecuali dengan akses terbatas. Health publik tidak memuat info sensitif.
+- Kelayakan Vercel Hobby dan kuota gratis Supabase (termasuk pause) harus diverifikasi sebelum submission dan sampai final. Siapkan anggaran dan kontak cadangan.
+
+Alur rilis:
+
+1. PR, lalu CI menjalankan lint, typecheck, tes, dan build.
+2. Merge ke develop untuk staging, lalu UAT.
+3. Tag atau merge ke main setelah persetujuan Farros.
+4. Image GHCR immutable dengan commit SHA.
+5. Migrasi dengan kredensial terpisah pada langkah terkendali (backup dulu).
+6. Pull image dan compose up.
+7. Smoke check untuk health, auth, check-in, dan chat (sintetis).
+8. Rilis frontend Vercel yang kompatibel dengan API.
+9. Catat digest rilis dan bukti.
+
+Aturan tambahan: jangan jalankan migrasi destruktif otomatis saat container start. Rollback memakai digest image sebelumnya. Rollback DB hanya jika aman, selain itu perbaiki ke depan. Frontend bisa di-rollback lewat Vercel. Uji rollback terdokumentasi sebelum final.
+
+Monitoring:
+
+- Health check HTTPS eksternal, log JSON yang disamarkan dengan requestId.
+- Alarm untuk 5xx berulang, migrasi gagal, uptime, disk di atas 80%, RAM di atas 80% secara berkelanjutan, backup gagal, konektivitas DB, dan antrean moderasi menumpuk. Ambang awal bisa disesuaikan.
+- Backup DB terenkripsi lewat dump atau ekspor yang didukung penyedia, disimpan di luar situs dengan akses terbatas. Uji restore ke DB sintetis yang terpisah.
+- Backup storage untuk artefak yang relevan. Tidak ada backup yang bisa diunduh publik.
+- Target pilot RPO 24 jam dan RTO 2 jam. Ini target, bukan SLA.
+- Akses produksi least privilege. Dua anggota tim bisa melakukan pemulihan. Tidak ada password plaintext bersama.
+
+## 11. Rencana tes dan keterlacakan
+
+| Test ID | Kebutuhan | Skenario dan hasil yang diharapkan |
+|---|---|---|
+| T00 | F00, NFR-01 | A mengakses resource dan room socket milik B menghasilkan 403 atau 404. JWT palsu atau kedaluwarsa menghasilkan 401. User tidak bisa memberi role |
+| T01 | F01 | Draft tersembunyi, kalkulator 50 ribu kali 15 sama dengan 750 ribu, input salah ditolak |
+| T02 | F02, F07, F14 | Tautan, kontak, dan post pending tersembunyi. Block saling menyaring. Moderator tidak bisa mengakses keuangan privat. Suspend user berfungsi |
+| T03 | F03 | Upsert paralel pada hari yang sama menghasilkan satu baris. Kasus NO, YES, SKIP, jeda hari, dan batas zona waktu. Milestone tidak ganda |
+| T04 | F04 | 10 klaim paralel pada slot terakhir menghasilkan tepat satu sukses. Review usang 409. Bukti tidak valid tidak jadi paid. Sengketa mengunci status |
+| T05 | F05 | Pembayaran utang atomik, hanya pokok yang mengurangi saldo. Impor ulang pembayaran yang sama hanya sekali. Nominal negatif dan defisit ditangani |
+| T06 | F06 | Dua booking bersamaan hanya satu yang diterima. Hold kedaluwarsa atau pembatalan membebaskan slot yang valid. Akses profesional terbatas |
+| T07 | F07 | Thread circle hanya terlihat oleh user yang login, join idempotent, post circle tetap pending sampai disetujui, tidak ada DM atau pencarian akun lewat nomor telepon |
+| T08 | F08 | Brute force token guest dibatasi. Target tidak bisa diklik dan tidak diambil. Bukti privat. Status eksternal tidak dikarang |
+| T09 | F09 | Fixture skor yang disetujui, jaringan anonim tidak mengirim jawaban, fallback saat persetujuan tidak tersedia |
+| T10 | F10 | Total cocok dengan sumber, tanpa data berarti tanpa inferensi, cache terpisah per user |
+| T11 | F11 | Setiap pemicu, melewati langkah, dan API mati. Jeda publik. Rujukan krisis jelas |
+| T12 | F12 | Kekambuhan tidak mencabut milestone atau upah. Kelayakan skill terverifikasi tidak bergantung streak |
+| T13 | F13 | Pesan tersimpan sebelum event, riwayat saat reconnect, clientMessageId ganda, keanggotaan dicabut, status baca saja |
+| T14 | NFR-02, NFR-06 | Signed URL kedaluwarsa, upload file tidak valid, tidak ada log sensitif, secret scan, tidak ada cache publik |
+| T15 | NFR-04, NFR-05 | Uji beban dan keyboard mobile, tidak ada UI terpotong, tidak ada autoplay atau tekanan streak |
+| T16 | NFR-07, NFR-08 | Latihan restore, rollback image sebelumnya, flag mematikan modul tidak aman yang bergantung pihak luar |
+
+Jenis tes:
+
+- Unit: StreakService, FinanceService, kelayakan, transisi status, aturan pemicu.
+- Integrasi: PostgreSQL asli dengan constraint pada DB tes sementara, migrasi Prisma, auth mock atau fixture terverifikasi, socket tanpa otorisasi.
+- E2E: guest ke Jeda, daftar ke check-in ke dashboard, klaim pekerjaan ke review ke pembayaran ke keuangan, review moderator ke feed, fallback rujukan.
+- UAT oleh ketiga anggota memakai user sintetis dan akun role.
+
+Laporkan lulus atau gagal beserta lingkungan tesnya, tanpa hasil karangan. Blocker keamanan atau kegagalan P0 harus diperbaiki sebelum rilis. Matikan fitur opsional bila perlu.
+
+## 12. Tim, milestone, dan tanggung jawab
+
+| Anggota | Tanggung jawab |
+|---|---|
+| Farros | Arsitektur domain, skema dan migrasi, kontrak, auth dan guard, pemulihan, Karya, keuangan, moderasi, tes backend, persetujuan keamanan rilis |
+| Iqbal | Next.js dan komponen, implementasi UI, integrasi, tes frontend dan E2E. Membantu endpoint fitur berisiko rendah hanya atas kesepakatan |
+| Satria | Riset UX, design system, wireframe, copy dan aksesibilitas, deployment, CI, GHCR, Caddy, domain, monitoring, backup, QA, dan demo |
+
+Cara kerja:
+
+- Bekerja paralel dari kontrak API tiruan.
+- Sinkronisasi harian 10 menit.
+- Pemilik dan dependensi di WBS adalah jadwal yang sah.
+- Farros mereview keamanan dan migrasi. Satria memegang eksekusi deployment. Iqbal memvalidasi rilis web.
+- Gerbang hardening P0 pada 15 Des, persetujuan rilis 16 Des, submission 18 Des, pemantauan sampai final 27 Jan.
+- Semua 21 hari kalender dihitung.
+- Milestone rinci, serah terima desain, dan upaya ada di bagian 16 dan WBS. Semuanya estimasi, bukan progres aktual.
+
+## 13. Asumsi, keputusan, dan risiko
+
+| Keputusan | Status dan pemilik |
+|---|---|
+| Nama dan domain Pulih | Nama kerja. Persetujuan tim dan pengecekan ketersediaan oleh Satria masih menunggu |
+| Next.js, NestJS, Prisma, Supabase, Socket.IO, pnpm | Baseline yang disepakati dari diskusi. Pin versi persis setelah PoC |
+| Pengembangan native, Docker untuk produksi | Baseline. WSL opsional, filesystem Windows native |
+| Komunitas internal saja, tanpa DM | Baseline. Butuh kapasitas moderator |
+| Progressive benefits dan level Karya | Baseline. Tidak ada uang tunai untuk abstinensi atau streak, upah berdasarkan kerja nyata |
+| Instrumen dan template klinis | Menunggu reviewer dan izin penggunaan. Fallback tanpa skor |
+| Booking profesional dan chat klinis | P1 bersyarat. Butuh penyedia dan kebijakan nyata |
+| Tugas berdana | Menunggu mitra nyata, jika tidak ada maka demo atau pembelajaran yang eksplisit |
+| VPS, domain, dan paket | Usulan DEPA 2 GB, Vercel dan Supabase gratis sesuai kelayakan, biaya tidak dijamin |
+| Peluncuran untuk pengguna nyata | Tidak diizinkan oleh dokumen ini. Butuh tinjauan klinis, privasi, dan operasional terpisah |
+
+## 14. Environment variable dan serah terima setup
+
+| Variabel | Lingkup | Keterangan |
+|---|---|---|
+| NEXT_PUBLIC_API_URL | Web publik | Base API HTTPS. Dev: localhost:3001/api/v1 |
+| NEXT_PUBLIC_SOCKET_URL | Web publik | Origin backend WSS atau HTTPS |
+| NEXT_PUBLIC_SUPABASE_URL | Web publik | URL proyek |
+| NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY | Web publik | Hanya publishable atau anon key |
+| SUPABASE_URL | API | URL proyek |
+| SUPABASE_JWKS_URL, JWT_ISSUER, JWT_AUDIENCE | API | Konfigurasi signing proyek, tanpa nilai tebakan |
+| SUPABASE_SERVICE_ROLE_KEY | Secret API bila perlu | Untuk operasi storage atau admin terbatas, tidak pernah ke client |
+| DATABASE_URL | Secret API | Koneksi runtime pooled |
+| DIRECT_URL | Secret migrasi | Koneksi direct atau session sesuai versi Prisma |
+| APP_ENCRYPTION_KEY, KEY_VERSION | Secret API | Kunci aman yang dibuat sendiri, tidak pernah di repo |
+| REPORT_HMAC_KEY | Secret API | Kunci terpisah untuk hash target |
+| CORS_ORIGINS | API | Origin web yang diizinkan persis |
+| NODE_ENV, PORT | API | production dan 3001 |
+| DEMO_MODE | API | Penanda lingkungan kompetisi sintetis |
+| API_IMAGE | VPS | Digest atau tag GHCR yang immutable |
+| API_DOMAIN | Caddy | Domain backend terverifikasi yang dipilih |
+
+Baca SETUP.md untuk bootstrap, CI, dan runbook yang diusulkan. AGENTS.md mengatur perilaku implementasi. Semua ini hanya dokumentasi. Membuat dokumen ini tidak berarti repositori atau infrastruktur cloud sudah disiapkan.
+
+## 15. Referensi
+
+- PRD Pulih v1.2, ID F00 sampai F14 dan NFR-01 sampai NFR-10.
+- Next.js App Router: https://nextjs.org/docs/app
+- NestJS: https://docs.nestjs.com/modules, https://docs.nestjs.com/websockets/gateways, https://docs.nestjs.com/openapi/introduction
+- Prisma transactions: https://www.prisma.io/docs/orm/prisma-client/queries/transactions
+- Supabase dengan Prisma, Auth SSR, dan Storage: https://supabase.com/docs/guides/database/prisma, https://supabase.com/docs/guides/auth/server-side, https://supabase.com/docs/guides/storage
+- Socket.IO delivery guarantees: https://socket.io/docs/v4/delivery-guarantees/
+- OWASP WebSocket Security: https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html
+- pnpm Workspaces: https://pnpm.io/workspaces
+- Docker Compose: https://docs.docker.com/compose/ dan Caddy: https://caddyserver.com/docs/
+- Vercel monorepos: https://vercel.com/docs/monorepos
+- Sumber klinis dan hukum: PRD R1 sampai R13. Tidak ada klaim efektivitas medis atau sertifikasi kepatuhan.
+
+## 16. Rekayasa UI dan serah terima desain
+
+Bagian ini menerjemahkan PRD bagian 10 menjadi kontrak implementasi frontend. Arah visual dan token belum ditetapkan dan menjadi hasil riset Satria (WBS 1.2 dan 1.4). Satria memegang desain dan deployment, Iqbal mengimplementasikan UI dan integrasi, Farros memegang kontrak API, keamanan, dan persetujuan rilis. Halaman tidak dianggap selesai hanya karena tampilan happy path sudah ada.
+
+### 16.1 Kontrak design system
+
+Palet warna, font, skala ukuran teks, spasi, dan radius belum ditetapkan. Bagian ini hanya memuat aturan yang berlaku apa pun hasil risetnya.
+
+- Tema terang diprioritaskan. Token semantik dipetakan ke tema Tailwind dan shadcn di CSS global.
+- Developer tidak boleh menulis nilai warna langsung di halaman. Token final berasal dari Figma dan tidak diganti sepihak oleh developer.
+- Setelah Satria menetapkan nilainya dan tim menyetujui, nilai itu dicatat di `docs/design/tokens.md` dan bagian ini dilengkapi.
+- Font dimuat lewat `next/font` atau berkas lokal sesuai lisensi. Angka rupiah memakai tabular numerals.
+- Grid 12, 8, dan 4 kolom. Frame desain 360, 390, 768, dan 1440 px.
+- Komponen: Button, Link, Input, Textarea, RadioGroup, Checkbox, Select, Dialog dan AlertDialog, Tabs, Card, Badge, Skeleton, Alert, Pagination, DataTable, Chart, Sidebar, MobileNav, Toast, HelpCTA, EmptyState, ErrorState, StatusTimeline.
+- Varian: default, hover, focus, active, disabled, loading, error. Label dan ikon melengkapi warna, bukan digantikan warna.
+- Tidak ada autoplay atau confetti, infinite scroll, motif perjudian, notifikasi yang menekan, atau keadaan hukuman saat kekambuhan.
+- CTA Jeda selalu tersedia di shell publik dan aplikasi, dengan fallback statis yang aman.
+- Kontrak aset: `apps/web/public/brand/logo.svg`, `logo-mono.svg`, `logo-dark.svg`, `favicon.svg`, PNG ikon 32, 192, 512, OG 1200 x 630, dan ilustrasi di `apps/web/public/illustrations/`. Pakai SVG, WebP, atau PNG orisinal yang dioptimalkan, tanpa menyalin karya berhak cipta. `docs/design/ASSETS.md` mencatat sumber, lisensi, dan pemilik. `docs/design/tokens.md` mencatat nilai yang disetujui, perubahan, dan reviewer.
+- Lucide sebagai baseline ikon, ukuran 16, 20, 24 px, dengan label aksesibel.
+
+### 16.2 Matriks implementasi layar dan komponen
+
+Setiap paket Figma ditautkan ke ID WBS atau FR, status review, dan fixture API atau skema response. Contoh keadaan disertakan di fixture story atau tes komponen. Mock fixture tidak boleh memuat data klinis atau keuangan kecuali sepenuhnya sintetis. Route group dan policy backend di bagian 3 dan 6 adalah acuan utama. Matriks ini menambahkan kriteria penerimaan desain.
+
+| WBS desain | Deliverable frontend | Kontrak data dan keadaan |
+|---|---|---|
+| 1.3 dan 1.4 | Shell `(public)`, `(auth)`, `(user)`, `(partner)`, `(professional)`, `(admin)`, UI kit | Navigasi aksesibel, pergantian role bila berwenang, responsif, fokus, tanpa data user di cache publik |
+| 2.11.1 dan 2.11.2 | Landing, daftar dan detail artikel, pencarian, kalkulator, bantuan, login, registrasi, reset, consent, profil | Baca publik, tanpa hasil, bantuan offline, validasi field, sesi kedaluwarsa, pengaturan milik user |
+| 2.11.3 dan 2.11.4 | Wizard skrining dan alur pemicu serta tindakan Jeda | Keadaan anonim hanya lokal, versi instrumen yang disetujui atau tanpa skor, Jeda tanpa login dan fallback tidak bergantung API |
+| 2.11.5 dan 2.11.6 | Nyala, kalender, dashboard pemulihan | Satu tanggal per user, beda antara tidak diketahui, tidak berjudi, dan berjudi yang dilaporkan, opt-out, tindakan berikutnya, chart dengan tabel atau label aksesibel |
+| 3.5.1 dan 3.5.2 | Feed, thread, composer, moderasi, admin | Approved, pending, rejected, block dan lapor, aksi per role, alasan moderasi, kill switch |
+| 3.5.3 sampai 3.5.5 | Daftar, detail, dan klaim Karya, workspace pekerja dan partner | 409 kuota, sandbox, transisi status eksplisit, submission privat, approved berbeda dari menunggu bayar dan paid terkonfirmasi, sengketa |
+| 3.5.6 dan 3.5.7 | Ledger keuangan, utang, tujuan, impor pendapatan | IDR bilangan bulat, hanya pemilik, aktual berbeda dari estimasi, defisit, kosong, consent dan idempotensi impor |
+| 5.13 (P1) | Level dan payday, chat privat, booking, circle, laporan | Feature flag, kelayakan berdasarkan skill, tanpa transfer, room dengan cakupan, slot terverifikasi, fallback rujukan, status resmi saja |
+
+### 16.3 Alur Figma ke kode dan penerimaan
+
+Satria menyiapkan halaman Figma: `00 Cover dan Changelog`, `01 Riset`, `02 Foundations`, `03 Components`, `04 Public dan Auth`, `05 Recovery`, `06 Community dan Admin`, `07 Karya`, `08 Keuangan`, `09 P1`, `10 QA dan Handoff`.
+
+Nama frame mengikuti pola `F04 / Worker workspace / Mobile / Revision requested`. Anotasi mencakup field API, keadaan kosong, transisi CTA, spasi, tipografi, urutan keyboard, pesan galat, dan aset ekspor.
+
+Pembagian review:
+
+- Iqbal mengecek kelayakan komponen dan mengakui serah terima desain.
+- Farros mengecek ketersediaan data, role, batasan klinis dan privasi, serta transisi status.
+- Frontend memakai payload tiruan bertipe dari kontrak Swagger selama backend belum siap.
+- Serah terima parsial diizinkan. Integrasi final butuh dependensi induk yang relevan sudah selesai.
+
+Tenggat serah terima desain:
+
+| Paket | Tenggat |
+|---|---|
+| Shell dan token | 1 sampai 2 Des |
+| Publik dan auth | 2 Des |
+| Skrining dan Jeda | 3 Des |
+| Nyala dan dashboard | 4 Des |
+| Sosial dan admin | 4 sampai 5 Des |
+| Karya dan keuangan | 5 sampai 6 Des |
+| Paket layar P1 | 10 sampai 12 Des, hanya jika kapasitas dan gerbang memungkinkan |
+
+Penerimaan:
+
+- QA membandingkan mobile 360, tablet 768, dan desktop 1440 dengan frame yang disetujui.
+- Perbaiki cacat aksesibilitas, kepemilikan, atau keselamatan P0 dan P1 sebelum rilis.
+- Periksa ulang URL aset yang ditandatangani dan privasi pada tangkapan layar.
+- Tes unit dan komponen untuk format uang, label, dan galat form. Playwright untuk alur publik ke Jeda, check-in, Karya ke keuangan, moderasi, dan kegagalan permission.
+- Tidak ada tangkapan layar mentah dari data sensitif.
+
+### 16.4 Tautan benchmark visual
+
+- Judi Pasti Rugi, https://judipastirugi.com/, untuk navigasi edukasi, bantuan, upskilling, dan pelaporan. Kontennya tidak disalin.
+- Headspace, https://www.headspace.com/, untuk pengorganisasian konten wellbeing dan inspirasi nada.
+- GOV.UK Question Pages, https://design-system.service.gov.uk/patterns/question-pages/, untuk pertanyaan fokus, label terlihat, dan petunjuk.
+- shadcn/ui dashboard, https://ui.shadcn.com/examples/dashboard, untuk pola komponen, sidebar, tabel data, dan chart. Bukan templat seluruh situs.
+- Linear UI redesign, https://linear.app/now/how-we-redesigned-the-linear-ui, untuk hierarki workspace dan tampilan status yang bersahaja.
+- YNAB, https://www.ynab.com/guide/foundations-the-ynab-method, untuk perencanaan per kategori dan tujuan, bukan penautan rekening.
+
+Tangkapan layar atau tautan referensi dianotasi di moodboard: pola yang diambil, elemen yang sengaja dihindari, serta lisensi dan sumber. Tidak ada merek pihak ketiga dan tidak ada penyalinan tata letak utuh. PRD bagian 10 memuat wireframe konseptual landing, dashboard, dan Karya beserta aset rinci.
+
+### 16.5 Gerbang milestone dan kepemilikan
+
+| Gate | Tanggal | Farros | Iqbal | Satria | Bukti |
+|---|---|---|---|---|---|
+| M1 Fondasi | 4 Des | Skema, auth, kontrak | Shell dan auth | Identitas, token, pustaka, staging dan CI | Health, auth, Figma yang disetujui, pipeline |
+| M2 Pemulihan dan sosial | 9 Des | Pemulihan, edukasi, skrining, moderasi | Publik, pemulihan, sosial | Hi-fi, copy, fallback | Jeda guest, check-in dan dashboard, tes moderasi |
+| M3 Ekonomi | 13 Des | Pekerjaan, pembayaran, keuangan, impor atomik | UI Karya dan keuangan | Hi-fi, QA, gerbang partner | Alur dua role di sandbox, tes keuangan |
+| M4 Hardening | 15 Des | Keamanan, konkurensi, beban | E2E dan perbaikan | UAT, aksesibilitas, restore | Tes kritis hijau, gerbang P1 |
+| M5 Rilis | 18 Des | Persetujuan migrasi, submit | Smoke produksi | Deploy, demo, runbook | URL publik, repo, video, tanda terima sebelum 23.59 WIB |
