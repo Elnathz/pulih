@@ -35,8 +35,8 @@ Lakukan ini di awal sesi, sebelum mengerjakan tugas apa pun:
 | Nama | Peran | Identitas Git atau GitHub | Branch kerja |
 |---|---|---|---|
 | Farros (Farros Rifantiarno Ramadhani) | Project Lead dan Backend Engineer | Username `Elnathz` | `dev-eln` |
-| Iqbal | Frontend Engineer | Diisi sendiri oleh Iqbal saat repo dibuat | `dev-iqbal` |
-| Satria | UI/UX Designer dan DevOps | Diisi sendiri oleh Satria saat repo dibuat | `dev-satria` |
+| Iqbal | Frontend Engineer | Username `norelac` | `dev-iqbal` |
+| Satria | UI/UX Designer dan DevOps | Username `Jo9looo` | `dev-satria` |
 
 Nama branch yang sedang aktif (`git branch --show-current`) juga bisa dipakai untuk mengenali orang yang bekerja.
 
