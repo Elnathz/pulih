@@ -1,0 +1,27 @@
+# Handoff: Farros
+
+Pemilik: Farros (Project Lead dan Backend Engineer). Branch kerja: `dev-eln`.
+Hanya Farros dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
+
+Terakhir diperbarui: 28 Nov 2026
+
+## Status terakhir
+
+- WBS 1.5 (Checklist 1.5.1, status Berjalan): monorepo pnpm, `@pulih/api` (NestJS 12, health `/api/v1/health`, Swagger `/docs`, Prisma 7.10.1 tanpa model), `@pulih/web` (Next.js 16), `@pulih/contracts`. PR #3 sudah di-merge Iqbal ke `develop`. PR #4 `develop` ke `main` terbuka.
+- Sisa kriteria 1.5.1: verifikasi di Linux (menunggu CI WBS 1.12) dan query Prisma ke database (menunggu WBS 1.7).
+- Alur kerja agen tim ditetapkan (D-008): `docs/decisions.md`, berkas handoff ini, gerbang kerja di AGENTS 12.2.
+
+## Langkah berikutnya
+
+1. WBS 1.7: buat proyek Supabase dev dan kompetisi, isi `apps/api/.env`, skema awal (profiles, roles, user_roles, consents, audit_logs), migrasi, seed sintetis. Uji query pertama di Node 26 (D-006).
+2. WBS 1.8: verifikasi JWT Supabase lewat JWKS, guard role, kepemilikan resource, consent API.
+
+## Blocker
+
+- Proteksi branch `main` dan `develop` ditolak GitHub: repo privat di paket gratis. Pilihan: GitHub Pro lewat Student Developer Pack, atau repo publik (cek dulu ke panitia soal syarat "belum dipublikasikan").
+- Setelan repo "hanya merge commit" belum diubah (D-007). Harus dilakukan pemilik repo lewat Settings.
+
+## Butuh dari anggota lain
+
+- Satria: CI GitHub Actions (WBS 1.12) supaya 1.5.1 bisa diverifikasi di Linux.
+- Iqbal dan Satria: review PR berikutnya dari `dev-eln`.
