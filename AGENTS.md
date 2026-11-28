@@ -32,11 +32,13 @@ Lakukan ini di awal sesi, sebelum mengerjakan tugas apa pun:
 3. Jika masih tidak jelas, tanyakan satu kali dengan singkat: "Kamu Farros, Iqbal, atau Satria?" Jangan menebak.
 4. Ingat jawabannya selama sesi. Jika tugas yang diminta ternyata di luar area orang itu, ikuti bagian 1.3.
 
-| Nama | Peran | Identitas Git atau GitHub |
-|---|---|---|
-| Farros (Farros Rifantiarno Ramadhani) | Project Lead dan Backend Engineer | Username `Elnathz` |
-| Iqbal | Frontend Engineer | Diisi sendiri oleh Iqbal saat repo dibuat |
-| Satria | UI/UX Designer dan DevOps | Diisi sendiri oleh Satria saat repo dibuat |
+| Nama | Peran | Identitas Git atau GitHub | Branch kerja |
+|---|---|---|---|
+| Farros (Farros Rifantiarno Ramadhani) | Project Lead dan Backend Engineer | Username `Elnathz` | `dev-eln` |
+| Iqbal | Frontend Engineer | Diisi sendiri oleh Iqbal saat repo dibuat | `dev-iqbal` |
+| Satria | UI/UX Designer dan DevOps | Diisi sendiri oleh Satria saat repo dibuat | `dev-satria` |
+
+Nama branch yang sedang aktif (`git branch --show-current`) juga bisa dipakai untuk mengenali orang yang bekerja.
 
 Jika pengguna bukan salah satu dari tiga orang ini, atau meminta sesuatu yang seharusnya diputuskan Project Lead, sampaikan bahwa keputusannya ada di Farros.
 
@@ -441,9 +443,23 @@ Demo dan gerbang:
 
 ### 11.1 Cabang
 
-- `main` untuk rilis (terlindungi), `develop` untuk integrasi.
-- `feature/<id-wbs>-<slug>` dan `fix/<id-wbs>-<slug>` untuk pekerjaan.
-- Jangan push langsung ke `main` atau `develop`. Semua lewat pull request dengan minimal satu reviewer dan CI hijau.
+Alurnya satu arah: branch kerja pribadi, lalu `develop`, lalu `main`.
+
+| Branch | Fungsi | Menerima PR dari |
+|---|---|---|
+| `main` | Rilis dan produksi, terlindungi | `develop` saja, dibuka Farros setelah persetujuan rilis |
+| `develop` | Integrasi dan staging, terlindungi | Branch kerja pribadi |
+| `dev-eln` | Branch kerja Farros | Tidak menerima PR, hanya push dari pemiliknya |
+| `dev-iqbal` | Branch kerja Iqbal | Sama |
+| `dev-satria` | Branch kerja Satria | Sama |
+
+Aturan:
+- Kerjakan semua tugas di branch kerja milik orang yang bekerja. Jangan push ke branch kerja orang lain.
+- Sebelum mulai bekerja dan sebelum membuka PR, ambil perubahan terbaru: `git pull` lalu `git merge origin/develop`. Selesaikan konflik di branch kerja sendiri, bukan di `develop`.
+- Jangan rebase atau force push branch yang sudah di-push, karena riwayatnya dipakai bersama lewat PR.
+- Judul PR memuat ID WBS, misalnya `[1.5] Bootstrap monorepo`. PR ke `develop` butuh minimal satu reviewer selain penulis (lihat matriks bagian 1.4) dan CI hijau bila CI sudah ada.
+- Merge PR memakai "Create a merge commit". Squash dan rebase dimatikan di repo supaya commit atomik tetap utuh dan branch kerja bisa terus disinkronkan dengan `develop`.
+- Jangan push langsung ke `main` atau `develop`.
 
 ### 11.2 Commit
 
@@ -551,6 +567,7 @@ Jangan menganggap hal berikut sudah final dan jangan mengarangnya:
 - Logo, palet warna, tipografi, dan Figma final.
 - Domain, repository dan environment aktual, VPS dan deployment aktual.
 - Versi dependensi yang dipin (menunggu PoC).
+- Versi Node untuk produksi. Lokal memakai Node 26.12.0, tetapi Prisma 7.10.1 secara resmi hanya mendukung Node 20.19+, 22.12+, dan 24. `prisma generate` dan pemuatan client sudah diuji berjalan di Node 26, query ke database belum. Jika query pertama di WBS 1.7 bermasalah, turunkan ke Node 24 LTS di `.node-version`, `engines`, dan image Docker.
 - Mitra Karya, pendanaan pekerjaan, dan profesional terverifikasi.
 - Instrumen skrining, izin penggunaannya, dan review klinis konten bantuan.
 - Kapasitas moderasi dan kapasitas kerja aktual anggota.

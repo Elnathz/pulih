@@ -45,6 +45,8 @@ Keputusan tooling: semua paket memakai ESM (`"type": "module"`) dan test runner 
 
 Status bootstrap per 28 Nov 2026: langkah di bagian ini sudah dijalankan di repo. Versi yang terpasang: Node 26.12.0 (`.node-version`), pnpm 12.23.0, NestJS 12, Next.js 16.4.6, TypeScript 6 (api, contracts) dan 5.9 (web, mengikuti scaffold Next). Perintah di bawah tetap dicatat sebagai referensi.
 
+Prisma yang terpasang: 7.10.1 dengan generator `prisma-client` (ESM) ke `apps/api/src/generated/prisma` (tidak di-commit, dibuat otomatis oleh `postinstall`). `prisma.config.ts` memakai `DIRECT_URL` untuk CLI migrasi, sedangkan API saat berjalan memakai `DATABASE_URL` pooled lewat `@prisma/adapter-pg`. Swagger (`@nestjs/swagger`) tersaji di `/docs` dan `/docs-json` hanya jika `NODE_ENV` bukan `production`. Build script paket diatur lewat `allowBuilds` di `pnpm-workspace.yaml`. Telemetri `@scarf/scarf` sengaja ditolak.
+
 ```powershell
 # Windows PowerShell
 node --version
@@ -177,14 +179,16 @@ Iqbal boleh memakai fixture DTO tiruan (berlabel demo) sambil menunggu endpoint.
 
 Alur Git:
 
-1. `git switch develop` lalu `git pull`.
-2. `git switch -c feature/<WBS-ID>-slug`.
+Setiap anggota punya branch kerja sendiri: `dev-eln` (Farros), `dev-iqbal` (Iqbal), `dev-satria` (Satria). Alurnya branch kerja, lalu PR ke `develop`, lalu PR `develop` ke `main` saat rilis.
+
+1. `git switch dev-<nama>` lalu `git pull`.
+2. `git merge origin/develop` untuk mengambil pekerjaan anggota lain.
 3. Commit kecil dan atomik, satu perubahan logis per commit. Author memakai nama atau username GitHub sendiri, tanpa trailer co-author.
-4. Push dan buka PR ke `develop`.
-5. Jangan merge tanpa reviewer dan CI hijau.
+4. `git push`, lalu buka PR dari `dev-<nama>` ke `develop` dengan ID WBS di judul.
+5. Jangan merge tanpa reviewer dan CI hijau. Merge memakai "Create a merge commit".
 6. Perbarui status WBS, tautan PR, dan hasil tes.
 
-`main` dilindungi dan dipakai untuk rilis. Jangan deploy produksi pada setiap push feature branch.
+`main` dan `develop` dilindungi. `main` hanya menerima PR dari `develop` setelah persetujuan rilis Farros. Jangan deploy produksi pada setiap push branch kerja.
 
 ### 4.1 Serah terima desain bertahap
 

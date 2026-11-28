@@ -381,7 +381,7 @@ Farros bertanggung jawab atas scope, keamanan, skema, dan rilis. Satria adalah P
 
 - Papan: Backlog, Ready, In Progress, Review, Testing, Done.
 - Setiap tugas punya ID WBS, FR atau bagian TDD, PIC, estimasi jam, dependensi, kriteria penerimaan, dan bukti PR atau tes. Maksimal 2 tugas aktif per orang.
-- Cabang: `main` untuk produksi (terlindungi), `develop` untuk integrasi, `feature/<id>-slug` untuk perubahan kecil.
+- Cabang: `main` untuk produksi (terlindungi), `develop` untuk integrasi (terlindungi), dan branch kerja per anggota (`dev-eln`, `dev-iqbal`, `dev-satria`). Alurnya branch kerja ke `develop` lewat PR, lalu `develop` ke `main` saat rilis.
 - PR butuh minimal satu reviewer selain penulis dan CI hijau. Perubahan skema, auth, pembayaran, dan chat butuh review Farros.
 - Merge ke `main` setelah smoke test dan persetujuan rilis. Jangan push secret, data seed harus fiktif.
 - Stand-up 10 menit, review mingguan, perubahan scope dicatat beserta dampaknya.
