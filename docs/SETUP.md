@@ -217,6 +217,9 @@ Web:
 - Cache no-store untuk data privat, tidak ada secret yang terbuka, tes integrasi dan QA desain.
 
 CI di Linux:
+
+Status (D-012): `.github/workflows/ci.yml` sudah menjalankan langkah 1 sampai 4 dan build pada PR dan push ke `develop` dan `main`, tanpa tes integrasi database. Langkah 5 dan 6 (DB tes dan Playwright) belum ada. Workflow deploy menyusul di WBS 1.12.
+
 1. Checkout, setup Node LTS dan pnpm yang dipin.
 2. `pnpm install --frozen-lockfile`.
 3. Generate Prisma client.

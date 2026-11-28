@@ -81,8 +81,8 @@ Kerangka saat ini sudah jalan dengan `.env` hasil salinan example, walaupun isia
 | `CORS_ORIGINS` | `http://localhost:3000` | Origin web, pisahkan dengan koma jika lebih dari satu |
 | `SUPABASE_URL` | `https://<ref>.supabase.co` | Dashboard Supabase, menu Project Settings bagian Data API |
 | `SUPABASE_JWKS_URL` | `https://<ref>.supabase.co/auth/v1/.well-known/jwks.json` | Turunan dari URL proyek. Buka di browser untuk memastikan berisi kunci |
-| `JWT_ISSUER` | Biasanya `https://<ref>.supabase.co/auth/v1` | Cocokkan dengan klaim `iss` di access token asli. Jangan ditebak |
-| `JWT_AUDIENCE` | Biasanya `authenticated` | Cocokkan dengan klaim `aud` di access token asli |
+| `JWT_ISSUER` | `https://<ref>.supabase.co/auth/v1` | Penerbit token login. Dicek ulang dengan token asli di WBS 1.8 |
+| `JWT_AUDIENCE` | `authenticated` | Tujuan token untuk user yang login. Dicek ulang di WBS 1.8 |
 | `SUPABASE_SERVICE_ROLE_KEY` | Secret key (`sb_secret_...`) | Project Settings bagian API Keys. Hanya di API, tidak pernah di web |
 | `DATABASE_URL` | Connection string pooler mode transaction (port 6543) | Tombol Connect di dashboard. Dipakai API saat berjalan |
 | `DIRECT_URL` | Connection string session pooler (port 5432) atau direct | Tombol Connect di dashboard. Dipakai Prisma untuk migrasi |

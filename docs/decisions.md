@@ -1,0 +1,25 @@
+# Log keputusan Pulih
+
+Catatan keputusan yang tidak tertulis di PRD, TDD, atau dokumen lain, atau yang mengubah isinya. Aturan penulisan ada di AGENTS.md bagian 3.2.
+
+Aturan:
+- Hanya ditambah. Entri lama tidak diedit atau dihapus. Jika keputusan berubah, tulis entri baru yang menyebut ID lama yang digantikan.
+- Tulis entri saat dokumen tidak menjawab, dokumen saling bertentangan, atau ada pilihan desain yang dampaknya terasa ke anggota lain.
+- Kolom Pemutus jujur: tulis nama orang yang memutuskan. Jika agen yang memilih atas mandat seseorang, tulis begitu.
+- Jika keputusan mengubah kebutuhan atau desain, ubah PRD atau TDD di PR yang sama dan sebut bagiannya di kolom Dampak.
+- Jangan menulis secret, isi `.env`, atau data pengguna.
+
+| ID | Tanggal | Pemutus | Keputusan | Acuan | Dampak |
+|---|---|---|---|---|---|
+| D-001 | 28 Nov 2026 | Farros | Tes API memakai Vitest tanpa plugin SWC, karena Vite 8 sudah mengeluarkan metadata decorator. Dibuktikan `apps/api/src/health/health.controller.spec.ts` | SETUP 2, TDD 2.5, AGENTS 6 | Ketiga dokumen diperbarui. Jika tes DI gagal setelah upgrade, pertimbangkan `unplugin-swc` |
+| D-002 | 28 Nov 2026 | Farros | Identitas GitHub: Farros `Elnathz`, Iqbal `norelac`, Satria `Jo9looo` | AGENTS 1.1, 11.2 | Tabel identitas AGENTS diperbarui |
+| D-003 | 28 Nov 2026 | Farros | Aturan oxlint `typescript/no-explicit-any` menjadi `warn` | AGENTS 7.1 | `apps/api/.oxlintrc.json` |
+| D-004 | 28 Nov 2026 | Farros | F06 di AGENTS disamakan dengan PRD: P0 direktori rujukan, P1 booking | PRD 3, AGENTS 2.1 | Tabel modul AGENTS |
+| D-005 | 28 Nov 2026 | Agen, atas mandat Farros | Menambah kasus tes T07 untuk F07 Recovery Circles | TDD 11, PRD FR-07.1 | Tabel tes TDD 11 |
+| D-006 | 28 Nov 2026 | Agen, disetujui Farros lewat rencana setup | Node 26.12.0 dipin untuk lokal. Prisma 7.10.1 resmi hanya sampai Node 24, generate dan pemuatan client sudah diuji, query belum | AGENTS 17, SETUP 2 | Jika query di WBS 1.7 bermasalah, turun ke Node 24 LTS |
+| D-007 | 28 Nov 2026 | Farros | Alur branch `dev-<nama>` ke `develop` ke `main`. Merge PR hanya dengan merge commit | AGENTS 11.1, SETUP 4, PRD 7.1 | Ketiga dokumen dan README diperbarui. Setelan repo perlu diubah pemilik |
+| D-008 | 28 Nov 2026 | Farros | Alur kerja agen: keputusan berbasis dokumen, log keputusan ini, handoff per orang, gerbang kerja dengan skill opsional, berlaku untuk semua agen tim | `docs/superpowers/specs/2026-11-28-agent-workflow-design.md` | AGENTS 3.2, 12, 12.2, 12.3 |
+| D-009 | 28 Nov 2026 | Agen, disetujui Farros lewat spec | Graphify: hanya Farros yang membangun graph. Yang di-commit hanya `graphify-out/graph.json` dan `graphify-out/GRAPH_REPORT.md` | Spec yang sama | `.graphifyignore`, `.gitignore`, AGENTS 12.3 |
+| D-010 | 28 Nov 2026 | Agen mengusulkan, disetujui Farros | Tab WBS mendapat kolom bantu R "Status checklist (otomatis)" yang menghitung deliverable Selesai dari tab Checklist. Status induk tetap manual setelah review | WBS, AGENTS 3.1 | AGENTS 3.1 diperbarui. Rumus ada di R5 |
+| D-011 | 28 Nov 2026 | Farros | Kolom "Status checklist (otomatis)" dipindah ke G, di sebelah Status. Menggantikan letak kolom R di D-010. Kolom sesudahnya bergeser satu huruf | WBS, AGENTS 3.1, D-010 | AGENTS 3.1: Bukti di O, Catatan di P, rumus di G, K, Q, R |
+| D-012 | 28 Nov 2026 | Farros | Pekerjaan WBS 1.12 dibagi: CI pemeriksaan (`.github/workflows/ci.yml`: lint, typecheck, tes, build di Linux, tanpa secret) dibuat lebih dulu dari sisi Farros. Deploy (GHCR, Vercel, VPS) tetap Satria. Satria mereview CI | SETUP 5, AGENTS 1.3, WBS 1.12 | SETUP 5 diberi catatan status |

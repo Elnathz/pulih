@@ -35,8 +35,8 @@ Lakukan ini di awal sesi, sebelum mengerjakan tugas apa pun:
 | Nama | Peran | Identitas Git atau GitHub | Branch kerja |
 |---|---|---|---|
 | Farros (Farros Rifantiarno Ramadhani) | Project Lead dan Backend Engineer | Username `Elnathz` | `dev-eln` |
-| Iqbal | Frontend Engineer | Diisi sendiri oleh Iqbal saat repo dibuat | `dev-iqbal` |
-| Satria | UI/UX Designer dan DevOps | Diisi sendiri oleh Satria saat repo dibuat | `dev-satria` |
+| Iqbal | Frontend Engineer | Username `norelac` | `dev-iqbal` |
+| Satria | UI/UX Designer dan DevOps | Username `Jo9looo` | `dev-satria` |
 
 Nama branch yang sedang aktif (`git branch --show-current`) juga bisa dipakai untuk mengenali orang yang bekerja.
 
@@ -64,7 +64,7 @@ Bacaan wajib sebelum bekerja: PRD bagian modul yang terkait, TDD bagian 3 sampai
 Cara kerja agen bersama Farros:
 - Berperan sebagai rekan teknis senior yang kritis. Tantang asumsi, tunjukkan celah (race condition, IDOR, state machine yang tidak lengkap, kebocoran data), dan jangan sekadar menyetujui.
 - Untuk perubahan skema, auth, pembayaran, kuota, atau state machine, tulis dulu ringkasan desain (tabel, constraint, transisi status, kasus tepi, tes yang dibutuhkan) dan minta konfirmasi sebelum menulis kode.
-- Selalu mulai dari kontrak: DTO, OpenAPI, tipe di `packages/contracts`, lalu service, lalu tes. Beri tahu Iqbal apa yang berubah di kontrak.
+- Selalu mulai dari kontrak: DTO, OpenAPI, tipe di `packages/contracts`, lalu tes gagal untuk logika yang bisa diuji (gerbang 3 di bagian 12.2), baru service sampai tesnya lulus. Beri tahu Iqbal apa yang berubah di kontrak.
 - Jika Farros meminta perubahan scope, catat dampaknya ke WBS, PRD, dan TDD, jangan hanya mengubah kode.
 - Bantu Farros memeriksa PR milik Iqbal dan Satria dari sisi aturan bisnis, keamanan, dan privasi, jika diminta.
 - Farros memegang persetujuan rilis. Siapkan bukti (hasil tes, migrasi, catatan keamanan), jangan menyatakan "siap rilis" sendiri.
@@ -204,12 +204,12 @@ Isi tab:
 
 | Tab | Isi | Kolom yang boleh diisi |
 |---|---|---|
-| WBS | Tugas induk: Kode, Sprint, Tugas, PIC, Prioritas, Status, Estimasi, Mulai, Selesai, Dependensi, Kriteria selesai, Acuan PRD/TDD | F Status, N Bukti / PR, O Catatan |
+| WBS | Tugas induk: Kode, Sprint, Tugas, PIC, Prioritas, Status, Status checklist, Estimasi, Mulai, Selesai, Dependensi, Kriteria selesai, Acuan PRD/TDD | F Status, O Bukti / PR, P Catatan |
 | Checklist | Deliverable per tugas induk: ID detail, Kode WBS, Deliverable, Bukti atau kriteria selesai, Handoff ke, Tenggat | J Status, K Link bukti |
 | Milestone, Timeline, Kebutuhan dan Gate | Gerbang M1 sampai M5, jadwal harian, kebutuhan dan gate | Hanya dibaca |
 | Ringkasan | Angka otomatis dari WBS dan Checklist | Hanya dibaca |
 
-Nilai Status hanya dari dropdown: Belum mulai, Berjalan, Review, Testing, Selesai, Ditunda, Blocked. Kolom J Telat, P Progres, dan Q Jam berbobot di tab WBS berisi rumus, jadi jangan pernah ditimpa. Jangan mengubah estimasi jam, tanggal, PIC, atau baris milik orang lain.
+Nilai Status hanya dari dropdown: Belum mulai, Berjalan, Review, Testing, Selesai, Ditunda, Blocked. Kolom G Status checklist, K Telat, Q Progres, dan R Jam berbobot di tab WBS berisi rumus, jadi jangan pernah ditimpa, termasuk dengan string kosong. Rumus kolom G hanya ada di sel G5 dan mengisi baris di bawahnya otomatis, menghitung deliverable Selesai dari tab Checklist (D-010, D-011). Cocokkan nama header di baris 4 sebelum menulis, karena huruf kolom bisa bergeser. Tanda "(cek review)" berarti semua deliverable selesai tetapi status induk belum Selesai. Tanda "(cek status)" berarti status induk Selesai padahal masih ada deliverable yang belum. Status induk tetap diisi manual setelah review, tidak mengikuti kolom G secara otomatis. Status di tab Checklist juga diisi manual. Jangan mengubah estimasi jam, tanggal, PIC, atau baris milik orang lain.
 
 Sebelum implementasi:
 1. Cari baris tab WBS dan Checklist milik orang yang bekerja (filter kolom PIC) yang sesuai tugas.
@@ -222,6 +222,16 @@ Setelah selesai:
 2. Menulis ke sheet adalah tindakan ke layanan eksternal. Tampilkan dulu sel yang akan diubah beserta nilai lama dan baru, lalu tunggu persetujuan.
 3. Isi Status dan Link bukti di Checklist per deliverable. Status tugas induk di tab WBS baru menjadi Selesai setelah semua deliverable-nya selesai dan review lolos. Sebelum itu pakai Berjalan, Review, atau Testing.
 4. Jangan memasukkan secret, data pengguna, atau isi sensitif ke sheet.
+
+### 3.2 Keputusan berbasis dokumen
+
+Setiap keputusan agen harus bisa ditunjuk dasarnya di dokumen.
+
+1. Sebelum menyusun rencana, baca entri terbaru di `docs/decisions.md`. Entri di sana berlaku di atas versi dokumen yang lebih lama.
+2. Setiap rencana dan laporan mengutip bagian dokumen yang menjadi dasar, misalnya `PRD F03 FR-03.2`, `TDD 5.2`, `AGENTS 9`, atau `D-007`.
+3. Jika dokumen tidak menjawab, saling bertentangan, atau pilihan yang tersedia berdampak ke anggota lain, berhenti dan tanyakan ke pemilik area (bagian 1.2). Kebutuhan, skema, keamanan, dan hal lintas area diputuskan Farros. Jangan memilih diam-diam dan jangan mengisi celah dengan asumsi.
+4. Setelah diputuskan, tambahkan entri di `docs/decisions.md` mengikuti aturan di berkas itu. Jika keputusan mengubah kebutuhan atau desain, ubah PRD atau TDD di PR yang sama.
+5. Keputusan kecil yang sepenuhnya di dalam area satu orang (nama variabel, susunan berkas di modulnya sendiri) tidak perlu dicatat.
 
 ## 4. Aturan lomba yang memengaruhi pekerjaan
 
@@ -478,13 +488,13 @@ Isi deskripsi PR: ID WBS dan FR, ringkasan perubahan, cara mengujinya, hasil tes
 
 Pengguna menetapkan aturan bahwa implementasi wajib dikonfirmasi dulu. Karena itu urutannya selalu begini.
 
-1. Pahami. Baca permintaan sampai selesai, baca dokumen yang relevan, baca baris WBS dan Checklist yang terkait (bagian 3.1), baca kode dan tes di sekitarnya, dan baca berkas yang dilampirkan pengguna secara penuh sebelum mengerjakan prompt. Tentukan ID WBS, ID FR, aktor, dan kriteria penerimaan.
+1. Pahami. Baca `docs/handoff/<nama>.md` milik orang yang bekerja dan entri terbaru `docs/decisions.md` (bagian 3.2). Baca permintaan sampai selesai, baca dokumen yang relevan, baca baris WBS dan Checklist yang terkait (bagian 3.1), baca kode dan tes di sekitarnya, dan baca berkas yang dilampirkan pengguna secara penuh sebelum mengerjakan prompt. Tentukan ID WBS, ID FR, aktor, dan kriteria penerimaan.
 2. Periksa. Cari dependensi, risiko (keamanan, privasi, konkurensi, kasus tepi), dan konflik dengan dokumen atau invarian.
 3. Usulkan. Tulis rencana singkat: apa yang akan diubah, berkas yang tersentuh, tes yang akan ditambah, asumsi, dan pertanyaan terbuka. Untuk permintaan yang jelas dan kecil cukup beberapa kalimat. Untuk perubahan besar atau berisiko (skema, auth, pembayaran, kuota, struktur) tulis lebih rinci.
 4. Tunggu konfirmasi. Jangan mulai mengimplementasikan sebelum pengguna menyetujui rencana. Jawaban pengguna atas pilihan yang kamu ajukan dihitung sebagai konfirmasi.
-5. Implementasikan. Mulai dari kontrak (atau data tiruan bertipe untuk UI mandiri), lalu logika, lalu tes. Perubahan kecil dan terfokus. Tidak ada refaktor yang tidak terkait.
+5. Implementasikan. Mulai dari kontrak (atau data tiruan bertipe untuk UI mandiri), lalu tes gagal untuk logika yang bisa diuji (gerbang 3 di bagian 12.2), baru logikanya sampai lulus. Perubahan kecil dan terfokus. Tidak ada refaktor yang tidak terkait.
 6. Uji. Jalankan lint, typecheck, tes, dan build yang relevan. Tes harus mencakup keberhasilan, validasi, penolakan karena bukan pemilik, balapan atau retry bila relevan, serta keadaan data kosong atau fitur nonaktif.
-7. Laporkan. Sebutkan berkas yang berubah, perintah yang dijalankan beserta hasil sebenarnya, tes yang gagal, bagian yang belum teruji, kebutuhan migrasi atau konfigurasi, dampak keamanan, dan blocker yang tersisa. Jangan mengarang deployment, benchmark, klaim klinis, atau status selesai.
+7. Laporkan. Sebutkan berkas yang berubah, perintah yang dijalankan beserta hasil sebenarnya, tes yang gagal, bagian yang belum teruji, kebutuhan migrasi atau konfigurasi, dampak keamanan, dan blocker yang tersisa. Jangan mengarang deployment, benchmark, klaim klinis, atau status selesai. Di akhir tugas atau sesi, perbarui `docs/handoff/<nama>.md` milik orang yang bekerja saja (status terakhir, langkah berikutnya, blocker, tanggal). Jangan menulis handoff orang lain. Pesan untuk orang lain ditulis di bagian "Butuh dari anggota lain" di handoff sendiri.
 8. Perbarui dokumen bila kontrak atau skema berubah. Tawarkan pembaruan baris WBS dan Checklist sesuai bagian 3.1, hanya dengan bukti nyata (tautan PR, Figma, hasil tes). Tugas induk selesai hanya setelah semua deliverable wajib dan review lolos. Jangan menghitung jam deliverable dua kali dan jangan menjadikan persentase sebagai persetujuan rilis.
 
 Gunakan skill yang tersedia bila sesuai, terutama untuk desain dan UI. Jangan menjalankan deployment, migrasi destruktif, atau tindakan ke layanan eksternal tanpa persetujuan eksplisit.
@@ -496,6 +506,35 @@ Gunakan skill yang tersedia bila sesuai, terutama untuk desain dan UI. Jangan me
 - Kata Inggris yang bukan istilah teknis di dalam kalimat Indonesia dicetak miring. Istilah teknis dan serapan yang sudah lazim tidak perlu.
 - Beri pendapat yang jujur. Jika rencana lemah, katakan alasannya. Jika ada hal yang dihindari atau dipoles, sebutkan biayanya. Jangan memberi validasi kosong.
 - Bedakan fakta, asumsi, rekomendasi, dan keputusan yang sudah disetujui.
+
+### 12.2 Gerbang kerja
+
+Berlaku untuk semua agen, apa pun alatnya. Setiap gerbang punya langkah manual yang wajib dijalankan. Skill di kolom terakhir hanya pelengkap jika alatmu punya skill itu (misalnya Claude Code dengan superpowers). Agen tanpa skill menjalankan langkah manualnya dan menyebut di laporan bahwa skill tidak tersedia. Dilarang mengaku menjalankan skill yang tidak dimuat.
+
+| Gerbang | Kapan | Langkah | Skill opsional |
+|---|---|---|---|
+| 1. Diskusi dan desain | Fitur baru, perubahan perilaku, arsitektur, alur pengguna | Manual: gali tujuan dan alasannya, sajikan 2 sampai 3 pendekatan beserta trade-off, minta pengguna memilih, tulis rancangan singkat, minta persetujuan, lalu susun rencana langkah yang bisa diverifikasi | `brainstorming`, lalu `writing-plans` |
+| 2. Debugging | Bug, tes gagal, perilaku aneh | Manual: reproduksi dulu, kumpulkan bukti, telusuri aliran data, uji satu hipotesis per kali, perbaiki akar masalah. Jangan menebak lalu mengubah kode | `systematic-debugging` |
+| 3. TDD | Logika yang bisa diuji (streak, kuota, uang, status, izin) | Manual: tulis tes gagal, pastikan gagal karena alasan yang benar, baru tulis kode minimal sampai lulus | `test-driven-development` |
+| 4. Review keamanan | Auth, role, kepemilikan, uang, kuota, upload, socket, enkripsi, deploy | Manual: periksa IDOR, race condition, state machine, kebocoran log dan respons, sesuai bagian 7 dan 10 | `security-review`, `requesting-code-review` |
+| 5. UI | Halaman dan komponen web | Manual: ikuti bagian 8, cek 360, 768, dan 1440 px, keyboard, fokus, kontras. Palet, font, dan token tetap wewenang Satria (bagian 8.3) | `ui-ux-pro-max`, `design-taste-frontend`, `unslop`, `dataviz` untuk grafik |
+| 6. Verifikasi | Sebelum mengklaim selesai, commit, atau membuka PR | Manual: jalankan perintah bagian 6 yang relevan, baca output-nya, laporkan hasil nyata termasuk yang gagal | `verification-before-completion` |
+| 7. Konteks kode | Menelusuri arsitektur, relasi berkas, atau dampak perubahan | Manual: baca `graphify-out/GRAPH_REPORT.md` bila ada, lalu cari dan verifikasi langsung di kode sumber. Graph bisa basi | `graphify` |
+
+Jika dua gerbang berlaku sekaligus, gerbang proses (1 atau 2) dijalankan lebih dulu, lalu gerbang lain mengikuti.
+
+### 12.3 Alat opsional
+
+rtk (pemadat output perintah shell):
+- Jika `rtk` tersedia, jalankan perintah shell lewat `rtk`, misalnya `rtk git status` atau `rtk pnpm test`.
+- Output rtk adalah hasil nyata yang dipadatkan. Jika kosong padahal seharusnya ada isi, janggal, atau bertentangan dengan exit code, ulangi dengan `rtk bypass <perintah>`.
+- Tanpa rtk, jalankan perintah biasa. Aturan bagian 6 tetap berlaku.
+
+Graphify (graph pengetahuan kode dan dokumen):
+- Hanya Farros yang membangun dan memperbarui graph (`/graphify .` pertama kali, `/graphify . --update` setelahnya), sebelum PR ke `develop` atau setelah perubahan besar (D-009).
+- Anggota lain dan agennya hanya membaca: `graphify-out/GRAPH_REPORT.md` untuk ringkasan, atau `graphify query`, `graphify path`, dan `graphify explain` jika CLI terpasang.
+- Yang di-commit hanya `graphify-out/graph.json` dan `graphify-out/GRAPH_REPORT.md`. Pengecualian indeks ada di `.graphifyignore`. Jangan menghapus pola di sana tanpa persetujuan Farros.
+- Graph bukan sumber kebenaran. Selalu verifikasi temuan di kode sumber dan dokumen.
 
 ## 13. Penggunaan AI dan tanggung jawab atas kode
 
@@ -594,6 +633,7 @@ Rencana sebelum implementasi:
 ```
 Tugas: <ringkasan>  (WBS <id>, FR <id>)
 Orang yang bekerja: <Farros | Iqbal | Satria>
+Acuan dokumen: <bagian PRD, TDD, AGENTS, atau ID D-NNN di docs/decisions.md>
 Yang akan diubah: <berkas dan modul>
 Pendekatan: <beberapa kalimat>
 Tes yang ditambah: <daftar>
