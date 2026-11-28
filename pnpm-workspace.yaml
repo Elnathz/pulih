@@ -3,6 +3,11 @@ packages:
   - 'packages/*'
 
 # Install scripts are denied unless listed here and set to true.
+# @scarf/scarf is install telemetry from swagger-ui, kept off on purpose.
 allowBuilds:
+  '@prisma/engines': true
+  '@scarf/scarf': false
+  esbuild: true
+  prisma: true
   sharp: false
   unrs-resolver: false
