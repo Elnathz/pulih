@@ -1,12 +1,13 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { ConsentPanel } from "./consent-panel";
+import { ConsentPanel, toConsentRequest } from "./consent-panel";
 
 afterEach(() => {
   cleanup();
 });
 
 const SCREENING = "Menyimpan hasil skrining";
+const UUID = "3f1a7c2e-5b4d-4e8a-9c1f-2d6b0a7e5c31";
 
 function switchFor(name: string) {
   return screen.getByRole("switch", { name });
@@ -41,5 +42,49 @@ describe("ConsentPanel", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Cabut persetujuan" }));
     expect(switchFor(SCREENING).getAttribute("aria-checked")).toBe("false");
+  });
+});
+
+/**
+ * Locks today's intended behaviour: no payload can be built until the approved
+ * document version exists. When CONSENT_VERSIONS is filled in, this test must
+ * change deliberately rather than by accident.
+ */
+describe("toConsentRequest", () => {
+  const PURPOSE = "screening" as const;
+
+  it("returns null while the approved version is undecided", () => {
+    expect(
+      toConsentRequest(PURPOSE, {
+        granted: true,
+        consentId: UUID,
+        version: null,
+      }),
+    ).toBeNull();
+  });
+
+  it("still returns null for a revoke with no recorded version", () => {
+    expect(
+      toConsentRequest(PURPOSE, {
+        granted: false,
+        consentId: UUID,
+        version: null,
+      }),
+    ).toBeNull();
+  });
+
+  it("builds the payload once a version is known", () => {
+    expect(
+      toConsentRequest(PURPOSE, {
+        granted: true,
+        consentId: UUID,
+        version: "v1",
+      }),
+    ).toEqual({
+      purpose: "screening",
+      version: "v1",
+      granted: true,
+      consentId: UUID,
+    });
   });
 });

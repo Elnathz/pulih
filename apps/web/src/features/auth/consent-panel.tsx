@@ -37,8 +37,15 @@ function initialState(): ConsentState {
 
 /**
  * Builds the `POST /me/consents` payload (D-017, D-018, D-020).
- * Returns null when the approved document version is still undecided, because
- * the backend rejects any guessed version with 422.
+ *
+ * Returns null while `CONSENT_VERSIONS[purpose]` is still null, because the
+ * backend compares the submitted version exactly against
+ * `CONSENT_CURRENT_VERSIONS` and answers 503 when that config is empty
+ * (`consent-version.ts`). That is the intended state today, not a defect.
+ *
+ * When wiring WBS 1.8: keep the `id` from the `ConsentRecord` response as the
+ * `consentId` for the next revoke (D-018). The id minted here only identifies
+ * the grant request.
  */
 export function toConsentRequest(
   purpose: ConsentPurpose,
