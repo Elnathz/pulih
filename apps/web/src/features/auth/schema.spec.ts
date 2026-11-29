@@ -3,8 +3,10 @@ import {
   CONSENT_PURPOSES,
   PSEUDONYM_MAX,
   PSEUDONYM_MIN,
+  REQUIRED_CONSENT_PURPOSES,
   loginSchema,
   profileSchema,
+  recordConsentSchema,
   registerSchema,
 } from "./schema";
 
@@ -108,5 +110,30 @@ describe("consent purposes", () => {
   it("tracks unique purposes", () => {
     const purposes = CONSENT_PURPOSES.map((item) => item.purpose);
     expect(new Set(purposes).size).toBe(purposes.length);
+  });
+
+  it("matches the backend enum from D-017 exactly", () => {
+    expect(CONSENT_PURPOSES.map((item) => item.purpose)).toEqual([
+      "terms",
+      "privacy",
+      "screening",
+      "intervention",
+      "partner_summary",
+      "notifications",
+    ]);
+  });
+
+  it("requires terms and privacy before other features unlock", () => {
+    expect(REQUIRED_CONSENT_PURPOSES).toEqual(["terms", "privacy"]);
+  });
+
+  it("rejects a consent payload without a client UUID", () => {
+    expect(
+      recordConsentSchema.safeParse({
+        purpose: "terms",
+        version: "v1",
+        granted: true,
+      }).success,
+    ).toBe(false);
   });
 });

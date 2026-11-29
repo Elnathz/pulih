@@ -9,6 +9,7 @@ import { FieldMessage } from "@/components/ui/field-message";
 import { FormField, describedBy } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { AuthBackendNotice } from "./auth-backend-notice";
+import { ConsentVersionSuffix } from "./consent-version-suffix";
 import {
   CONSENT_VERSIONS,
   PASSWORD_MIN,
@@ -139,8 +140,8 @@ export function RegisterForm() {
             {...register("acceptTerms")}
           />
           <span>
-            Saya menyetujui Ketentuan Layanan versi{" "}
-            <span className="tabular-nums">{CONSENT_VERSIONS.terms}</span>.
+            Saya menyetujui Ketentuan Layanan
+            <ConsentVersionSuffix version={CONSENT_VERSIONS.terms} />.
           </span>
         </label>
         {errors.acceptTerms?.message ? (
@@ -159,8 +160,8 @@ export function RegisterForm() {
             {...register("acceptPrivacy")}
           />
           <span>
-            Saya menyetujui Kebijakan Privasi versi{" "}
-            <span className="tabular-nums">{CONSENT_VERSIONS.privacy}</span>.
+            Saya menyetujui Kebijakan Privasi
+            <ConsentVersionSuffix version={CONSENT_VERSIONS.privacy} />.
           </span>
         </label>
         {errors.acceptPrivacy?.message ? (

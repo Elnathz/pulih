@@ -6,15 +6,27 @@ import { z } from "zod";
  * role, consent version, and session validity (AGENTS 0.5, TDD 3.3).
  */
 
-// ponytail: consent versions hardcoded until POST /me/consents (WBS 1.8)
-// returns authoritative versions; then read them from the API payload.
-export const CONSENT_VERSIONS = {
-  terms: "2026-11-draft",
-  privacy: "2026-11-draft",
-} as const;
+/**
+ * Approved document versions per purpose. `null` means the version has not
+ * been decided yet: the backend compares the submitted version exactly against
+ * CONSENT_CURRENT_VERSIONS and answers 503 when that config is empty, so a
+ * guessed value would fail for every user. Fill these from the deployed config
+ * (D-017) — never invent a version string.
+ */
+// ponytail: hardcoded nulls until GET /consents exposes the active version;
+// then drop this map and read the version from the API payload.
+export const CONSENT_VERSIONS: Record<ConsentPurpose, string | null> = {
+  terms: null,
+  privacy: null,
+  screening: null,
+  intervention: null,
+  partner_summary: null,
+  notifications: null,
+};
 
 export const PSEUDONYM_MIN = 3;
-export const PSEUDONYM_MAX = 24;
+/** Backend `BootstrapProfileDto` caps username at 32 characters. */
+export const PSEUDONYM_MAX = 32;
 export const PASSWORD_MIN = 8;
 
 const pseudonym = z
@@ -89,20 +101,49 @@ export const profileSchema = z.object({
 });
 export type ProfileInput = z.infer<typeof profileSchema>;
 
-/** Consent purposes tracked per TDD 3.3. Revoking stops future sharing only. */
+/**
+ * Consent purposes. Must match the backend enum in
+ * `apps/api/src/modules/consent/dto/record-consent.dto.ts` exactly (D-017);
+ * a mismatch is rejected by `@IsIn` with 422.
+ */
 export const CONSENT_PURPOSES = [
-  { purpose: "terms", label: "Ketentuan Layanan" },
-  { purpose: "privacy", label: "Kebijakan Privasi" },
-  { purpose: "screening_storage", label: "Menyimpan hasil skrining" },
-  { purpose: "intervention_history", label: "Menyimpan riwayat Jeda" },
-  { purpose: "partner_summary", label: "Berbagi ringkasan ke mitra Karya" },
-  { purpose: "notifications", label: "Notifikasi pengingat" },
+  { purpose: "terms", label: "Ketentuan Layanan", required: true },
+  { purpose: "privacy", label: "Kebijakan Privasi", required: true },
+  { purpose: "screening", label: "Menyimpan hasil skrining", required: false },
+  {
+    purpose: "intervention",
+    label: "Menyimpan riwayat Jeda",
+    required: false,
+  },
+  {
+    purpose: "partner_summary",
+    label: "Berbagi ringkasan ke mitra Karya",
+    required: false,
+  },
+  {
+    purpose: "notifications",
+    label: "Notifikasi pengingat",
+    required: false,
+  },
 ] as const;
 
 export type ConsentPurpose = (typeof CONSENT_PURPOSES)[number]["purpose"];
 
-export const consentToggleSchema = z.object({
-  purpose: z.string().min(1),
+/** Purposes the guard requires before non-account features unlock (D-019). */
+export const REQUIRED_CONSENT_PURPOSES = CONSENT_PURPOSES.filter(
+  (item) => item.required,
+).map((item) => item.purpose);
+
+export const recordConsentSchema = z.object({
+  purpose: z.enum(
+    CONSENT_PURPOSES.map((item) => item.purpose) as [
+      ConsentPurpose,
+      ...ConsentPurpose[],
+    ],
+  ),
+  version: z.string().min(1).max(64),
   granted: z.boolean(),
+  /** Client-generated UUID: reused on retry, identifies the record on revoke (D-018, D-020). */
+  consentId: z.string().uuid(),
 });
-export type ConsentToggleInput = z.infer<typeof consentToggleSchema>;
+export type RecordConsentInput = z.infer<typeof recordConsentSchema>;

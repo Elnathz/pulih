@@ -2,62 +2,137 @@
 
 import * as React from "react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { ConfirmDialog } from "./confirm-dialog";
-import { CONSENT_PURPOSES } from "./schema";
+import {
+  CONSENT_PURPOSES,
+  CONSENT_VERSIONS,
+  recordConsentSchema,
+  type ConsentPurpose,
+  type RecordConsentInput,
+} from "./schema";
 
-type ConsentState = Record<string, boolean>;
+interface ConsentEntry {
+  granted: boolean;
+  /** Client-generated UUID of the consent record; reused on retry (D-020). */
+  consentId: string;
+  /** Version the user agreed to; null while the approved version is undecided. */
+  version: string | null;
+}
+
+type ConsentState = Record<ConsentPurpose, ConsentEntry>;
+
+function initialState(): ConsentState {
+  return Object.fromEntries(
+    CONSENT_PURPOSES.map((item) => [
+      item.purpose,
+      { granted: false, consentId: crypto.randomUUID(), version: null },
+    ]),
+  ) as ConsentState;
+}
 
 /**
- * Consent toggles per TDD 3.3. Turning a purpose off is gated by a dialog
- * because revocation stops future sharing; it never deletes past data.
- * ponytail: in-memory state until POST /me/consents (WBS 1.8); swap for a
- * TanStack Query mutation then.
+ * Builds the `POST /me/consents` payload (D-017, D-018, D-020).
+ * Returns null when the approved document version is still undecided, because
+ * the backend rejects any guessed version with 422.
+ */
+export function toConsentRequest(
+  purpose: ConsentPurpose,
+  entry: ConsentEntry,
+): RecordConsentInput | null {
+  const version = entry.granted
+    ? (entry.version ?? CONSENT_VERSIONS[purpose])
+    : entry.version;
+  const candidate = {
+    purpose,
+    version,
+    granted: entry.granted,
+    consentId: entry.consentId,
+  };
+  const parsed = recordConsentSchema.safeParse(candidate);
+  return parsed.success ? parsed.data : null;
+}
+
+/**
+ * Consent toggles per TDD 3.3. Revoking is gated by a dialog because it stops
+ * future sharing; past records are kept.
+ *
+ * ponytail: state is local until the Supabase session exists (WBS 1.8). When it
+ * does, replace `toConsentRequest` output with a TanStack Query mutation and
+ * seed this state from `GET /me/consents`.
  */
 export function ConsentPanel() {
-  const [state, setState] = React.useState<ConsentState>(() =>
-    Object.fromEntries(CONSENT_PURPOSES.map((item) => [item.purpose, false])),
+  const [state, setState] = React.useState<ConsentState>(initialState);
+  const [pendingRevoke, setPendingRevoke] = React.useState<ConsentPurpose | null>(
+    null,
   );
-  const [pendingRevoke, setPendingRevoke] = React.useState<string | null>(null);
 
   const pendingItem = CONSENT_PURPOSES.find(
     (item) => item.purpose === pendingRevoke,
   );
 
-  function requestChange(purpose: string, next: boolean) {
-    if (!next) {
-      setPendingRevoke(purpose);
-      return;
-    }
-    setState((prev) => ({ ...prev, [purpose]: true }));
+  function grant(purpose: ConsentPurpose) {
+    const entry = state[purpose];
+    const version = entry.version ?? CONSENT_VERSIONS[purpose];
+    setState((prev) => ({
+      ...prev,
+      [purpose]: {
+        // A fresh grant needs a fresh record id; reusing a revoked one is a 409.
+        consentId: entry.granted ? entry.consentId : crypto.randomUUID(),
+        granted: true,
+        version,
+      },
+    }));
+  }
+
+  function revoke(purpose: ConsentPurpose) {
+    setState((prev) => ({
+      ...prev,
+      [purpose]: { ...prev[purpose], granted: false },
+    }));
   }
 
   return (
     <div className="flex flex-col gap-3">
       <ul className="flex flex-col divide-y divide-border">
         {CONSENT_PURPOSES.map((item) => {
-          const granted = state[item.purpose];
-          const inputId = `consent-${item.purpose}`;
-          const labelId = `${inputId}-label`;
+          const entry = state[item.purpose];
+          const labelId = `consent-${item.purpose}-label`;
+          const versionReady =
+            (entry.version ?? CONSENT_VERSIONS[item.purpose]) !== null;
           return (
             <li
               key={item.purpose}
               className="flex items-center justify-between gap-4 py-3"
             >
-              <span id={labelId} className="text-sm text-foreground">
-                {item.label}
+              <span className="flex flex-wrap items-center gap-2">
+                <span id={labelId} className="text-sm text-foreground">
+                  {item.label}
+                </span>
+                {item.required ? (
+                  <Badge variant="outline">wajib</Badge>
+                ) : null}
+                {!versionReady ? (
+                  <span className="text-xs text-muted-foreground">
+                    versi belum ditetapkan
+                  </span>
+                ) : null}
               </span>
               <button
-                id={inputId}
                 type="button"
                 role="switch"
-                aria-checked={granted}
+                aria-checked={entry.granted}
                 aria-labelledby={labelId}
-                onClick={() => requestChange(item.purpose, !granted)}
-                data-state={granted ? "on" : "off"}
+                onClick={() =>
+                  entry.granted
+                    ? setPendingRevoke(item.purpose)
+                    : grant(item.purpose)
+                }
+                data-state={entry.granted ? "on" : "off"}
                 className="inline-flex h-6 w-11 shrink-0 items-center rounded-full border border-border bg-muted px-0.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-[state=on]:bg-primary"
               >
                 <span className="sr-only">
-                  {granted ? "Diberikan" : "Dicabut"}
+                  {entry.granted ? "Diberikan" : "Dicabut"}
                 </span>
                 <span
                   aria-hidden="true"
@@ -79,11 +154,14 @@ export function ConsentPanel() {
         confirmLabel="Cabut persetujuan"
         destructive
         onConfirm={() => {
-          if (pendingRevoke) {
-            setState((prev) => ({ ...prev, [pendingRevoke]: false }));
-          }
+          if (pendingRevoke) revoke(pendingRevoke);
         }}
       />
+
+      <p className="text-xs text-muted-foreground">
+        Perubahan belum tersimpan. Pencatatan ke server menunggu backend auth
+        (WBS 1.8) dan versi dokumen yang disetujui.
+      </p>
 
       <Button variant="outline" className="w-fit" disabled>
         Simpan perubahan (menunggu WBS 1.8)

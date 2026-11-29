@@ -89,10 +89,34 @@ describe("ApiErrorNotice", () => {
     expect(alert.textContent).toContain("req-9");
   });
 
-  it("distinguishes a taken pseudonym from a validation error", () => {
-    render(<ApiErrorNotice status={409} />);
+  it("separates the three meanings of a 409", () => {
+    const { rerender } = render(<ApiErrorNotice status={409} context="bootstrap" />);
     expect(screen.getByRole("alert").textContent).toContain(
-      "sudah dipakai",
+      "sudah dibuat dengan data berbeda",
+    );
+
+    rerender(<ApiErrorNotice status={409} context="consent" />);
+    expect(screen.getByRole("alert").textContent).toContain(
+      "sudah berubah di tempat lain",
+    );
+
+    rerender(<ApiErrorNotice status={409} />);
+    expect(screen.getByRole("alert").textContent).toContain(
+      "Ada data yang bentrok",
+    );
+  });
+
+  it("explains that consent recording is not configured yet", () => {
+    render(<ApiErrorNotice status={503} context="consent" />);
+    const text = screen.getByRole("alert").textContent ?? "";
+    expect(text).toContain("belum siap");
+    expect(text).toContain("Persetujuan yang sudah ada tidak berubah");
+  });
+
+  it("warns that a stale consent version must be reloaded", () => {
+    render(<ApiErrorNotice status={422} context="consent" />);
+    expect(screen.getByRole("alert").textContent).toContain(
+      "Versi dokumen belum cocok",
     );
   });
 });
