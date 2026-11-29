@@ -246,7 +246,7 @@ erDiagram
 
 | Tabel | Kolom (selain id dan timestamp) | Constraint dan indeks |
 |---|---|---|
-| profiles | auth_user_id uuid, username varchar(32), timezone varchar(64), adult_confirmed_at timestamp?, status enum ACTIVE/SUSPENDED/DELETION_PENDING, locale varchar(8) | UQ auth_user_id, UQ lower(username), tidak ada email publik |
+| profiles | auth_user_id uuid, username varchar(32), timezone varchar(64), adult_confirmed_at timestamp?, status enum ACTIVE/SUSPENDED/DELETION_PENDING, locale varchar(8) | UQ auth_user_id, FK auth.users ON DELETE RESTRICT, UQ lower(username), tidak ada email publik |
 | roles | code varchar(32), label varchar(80) | UQ code |
 | user_roles | user_id uuid FK profiles, role_id uuid FK roles, granted_by uuid? | PK user_id+role_id |
 | consents | user_id FK, purpose varchar, version varchar, granted_at timestamp, revoked_at timestamp? | Indeks user_id, purpose, granted_at |
