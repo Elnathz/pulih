@@ -40,10 +40,10 @@ export function PasswordResetForm() {
           id="email"
           type="email"
           autoComplete="email"
-          autoFocus
           aria-invalid={errors.email ? true : undefined}
           aria-describedby={describedBy(
-            errors.email ? "email-error" : "email-hint",
+            "email-hint",
+            errors.email ? "email-error" : undefined,
           )}
           {...register("email")}
         />

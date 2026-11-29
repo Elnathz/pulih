@@ -37,10 +37,10 @@ export function ResetPasswordForm() {
           id="password"
           type="password"
           autoComplete="new-password"
-          autoFocus
           aria-invalid={errors.password ? true : undefined}
           aria-describedby={describedBy(
-            errors.password ? "password-error" : "password-hint",
+            "password-hint",
+            errors.password ? "password-error" : undefined,
           )}
           {...register("password")}
         />
