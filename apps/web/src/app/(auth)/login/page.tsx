@@ -1,20 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { LoginForm } from "@/features/auth/login-form";
-import { SessionExpiredNotice } from "@/features/auth/session-expired-notice";
+import { SessionExpiredSlot } from "@/features/auth/session-expired-slot";
 
 export const metadata: Metadata = {
   title: "Masuk | Pulih",
 };
 
-interface LoginPageProps {
-  searchParams: Promise<{ sesi?: string }>;
-}
-
-export default async function LoginPage({ searchParams }: LoginPageProps) {
-  const { sesi } = await searchParams;
-  const expired = sesi === "kedaluwarsa";
-
+export default function LoginPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
@@ -27,7 +21,9 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         </p>
       </div>
 
-      {expired ? <SessionExpiredNotice /> : null}
+      <Suspense fallback={null}>
+        <SessionExpiredSlot />
+      </Suspense>
 
       <LoginForm />
 
