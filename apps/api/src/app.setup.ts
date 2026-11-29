@@ -1,4 +1,7 @@
-import type { INestApplication } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import { ValidationPipe, type INestApplication } from '@nestjs/common';
+import type { NextFunction, Request, Response } from 'express';
+import { ApiExceptionFilter } from './common/api-exception.filter.js';
 
 export const API_PREFIX = 'api/v1';
 
@@ -14,6 +17,13 @@ export function parseCorsOrigins(raw: string | undefined): string[] {
 
 // Shared by main.ts and the e2e tests so both run the same HTTP setup.
 export function configureApp(app: INestApplication): void {
+  app.use((request: Request & { requestId?: string }, response: Response, next: NextFunction) => {
+    request.requestId = randomUUID();
+    response.setHeader('Cache-Control', 'no-store');
+    next();
+  });
   app.setGlobalPrefix(API_PREFIX);
   app.enableCors({ origin: parseCorsOrigins(process.env.CORS_ORIGINS) });
+  app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true }));
+  app.useGlobalFilters(new ApiExceptionFilter());
 }

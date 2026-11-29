@@ -1,0 +1,96 @@
+import type { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import type { App } from 'supertest/types.js';
+import { vi } from 'vitest';
+import { AppModule } from '../src/app.module.js';
+import { configureApp } from '../src/app.setup.js';
+import { AuthService } from '../src/modules/auth/auth.service.js';
+import { UsersService } from '../src/modules/users/users.service.js';
+import { ConsentService } from '../src/modules/consent/consent.service.js';
+
+const profile = {
+  id: '22222222-2222-4222-8222-222222222222', username: 'samaran', timezone: 'Asia/Jakarta',
+  locale: 'id', status: 'ACTIVE', adultConfirmed: true, roles: ['USER'],
+};
+
+describe('profile endpoint (e2e)', () => {
+  let app: INestApplication<App>;
+
+  beforeAll(async () => {
+    const auth = {
+      authenticate: vi.fn().mockResolvedValue({ authUserId: '11111111-1111-4111-8111-111111111111', profile }),
+      assertEmailVerified: vi.fn().mockResolvedValue(undefined),
+      assertRequiredConsents: vi.fn().mockResolvedValue(undefined),
+    };
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(AuthService).useValue(auth)
+      .overrideProvider(UsersService).useValue({
+        bootstrap: vi.fn().mockResolvedValue(profile),
+        updateProfile: vi.fn().mockResolvedValue(profile),
+      })
+      .overrideProvider(ConsentService).useValue({ list: vi.fn().mockResolvedValue([]), record: vi.fn().mockResolvedValue({
+        id: '44444444-4444-4444-8444-444444444444', purpose: 'privacy', version: 'v1',
+        grantedAt: '2026-11-29T00:00:00.000Z', revokedAt: null,
+      }) }).compile();
+    app = moduleRef.createNestApplication();
+    configureApp(app);
+    await app.init();
+  });
+
+  afterAll(async () => { await app.close(); });
+
+  it('returns only the signed-in user profile and disables caching', async () => {
+    const result = await request(app.getHttpServer()).get('/api/v1/me')
+      .set('Authorization', 'Bearer synthetic-token').expect(200);
+    expect(result.body).toEqual({ data: profile });
+    expect(result.headers['cache-control']).toContain('no-store');
+    expect(JSON.stringify(result.body)).not.toContain('synthetic-token');
+    expect(JSON.stringify(result.body)).not.toContain('authUserId');
+  });
+
+  it('rejects requests without a token', async () => {
+    await request(app.getHttpServer()).get('/api/v1/me').expect(401);
+  });
+
+  it('accepts a verified bootstrap request without trusting a client role', async () => {
+    const valid = { username: 'samaran', timezone: 'Asia/Jakarta', adultConsent: true };
+    const result = await request(app.getHttpServer()).post('/api/v1/me/bootstrap')
+      .set('Authorization', 'Bearer synthetic-token').send(valid).expect(200);
+    expect(result.body).toEqual({ data: profile });
+    await request(app.getHttpServer()).post('/api/v1/me/bootstrap')
+      .set('Authorization', 'Bearer synthetic-token').send({ ...valid, role: 'ADMIN' }).expect(400);
+    await request(app.getHttpServer()).post('/api/v1/me/bootstrap')
+      .set('Authorization', 'Bearer synthetic-token').send({ ...valid, adultConsent: false }).expect(400);
+  });
+
+  it('allows only approved profile fields and rejects privilege escalation', async () => {
+    await request(app.getHttpServer()).patch('/api/v1/me')
+      .set('Authorization', 'Bearer synthetic-token').send({ timezone: 'Asia/Jakarta' }).expect(200);
+    await request(app.getHttpServer()).patch('/api/v1/me')
+      .set('Authorization', 'Bearer synthetic-token').send({ role: 'ADMIN' }).expect(400);
+    await request(app.getHttpServer()).patch('/api/v1/me')
+      .set('Authorization', 'Bearer synthetic-token').send({ userId: profile.id }).expect(400);
+  });
+
+  it('rejects unauthenticated and forged consent requests', async () => {
+    await request(app.getHttpServer()).post('/api/v1/me/consents').send({ purpose: 'privacy', version: 'v1', granted: true, consentId: '44444444-4444-4444-8444-444444444444' }).expect(401);
+    await request(app.getHttpServer()).post('/api/v1/me/consents').set('Authorization', 'Bearer synthetic-token')
+      .send({ purpose: 'privacy', version: 'v1', granted: true, consentId: '44444444-4444-4444-8444-444444444444', userId: profile.id }).expect(400);
+  });
+
+  it('returns the current user consent without exposing identity details', async () => {
+    const response = await request(app.getHttpServer()).post('/api/v1/me/consents')
+      .set('Authorization', 'Bearer synthetic-token').send({ purpose: 'privacy', version: 'v1', granted: true, consentId: '44444444-4444-4444-8444-444444444444' }).expect(200);
+    expect(response.body.data.purpose).toBe('privacy');
+    expect(response.headers['cache-control']).toContain('no-store');
+    expect(JSON.stringify(response.body)).not.toContain('synthetic-token');
+    expect(JSON.stringify(response.body)).not.toContain('authUserId');
+  });
+
+  it('allows reading active consents for account setup', async () => {
+    const response = await request(app.getHttpServer()).get('/api/v1/me/consents')
+      .set('Authorization', 'Bearer synthetic-token').expect(200);
+    expect(response.body).toEqual({ data: [] });
+  });
+});

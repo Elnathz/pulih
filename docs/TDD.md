@@ -206,6 +206,12 @@ Consent dicatat per tujuan dan versi: terms, privasi, simpan skrining opsional, 
 
 Maksimal satu consent aktif per pengguna dan tujuan (D-015). Persetujuan eksplisit untuk versi baru menonaktifkan versi lama dan membuat catatan baru dalam satu transaksi; tidak ada persetujuan otomatis. Riwayat tetap tersedia dan audit membedakan pergantian versi dari pencabutan oleh pengguna.
 
+Kode tujuan API adalah `terms`, `privacy`, `screening`, `intervention`, `partner_summary`, dan `notifications` (D-017). API hanya menerima pemberian consent untuk versi terkini yang dikonfigurasi server; versi yang tidak tersedia menghasilkan 503, versi tidak cocok menghasilkan 422. Pencabutan tetap dapat dilakukan tanpa konfigurasi versi saat ini. Ulangan pencabutan mengembalikan waktu sebelumnya tanpa audit baru; catatan yang tidak ada menghasilkan 404.
+
+Pencabutan menyertakan `consentId` catatan yang dituju; jika ada catatan aktif lain untuk tujuan yang sama, API mengembalikan 409 agar pencabutan lama tidak mencabut persetujuan baru (D-018). `GET /me/consents` mengembalikan consent aktif milik pengguna. Akses fitur akun mensyaratkan terms dan privacy aktif, dengan pengecualian akses publik, bootstrap, pembacaan profil sendiri untuk setup, dan pengaturan consent (D-019).
+
+Saat memberikan consent, klien membuat UUID `consentId` dan memakai UUID yang sama untuk retry; untuk persetujuan baru setelah pencabutan, klien membuat UUID baru (D-020). Retry pemberian yang sudah dicabut menghasilkan 409 dan tidak mengaktifkan ulang consent.
+
 ## 4. Skema database
 
 ### 4.1 Konvensi dan ERD
@@ -544,10 +550,11 @@ Path relatif terhadap `/api/v1`.
 |---|---|---|
 | GET /health | Publik | Liveness saja, tanpa secret |
 | GET /ready | Ops terbatas | Kesehatan DB, status 200 atau 503 |
-| POST /me/bootstrap | Auth | username, adultConsent, timezone, hasilnya profil. Idempotent |
+| POST /me/bootstrap | Auth | username, adultConsent, timezone, hasilnya profil. Ulangan dengan data sama mengembalikan profil; data berbeda menghasilkan 409 (D-016) |
 | GET /me | Auth | Profil sendiri beserta role dan flag |
 | PATCH /me | User | Hanya field dalam allowlist |
-| POST /me/consents | User | purpose, version, granted, hasilnya catatan |
+| GET /me/consents | User | Daftar consent aktif milik pengguna, termasuk ID untuk pencabutan |
+| POST /me/consents | User | purpose, version, granted, consentId; hasilnya catatan |
 | POST /me/export | User | Permintaan ekspor milik sendiri, butuh reauth baru |
 | POST /me/deletion | User | Permintaan penghapusan, butuh reauth baru |
 | GET /education/articles | Guest | category, search, cursor, hasilnya daftar terbit |

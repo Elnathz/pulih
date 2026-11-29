@@ -140,6 +140,7 @@ NODE_ENV=development
 PORT=3001
 CORS_ORIGINS=http://localhost:3000
 SUPABASE_URL=
+SUPABASE_PUBLISHABLE_KEY=
 SUPABASE_JWKS_URL=
 JWT_ISSUER=
 JWT_AUDIENCE=
@@ -155,6 +156,9 @@ DEMO_MODE=true
 Aturan pengisian:
 
 - Isi nilai dari dashboard proyek yang benar. Jangan menebak issuer atau audience, dan jangan menyalin service role key ke web.
+- Isi `SUPABASE_PUBLISHABLE_KEY` dengan publishable key proyek yang sama, bukan service role key. API memakai kunci ini untuk pemeriksaan pengguna ke Supabase Auth.
+- Isi `CONSENT_CURRENT_VERSIONS` dengan objek JSON yang memetakan tujuan ke versi dokumen yang benar-benar telah disetujui, misalnya `{"privacy":"<versi-yang-disetujui>"}`. Jika versi tujuan belum dikonfigurasi, pemberian consent untuk tujuan itu menghasilkan 503; pencabutan tetap dapat dilakukan. Jangan menggunakan placeholder sebagai versi dokumen nyata.
+- Setelah mengubah DTO atau endpoint, jalankan `pnpm --filter @pulih/api contracts:generate` untuk menghasilkan tipe OpenAPI bersama. Periksa kesesuaiannya dengan `pnpm --filter @pulih/api contracts:check`.
 - Buat key acak 32 byte dengan crypto tooling, simpan di secret manager, dan pakai encoding yang disepakati backend.
 - Pisahkan development dan kompetisi.
 - `.gitignore` berisi `.env`, `.env.*` kecuali file example, `node_modules`, `.next`, `dist`, `coverage`, dump lokal, dan bukti privat.
