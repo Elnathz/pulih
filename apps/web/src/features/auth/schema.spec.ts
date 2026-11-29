@@ -1,0 +1,112 @@
+import { describe, expect, it } from "vitest";
+import {
+  CONSENT_PURPOSES,
+  PSEUDONYM_MAX,
+  PSEUDONYM_MIN,
+  loginSchema,
+  profileSchema,
+  registerSchema,
+} from "./schema";
+
+const validRegister = {
+  pseudonym: "langit_biru",
+  email: "user@example.com",
+  password: "rahasia123",
+  passwordConfirm: "rahasia123",
+  isAdult: true,
+  acceptTerms: true,
+  acceptPrivacy: true,
+};
+
+describe("registerSchema", () => {
+  it("accepts a complete registration", () => {
+    expect(registerSchema.safeParse(validRegister).success).toBe(true);
+  });
+
+  it("requires adult confirmation", () => {
+    const result = registerSchema.safeParse({
+      ...validRegister,
+      isAdult: false,
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues[0]?.path).toEqual(["isAdult"]);
+    }
+  });
+
+  it("requires both consent acceptances", () => {
+    const noTerms = registerSchema.safeParse({
+      ...validRegister,
+      acceptTerms: false,
+    });
+    const noPrivacy = registerSchema.safeParse({
+      ...validRegister,
+      acceptPrivacy: false,
+    });
+    expect(noTerms.success).toBe(false);
+    expect(noPrivacy.success).toBe(false);
+  });
+
+  it("rejects mismatched password confirmation", () => {
+    const result = registerSchema.safeParse({
+      ...validRegister,
+      passwordConfirm: "beda123456",
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues[0]?.path).toEqual(["passwordConfirm"]);
+    }
+  });
+
+  it("rejects pseudonyms with spaces or symbols", () => {
+    expect(
+      registerSchema.safeParse({ ...validRegister, pseudonym: "dua kata" })
+        .success,
+    ).toBe(false);
+    expect(
+      registerSchema.safeParse({ ...validRegister, pseudonym: "a".repeat(PSEUDONYM_MIN - 1) })
+        .success,
+    ).toBe(false);
+    expect(
+      registerSchema.safeParse({ ...validRegister, pseudonym: "a".repeat(PSEUDONYM_MAX + 1) })
+        .success,
+    ).toBe(false);
+  });
+
+  it("rejects malformed email", () => {
+    expect(
+      registerSchema.safeParse({ ...validRegister, email: "bukan-email" })
+        .success,
+    ).toBe(false);
+  });
+});
+
+describe("loginSchema", () => {
+  it("requires a non-empty password", () => {
+    expect(loginSchema.safeParse({ email: "a@b.co", password: "" }).success).toBe(
+      false,
+    );
+  });
+});
+
+describe("profileSchema", () => {
+  it("accepts an IANA timezone", () => {
+    expect(
+      profileSchema.safeParse({ pseudonym: "langit", timezone: "Asia/Jakarta" })
+        .success,
+    ).toBe(true);
+  });
+
+  it("rejects a non-IANA timezone string", () => {
+    expect(
+      profileSchema.safeParse({ pseudonym: "langit", timezone: "WIB" }).success,
+    ).toBe(false);
+  });
+});
+
+describe("consent purposes", () => {
+  it("tracks unique purposes", () => {
+    const purposes = CONSENT_PURPOSES.map((item) => item.purpose);
+    expect(new Set(purposes).size).toBe(purposes.length);
+  });
+});
