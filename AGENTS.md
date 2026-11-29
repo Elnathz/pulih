@@ -569,6 +569,14 @@ Kasus kritis yang harus ada (rinci di TDD bagian 11, T00 sampai T16):
 
 Jangan menyatakan hasil tes, kinerja, atau benchmark sebelum benar-benar dijalankan. Laporkan lulus atau gagal beserta lingkungan tesnya.
 
+### 14.1 Performa sebagai bagian dari pekerjaan
+
+- Pertimbangkan waktu muat, respons interaksi, dan kebutuhan resource sejak merancang setiap fitur, terutama pada alur P0 dan perangkat mobile.
+- Hindari query N+1, pengambilan data berlebihan, pemuatan aset atau dependensi yang tidak diperlukan, dan pekerjaan berulang. Ukur bottleneck sebelum melakukan optimasi yang menambah kompleksitas.
+- Gunakan target awal PRD NFR-04 dan skenario TDD 9: 20 pengguna virtual, p95 baca di bawah 500 ms, mutasi di bawah 1 detik, dan tingkat galat di bawah 1%. Ini target, bukan hasil yang sudah tercapai.
+- Untuk pengujian beban, catat lingkungan, region, skenario, jumlah pengguna, waktu respons, tingkat galat, dan penggunaan resource yang relevan. Gunakan data sintetis dan laporkan hasil apa adanya.
+- Optimasi tidak boleh mengurangi keamanan, otorisasi, privasi, atau aksesibilitas. Data privat tetap `no-store` dan tidak masuk cache publik.
+
 ## 15. Milestone dan gerbang rilis
 
 Baseline WBS: 67 tugas induk dan 104 deliverable detail. Estimasi 327 jam P0 dan 61 jam P1 (total 388 jam). Ini estimasi, bukan kapasitas atau progres aktual. Seluruh 21 hari kalender dihitung. Ikuti WBS terbaru bila berubah.
