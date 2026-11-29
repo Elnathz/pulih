@@ -204,6 +204,8 @@ Yang tidak boleh masuk log: JWT, jurnal, isi pesan, jawaban skrining, utang, dan
 
 Consent dicatat per tujuan dan versi: terms, privasi, simpan skrining opsional, riwayat intervensi opsional, ringkasan untuk partner, dan notifikasi. Penarikan consent menghentikan akses atau pembagian di masa depan. Alur penghapusan harus menilai kewajiban retensi yang sah. Operator tidak punya akses bebas ke data privat.
 
+Maksimal satu consent aktif per pengguna dan tujuan (D-015). Persetujuan eksplisit untuk versi baru menonaktifkan versi lama dan membuat catatan baru dalam satu transaksi; tidak ada persetujuan otomatis. Riwayat tetap tersedia dan audit membedakan pergantian versi dari pencabutan oleh pengguna.
+
 ## 4. Skema database
 
 ### 4.1 Konvensi dan ERD
@@ -249,7 +251,7 @@ erDiagram
 | profiles | auth_user_id uuid, username varchar(32), timezone varchar(64), adult_confirmed_at timestamp?, status enum ACTIVE/SUSPENDED/DELETION_PENDING, locale varchar(8) | UQ auth_user_id, FK auth.users ON DELETE RESTRICT, UQ lower(username), tidak ada email publik |
 | roles | code varchar(32), label varchar(80) | UQ code |
 | user_roles | user_id uuid FK profiles, role_id uuid FK roles, granted_by uuid? | PK user_id+role_id |
-| consents | user_id FK, purpose varchar, version varchar, granted_at timestamp, revoked_at timestamp? | Indeks user_id, purpose, granted_at |
+| consents | user_id FK, purpose varchar, version varchar, granted_at timestamp, revoked_at timestamp? | Indeks user_id, purpose, granted_at; partial unique user_id+purpose untuk revoked_at IS NULL (D-015, implementasi WBS 1.8) |
 | audit_logs | actor_id FK?, action varchar, entity_type varchar, entity_id uuid?, request_id uuid, metadata jsonb, occurred_at timestamp | Append-only untuk role aplikasi, indeks entity, tipe, waktu |
 | feature_flags | key varchar, enabled bool, environment varchar, config jsonb | UQ key+environment, perubahan diaudit |
 | idempotency_keys | user_id FK, operation varchar, key uuid, request_hash varchar, resource_id uuid?, result_status int, expires_at timestamp | UQ user+operation+key, tidak menyimpan response sensitif |
