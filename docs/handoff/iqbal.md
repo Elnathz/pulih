@@ -7,21 +7,32 @@ Terakhir diperbarui: 29 Nov 2026
 
 ## Status terakhir
 
-- WBS 1.6 (Checklist 1.6.1 dan 1.6.2) selesai di `dev-iqbal` lokal (menunggu review dan persetujuan push/PR).
-- `1.6.1`: route group `(public)`, `(auth)`, `(user)`, `(partner)`, `(professional)`, `(admin)` lengkap dengan layout `noindex` untuk area privat, navigasi role-aware (`src/lib/navigation.ts`), `PublicHeader`/`PublicFooter`, dan `AppShell` responsif (sidebar desktop + bottom navigation mobile 360px dengan maksimal 4 menu utama + drawer Lainnya).
-- `1.6.2`: token netral sementara di `src/app/globals.css`, primitif `shadcn/ui` inti (`button`, `card`, `badge`, `input`, `skeleton`, `alert`, `separator`, `sheet`), komponen state bersama (`loading-state`, `empty-state`, `error-state`, `unavailable-state`, `help-cta`), `ApiClient` berbasis `@pulih/contracts`, `QueryProvider` + scoped `queryKeys`, helper format IDR/tanggal, typed mock sintetis, dan Vitest + React Testing Library (5 berkas, 15 tes lulus).
-- Verifikasi native `localhost:3000` mengembalikan HTTP 200 untuk `/`, `/jeda`, `/login`, `/dashboard`, `/partner`, `/professional`, `/moderation`, dan `/admin`.
+- WBS 1.6 (Checklist 1.6.1 dan 1.6.2) **Selesai** dan sudah masuk `dev-iqbal` lewat PR #6 (`69aa094`) dan PR #7 (`127f21a`), keduanya sudah merge.
+- WBS 1.9 (Login, registrasi, profil, consent, session UI) **Berjalan**. Sisi UI dikerjakan lebih dulu tanpa menunggu backend, karena WBS 1.8 baru berjalan.
+  - Primitif baru di `apps/web/src/components/ui/`: `textarea`, `select`, `checkbox`, `label`, `field-message`, `form-field`, `progress`, `dialog`, `tabs`.
+  - Fitur di `apps/web/src/features/auth/`: `schema.ts` (Zod), `login-form`, `register-form`, `password-reset-form`, `profile-form`, `consent-panel`, `confirm-dialog`, `settings-tabs`, `auth-backend-notice`.
+  - Halaman: `/login`, `/register`, `/lupa-password`, `/verifikasi-email` di grup `(auth)`; `/pengaturan` di grup `(user)` sudah memakai tabs Profil / Persetujuan / Data saya.
+  - Dependensi baru: `react-hook-form`, `zod`, `@hookform/resolvers` (diwajibkan AGENTS 7.1).
+  - Tes: `schema.spec.ts`, `auth-forms.spec.tsx`, `tabs.spec.tsx` baru; total suite web lulus.
+
+## Yang sengaja belum dikerjakan di 1.9
+
+- Tidak ada panggilan jaringan. Setiap form valid menampilkan `AuthBackendNotice` yang menyebut WBS 1.8, bukan pura-pura berhasil (AGENTS 9).
+- `CONSENT_VERSIONS` masih `2026-11-draft`. Nilai final dan teks Ketentuan/Privasi menunggu Farros.
+- Tidak ada Klien Supabase, session hook, atau route guard klien. Guard tetap di backend.
+- Warna masih token netral WBS 1.6. Palet final menunggu `docs/design/tokens.md` dari Satria (WBS 1.4) dan frame auth 2.11.2.
 
 ## Langkah berikutnya
 
-1. Tinjau ulang perubahan WBS 1.6, commit, push ke `origin/dev-iqbal`, dan buka PR ke `develop` setelah persetujuan Iqbal.
-2. Lanjut ke WBS 1.9 (Login, registrasi, profil, consent, session UI) setelah dependensi WBS 1.8 (Farros) dan WBS 1.3/1.4/2.11.2 (Satria) siap.
+1. Setelah WBS 1.8 siap: ganti `ponytail:` stub di `features/auth/*` dengan panggilan Supabase Auth dan `POST /me/bootstrap`, `POST /me/consents`, `PATCH /me`.
+2. Setelah token Satria disetujui: ganti `globals.css` ke palet final, lalu cek ulang kontras di ketiga breakpoint.
+3. Cek keyboard 360px untuk `/register` (7 field + 3 checkbox) dan trap focus dialog cabut consent.
 
 ## Blocker
 
-- WBS 1.9 belum dapat diintegrasikan penuh karena menunggu backend auth JWT/consent (WBS 1.8) serta token dan desain auth dari Satria (WBS 1.4 dan 2.11.2).
+- Integrasi nyata 1.9 menunggu backend auth (WBS 1.8, Farros) dan token/frame auth (WBS 1.4 dan 2.11.2, Satria).
 
 ## Butuh dari anggota lain
 
-- Satria: review shell, layout per role, dan navigasi mobile 360px (deliverable 1.6.1), serta kirim token final `docs/design/tokens.md` (WBS 1.4) dan frame auth/publik (WBS 2.11.1 dan 2.11.2).
-- Farros: review API client, query scope, dan typed mock (deliverable 1.6.2). Catatan CI: `apps/web` saat ini menjalankan `pnpm --filter @pulih/contracts build` sebelum `eslint`, `typecheck`, dan `vitest` agar `packages/contracts/dist` tersedia sebelum tahap `pnpm build` di `.github/workflows/ci.yml`.
+- Farros: kontrak `POST /me/bootstrap`, `POST /me/consents`, `PATCH /me` beserta versi consent dan teks Ketentuan/Privasi. Juga konfirmasi status WBS 1.6: sheet menulis Selesai, tetapi UI-UX-Brief bagian 3 mendaftar 20 komponen dan repo baru punya 14 primitif (12 dari daftar itu, ditambah helper form).
+- Satria: review tampilan form auth dan `/pengaturan` (kesesuaian dengan frame 2.11.1 dan 2.11.2), lalu kirim `docs/design/tokens.md` dari WBS 1.4.
