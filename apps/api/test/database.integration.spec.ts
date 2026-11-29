@@ -104,6 +104,17 @@ describe.skipIf(process.env.WBS17_DATABASE_TEST !== '1')('database foundation', 
     }
   });
 
+  it('prevents runtime from deleting profiles directly', async () => {
+    const runtime = new Client({ connectionString: process.env.DATABASE_URL });
+    await runtime.connect();
+    try {
+      await expect(runtime.query('DELETE FROM pulih_private.profiles WHERE false'))
+        .rejects.toMatchObject({ code: '42501' });
+    } finally {
+      await runtime.end();
+    }
+  });
+
   it('allows consent revocation without rewriting or deleting history', async () => {
     const runtime = new Client({ connectionString: process.env.DATABASE_URL });
     await runtime.connect();
