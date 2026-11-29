@@ -5,9 +5,15 @@ Hanya Farros dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian
 
 Terakhir diperbarui: 29 Nov 2026, saat serah terima dari Claude Code ke agen lain.
 
+Pembaruan 29 Nov, WBS 1.7: Farros menyetujui schema privat serta koneksi, migrasi, seed, dan tes pada dev. Rancangan dan rencana ada di `docs/superpowers/specs/2026-11-29-wbs-1-7-design.md` dan `docs/superpowers/plans/2026-11-29-wbs-1-7.md`.
+
+- Query baca `SELECT 1` melalui `DATABASE_URL` berhasil dengan `pg` dan Prisma Client hasil build pada Node 26. Setelah kredensial diperbarui, `DIRECT_URL` juga berhasil untuk query baca.
+- Farros menyetujui role login `pulih_runtime` terpisah. Role dibuat pada Supabase dev dan `DATABASE_URL` lokal diperbarui tanpa menampilkan kredensial. `DIRECT_URL` tetap memakai role migrasi. Runtime terbukti tidak dapat membuat schema.
+- Farros menyetujui penggunaan database dev untuk tes integrasi (D-013). Migrasi `20261129110000_initial_foundation` dan `20261129111500_restrict_consent_history` telah diterapkan di dev. Seed lima role telah dijalankan dua kali tanpa duplikasi. Tes integrasi mencakup username case-insensitive, FK profil, dan pembatasan hak runtime untuk audit dan consent. Review independen menemukan risiko shadow database dan seed persisten pada tes; alur migrasi dan tes telah diperbaiki. Pengujian tidak mencakup seluruh kasus keamanan.
+
 ## Mulai dari sini (untuk agen baru)
 
-Urutan baca: `AGENTS.md`, berkas ini, `docs/decisions.md` (D-001 sampai D-012), lalu bagian PRD dan TDD yang terkait tugas. `graphify-out/GRAPH_REPORT.md` boleh dipakai sebagai peta, tetapi sudah basi (lihat Utang kecil).
+Urutan baca: `AGENTS.md`, berkas ini, `docs/decisions.md`, lalu bagian PRD dan TDD yang terkait tugas. `graphify-out/GRAPH_REPORT.md` boleh dipakai sebagai peta, tetapi sudah basi (lihat Utang kecil).
 
 Cek dulu keadaan nyata sebelum percaya catatan ini: `git branch --show-current`, `git status`, `git fetch`, daftar PR, dan baris WBS terkait.
 
@@ -20,12 +26,11 @@ Cek dulu keadaan nyata sebelum percaya catatan ini: `git branch --show-current`,
 
 ## Langkah berikutnya
 
-WBS 1.7 (Checklist 1.7.1), tenggat 1 Des. Farros belum memberi persetujuan untuk memulainya, jadi usulkan rencana dulu (AGENTS 12).
+WBS 1.7 (Checklist 1.7.1), tenggat 1 Des, sudah dimulai atas persetujuan Farros. Migrasi dan seed dev telah berjalan; pekerjaan belum dinyatakan selesai.
 
-1. Pastikan ke Farros bahwa `DATABASE_URL` dan `DIRECT_URL` mengarah ke proyek Supabase dev. Ini belum dikonfirmasi. Tanyakan juga apakah proyek kompetisi sudah ada, karena 1.7 mensyaratkan keduanya terpisah.
-2. Uji koneksi dengan satu query baca saja. Ini query pertama di Node 26, padahal Prisma 7.10.1 resmi hanya sampai Node 24 (D-006). Jika bermasalah, usulkan turun ke Node 24 LTS di `.node-version`, `engines`, dan image Docker.
-3. Tulis rancangan skema `profiles`, `roles`, `user_roles`, `consents`, `audit_logs` (TDD 4.2, 3.1, 3.3): tabel, constraint, indeks, schema privat atau pencabutan akses anon dan authenticated (TDD 4.9, AGENTS 7.6), kasus tepi, tes. Tunggu persetujuan Farros sebelum menulis kode (AGENTS 1.2).
-4. Setelah disetujui: migrasi ke database dev saja, seed sintetis, tes. Belum ada `@nestjs/config`. `main.ts` masih memakai `process.loadEnvFile`, dan rencananya diganti dengan validasi env di tugas ini.
+1. Tinjau perubahan WBS 1.7 dan hak database, termasuk provision role untuk environment kompetisi sebelum migrasi di sana. Jangan deploy atau migrasi kompetisi tanpa izin.
+2. Lengkapi validasi konfigurasi environment yang semula direncanakan untuk WBS 1.7: `main.ts` masih menggunakan `process.loadEnvFile`, dan `@nestjs/config` belum dipasang.
+3. Tinjau dan perluas tes keamanan dan integrasi yang belum tercakup. Setelah review, perbarui WBS hanya dengan persetujuan dan bukti nyata.
 
 Sesudah itu WBS 1.8 (tenggat 2 Des): verifikasi JWT Supabase lewat JWKS, guard role, kepemilikan resource, consent API. `JWT_ISSUER` dan `JWT_AUDIENCE` sudah diisi Farros tetapi belum dicocokkan dengan token asli.
 

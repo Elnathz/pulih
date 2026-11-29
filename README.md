@@ -125,7 +125,8 @@ Semua dijalankan dari root.
 | `pnpm test:e2e` | Tes e2e api |
 | `pnpm build` | Build semua paket |
 | `pnpm --filter @pulih/api db:generate` | Generate ulang Prisma Client setelah mengubah `schema.prisma` |
-| `pnpm --filter @pulih/api db:migrate` | Buat dan jalankan migrasi di database dev (butuh `DIRECT_URL`) |
+| `pnpm --filter @pulih/api db:migrate` | Terapkan migrasi yang sudah ditinjau di database dev (butuh `DIRECT_URL`) |
+| `pnpm --filter @pulih/api db:seed` | Tambahkan lima role akun secara idempotent di database dev |
 | `pnpm --filter @pulih/api db:status` | Cek migrasi yang belum dijalankan |
 
 Sebelum membuka PR, jalankan `pnpm lint`, `pnpm typecheck`, `pnpm test`, dan `pnpm build`.

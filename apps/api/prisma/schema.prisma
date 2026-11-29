@@ -13,4 +13,85 @@ generator client {
 // The connection URL lives in prisma.config.ts, not here (Prisma 7).
 datasource db {
   provider = "postgresql"
+  schemas  = ["pulih_private"]
+}
+
+enum ProfileStatus {
+  ACTIVE
+  SUSPENDED
+  DELETION_PENDING
+
+  @@schema("pulih_private")
+}
+
+model Profile {
+  id               String        @id @default(uuid()) @db.Uuid
+  authUserId       String        @unique @map("auth_user_id") @db.Uuid
+  username         String        @db.VarChar(32)
+  timezone         String        @db.VarChar(64)
+  adultConfirmedAt DateTime?     @map("adult_confirmed_at") @db.Timestamptz(6)
+  status           ProfileStatus
+  locale           String        @db.VarChar(8)
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  roles            UserRole[]
+  consents         Consent[]
+  auditLogs        AuditLog[]
+
+  @@map("profiles")
+  @@schema("pulih_private")
+}
+
+model Role {
+  id    String     @id @default(uuid()) @db.Uuid
+  code  String     @unique @db.VarChar(32)
+  label String     @db.VarChar(80)
+  users UserRole[]
+
+  @@map("roles")
+  @@schema("pulih_private")
+}
+
+model UserRole {
+  userId    String  @map("user_id") @db.Uuid
+  roleId    String  @map("role_id") @db.Uuid
+  grantedBy String? @map("granted_by") @db.Uuid
+  user      Profile @relation(fields: [userId], references: [id], onDelete: Restrict)
+  role      Role    @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@id([userId, roleId])
+  @@index([roleId])
+  @@map("user_roles")
+  @@schema("pulih_private")
+}
+
+model Consent {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  purpose   String
+  version   String
+  grantedAt DateTime  @map("granted_at") @db.Timestamptz(6)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(6)
+  user      Profile   @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, purpose, grantedAt])
+  @@map("consents")
+  @@schema("pulih_private")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @map("actor_id") @db.Uuid
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String?  @map("entity_id") @db.Uuid
+  requestId  String   @map("request_id") @db.Uuid
+  metadata   Json     @db.JsonB
+  occurredAt DateTime @map("occurred_at") @db.Timestamptz(6)
+  actor      Profile? @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([entityType, entityId, occurredAt])
+  @@index([actorId])
+  @@map("audit_logs")
+  @@schema("pulih_private")
 }

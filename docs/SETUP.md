@@ -114,7 +114,10 @@ Catatan Prisma:
 - Versi mayor Prisma menentukan konfigurasi datasource, generator, dan adapter. Ikuti dokumentasi versi yang dipin dan jangan mencampur tutorial dari versi berbeda.
 - Siapkan `prisma.config.ts` atau schema sesuai versi. Gunakan pool koneksi untuk runtime dan URL direct atau session untuk migrasi, sesuai panduan Supabase.
 - Jalankan `pnpm --filter @pulih/api exec prisma generate`. Migrasi hanya di proyek dev. Jangan `migrate reset` di produksi.
-- Buat seed akun sintetis dengan auth ID yang sesuai. Jangan memasukkan password ke git.
+- `pnpm --filter @pulih/api db:seed` menambahkan lima role akun tanpa membuat akun pengguna. Jalankan hanya setelah memastikan `DIRECT_URL` menunjuk environment yang dimaksud. Seed aman diulang.
+- WBS 1.7 memakai schema `pulih_private`. Sediakan role login `pulih_runtime` dengan kredensial sendiri sebelum migrasi. `DATABASE_URL` menggunakan role tersebut; `DIRECT_URL` menggunakan kredensial migrasi terpisah. Runtime hanya boleh membaca dan menambah `audit_logs`, serta mencabut consent melalui kolom `revoked_at` tanpa menghapus atau menulis ulang riwayat.
+- Tes integrasi database bersifat opt-in: dari `apps/api`, set `WBS17_DATABASE_TEST=1` lalu jalankan `pnpm exec vitest run test/database.integration.spec.ts`. Pastikan kedua URL menunjuk dev. Tes memakai transaksi rollback untuk data sintetis; tes tidak menjalankan seed. Seed role dijalankan terpisah dan persisten.
+- `db:migrate` menjalankan `prisma migrate deploy` untuk menerapkan migrasi yang sudah dibuat dan ditinjau. Migrasi baru perlu disusun dan ditinjau dahulu. `migrate dev` membutuhkan shadow database dengan `auth.users` dari Supabase; jangan gunakan shadow database kosong untuk migrasi ini.
 - Swagger hanya untuk dev atau staging terbatas.
 
 ## 3. Environment variable
