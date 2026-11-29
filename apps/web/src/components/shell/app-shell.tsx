@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { MoreHorizontal } from "lucide-react";
 import { HelpCta } from "@/components/shared/help-cta";
 import { NavIcon } from "@/components/shell/nav-icon";
+import { SessionControls } from "@/features/auth/session-controls";
 import { Badge } from "@/components/ui/badge";
 import {
   Sheet,
@@ -26,6 +27,8 @@ import { cn } from "@/lib/utils";
 interface AppShellProps {
   role: AppRole;
   workspaceTitle: string;
+  /** Signed-in pseudonym once WBS 1.8 provides a session; null = signed out. */
+  pseudonym?: string | null;
   children: React.ReactNode;
 }
 
@@ -33,7 +36,12 @@ interface AppShellProps {
  * Shared role-aware application shell for authenticated route groups.
  * Renders desktop sidebar and mobile 360px bottom nav + overflow drawer.
  */
-export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
+export function AppShell({
+  role,
+  workspaceTitle,
+  pseudonym = null,
+  children,
+}: AppShellProps) {
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = React.useState(false);
 
@@ -99,7 +107,7 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
           </nav>
         </div>
 
-        <div className="flex flex-col gap-2 border-t border-border pt-4">
+        <div className="flex flex-col gap-3 border-t border-border pt-4">
           <Link
             href="/bantuan"
             className="flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -107,6 +115,7 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
             <NavIcon iconKey="heart" />
             <span>Bantuan Resmi</span>
           </Link>
+          <SessionControls pseudonym={pseudonym} />
         </div>
       </aside>
 
@@ -215,6 +224,9 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
                     <NavIcon iconKey="heart" />
                     <span>Bantuan Resmi</span>
                   </Link>
+                  <div className="border-t border-border pt-3">
+                    <SessionControls pseudonym={pseudonym} compact />
+                  </div>
                 </nav>
               </SheetContent>
             </Sheet>

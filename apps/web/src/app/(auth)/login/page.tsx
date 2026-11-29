@@ -1,12 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LoginForm } from "@/features/auth/login-form";
+import { SessionExpiredNotice } from "@/features/auth/session-expired-notice";
 
 export const metadata: Metadata = {
   title: "Masuk | Pulih",
 };
 
-export default function LoginPage() {
+interface LoginPageProps {
+  searchParams: Promise<{ sesi?: string }>;
+}
+
+export default async function LoginPage({ searchParams }: LoginPageProps) {
+  const { sesi } = await searchParams;
+  const expired = sesi === "kedaluwarsa";
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
@@ -18,6 +26,8 @@ export default function LoginPage() {
           bisa memakai Jeda tanpa masuk.
         </p>
       </div>
+
+      {expired ? <SessionExpiredNotice /> : null}
 
       <LoginForm />
 

@@ -68,6 +68,18 @@ export type RequestPasswordResetInput = z.infer<
   typeof requestPasswordResetSchema
 >;
 
+/** Used on the reset-link landing page to set a new password. */
+export const newPasswordSchema = z
+  .object({
+    password,
+    passwordConfirm: z.string().min(1, "Ulangi kata sandi baru"),
+  })
+  .refine((data) => data.password === data.passwordConfirm, {
+    path: ["passwordConfirm"],
+    message: "Kata sandi belum sama",
+  });
+export type NewPasswordInput = z.infer<typeof newPasswordSchema>;
+
 export const profileSchema = z.object({
   pseudonym,
   timezone: z
