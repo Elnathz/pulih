@@ -32,7 +32,6 @@ export function LoginForm() {
           id="email"
           type="email"
           autoComplete="email"
-          autoFocus
           aria-invalid={errors.email ? true : undefined}
           aria-describedby={describedBy(
             errors.email ? "email-error" : undefined,

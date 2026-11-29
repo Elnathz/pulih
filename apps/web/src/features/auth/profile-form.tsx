@@ -51,7 +51,8 @@ export function ProfileForm() {
           id="pseudonym"
           aria-invalid={errors.pseudonym ? true : undefined}
           aria-describedby={describedBy(
-            errors.pseudonym ? "pseudonym-error" : "pseudonym-hint",
+            "pseudonym-hint",
+            errors.pseudonym ? "pseudonym-error" : undefined,
           )}
           {...register("pseudonym")}
         />
@@ -67,7 +68,8 @@ export function ProfileForm() {
           id="timezone"
           aria-invalid={errors.timezone ? true : undefined}
           aria-describedby={describedBy(
-            errors.timezone ? "timezone-error" : "timezone-hint",
+            "timezone-hint",
+            errors.timezone ? "timezone-error" : undefined,
           )}
           {...register("timezone")}
         >

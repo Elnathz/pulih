@@ -44,13 +44,17 @@ export function AlertTitle({
   );
 }
 
+/**
+ * Body text. Colour is inherited from the parent `Alert` so the destructive
+ * variant keeps its error colour instead of overriding it with muted grey.
+ */
 export function AlertDescription({
   className,
   ...props
 }: React.HTMLAttributes<HTMLParagraphElement>) {
   return (
     <p
-      className={cn("text-sm leading-relaxed text-muted-foreground", className)}
+      className={cn("text-sm leading-relaxed opacity-90", className)}
       {...props}
     />
   );

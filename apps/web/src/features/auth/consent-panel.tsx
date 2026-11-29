@@ -14,8 +14,12 @@ import {
 
 interface ConsentEntry {
   granted: boolean;
-  /** Client-generated UUID of the consent record; reused on retry (D-020). */
-  consentId: string;
+  /**
+   * Client-generated UUID of the consent record; reused on retry (D-020).
+   * Null until first granted: ids are minted in the grant handler, because
+   * `crypto.randomUUID()` during render breaks static prerendering.
+   */
+  consentId: string | null;
   /** Version the user agreed to; null while the approved version is undecided. */
   version: string | null;
 }
@@ -26,7 +30,7 @@ function initialState(): ConsentState {
   return Object.fromEntries(
     CONSENT_PURPOSES.map((item) => [
       item.purpose,
-      { granted: false, consentId: crypto.randomUUID(), version: null },
+      { granted: false, consentId: null, version: null },
     ]),
   ) as ConsentState;
 }
@@ -128,16 +132,21 @@ export function ConsentPanel() {
                     ? setPendingRevoke(item.purpose)
                     : grant(item.purpose)
                 }
-                data-state={entry.granted ? "on" : "off"}
-                className="inline-flex h-6 w-11 shrink-0 items-center rounded-full border border-border bg-muted px-0.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-[state=on]:bg-primary"
+                className="inline-flex h-11 w-12 shrink-0 items-center rounded-full px-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 <span className="sr-only">
                   {entry.granted ? "Diberikan" : "Dicabut"}
                 </span>
                 <span
                   aria-hidden="true"
-                  className="size-5 rounded-full bg-background transition-transform data-[state=on]:translate-x-5"
-                />
+                  data-state={entry.granted ? "on" : "off"}
+                  className="group flex h-6 w-11 items-center rounded-full border border-border bg-muted transition-colors data-[state=on]:border-primary data-[state=on]:bg-primary"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="size-5 rounded-full bg-background transition-transform group-data-[state=on]:translate-x-5"
+                  />
+                </span>
               </button>
             </li>
           );

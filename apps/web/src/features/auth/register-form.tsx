@@ -55,10 +55,10 @@ export function RegisterForm() {
         <Input
           id="pseudonym"
           autoComplete="nickname"
-          autoFocus
           aria-invalid={errors.pseudonym ? true : undefined}
           aria-describedby={describedBy(
-            errors.pseudonym ? "pseudonym-error" : "pseudonym-hint",
+            "pseudonym-hint",
+            errors.pseudonym ? "pseudonym-error" : undefined,
           )}
           {...register("pseudonym")}
         />
@@ -89,7 +89,8 @@ export function RegisterForm() {
           autoComplete="new-password"
           aria-invalid={errors.password ? true : undefined}
           aria-describedby={describedBy(
-            errors.password ? "password-error" : "password-hint",
+            "password-hint",
+            errors.password ? "password-error" : undefined,
           )}
           {...register("password")}
         />
