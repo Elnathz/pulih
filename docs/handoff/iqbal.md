@@ -13,7 +13,9 @@ Terakhir diperbarui: 29 Nov 2026
   - Fitur di `apps/web/src/features/auth/`: `schema.ts` (Zod), `login-form`, `register-form`, `password-reset-form`, `profile-form`, `consent-panel`, `confirm-dialog`, `settings-tabs`, `auth-backend-notice`.
   - Halaman: `/login`, `/register`, `/lupa-password`, `/verifikasi-email` di grup `(auth)`; `/pengaturan` di grup `(user)` sudah memakai tabs Profil / Persetujuan / Data saya.
   - Dependensi baru: `react-hook-form`, `zod`, `@hookform/resolvers` (diwajibkan AGENTS 7.1).
-  - Tes: `schema.spec.ts`, `auth-forms.spec.tsx`, `tabs.spec.tsx` baru; total suite web lulus.
+  - Tes: `schema.spec.ts`, `auth-forms.spec.tsx`, `tabs.spec.tsx`, `auth-extras.spec.tsx`, `auth-routes.spec.tsx` baru; total suite web 43 tes lulus (10 berkas).
+  - Sisa 1.9 lanjutan sudah dikerjakan: halaman `/atur-ulang-password`, `SessionControls` di sidebar dan drawer shell, `SessionExpiredNotice` lewat `?sesi=kedaluwarsa`, dan `ApiErrorNotice` untuk 409/422/429/503.
+  - WBS 1.9 di sheet sudah diubah ke `Berjalan` (WBS F13, Checklist J39/K39), dengan catatan bahwa pekerjaan masih lokal.
 
 ## Yang sengaja belum dikerjakan di 1.9
 
