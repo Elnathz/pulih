@@ -484,6 +484,9 @@ Aturan:
 
 Isi deskripsi PR: ID WBS dan FR, ringkasan perubahan, cara mengujinya, hasil tes yang benar-benar dijalankan, dampak migrasi atau konfigurasi, dampak keamanan, tangkapan layar (data sintetis) untuk perubahan UI, dan hal yang belum teruji. Jangan menambahkan atribusi AI.
 
+- Saat diminta mereview PR anggota lain, tulis komentar review yang menyebut area review, hal yang terverifikasi, temuan beserta prioritas dan lokasi, tes yang dijalankan atau belum dijalankan, serta kesimpulan atau keputusan review. Jangan mengarang temuan atau hasil. Komentar untuk temuan spesifik ditempatkan pada thread yang relevan bila tersedia.
+- Setelah pembaruan pada PR yang dikerjakan dikirim, tulis komentar yang menjelaskan perubahan baru dan hasil tes yang benar-benar dijalankan. Sebutkan tindak lanjut review yang sudah atau belum ditangani. Jangan mengirim komentar hanya untuk perubahan lokal yang belum di-push.
+
 ## 12. Alur kerja untuk setiap tugas
 
 Pengguna menetapkan aturan bahwa implementasi wajib dikonfirmasi dulu. Karena itu urutannya selalu begini.
