@@ -10,6 +10,7 @@ Pembaruan 29 Nov, WBS 1.7: Farros menyetujui schema privat serta koneksi, migras
 - Query baca `SELECT 1` melalui `DATABASE_URL` berhasil dengan `pg` dan Prisma Client hasil build pada Node 26. Setelah kredensial diperbarui, `DIRECT_URL` juga berhasil untuk query baca.
 - Farros menyetujui role login `pulih_runtime` terpisah. Role dibuat pada Supabase dev dan `DATABASE_URL` lokal diperbarui tanpa menampilkan kredensial. `DIRECT_URL` tetap memakai role migrasi. Runtime terbukti tidak dapat membuat schema.
 - Farros menyetujui penggunaan database dev untuk tes integrasi (D-013). Migrasi `20261129110000_initial_foundation` dan `20261129111500_restrict_consent_history` telah diterapkan di dev. Seed lima role telah dijalankan dua kali tanpa duplikasi. Tes integrasi mencakup username case-insensitive, FK profil, dan pembatasan hak runtime untuk audit dan consent. Review independen menemukan risiko shadow database dan seed persisten pada tes; alur migrasi dan tes telah diperbaiki. Pengujian tidak mencakup seluruh kasus keamanan.
+- Tindak lanjut review Iqbal: migrasi `20261129120000_revoke_profile_delete` diterapkan pada dev untuk mencabut DELETE profil dari runtime. Rancangan WBS 1.8 mencatat pencabutan consent bersyarat `revoked_at IS NULL`; service consent belum diimplementasikan. Lihat `docs/superpowers/specs/2026-11-29-wbs-1-8-design.md` untuk desain yang menunggu review Farros.
 
 ## Mulai dari sini (untuk agen baru)
 
