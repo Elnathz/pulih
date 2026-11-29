@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { ArgumentsHost, Catch, HttpException, type ExceptionFilter } from '@nestjs/common';
+import { ArgumentsHost, BadRequestException, Catch, HttpException, type ExceptionFilter } from '@nestjs/common';
+import type { ApiFieldError } from '@pulih/contracts';
 import type { Request, Response } from 'express';
 
 const messages: Record<number, { code: string; message: string }> = {
@@ -13,6 +14,10 @@ const messages: Record<number, { code: string; message: string }> = {
   503: { code: 'SERVICE_UNAVAILABLE', message: 'Layanan sementara tidak tersedia.' },
 };
 
+export class ValidationException extends BadRequestException {
+  constructor(readonly fields: ApiFieldError[]) { super(); }
+}
+
 @Catch()
 export class ApiExceptionFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
@@ -21,6 +26,9 @@ export class ApiExceptionFilter implements ExceptionFilter {
     const response = http.getResponse<Response>();
     const status = exception instanceof HttpException ? exception.getStatus() : 500;
     const safe = messages[status] ?? { code: 'INTERNAL_ERROR', message: 'Terjadi kesalahan pada layanan.' };
-    response.status(status).json({ error: { ...safe, requestId: request.requestId ?? randomUUID() } });
+    response.status(status).json({ error: {
+      ...safe, requestId: request.requestId ?? randomUUID(),
+      ...(exception instanceof ValidationException ? { fields: exception.fields } : {}),
+    } });
   }
 }

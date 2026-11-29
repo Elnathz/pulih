@@ -93,4 +93,26 @@ describe('profile endpoint (e2e)', () => {
       .set('Authorization', 'Bearer synthetic-token').expect(200);
     expect(response.body).toEqual({ data: [] });
   });
+
+  it('returns safe field errors for invalid inputs without reflecting their values', async () => {
+    const sensitive = 'synthetic-private-value';
+    const response = await request(app.getHttpServer()).post('/api/v1/me/bootstrap')
+      .set('Authorization', 'Bearer synthetic-token')
+      .send({ username: '   ', timezone: sensitive, adultConsent: true }).expect(400);
+    expect(response.body.error.fields).toEqual(expect.arrayContaining([
+      expect.objectContaining({ field: 'username', message: expect.any(String) }),
+      expect.objectContaining({ field: 'timezone', message: expect.any(String) }),
+    ]));
+    expect(JSON.stringify(response.body)).not.toContain(sensitive);
+  });
+
+  it('reports unknown fields without reflecting attacker-controlled field names', async () => {
+    const field = 'synthetic-private-field';
+    const response = await request(app.getHttpServer()).patch('/api/v1/me')
+      .set('Authorization', 'Bearer synthetic-token')
+      .send({ [field]: 'synthetic-private-value' }).expect(400);
+    expect(response.body.error.fields).toEqual([{ field: '_form', message: expect.any(String) }]);
+    expect(JSON.stringify(response.body)).not.toContain(field);
+    expect(JSON.stringify(response.body)).not.toContain('synthetic-private-value');
+  });
 });

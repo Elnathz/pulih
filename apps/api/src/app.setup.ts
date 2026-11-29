@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { ValidationPipe, type INestApplication } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
-import { ApiExceptionFilter } from './common/api-exception.filter.js';
+import { ApiExceptionFilter, ValidationException } from './common/api-exception.filter.js';
 
 export const API_PREFIX = 'api/v1';
+// shortcut: only current DTO fields are named; extend when new validated DTOs are added.
+const validationFields = new Set(['username', 'timezone', 'adultConsent', 'purpose', 'version', 'granted', 'consentId']);
 
 // Only origins listed explicitly are allowed. No wildcard, so a missing
 // CORS_ORIGINS value means cross-origin calls are rejected rather than opened up.
@@ -24,6 +26,14 @@ export function configureApp(app: INestApplication): void {
   });
   app.setGlobalPrefix(API_PREFIX);
   app.enableCors({ origin: parseCorsOrigins(process.env.CORS_ORIGINS) });
-  app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true }));
+  app.useGlobalPipes(new ValidationPipe({
+    transform: true, whitelist: true, forbidNonWhitelisted: true,
+    validationError: { target: false, value: false },
+    exceptionFactory: (errors) => new ValidationException(
+      [...new Set(errors.map((error) =>
+        error.constraints?.whitelistValidation || !validationFields.has(error.property) ? '_form' : error.property,
+      ))].map((field) => ({ field, message: field === '_form' ? 'Field tidak dikenal atau tidak valid.' : 'Nilai tidak valid.' })),
+    ),
+  }));
   app.useGlobalFilters(new ApiExceptionFilter());
 }
