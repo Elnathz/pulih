@@ -1,0 +1,23 @@
+import { QueryClient } from "@tanstack/react-query";
+import { describe, expect, it } from "vitest";
+import { clearPrivateQueryCache, queryKeys } from "./query-keys";
+
+describe("queryKeys and clearPrivateQueryCache", () => {
+  it("scopes private keys with userId and removes only user queries on logout", () => {
+    const queryClient = new QueryClient();
+
+    queryClient.setQueryData(queryKeys.health(), { data: { status: "ok" } });
+    queryClient.setQueryData(queryKeys.me("user-1"), { pseudonym: "Budi" });
+    queryClient.setQueryData(queryKeys.dashboard("user-1"), { streak: 2 });
+
+    clearPrivateQueryCache(queryClient);
+
+    expect(queryClient.getQueryData(queryKeys.health())).toEqual({
+      data: { status: "ok" },
+    });
+    expect(queryClient.getQueryData(queryKeys.me("user-1"))).toBeUndefined();
+    expect(
+      queryClient.getQueryData(queryKeys.dashboard("user-1")),
+    ).toBeUndefined();
+  });
+});

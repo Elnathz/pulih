@@ -1,0 +1,29 @@
+import type { QueryClient } from "@tanstack/react-query";
+
+export type QueryScope = "public" | `user:${string}`;
+
+/**
+ * Scoped TanStack Query keys so cached personal data is isolated per user
+ * and cleanly purged on logout (AGENTS 8.1, TDD 7).
+ */
+export const queryKeys = {
+  health: () => ["public", "health"] as const,
+  publicArticles: (search?: string) =>
+    ["public", "articles", { search: search ?? "" }] as const,
+  userScope: (userId: string): QueryScope => `user:${userId}`,
+  me: (userId: string) => ["user", userId, "me"] as const,
+  dashboard: (userId: string) => ["user", userId, "dashboard"] as const,
+  checkins: (userId: string, monthKey: string) =>
+    ["user", userId, "checkins", monthKey] as const,
+  karyaJobs: (userId: string, filterKey?: string) =>
+    ["user", userId, "karya", "jobs", filterKey ?? "all"] as const,
+  financeSummary: (userId: string, period: string) =>
+    ["user", userId, "finance", "summary", period] as const,
+} as const;
+
+/** Clear all user-scoped queries when ending a session. */
+export function clearPrivateQueryCache(queryClient: QueryClient): void {
+  queryClient.removeQueries({
+    predicate: (query) => query.queryKey[0] === "user",
+  });
+}
