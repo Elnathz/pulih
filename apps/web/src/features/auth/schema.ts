@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { ConsentPurpose } from "@pulih/contracts";
 
 /**
  * Client-side form validation for F00 (PRD FR-00.1, FR-00.2).
@@ -6,14 +7,24 @@ import { z } from "zod";
  * role, consent version, and session validity (AGENTS 0.5, TDD 3.3).
  */
 
+// Re-exported so consumers keep importing consent types from this module.
+export type { ConsentPurpose };
+
 /**
  * Approved document versions per purpose. `null` means the version has not
  * been decided yet: the backend compares the submitted version exactly against
  * CONSENT_CURRENT_VERSIONS and answers 503 when that config is empty, so a
  * guessed value would fail for every user. Fill these from the deployed config
  * (D-017) — never invent a version string.
+ *
+ * This map cannot be replaced by `GET /me/consents` yet: that endpoint filters
+ * `revokedAt: null`, so a purpose that was never granted has no row and no
+ * version. There is no endpoint that exposes the active version. See D-017.
+ *
+ * `Record<ConsentPurpose, ...>` is the compile-time guard: a new purpose in
+ * `@pulih/contracts` breaks `pnpm typecheck` until it is listed here.
  */
-// ponytail: hardcoded nulls until GET /consents exposes the active version;
+// ponytail: hardcoded nulls until an endpoint exposes the active version;
 // then drop this map and read the version from the API payload.
 export const CONSENT_VERSIONS: Record<ConsentPurpose, string | null> = {
   terms: null,
@@ -102,9 +113,9 @@ export const profileSchema = z.object({
 export type ProfileInput = z.infer<typeof profileSchema>;
 
 /**
- * Consent purposes. Must match the backend enum in
- * `apps/api/src/modules/consent/dto/record-consent.dto.ts` exactly (D-017);
- * a mismatch is rejected by `@IsIn` with 422.
+ * Consent purposes with their UI copy (D-017). The `satisfies` clause types each
+ * entry against the contract union, so a typo or a renamed purpose fails
+ * `pnpm typecheck` instead of 422-ing at runtime.
  */
 export const CONSENT_PURPOSES = [
   { purpose: "terms", label: "Ketentuan Layanan", required: true },
@@ -125,9 +136,20 @@ export const CONSENT_PURPOSES = [
     label: "Notifikasi pengingat",
     required: false,
   },
-] as const;
+] as const satisfies readonly {
+  purpose: ConsentPurpose;
+  label: string;
+  required: boolean;
+}[];
 
-export type ConsentPurpose = (typeof CONSENT_PURPOSES)[number]["purpose"];
+/** Fails typecheck when `@pulih/contracts` adds a purpose this list lacks. */
+const _everyPurposeListed: Exclude<
+  ConsentPurpose,
+  (typeof CONSENT_PURPOSES)[number]["purpose"]
+> extends never
+  ? true
+  : never = true;
+void _everyPurposeListed;
 
 /** Purposes the guard requires before non-account features unlock (D-019). */
 export const REQUIRED_CONSENT_PURPOSES = CONSENT_PURPOSES.filter(
