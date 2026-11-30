@@ -5,6 +5,16 @@ Hanya Farros dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian
 
 Terakhir diperbarui: 1 Des 2026.
 
+## Serah terima Jeda WBS 2.5
+
+- WBS 2.5.1 (F11 Jeda) selesai diimplementasikan di lokal `dev-eln` sesuai D-026 (Pendekatan A): migrasi `20261201013000_intervention_jeda` di schema `pulih_private` berisi tabel `intervention_templates` (5 template bantu diri non-klinis dasar berstatus `APPROVED` dengan `clinicalReviewed: false` dan sumber resmi HTTPS) serta `intervention_sessions`.
+- Kontrak API di `@pulih/contracts` dan [TDD 6.2](../TDD.md#62-katalog-endpoint):
+  - `GET /api/v1/interventions/templates` (`@Public()`, query opsional `trigger` dan `urgeLevel` 0 sampai 10): selalu menyertakan `crisisReferral`, `disclaimer`, `guidanceScope: "NON_CLINICAL_SELF_HELP"`, `highDistress`, dan `showKaryaOption: false`.
+  - `POST /api/v1/interventions/sessions` (`@Roles('USER')`, header `Idempotency-Key` UUID): mensyaratkan consent `intervention` aktif di database (tolak `403` bila belum aktif), memvalidasi `chosenActions` terhadap langkah template `APPROVED`, dan tidak mengaktifkan `showKaryaOption` saat distres tinggi (`>= 8`).
+  - `GET /api/v1/interventions/sessions` (`@Roles('USER')`, pemilik saja, `no-store`, cursor pagination maks 50).
+- Iqbal (WBS 2.6): tetap sediakan fallback statis lokal di `/jeda` bila API mati, jangan memanggil `POST /interventions/sessions` untuk guest, dan hanya aktifkan simpan sesi jika user login menyalakan consent `intervention`.
+- Migrasi `20261201013000_intervention_jeda` sudah diterapkan di Supabase dev (`db:status` 8/8 up to date) dengan 5 template awal non-klinis dasar berstatus `APPROVED` dan hak `pulih_runtime` (`SELECT` untuk template, `SELECT`/`INSERT` untuk sessions).
+
 ## Serah terima Nyala WBS 2.3
 
 - WBS 2.3.1 dan 2.3.2 menambahkan API simpan check-in, kalender, ringkasan, dan milestone. Lihat tipe OpenAPI di `@pulih/contracts` dan [TDD 6.2](../TDD.md#62-katalog-endpoint).
