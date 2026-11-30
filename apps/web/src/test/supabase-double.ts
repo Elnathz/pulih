@@ -23,6 +23,7 @@ export function makeAuthDouble(overrides: Record<string, unknown> = {}) {
         error: null,
       }),
       signOut: vi.fn().mockResolvedValue({ error: null }),
+      resend: vi.fn().mockResolvedValue({ data: {}, error: null }),
       resetPasswordForEmail: vi.fn().mockResolvedValue({ data: {}, error: null }),
       updateUser: vi.fn().mockResolvedValue({ data: {}, error: null }),
       getSession: vi.fn().mockResolvedValue({

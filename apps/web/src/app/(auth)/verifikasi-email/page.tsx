@@ -1,7 +1,9 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { ResendVerificationSlot } from "@/features/auth/resend-verification-slot";
 
 export const metadata: Metadata = {
   title: "Verifikasi email | Pulih",
@@ -23,10 +25,14 @@ export default function VerifikasiEmailPage() {
       <Alert variant="muted">
         <AlertTitle>Belum menerima email?</AlertTitle>
         <AlertDescription>
-          Tunggu satu menit, lalu periksa folder spam. Kalau tetap tidak ada,
-          kirim ulang setelah backend auth aktif (WBS 1.8).
+          Tunggu satu menit, lalu periksa folder spam. Jika tetap belum masuk,
+          kirim ulang tautan verifikasi atau periksa kembali alamat emailmu.
         </AlertDescription>
       </Alert>
+
+      <Suspense fallback={null}>
+        <ResendVerificationSlot />
+      </Suspense>
 
       <div className="flex flex-col gap-2 text-sm">
         <Button asChild variant="outline" className="w-full">

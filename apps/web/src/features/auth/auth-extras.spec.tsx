@@ -1,7 +1,9 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { setSupabaseDouble, supabaseDouble } from "@/test/supabase-double";
+import { searchParamsDouble } from "@/test/setup";
+import { makeAuthDouble, setSupabaseDouble, supabaseDouble } from "@/test/supabase-double";
 import { ApiErrorNotice } from "./api-error-notice";
+import { ResendVerificationSlot } from "./resend-verification-slot";
 import { ResetPasswordForm } from "./reset-password-form";
 
 vi.mock("@/lib/supabase/client", () => ({
@@ -13,6 +15,7 @@ afterEach(() => {
 });
 
 beforeEach(() => {
+  searchParamsDouble.value = new URLSearchParams();
   setSupabaseDouble(null);
 });
 
@@ -108,5 +111,29 @@ describe("ApiErrorNotice", () => {
     expect(screen.getByRole("alert").textContent).toContain(
       "Versi dokumen belum cocok",
     );
+  });
+});
+
+describe("ResendVerificationSlot", () => {
+  it("stays hidden when no email query parameter is present", () => {
+    const { container } = render(<ResendVerificationSlot />);
+    expect(container.firstChild).toBeNull();
+  });
+
+  it("resends the signup link for the email in the query string", async () => {
+    const client = makeAuthDouble();
+    setSupabaseDouble(client);
+    searchParamsDouble.value = new URLSearchParams("email=budi%40pulih.id");
+
+    render(<ResendVerificationSlot />);
+    fireEvent.click(screen.getByRole("button", { name: "Kirim ulang tautan verifikasi" }));
+
+    await waitFor(() => {
+      expect(client.auth.resend).toHaveBeenCalledWith({
+        type: "signup",
+        email: "budi@pulih.id",
+      });
+    });
+    expect(screen.getByRole("status").textContent).toContain("Tautan verifikasi baru dikirim");
   });
 });
