@@ -29,16 +29,18 @@ Sesuai `docs/SETUP.md` bagian 7, minimal dua anggota tim memegang akses pemuliha
 | Iqbal | Frontend dan verifikasi smoke web | Akses preview Vercel, tidak perlu SSH VPS | Tidak membutuhkan SSH ke VPS |
 
 Aturan pengerasan SSH:
-1. Buat user non-root `deploy` dan masukkan ke grup `sudo` serta `docker`.
-2. Pasang public key Satria dan Farros di `/home/deploy/.ssh/authorized_keys` (folder `.ssh` mode `700`, file `authorized_keys` mode `600`).
-3. Uji login `ssh -i ~/.ssh/pulih_depa_ed25519 deploy@<VPS_IPV4>` di terminal kedua dan pastikan `sudo whoami` berhasil sebelum menutup sesi root awal.
-4. Setelah login key terverifikasi, aktifkan hardening di `/etc/ssh/sshd_config.d/99-pulih-hardening.conf`:
+1. Dari sesi `root` awal VPS, jalankan fase 1 (`bash infra/scripts/bootstrap-vps.sh --phase1 --pubkey-file <file>`) untuk membuat user non-root `deploy` (tanpa password Unix dan tanpa aturan `NOPASSWD` sudoers), memasukkan `deploy` ke grup `docker`, menyiapkan `/opt/pulih`, memasang UFW, dan menggabungkan public key ke `/home/deploy/.ssh/authorized_keys` (folder `.ssh` mode `700`, file `authorized_keys` mode `600`). Jalur normal `--phase1` mempertahankan key aktif yang sudah ada dan mencegah duplikasi; pencabutan key dilakukan secara eksplisit lewat `--replace-authorized-keys --pubkey-file <file-semua-key-aktif>`.
+2. Biarkan sesi `root` awal tetap terbuka. Di terminal kedua, uji login `ssh -i ~/.ssh/pulih_depa_ed25519 deploy@<VPS_IPV4>`, lalu verifikasi `whoami` (`deploy`), `docker compose version` tanpa `sudo`, dan `ls -ld /opt/pulih` dimiliki `deploy:deploy`. Jangan mengasumsikan `sudo whoami` lulus karena user `deploy` dibuat tanpa password Unix; administrasi OS tingkat root setelah hardening dilakukan lewat console web DEPA.
+3. Kembali ke sesi `root` awal yang masih terbuka, lalu jalankan fase 2 (`bash infra/scripts/bootstrap-vps.sh --phase2-harden-ssh`). Skrip menulis `/etc/ssh/sshd_config.d/01-pulih-hardening.conf` (prefix `01-` agar dibaca lebih dulu dari drop-in bawaan Ubuntu seperti `50-cloud-init.conf`):
    - `PermitRootLogin no`
    - `PasswordAuthentication no`
    - `KbdInteractiveAuthentication no`
    - `PubkeyAuthentication yes`
    - `MaxAuthTries 4`
-5. Rollback bila terkunci: buka console web dari dashboard panel DEPA, login via console, hapus `/etc/ssh/sshd_config.d/99-pulih-hardening.conf`, lalu jalankan `sudo systemctl reload ssh`.
+   - `X11Forwarding no`
+4. Sebelum `systemctl reload ssh || systemctl reload sshd`, skrip memvalidasi `sshd -t` dan memeriksa nilai efektif `sshd -T` untuk root, password, keyboard-interactive, serta public key. Jika sintaks, nilai efektif, atau reload gagal, skrip otomatis memulihkan konfigurasi sebelumnya.
+5. Sebelum menutup sesi `root` awal, buka sesi SSH baru untuk menguji login key `deploy` (termasuk key maintainer kedua setelah terpasang) dan pastikan login root serta password ditolak.
+6. Rollback bila terkunci: buka console web dari dashboard panel DEPA, login via console, hapus `/etc/ssh/sshd_config.d/01-pulih-hardening.conf`, lalu jalankan `systemctl reload ssh || systemctl reload sshd`.
 
 ## 3. Matriks port dan firewall (UFW)
 
@@ -79,12 +81,13 @@ Rollback DNS: ubah record `api` kembali ke DNS-only (awan abu-abu) jika proxy Cl
 | Lingkungan | Proyek Supabase | Lokasi API | Lokasi Web | Catatan kunci |
 |---|---|---|---|---|
 | Local dev | Pulih development | Laptop masing-masing (`apps/api/.env`) | Laptop masing-masing (`apps/web/.env.local`) | Hanya untuk pengembangan dan tes lokal |
-| Staging / Preview | Pulih development | Backend dev/staging terpisah | Vercel Preview | Data 100% sintetis |
-| Produksi kompetisi | Pulih production (terpisah) | VPS DEPA (`/opt/pulih/api.env`, mode `600`) | Vercel Production | Buat ulang `APP_ENCRYPTION_KEY`, `REPORT_HMAC_KEY`, dan role `pulih_runtime` khusus proyek produksi bersama Farros |
+| Staging / Preview | Pulih development | Endpoint publik staging/dev HTTPS (tidak bisa mengarah ke `localhost:3001`) | Vercel Preview | Data 100% sintetis; Vercel Preview hanya bisa memanggil API lewat URL publik HTTPS |
+| Produksi kompetisi | Pulih production (terpisah) | VPS DEPA (`/opt/pulih/api.env`, mode `600`) | Vercel Production | Buat ulang `APP_ENCRYPTION_KEY`, `REPORT_HMAC_KEY`, dan role `pulih_runtime` khusus proyek produksi bersama Farros. `api.env` container hanya memakai `DATABASE_URL` (`pulih_runtime`), tanpa `DIRECT_URL` |
 
 Aturan ketat:
 - Jangan pernah menyalin kunci dari laptop ke VPS produksi.
 - Jangan pernah menaruh `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL`, `DIRECT_URL`, `APP_ENCRYPTION_KEY`, atau `REPORT_HMAC_KEY` di Vercel atau variabel `NEXT_PUBLIC_*`.
+- Pisahkan kredensial migrasi: `DIRECT_URL` tidak boleh dimasukkan ke `/opt/pulih/api.env` milik container runtime; `DIRECT_URL` hanya dipakai pada langkah migrasi terkendali oleh Farros (D-014).
 - `api.env` di VPS hanya dimiliki `deploy:deploy` dengan izin `600` (`chmod 600 /opt/pulih/api.env`).
 
 ## 6. Checklist bukti penyelesaian WBS 1.10

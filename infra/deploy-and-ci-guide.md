@@ -30,7 +30,7 @@ Prasyarat: WBS 1.10 selesai (user `deploy` aktif, SSH key teruji, UFW hanya 22/8
    ```bash
    ssh -i ~/.ssh/pulih_depa_ed25519 deploy@<VPS_IPV4>
    ```
-2. Login ke GHCR memakai Personal Access Token (classic atau fine-grained dengan izin `read:packages` saja, bukan write):
+2. Jika package GHCR bersifat privat, login ke GHCR memakai Personal Access Token (classic) dengan scope `read:packages` saja (jangan memakai scope write; GHCR saat ini mewajibkan PAT classic, bukan fine-grained):
    ```bash
    echo "<GHCR_READ_TOKEN>" | docker login ghcr.io -u <GITHUB_USERNAME> --password-stdin
    ```
@@ -39,7 +39,7 @@ Prasyarat: WBS 1.10 selesai (user `deploy` aktif, SSH key teruji, UFW hanya 22/8
    ```bash
    chmod 600 /opt/pulih/.env
    ```
-5. Buat `/opt/pulih/api.env` berdasarkan `apps/api/.env.example` memakai kredensial proyek Supabase kompetisi yang terpisah dari dev (koordinasi dengan Farros). Atur izin ketat:
+5. Buat `/opt/pulih/api.env` berdasarkan variabel runtime di `apps/api/.env.example` memakai kredensial proyek Supabase kompetisi yang terpisah dari dev (koordinasi dengan Farros). Pisahkan kredensial migrasi: isi hanya `DATABASE_URL` milik role `pulih_runtime` (D-014) dan jangan masukkan `DIRECT_URL` ke `/opt/pulih/api.env` container runtime (`DIRECT_URL` hanya dipakai pada langkah migrasi terkendali terpisah oleh Farros). Atur izin ketat:
    ```bash
    chmod 600 /opt/pulih/api.env
    ```
