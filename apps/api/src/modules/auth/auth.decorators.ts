@@ -9,3 +9,5 @@ export const Public = () => SetMetadata(PUBLIC_ROUTE, true);
 export const AllowUninitialized = () => SetMetadata(ALLOW_UNINITIALIZED, true);
 export const Roles = (...roles: string[]) => SetMetadata(REQUIRED_ROLES, roles);
 export const AllowConsentSetup = () => SetMetadata(ALLOW_CONSENT_SETUP, true);
+export const REPORT_PROFILE_SETUP_REQUIRED = 'reportProfileSetupRequired';
+export const ReportProfileSetupRequired = () => SetMetadata(REPORT_PROFILE_SETUP_REQUIRED, true);

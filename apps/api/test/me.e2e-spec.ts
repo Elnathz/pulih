@@ -1,4 +1,4 @@
-import type { INestApplication } from '@nestjs/common';
+import { ForbiddenException, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
@@ -19,8 +19,13 @@ describe('profile endpoint (e2e)', () => {
 
   beforeAll(async () => {
     const auth = {
-      authenticate: vi.fn().mockResolvedValue({ authUserId: '11111111-1111-4111-8111-111111111111', profile }),
-      assertEmailVerified: vi.fn().mockResolvedValue(undefined),
+      authenticate: vi.fn((token: string) => Promise.resolve({
+        authUserId: '11111111-1111-4111-8111-111111111111',
+        profile: token === 'synthetic-token' ? profile : null,
+      })),
+      assertEmailVerified: vi.fn((token: string) => {
+        if (token === 'synthetic-unverified') throw new ForbiddenException();
+      }),
       assertRequiredConsents: vi.fn().mockResolvedValue(undefined),
     };
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
@@ -51,6 +56,48 @@ describe('profile endpoint (e2e)', () => {
 
   it('rejects requests without a token', async () => {
     await request(app.getHttpServer()).get('/api/v1/me').expect(401);
+  });
+
+  it('signals profile setup only on the signed-in profile route after email verification', async () => {
+    const server = app.getHttpServer();
+    const result = await request(server).get('/api/v1/me')
+      .set('Authorization', 'Bearer synthetic-no-profile').expect(409);
+    expect(result.body.error).toMatchObject({ code: 'PROFILE_SETUP_REQUIRED' });
+    await request(server).get('/api/v1/me')
+      .set('Authorization', 'Bearer synthetic-unverified').expect(403);
+    await request(server).get('/api/v1/me/consents')
+      .set('Authorization', 'Bearer synthetic-no-profile').expect(403);
+  });
+
+  it('exposes only configured required consent document versions before consent', async () => {
+    vi.stubEnv('CONSENT_CURRENT_VERSIONS', JSON.stringify({
+      terms: { version: 'test-terms', documentUrl: 'https://example.test/terms/test-terms' },
+      privacy: { version: 'test-privacy', documentUrl: 'https://example.test/privacy/test-privacy' },
+      notifications: 'test-notifications',
+    }));
+    try {
+      const server = app.getHttpServer();
+      const result = await request(server).get('/api/v1/me/consent-versions')
+        .set('Authorization', 'Bearer synthetic-token').expect(200);
+      expect(result.body.data).toEqual([
+        { purpose: 'terms', version: 'test-terms', documentUrl: 'https://example.test/terms/test-terms' },
+        { purpose: 'privacy', version: 'test-privacy', documentUrl: 'https://example.test/privacy/test-privacy' },
+      ]);
+      expect(result.headers['cache-control']).toContain('no-store');
+      await request(server).get('/api/v1/me/consent-versions').expect(401);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('returns 503 when required consent documents are incomplete', async () => {
+    vi.stubEnv('CONSENT_CURRENT_VERSIONS', '{"terms":"legacy","privacy":"legacy"}');
+    try {
+      await request(app.getHttpServer()).get('/api/v1/me/consent-versions')
+        .set('Authorization', 'Bearer synthetic-token').expect(503);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('accepts a verified bootstrap request without trusting a client role', async () => {
