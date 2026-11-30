@@ -223,6 +223,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recovery/checkins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RecoveryController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recovery/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RecoveryController_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recovery/checkins/{localDate}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["RecoveryController_save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -496,6 +544,65 @@ export interface components {
         ArchiveArticleDto: {
             revision: number;
             reason: string;
+        };
+        CheckinEntryDto: {
+            /** Format: date */
+            localDate: string;
+            timezoneAtEntry: string;
+            /** @enum {string} */
+            gamblingStatus: "NO" | "YES" | "SKIP";
+            urgeLevel: number | null;
+            triggers: ("MONEY_STRESS" | "STRESS" | "BOREDOM" | "PEER_INVITATION" | "OTHER")[];
+            note: string | null;
+            revision: number;
+        };
+        CheckinListEnvelopeDto: {
+            data: components["schemas"]["CheckinEntryDto"][];
+        };
+        RecoverySummaryDto: {
+            /** Format: date */
+            localToday: string;
+            /** Format: date */
+            asOfDate: string;
+            todayProvisional: boolean;
+            checkinStreak: number;
+            confirmedNoStreak: number;
+            totalCheckins: number;
+            confirmedNoDays: number;
+            skippedDays: number;
+            emptyDays: number;
+            milestones: string[];
+        };
+        RecoverySummaryEnvelopeDto: {
+            data: components["schemas"]["RecoverySummaryDto"];
+        };
+        PutCheckinDto: {
+            /** @enum {string} */
+            gamblingStatus: "NO" | "YES" | "SKIP";
+            urgeLevel?: number | null;
+            triggers?: ("MONEY_STRESS" | "STRESS" | "BOREDOM" | "PEER_INVITATION" | "OTHER")[] | null;
+            note?: string | null;
+            revision: number;
+        };
+        CheckinSaveDto: {
+            /** Format: date */
+            localToday: string;
+            /** Format: date */
+            asOfDate: string;
+            todayProvisional: boolean;
+            checkinStreak: number;
+            confirmedNoStreak: number;
+            totalCheckins: number;
+            confirmedNoDays: number;
+            skippedDays: number;
+            emptyDays: number;
+            milestones: string[];
+            /** Format: date */
+            localDate: string;
+            revision: number;
+        };
+        CheckinSaveEnvelopeDto: {
+            data: components["schemas"]["CheckinSaveDto"];
         };
     };
     responses: never;
@@ -922,6 +1029,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EditorialArticleEnvelopeDto"];
+                };
+            };
+        };
+    };
+    RecoveryController_list: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckinListEnvelopeDto"];
+                };
+            };
+        };
+    };
+    RecoveryController_summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoverySummaryEnvelopeDto"];
+                };
+            };
+        };
+    };
+    RecoveryController_save: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                localDate: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PutCheckinDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckinSaveEnvelopeDto"];
                 };
             };
         };

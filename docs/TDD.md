@@ -284,8 +284,8 @@ erDiagram
 | screening_attempts | user_id FK, instrument_id FK, score_ciphertext text?, interpretation_code text?, completed_at timestamp, consent_id FK | Hanya personal yang opt-in. Indeks user_id, completed_at. Guest tidak punya baris |
 | recovery_profiles | user_id FK, reasons_ciphertext text?, triggers jsonb, preferred_actions jsonb, started_on date?, hide_streak bool | UQ user_id, privat |
 | recovery_plans | user_id FK, version int, plan_json jsonb (enkripsi bagian sensitif), status ACTIVE/ARCHIVED, accepted_at timestamp | UQ user_id+version, partial UQ untuk plan aktif |
-| daily_checkins | user_id FK, local_date date, timezone_at_entry varchar, gambling_status enum NO/YES/SKIP, urge_level smallint?, triggers jsonb?, note_ciphertext text?, revision int | UQ user_id+local_date, CHECK urge 0 sampai 10, indeks user_id dan local_date desc |
-| milestones | code varchar, threshold int, basis enum CHECKIN_COUNT, label varchar, enabled bool | UQ code, threshold positif |
+| daily_checkins | user_id FK, local_date date, timezone_at_entry varchar, gambling_status enum NO/YES/SKIP, urge_level smallint?, triggers CheckinTrigger[], note_ciphertext text?, revision int | UQ dan indeks user_id+local_date, CHECK urge 0 sampai 10, maksimal lima pemicu, revision positif |
+| milestones | code varchar, threshold int untuk jumlah check-in, label varchar, enabled bool | UQ code, threshold positif |
 | user_milestones | user_id FK, milestone_id FK, unlocked_at timestamp | PK user_id+milestone_id, tidak pernah dicabut karena kekambuhan |
 | intervention_templates | trigger_code varchar, version int, steps_json jsonb, reviewed_at timestamp?, source_url text, status enum | UQ trigger_code+version, hanya yang disetujui |
 | intervention_sessions | user_id FK, template_id FK, trigger_code varchar, before_level smallint?, after_level smallint?, chosen_actions jsonb, consent_id FK, completed_at timestamp? | Opsional, hanya pemilik, cek 0 sampai 10 |
@@ -417,12 +417,15 @@ Aturan streak:
 - Baris berstatus SKIP tetap dihitung sebagai check-in, tetapi memutus streak bebas judi yang terkonfirmasi.
 - Koreksi mundur boleh sampai 7 hari dan agregat dihitung ulang. Streak tidak boleh dibuat-buat.
 - Hitungan milestone adalah jumlah `local_date` berbeda yang punya check-in diterima. Ambang dibuka dengan `INSERT ... ON CONFLICT DO NOTHING`. Status klinis tidak pernah dipakai untuk membuka uang.
-- Perubahan zona waktu hanya berlaku untuk check-in berikutnya. `local_date` yang tersimpan tidak berubah kecuali ada koreksi yang ditinjau. Penyalahgunaan zona waktu tidak terkait imbalan uang.
+- Zona waktu profil menentukan hari ini. Koreksi check-in mempertahankan `local_date` dan `timezone_at_entry` yang sudah tersimpan. Jumlah total dan milestone memakai seluruh check-in yang pernah diterima.
+- Ringkasan memakai `asOfDate` sebagai tanggal akhir hitungan streak. `emptyDays` menghitung tanggal kosong antara check-in pertama dan `asOfDate`. `todayProvisional` menandai hari ini yang belum diisi.
+- Catatan opsional dienkripsi dengan AES-256-GCM dan kunci acak per catatan. API memakai `APP_ENCRYPTION_KEY` dan `KEY_VERSION` yang stabil. Sebelum rotasi, siapkan dan uji migrasi yang membungkus ulang kunci catatan, simpan cadangan terenkripsi dan kunci lama, lalu hentikan penulisan sampai key idempotensi terakhir kedaluwarsa (24 jam). Ganti konfigurasi setelah data lama lolos verifikasi baca dengan kunci baru. Pertahankan kunci lama selama masa pemulihan cadangan.
 
 ```
-checkIn(user, localDate, dto):
- verifikasi pemilik, localDate dalam [today-7, today], validasi dto
- transaksi: upsert unique(user, date), naikkan revision
+checkIn(user, localDate, dto, idempotencyKey):
+ transaksi: kunci profil pemilik dan cek ulang akses
+ cek ulangan key, lalu validasi localDate dalam [today-7, today] untuk mutasi baru
+ revision 0 membuat check-in, revision yang cocok mengoreksi isi dan menaikkan revision
  hitung distinct date, buat milestone baru sekali saja
  kembalikan ringkasan yang dihitung dari baris tersimpan
 ```
@@ -596,9 +599,9 @@ Path relatif terhadap `/api/v1`.
 | GET dan PATCH /recovery/profile | User | Preferensi dan pemicu |
 | GET /recovery/plan | User | Versi saat ini |
 | POST /recovery/plans | User | Konfirmasi versi baru |
-| PUT /recovery/checkins/:localDate | User | status, urge?, triggers?, revision, hasilnya ringkasan |
-| GET /recovery/checkins | User | from, to, hasilnya kalender |
-| GET /recovery/summary | User | Hitungan, streak, milestone |
+| PUT /recovery/checkins/:localDate | User aktif, pemilik | `Idempotency-Key` UUID, `gamblingStatus`, `urgeLevel?`, `triggers?`, `note?`, `revision`. Respons berisi tanggal, revision, dan ringkasan saat ini |
+| GET /recovery/checkins | User, pemilik | `from` dan `to` inklusif, maksimal 93 hari. Respons berisi check-in yang tersimpan. Tanggal tanpa entri berarti belum diisi |
+| GET /recovery/summary | User, pemilik | Hitungan, dua streak, dan kode milestone |
 | GET /interventions/templates | Guest | Template yang disetujui, ada fallback statis |
 | POST /interventions/sessions | User | trigger, template, feedback, consent, hasilnya catatan opsional |
 | GET /dashboard | User | Metrik agregat dan tindakan |
@@ -674,11 +677,13 @@ Catatan implementasi:
 
 ### 6.3 Contoh payload
 
+`PUT` check-in mengganti isi untuk tanggal itu. Field opsional yang dilewatkan atau diberi `null` dikosongkan. Jika penyimpanan perlu diulang dalam 24 jam, kirim key dan payload yang sama. Selama entri belum dikoreksi lagi, ulangan mengembalikan revision hasil penyimpanan dan ringkasan saat ini tanpa menulis ulang. Key yang sama dengan isi berbeda atau revision yang sudah berubah menghasilkan 409. Muat ulang check-in sebelum mengoreksi lagi.
+
 ```json
-// PUT /recovery/checkins/2026-12-03
+// PUT /recovery/checkins/2026-12-03 (Idempotency-Key: uuid)
 {"gamblingStatus":"NO","urgeLevel":3,"triggers":["STRESS"],"revision":0}
 // 200
-{"data":{"localDate":"2026-12-03","revision":1,"checkinStreak":1,"confirmedNoStreak":1,"milestones":["FIRST_CHECKIN"]}}
+{"data":{"localDate":"2026-12-03","revision":1,"localToday":"2026-12-03","asOfDate":"2026-12-03","todayProvisional":false,"checkinStreak":1,"confirmedNoStreak":1,"totalCheckins":1,"confirmedNoDays":1,"skippedDays":0,"emptyDays":0,"milestones":["FIRST_CHECKIN"]}}
 ```
 
 ```json
