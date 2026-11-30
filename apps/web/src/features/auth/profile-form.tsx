@@ -98,7 +98,10 @@ export function ProfileForm({ userId }: { userId?: string | null }) {
     },
   });
 
+  const profileUnavailable = !userId || profile.isError || !profile.data;
+
   const onSubmit = handleSubmit(async (values) => {
+    if (profileUnavailable) return;
     setFormError(null);
     setSaved(false);
     try {
@@ -130,6 +133,7 @@ export function ProfileForm({ userId }: { userId?: string | null }) {
       >
         <Input
           id="pseudonym"
+          disabled={profileUnavailable}
           aria-invalid={errors.pseudonym ? true : undefined}
           aria-describedby={describedBy(
             "pseudonym-hint",
@@ -147,6 +151,7 @@ export function ProfileForm({ userId }: { userId?: string | null }) {
       >
         <Select
           id="timezone"
+          disabled={profileUnavailable}
           aria-invalid={errors.timezone ? true : undefined}
           aria-describedby={describedBy(
             "timezone-hint",
@@ -164,11 +169,15 @@ export function ProfileForm({ userId }: { userId?: string | null }) {
 
       {profile.isError ? (
         <AuthErrorNotice message={authErrorMessage(profile.error)} />
+      ) : formError ? (
+        <AuthErrorNotice message={formError} />
       ) : null}
-      {formError ? <AuthErrorNotice message={formError} /> : null}
 
       <div className="flex items-center gap-3">
-        <Button type="submit" disabled={isSubmitting || mutation.isPending}>
+        <Button
+          type="submit"
+          disabled={profileUnavailable || isSubmitting || mutation.isPending}
+        >
           {isSubmitting || mutation.isPending ? "Menyimpan…" : "Simpan profil"}
         </Button>
         {saved ? (

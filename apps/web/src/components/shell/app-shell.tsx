@@ -58,7 +58,7 @@ function useShellProfile() {
       return response.data;
     },
   });
-  return { profile: query.data ?? null, loading };
+  return { profile: query.data ?? null, signedIn: Boolean(userId), loading };
 }
 
 /**
@@ -68,7 +68,7 @@ function useShellProfile() {
 export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = React.useState(false);
-  const { profile } = useShellProfile();
+  const { profile, signedIn, loading } = useShellProfile();
   const pseudonym = profile?.username ?? null;
 
   const navItems = React.useMemo(() => getNavItemsForRole(role), [role]);
@@ -141,7 +141,7 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
             <NavIcon iconKey="heart" />
             <span>Bantuan Resmi</span>
           </Link>
-          <SessionControls pseudonym={pseudonym} />
+          <SessionControls pseudonym={pseudonym} signedIn={signedIn} loading={loading} />
         </div>
       </aside>
 
@@ -251,7 +251,7 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
                     <span>Bantuan Resmi</span>
                   </Link>
                   <div className="border-t border-border pt-3">
-                    <SessionControls pseudonym={pseudonym} compact />
+                    <SessionControls pseudonym={pseudonym} signedIn={signedIn} loading={loading} compact />
                   </div>
                 </nav>
               </SheetContent>

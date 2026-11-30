@@ -3,8 +3,11 @@
 import * as React from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { LoadingState } from "@/components/shared/loading-state";
+import { AuthErrorNotice } from "@/features/auth/auth-error-notice";
+import { authErrorMessage } from "@/features/auth/auth-errors";
 import { ConsentPanel } from "@/features/auth/consent-panel";
-import { ProfileForm } from "@/features/auth/profile-form";
+import { ProfileForm, useProfile } from "@/features/auth/profile-form";
 import { useSession } from "@/features/auth/use-session";
 import { getTabPanelProps, Tabs } from "@/components/ui/tabs";
 
@@ -17,6 +20,7 @@ const TABS = [
 export function SettingsTabs() {
   const [active, setActive] = React.useState<string>("profil");
   const { userId } = useSession();
+  const profile = useProfile(userId ?? null);
   const prefix = "pengaturan";
 
   return (
@@ -37,7 +41,13 @@ export function SettingsTabs() {
             menghentikan pemakaian ke depan, tanpa menghapus catatan yang wajib
             disimpan.
           </p>
-          <ConsentPanel userId={userId} />
+          {userId && profile.isPending ? (
+            <LoadingState label="Memuat persetujuan…" />
+          ) : userId && profile.isError ? (
+            <AuthErrorNotice message={authErrorMessage(profile.error)} />
+          ) : (
+            <ConsentPanel userId={profile.data ? userId : null} />
+          )}
         </div>
       </div>
 

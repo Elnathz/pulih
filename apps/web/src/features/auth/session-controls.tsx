@@ -9,8 +9,12 @@ import { clearPrivateQueryCache } from "@/lib/api/query-keys";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 interface SessionControlsProps {
-  /** Signed-in user pseudonym from `GET /me`; null means signed out. */
+  /** Signed-in user pseudonym from `GET /me`; null means unavailable or signed out. */
   pseudonym: string | null;
+  /** True when a Supabase browser session exists even if `GET /me` has not resolved. */
+  signedIn?: boolean;
+  /** True while the initial Supabase session check is still running. */
+  loading?: boolean;
   /** Collapses to icon-free compact rows inside the mobile drawer. */
   compact?: boolean;
 }
@@ -21,13 +25,24 @@ interface SessionControlsProps {
  * Sign out clears the session cookie and every user-scoped query so a second
  * person on the same device cannot read the previous cache (TDD 3.2, AGENTS 8.1).
  */
-export function SessionControls({ pseudonym, compact }: SessionControlsProps) {
+export function SessionControls({
+  pseudonym,
+  signedIn = Boolean(pseudonym),
+  loading = false,
+  compact,
+}: SessionControlsProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [signingOut, setSigningOut] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
-  if (!pseudonym) {
+  if (loading && !signedIn && !pseudonym) {
+    return (
+      <p className="text-xs text-muted-foreground">Memeriksa sesi…</p>
+    );
+  }
+
+  if (!signedIn && !pseudonym) {
     return (
       <div className="flex flex-col gap-2">
         <p className="text-xs text-muted-foreground">
@@ -66,7 +81,7 @@ export function SessionControls({ pseudonym, compact }: SessionControlsProps) {
   return (
     <div className="flex flex-col gap-2">
       <p className="truncate text-sm font-medium text-foreground">
-        {pseudonym}
+        {pseudonym ?? "Sesi aktif"}
       </p>
       <Button
         size="sm"

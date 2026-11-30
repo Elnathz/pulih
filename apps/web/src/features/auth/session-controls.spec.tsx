@@ -65,4 +65,17 @@ describe("SessionControls", () => {
     });
     expect(routerDouble.replace).toHaveBeenCalledWith("/login");
   });
+
+  it("keeps logout available when signedIn is true even before profile pseudonym loads", () => {
+    renderWithQueryClient(<SessionControls pseudonym={null} signedIn />);
+    expect(screen.queryByText("Belum ada sesi aktif.")).toBeNull();
+    expect(screen.getByText("Sesi aktif")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Keluar" })).toBeTruthy();
+  });
+
+  it("shows loading copy while initial session status is resolving", () => {
+    renderWithQueryClient(<SessionControls pseudonym={null} signedIn={false} loading />);
+    expect(screen.getByText("Memeriksa sesi…")).toBeTruthy();
+    expect(screen.queryByText("Belum ada sesi aktif.")).toBeNull();
+  });
 });

@@ -97,4 +97,36 @@ describe("ProfileForm", () => {
       expect(screen.getByText("Nama samaran sudah dipakai.")).toBeTruthy();
     });
   });
+
+  it("shows one notice and disables submission when GET /me fails", async () => {
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      if ((init?.method ?? "GET") === "GET") {
+        return jsonResponse(
+          {
+            error: {
+              code: "FORBIDDEN",
+              message: "Forbidden",
+              requestId: "r-403",
+            },
+          },
+          403,
+        );
+      }
+      return jsonResponse({ data: USER }, 200);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderWithQueryClient(<ProfileForm userId="u1" />);
+
+    const alerts = await screen.findAllByRole("alert");
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0].textContent).toContain("Akun belum boleh memakai fitur ini.");
+
+    const button = screen.getByRole("button", { name: "Simpan profil" });
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(button);
+    expect(
+      fetchMock.mock.calls.some(([, init]) => (init?.method ?? "GET") === "PATCH"),
+    ).toBe(false);
+  });
 });
