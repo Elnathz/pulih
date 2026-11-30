@@ -14,10 +14,20 @@ export interface SupabaseEnv {
 }
 
 export function readSupabaseEnv(
-  env: Record<string, string | undefined> = process.env,
+  env?: Record<string, string | undefined>,
 ): SupabaseEnv | null {
-  const url = env.NEXT_PUBLIC_SUPABASE_URL?.trim();
-  const publishableKey = env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
+  // Literal `process.env.NEXT_PUBLIC_*` reads are required in the browser: Next
+  // only inlines values that appear as static property accesses, whereas
+  // reading through an `env = process.env` parameter evaluates to `{}` in
+  // client bundles while still working in middleware.
+  const url = (
+    env ? env.NEXT_PUBLIC_SUPABASE_URL : process.env.NEXT_PUBLIC_SUPABASE_URL
+  )?.trim();
+  const publishableKey = (
+    env
+      ? env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+      : process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+  )?.trim();
   if (!url || !publishableKey) return null;
 
   let parsed: URL;

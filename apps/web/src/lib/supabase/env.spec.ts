@@ -1,5 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { readSupabaseEnv } from "./env";
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 describe("readSupabaseEnv", () => {
   it("returns null when either value is missing", () => {
@@ -41,5 +45,15 @@ describe("readSupabaseEnv", () => {
     expect(
       readSupabaseEnv({ NEXT_PUBLIC_SUPABASE_URL: "bukan url", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: key }),
     ).toBeNull();
+  });
+
+  it("reads process.env directly when no override map is passed", () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_x");
+
+    expect(readSupabaseEnv()).toEqual({
+      url: "https://example.supabase.co",
+      publishableKey: "sb_publishable_x",
+    });
   });
 });
