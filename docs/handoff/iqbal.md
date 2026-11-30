@@ -54,6 +54,32 @@ Terakhir diperbarui: 30 Nov 2026
 - Uji E2E penuh jalur consent onboarding (`POST /me/consents` -> `/dashboard`) di browser masih menunggu pengisian `CONSENT_CURRENT_VERSIONS` ber-URL HTTPS di dev oleh Farros (tanpanya `GET /me/consent-versions` membalas `503` dan pengguna ditahan di `/onboarding`). Di laptop pengembang lain, salin `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` ke `apps/web/.env.local`.
 - Token dan frame auth menunggu Satria (WBS 1.4 dan 2.11.2).
 
+## WBS 2.2 Kenali Judol (F01) — kerangka selesai 1 Des
+
+- Halaman publik `/edukasi` (daftar + pencarian + filter kategori + kalkulator) dan `/edukasi/[slug]` (detail + sumber + 404) sudah ada di `dev-iqbal`, belum di-commit.
+- Pembacaan data: **Server Component + `fetch` native** dengan `next: { revalidate: 60 }` (TDD 5.6 mengizinkan cache publik ber-TTL pendek). Tanpa dependensi baru, tanpa TanStack Query supaya metadata SEO tetap jalan.
+- Kedua route mengekspor `instant = false` karena membaca `searchParams`/`params` di luar Suspense; tanpa itu `next build` gagal di Next 16 ("blocking-prerender-dynamic"). Hasil build: `/edukasi` dan `/edukasi/[slug]` bertanda dinamis, 29 halaman lain tetap statis.
+- `body` artikel dirender sebagai **plain text** (`whitespace-pre-line`). Markdown butuh parser = dependensi baru, jadi menunggu jawaban Farros (TDD 5.6: "teks atau Markdown aman").
+- Kalkulator: fungsi murni `calculateLoss` di `features/education/calculator.ts`, `bigint` untuk aritmetika uang, frekuensi 0–31, tidak mengirim apa pun ke server (PRD FR-01.2).
+- Tes `@pulih/web`: **28 berkas / 140 tes lulus** (naik dari 123). Berkas baru: `calculator.spec.ts` (9), `article-card.spec.tsx` (3), `education.spec.tsx` (5).
+- Catatan: `apps/web/tsconfig.json` memakai `target: ES2017`, jadi literal `bigint` (`750_000n`) ditolak `tsc`. Pakai `BigInt(750000)` di tes.
+
+### Status data dev (diprobe 1 Des 00:58)
+
+- `GET /education/categories` → 200 dengan 3 kategori (`dukungan`, `kenali-judol`, `pemulihan`).
+- `GET /education/articles` → 200 `{"data":[],"meta":{}}`. Migrasi `20261130150000_education_editorial` belum diterapkan di Supabase dev, jadi halaman menampilkan `UnavailableState` "Belum ada artikel terbit", bukan galat.
+
+### Butuh dari Farros untuk 2.2
+
+1. Terapkan migrasi `20261130150000_education_editorial` di Supabase dev.
+2. Seed minimal 2 artikel `PUBLISHED` (satu `INTERNAL`, satu `EXTERNAL`) dengan `sources`, `reviewedAt`, agar kartu dan detail bisa diverifikasi dengan data nyata.
+3. Konfirmasi format `body`: plain text atau Markdown.
+
+### Butuh dari Satria untuk 2.2
+
+1. Frame 2.11.1 (daftar, detail, pencarian, hasil kosong, kalkulator).
+2. `docs/design/tokens.md` (WBS 1.4). Tampilan saat ini memakai token netral WBS 1.6.
+
 ## Butuh dari anggota lain
 
 - Farros: isi `CONSENT_CURRENT_VERSIONS` (`{"terms":{"version":...,"documentUrl":"https://..."},"privacy":{...}}`) di dev supaya uji browser end-to-end PR #9 lolos sampai `/dashboard`, terapkan migrasi `20261130150000_education_editorial` di dev untuk WBS 2.2, serta rotasi rahasia/password dev sebelum dipakai bersama/produksi.
