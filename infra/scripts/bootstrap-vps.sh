@@ -4,8 +4,9 @@
 #
 # Why two phases?
 # - Phase 1 installs base packages + Docker, creates the non-root "deploy" user
-#   (without a Unix password), merges SSH public keys without wiping existing
-#   maintainers, configures UFW (22/80/443 only), and prepares /opt/pulih.
+#   (without a Unix password), merges SSH public keys while preserving existing
+#   maintainers and any leading OpenSSH key options, configures UFW (22/80/443 only),
+#   and prepares /opt/pulih.
 # - Phase 2 enforces OpenSSH hardening via an early drop-in (01-pulih-hardening.conf),
 #   verifies effective sshd -T settings BEFORE reloading, and restores previous config
 #   automatically if validation, effective checks, or reload fail.
@@ -67,25 +68,146 @@ require_ubuntu() {
   echo "Detected OS: ${PRETTY_NAME:-Ubuntu}"
 }
 
-extract_valid_pubkeys() {
-  local src_file="$1"
+# Parse and merge OpenSSH authorized_keys entries.
+# Supports both plain lines ("<keytype> <base64> [comment]") and lines prefixed with
+# OpenSSH key options (including quoted values with spaces, e.g. command="...",restrict).
+# Existing entries (passed first) always win so key restrictions are never stripped.
+# Aborts with a non-zero exit status if any non-blank, non-comment line is unsupported
+# or malformed, leaving the destination authorized_keys untouched.
+merge_authorized_keys_streams() {
   awk '
-    /^[[:space:]]*$/ || /^[[:space:]]*#/ { next }
-    $1 ~ /^(ssh-|sk-ssh-|ecdsa-sha2-)/ && $2 != "" { print $0 }
-  ' "${src_file}"
-}
+    function is_keytype(tok) {
+      return (tok ~ /^(ssh-(ed25519|rsa|dss)|ecdsa-sha2-nistp(256|384|521)|sk-ssh-ed25519@openssh\.com|sk-ecdsa-sha2-nistp256@openssh\.com)$/)
+    }
 
-dedupe_pubkeys() {
-  awk '
-    /^[[:space:]]*$/ || /^[[:space:]]*#/ { next }
-    $1 ~ /^(ssh-|sk-ssh-|ecdsa-sha2-)/ && $2 != "" {
-      key = $1 " " $2
-      if (!(key in seen)) {
-        seen[key] = 1
+    function is_base64(tok) {
+      return (length(tok) >= 16 && tok ~ /^[A-Za-z0-9+\/]+={0,2}$/)
+    }
+
+    function parse_tokens(line, out,    i, n, ch, in_q, esc, cur, count) {
+      n = length(line)
+      in_q = 0
+      esc = 0
+      cur = ""
+      count = 0
+      for (i = 1; i <= n; i++) {
+        ch = substr(line, i, 1)
+        if (in_q) {
+          cur = cur ch
+          if (esc) {
+            esc = 0
+          } else if (ch == "\\") {
+            esc = 1
+          } else if (ch == "\"") {
+            in_q = 0
+          }
+        } else if (ch == " " || ch == "\t") {
+          if (cur != "") {
+            count++
+            out[count] = cur
+            cur = ""
+            if (count == 2 && is_keytype(out[1])) {
+              return count
+            }
+            if (count == 3) {
+              return count
+            }
+          }
+        } else {
+          if (ch == "\"") {
+            in_q = 1
+          }
+          cur = cur ch
+        }
+      }
+      if (in_q) {
+        return -1
+      }
+      if (cur != "") {
+        count++
+        out[count] = cur
+      }
+      return count
+    }
+
+    {
+      sub(/\r$/, "")
+      if ($0 ~ /^[[:space:]]*$/ || $0 ~ /^[[:space:]]*#/) {
+        next
+      }
+
+      delete tok
+      ntok = parse_tokens($0, tok)
+      key_id = ""
+
+      if (ntok >= 2 && is_keytype(tok[1]) && is_base64(tok[2])) {
+        key_id = tok[1] " " tok[2]
+      } else if (ntok >= 3 && is_keytype(tok[2]) && is_base64(tok[3])) {
+        key_id = tok[2] " " tok[3]
+      } else {
+        printf "Error: unsupported or malformed SSH authorized_keys entry at %s:%d; aborting without modifying authorized_keys.\n", FILENAME, FNR > "/dev/stderr"
+        exit 1
+      }
+
+      if (!(key_id in seen)) {
+        seen[key_id] = 1
         print $0
       }
     }
-  '
+  ' "$@"
+}
+
+# Core file-level merge/replace helper (also unit-tested via test-bootstrap-vps.sh).
+# Writes atomically via temp file only after validation and merge succeed.
+merge_authorized_keys_file() {
+  local target_auth_keys="$1"
+  local pubkey_file="$2"
+  local mode="$3" # "merge" or "replace"
+
+  if [[ ! -s "${pubkey_file}" ]]; then
+    echo "Error: public key file '${pubkey_file}' does not exist or is empty." >&2
+    return 1
+  fi
+
+  local tmp_incoming tmp_merged
+  tmp_incoming="$(mktemp)"
+  tmp_merged="$(mktemp)"
+
+  # Validate incoming pubkey_file on its own first and ensure >= 1 valid key.
+  if ! merge_authorized_keys_streams "${pubkey_file}" > "${tmp_incoming}"; then
+    rm -f "${tmp_incoming}" "${tmp_merged}"
+    return 1
+  fi
+
+  local incoming_count
+  incoming_count="$(wc -l < "${tmp_incoming}" | tr -d '[:space:]')"
+  if [[ "${incoming_count}" -lt 1 ]]; then
+    echo "Error: '${pubkey_file}' contains no valid SSH public keys." >&2
+    rm -f "${tmp_incoming}" "${tmp_merged}"
+    return 1
+  fi
+
+  # In merge mode, read existing authorized_keys FIRST so existing options are preserved.
+  if [[ "${mode}" == "merge" && -f "${target_auth_keys}" ]]; then
+    if ! merge_authorized_keys_streams "${target_auth_keys}" "${pubkey_file}" > "${tmp_merged}"; then
+      rm -f "${tmp_incoming}" "${tmp_merged}"
+      return 1
+    fi
+  else
+    cp "${tmp_incoming}" "${tmp_merged}"
+  fi
+
+  local final_count
+  final_count="$(wc -l < "${tmp_merged}" | tr -d '[:space:]')"
+  if [[ "${final_count}" -lt 1 ]]; then
+    echo "Error: resulting authorized_keys would be empty; aborting." >&2
+    rm -f "${tmp_incoming}" "${tmp_merged}"
+    return 1
+  fi
+
+  cp "${tmp_merged}" "${target_auth_keys}"
+  rm -f "${tmp_incoming}" "${tmp_merged}"
+  echo "Updated ${target_auth_keys} (mode=${mode}, active_keys=${final_count})."
 }
 
 install_base_and_docker() {
@@ -131,41 +253,20 @@ update_authorized_keys() {
   local pubkey_file="$1"
   local mode="$2" # "merge" or "replace"
 
-  if [[ ! -s "${pubkey_file}" ]]; then
-    echo "Error: public key file '${pubkey_file}' does not exist or is empty." >&2
-    exit 1
-  fi
-
-  local valid_count
-  valid_count="$(extract_valid_pubkeys "${pubkey_file}" | wc -l | tr -d '[:space:]')"
-  if [[ "${valid_count}" -lt 1 ]]; then
-    echo "Error: '${pubkey_file}' contains no valid SSH public keys." >&2
-    exit 1
-  fi
-
   local ssh_dir="/home/${DEPLOY_USER}/.ssh"
   local auth_keys="${ssh_dir}/authorized_keys"
   install -d -m 700 -o "${DEPLOY_USER}" -g "${DEPLOY_USER}" "${ssh_dir}"
 
-  local tmp_keys
-  tmp_keys="$(mktemp)"
-  trap 'rm -f "${tmp_keys}"' RETURN
-
-  if [[ "${mode}" == "merge" && -f "${auth_keys}" ]]; then
-    cat "${auth_keys}" "${pubkey_file}" | dedupe_pubkeys > "${tmp_keys}"
-  else
-    dedupe_pubkeys < "${pubkey_file}" > "${tmp_keys}"
+  if [[ ! -f "${auth_keys}" ]]; then
+    install -m 600 -o "${DEPLOY_USER}" -g "${DEPLOY_USER}" /dev/null "${auth_keys}"
   fi
 
-  local final_count
-  final_count="$(wc -l < "${tmp_keys}" | tr -d '[:space:]')"
-  if [[ "${final_count}" -lt 1 ]]; then
-    echo "Error: resulting authorized_keys would be empty; aborting." >&2
+  if ! merge_authorized_keys_file "${auth_keys}" "${pubkey_file}" "${mode}"; then
     exit 1
   fi
 
-  install -m 600 -o "${DEPLOY_USER}" -g "${DEPLOY_USER}" "${tmp_keys}" "${auth_keys}"
-  echo "Updated ${auth_keys} (mode=${mode}, active_keys=${final_count})."
+  chown "${DEPLOY_USER}:${DEPLOY_USER}" "${auth_keys}"
+  chmod 600 "${auth_keys}"
 }
 
 setup_deploy_user() {
@@ -178,7 +279,7 @@ setup_deploy_user() {
   # Daily deployment uses the docker group without sudo. Avoid blanket NOPASSWD sudoers.
   usermod -aG docker "${DEPLOY_USER}"
 
-  # Merge by default so re-running Phase 1 preserves existing maintainers and deduplicates keys.
+  # Merge by default so re-running Phase 1 preserves existing maintainers and key options.
   update_authorized_keys "${pubkey_file}" "merge"
 
   # Prepare deployment directory owned by deploy (api.env and .env will be chmod 600 here).
@@ -217,6 +318,12 @@ harden_ssh() {
     cp -p "${HARDENING_CONF}" "${backup_conf}"
   fi
 
+  cleanup_backup() {
+    if [[ -n "${backup_conf}" && -f "${backup_conf}" ]]; then
+      rm -f "${backup_conf}"
+    fi
+  }
+
   restore_ssh_conf() {
     if [[ "${had_prev}" == "true" && -n "${backup_conf}" && -f "${backup_conf}" ]]; then
       cp -p "${backup_conf}" "${HARDENING_CONF}"
@@ -226,11 +333,6 @@ harden_ssh() {
     cleanup_backup
   }
 
-  cleanup_backup() {
-    if [[ -n "${backup_conf}" && -f "${backup_conf}" ]]; then
-      rm -f "${backup_conf}"
-    fi
-  }
   trap cleanup_backup RETURN
 
   cat > "${HARDENING_CONF}" <<'EOF'
@@ -363,4 +465,6 @@ main() {
   fi
 }
 
-main "$@"
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi
