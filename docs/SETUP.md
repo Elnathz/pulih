@@ -157,7 +157,7 @@ Aturan pengisian:
 
 - Isi nilai dari dashboard proyek yang benar. Jangan menebak issuer atau audience, dan jangan menyalin service role key ke web.
 - Isi `SUPABASE_PUBLISHABLE_KEY` dengan publishable key proyek yang sama, bukan service role key. API memakai kunci ini untuk pemeriksaan pengguna ke Supabase Auth.
-- Isi `CONSENT_CURRENT_VERSIONS` dengan objek JSON yang memetakan tujuan ke versi dokumen yang benar-benar telah disetujui, misalnya `{"privacy":"<versi-yang-disetujui>"}`. Jika versi tujuan belum dikonfigurasi, pemberian consent untuk tujuan itu menghasilkan 503; pencabutan tetap dapat dilakukan. Jangan menggunakan placeholder sebagai versi dokumen nyata.
+- Isi `CONSENT_CURRENT_VERSIONS` dengan objek JSON yang memetakan tujuan ke versi dokumen yang disetujui. Untuk `terms` dan `privacy` pada onboarding, masing-masing nilai berupa objek `{"version":"<versi-yang-disetujui>","documentUrl":"<URL-HTTPS-dokumen-versi-itu>"}`. Tujuan opsional tetap mendukung nilai string versi. Jika versi belum dikonfigurasi, pemberian consent untuk tujuan itu menghasilkan 503. Katalog onboarding juga mengembalikan 503 bila salah satu dokumen wajib belum lengkap. Pencabutan tetap tersedia. Gunakan dokumen resmi yang bisa dibaca sebelum login dan jangan isi placeholder sebagai nilai aktif.
 - Setelah mengubah DTO atau endpoint, jalankan `pnpm --filter @pulih/api contracts:generate` untuk menghasilkan tipe OpenAPI bersama. Periksa kesesuaiannya dengan `pnpm --filter @pulih/api contracts:check`.
 - Buat key acak 32 byte dengan crypto tooling, simpan di secret manager, dan pakai encoding yang disepakati backend.
 - Pisahkan development dan kompetisi.
