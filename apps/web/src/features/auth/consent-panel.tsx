@@ -1,106 +1,194 @@
 "use client";
 
 import * as React from "react";
-import { Button } from "@/components/ui/button";
+import { useQueryClient } from "@tanstack/react-query";
+import type { ConsentPurpose, ConsentRecord } from "@pulih/contracts";
 import { Badge } from "@/components/ui/badge";
+import { LoadingState } from "@/components/shared/loading-state";
+import { ApiClientError } from "@/lib/api/client";
+import { queryKeys } from "@/lib/api/query-keys";
 import { ConfirmDialog } from "./confirm-dialog";
-import {
-  CONSENT_PURPOSES,
-  CONSENT_VERSIONS,
-  recordConsentSchema,
-  type ConsentPurpose,
-  type RecordConsentInput,
-} from "./schema";
+import { consentErrorNode, useActiveConsents, useConsentMutation } from "./consent-api";
+import { CONSENT_PURPOSES, CONSENT_VERSIONS, recordConsentSchema } from "./schema";
 
 interface ConsentEntry {
   granted: boolean;
-  /**
-   * Client-generated UUID of the consent record; reused on retry (D-020).
-   * Null until first granted: ids are minted in the grant handler, because
-   * `crypto.randomUUID()` during render breaks static prerendering.
-   */
+  /** Record id from the server; null until a grant has succeeded (D-018). */
   consentId: string | null;
-  /** Version the user agreed to; null while the approved version is undecided. */
+  /** Version the user agreed to; taken from the server record, never invented. */
   version: string | null;
+  /**
+   * One idempotency key per action, kept across retries of that same action and
+   * dropped once it succeeds or the server rejects it with 409 (D-021).
+   */
+  idempotencyKey: string | null;
 }
 
 type ConsentState = Record<ConsentPurpose, ConsentEntry>;
 
-function initialState(): ConsentState {
+/**
+ * Seeds local state from `GET /me/consents` (active records only).
+ *
+ * A purpose with no active record has no version: `GET /me/consents` filters
+ * `revokedAt: null`, so a never-granted purpose yields nothing. The static
+ * `CONSENT_VERSIONS` map fills that gap until an endpoint exposes the active
+ * version (D-017).
+ */
+export function seedConsentState(records: ConsentRecord[]): ConsentState {
+  const byPurpose = new Map<ConsentPurpose, ConsentRecord>();
+  for (const record of records) {
+    if (record.revokedAt === null) byPurpose.set(record.purpose, record);
+  }
+
   return Object.fromEntries(
-    CONSENT_PURPOSES.map((item) => [
-      item.purpose,
-      { granted: false, consentId: null, version: null },
-    ]),
+    CONSENT_PURPOSES.map((item) => {
+      const active = byPurpose.get(item.purpose);
+      const entry: ConsentEntry = active
+        ? {
+            granted: true,
+            consentId: active.id,
+            version: active.version,
+            idempotencyKey: null,
+          }
+        : {
+            granted: false,
+            consentId: null,
+            version: CONSENT_VERSIONS[item.purpose],
+            idempotencyKey: null,
+          };
+      return [item.purpose, entry];
+    }),
   ) as ConsentState;
 }
 
 /**
- * Builds the `POST /me/consents` payload (D-017, D-018, D-020).
+ * Builds the `POST /me/consents` body, or null when it cannot be built yet.
  *
- * Returns null while `CONSENT_VERSIONS[purpose]` is still null, because the
- * backend compares the submitted version exactly against
- * `CONSENT_CURRENT_VERSIONS` and answers 503 when that config is empty
- * (`consent-version.ts`). That is the intended state today, not a defect.
- *
- * When wiring WBS 1.8: keep the `id` from the `ConsentRecord` response as the
- * `consentId` for the next revoke (D-018). The id minted here only identifies
- * the grant request.
+ * Returns null while the version is still null: the backend compares the
+ * submitted version exactly against `CONSENT_CURRENT_VERSIONS` and answers 503
+ * when that config is empty (`consent-version.ts`). That is the intended state
+ * today, not a defect — see D-017.
  */
 export function toConsentRequest(
   purpose: ConsentPurpose,
   entry: ConsentEntry,
-): RecordConsentInput | null {
-  const version = entry.granted
-    ? (entry.version ?? CONSENT_VERSIONS[purpose])
-    : entry.version;
-  const candidate = {
+): { purpose: ConsentPurpose; version: string; granted: boolean; consentId: string } | null {
+  if (!entry.version || !entry.consentId) return null;
+  const parsed = recordConsentSchema.safeParse({
     purpose,
-    version,
+    version: entry.version,
     granted: entry.granted,
     consentId: entry.consentId,
-  };
-  const parsed = recordConsentSchema.safeParse(candidate);
+  });
   return parsed.success ? parsed.data : null;
 }
 
-/**
- * Consent toggles per TDD 3.3. Revoking is gated by a dialog because it stops
- * future sharing; past records are kept.
- *
- * ponytail: state is local until the Supabase session exists (WBS 1.8). When it
- * does, replace `toConsentRequest` output with a TanStack Query mutation and
- * seed this state from `GET /me/consents`.
- */
-export function ConsentPanel() {
-  const [state, setState] = React.useState<ConsentState>(initialState);
-  const [pendingRevoke, setPendingRevoke] = React.useState<ConsentPurpose | null>(
-    null,
-  );
+interface ConsentPanelProps {
+  /** Authenticated profile id; without it the panel stays read-only. */
+  userId?: string | null;
+}
 
-  const pendingItem = CONSENT_PURPOSES.find(
-    (item) => item.purpose === pendingRevoke,
-  );
+/**
+ * Consent toggles per TDD 3.3 (PRD FR-00.2).
+ *
+ * Revoking is gated by a dialog because it stops future sharing; past records
+ * are kept. Grants and revokes go to `POST /me/consents` with an
+ * `Idempotency-Key` per action (D-021).
+ */
+export function ConsentPanel({ userId }: ConsentPanelProps) {
+  const queryClient = useQueryClient();
+  const consents = useActiveConsents(userId ?? null);
+  const mutation = useConsentMutation(userId ?? null);
+  const [state, setState] = React.useState<ConsentState>(() => seedConsentState([]));
+  const [pendingRevoke, setPendingRevoke] = React.useState<ConsentPurpose | null>(null);
+
+  // Re-seed when the server list arrives or changes so the panel mirrors
+  // reality. Done during render (React's "adjust state on new input" pattern)
+  // rather than in an effect: an effect would paint the stale list first and
+  // then cause a second render. A refetch also resets in-flight keys, which is
+  // what we want — the server already moved on (D-021).
+  const [seededFrom, setSeededFrom] = React.useState<typeof consents.data>(undefined);
+  if (consents.data !== seededFrom) {
+    setSeededFrom(consents.data);
+    setState(seedConsentState(consents.data ?? []));
+  }
+
+  const pendingItem = CONSENT_PURPOSES.find((item) => item.purpose === pendingRevoke);
+
+  async function submit(purpose: ConsentPurpose, next: ConsentEntry) {
+    const body = toConsentRequest(purpose, next);
+    if (!body) return;
+    const key = next.idempotencyKey ?? crypto.randomUUID();
+    // Freeze both the record id and the key now, and leave `granted` alone: this
+    // is the in-flight state. A retry must rebuild a byte-identical payload, so
+    // anything that feeds the request hash has to survive the failure. Flipping
+    // `granted` here would also show a revoke the server has not accepted yet.
+    setState((prev) => ({
+      ...prev,
+      [purpose]: {
+        ...prev[purpose],
+        consentId: next.consentId,
+        idempotencyKey: key,
+      },
+    }));
+
+    try {
+      const record = await mutation.mutateAsync({
+        ...body,
+        idempotencyKey: key,
+      });
+      // The server owns the record id and version. A revoked record keeps no
+      // usable id, so the next grant mints a fresh one instead of replaying a
+      // id the backend already closed (D-018, D-021).
+      setState((prev) => ({
+        ...prev,
+        [purpose]: {
+          granted: record.revokedAt === null,
+          consentId: record.revokedAt === null ? record.id : null,
+          version: record.version,
+          idempotencyKey: null,
+        },
+      }));
+    } catch (error) {
+      // Keep the key so a retry reuses it (same action, same payload, D-021).
+      // A 409 means the action is stale: drop the key and refetch instead.
+      const stale = error instanceof ApiClientError && error.status === 409;
+      if (stale) {
+        // Drop the key so the retry is a new action, and refetch: the server
+        // already moved on. Current visual state is kept until the refetch
+        // lands, rather than guessing which way it went.
+        setState((prev) => ({
+          ...prev,
+          [purpose]: { ...prev[purpose], idempotencyKey: null },
+        }));
+        await queryClient.invalidateQueries({ queryKey: queryKeys.consents(userId ?? "anonymous") });
+      }
+    }
+  }
 
   function grant(purpose: ConsentPurpose) {
     const entry = state[purpose];
     const version = entry.version ?? CONSENT_VERSIONS[purpose];
-    setState((prev) => ({
-      ...prev,
-      [purpose]: {
-        // A fresh grant needs a fresh record id; reusing a revoked one is a 409.
-        consentId: entry.granted ? entry.consentId : crypto.randomUUID(),
-        granted: true,
-        version,
-      },
-    }));
+    void submit(purpose, {
+      // Record id and key are minted once per action and kept in state, so a
+      // retry after a failure replays a byte-identical payload. A new UUID per
+      // click would change the hash under the same key and earn a 409 (D-021).
+      consentId: entry.consentId ?? crypto.randomUUID(),
+      granted: true,
+      version,
+      idempotencyKey: entry.idempotencyKey,
+    });
   }
 
   function revoke(purpose: ConsentPurpose) {
-    setState((prev) => ({
-      ...prev,
-      [purpose]: { ...prev[purpose], granted: false },
-    }));
+    const entry = state[purpose];
+    if (!entry.consentId || !entry.version) return;
+    // `entry` carries the key from a previous failed attempt, if any.
+    void submit(purpose, { ...entry, granted: false });
+  }
+
+  if (consents.isPending && userId) {
+    return <LoadingState label="Memuat persetujuan…" />;
   }
 
   return (
@@ -109,8 +197,8 @@ export function ConsentPanel() {
         {CONSENT_PURPOSES.map((item) => {
           const entry = state[item.purpose];
           const labelId = `consent-${item.purpose}-label`;
-          const versionReady =
-            (entry.version ?? CONSENT_VERSIONS[item.purpose]) !== null;
+          const versionReady = entry.version !== null;
+          const busy = mutation.isPending;
           return (
             <li
               key={item.purpose}
@@ -134,12 +222,13 @@ export function ConsentPanel() {
                 role="switch"
                 aria-checked={entry.granted}
                 aria-labelledby={labelId}
+                disabled={busy || !versionReady}
                 onClick={() =>
                   entry.granted
                     ? setPendingRevoke(item.purpose)
                     : grant(item.purpose)
                 }
-                className="inline-flex h-11 w-12 shrink-0 items-center rounded-full px-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="inline-flex h-11 w-12 shrink-0 items-center rounded-full px-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
               >
                 <span className="sr-only">
                   {entry.granted ? "Diberikan" : "Dicabut"}
@@ -160,6 +249,8 @@ export function ConsentPanel() {
         })}
       </ul>
 
+      {consentErrorNode(mutation.error)}
+
       <ConfirmDialog
         open={pendingRevoke !== null}
         onOpenChange={(open) => {
@@ -174,14 +265,12 @@ export function ConsentPanel() {
         }}
       />
 
-      <p className="text-xs text-muted-foreground">
-        Perubahan belum tersimpan. Pencatatan ke server menunggu backend auth
-        (WBS 1.8) dan versi dokumen yang disetujui.
-      </p>
-
-      <Button variant="outline" className="w-fit" disabled>
-        Simpan perubahan (menunggu WBS 1.8)
-      </Button>
+      {!userId ? (
+        <p className="text-xs text-muted-foreground">
+          Masuk dulu untuk mencatat persetujuan ke server.
+        </p>
+      ) : null}
     </div>
   );
 }
+

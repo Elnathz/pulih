@@ -12,6 +12,7 @@ export const queryKeys = {
     ["public", "articles", { search: search ?? "" }] as const,
   userScope: (userId: string): QueryScope => `user:${userId}`,
   me: (userId: string) => ["user", userId, "me"] as const,
+  consents: (userId: string) => ["user", userId, "consents"] as const,
   dashboard: (userId: string) => ["user", userId, "dashboard"] as const,
   checkins: (userId: string, monthKey: string) =>
     ["user", userId, "checkins", monthKey] as const,
