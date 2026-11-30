@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { ExpiredLinkSlot } from "@/features/auth/expired-link-slot";
 import { ResendVerificationSlot } from "@/features/auth/resend-verification-slot";
 
 export const metadata: Metadata = {
@@ -20,6 +22,13 @@ export default function VerifikasiEmailPage() {
           dipakai masuk.
         </p>
       </div>
+
+      <Suspense fallback={null}>
+        <ExpiredLinkSlot
+          title="Tautan verifikasi tidak berlaku"
+          message="Tautan verifikasi sudah kedaluwarsa atau pernah dipakai. Kirim ulang tautan baru di bawah."
+        />
+      </Suspense>
 
       <Alert variant="muted">
         <AlertTitle>Belum menerima email?</AlertTitle>

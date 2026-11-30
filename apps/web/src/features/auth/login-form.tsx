@@ -8,16 +8,12 @@ import { Button } from "@/components/ui/button";
 import { FormField, describedBy } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { resolveContinueTarget } from "@/lib/supabase/redirect";
 import { AUTH_UNAVAILABLE_MESSAGE, authErrorMessage } from "./auth-errors";
 import { AuthErrorNotice } from "./auth-error-notice";
 import { loginSchema, type LoginInput } from "./schema";
 
-/** Only same-origin path targets are followed; anything else lands on the dashboard. */
-export function resolveContinueTarget(value: string | null): string {
-  if (!value) return "/dashboard";
-  if (!value.startsWith("/") || value.startsWith("//")) return "/dashboard";
-  return value;
-}
+export { resolveContinueTarget };
 
 export function LoginForm() {
   const router = useRouter();

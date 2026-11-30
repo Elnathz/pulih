@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
+import { ExpiredLinkSlot } from "@/features/auth/expired-link-slot";
 import { ResetPasswordForm } from "@/features/auth/reset-password-form";
 
 export const metadata: Metadata = {
@@ -17,6 +19,13 @@ export default function AturUlangPasswordPage() {
           Pilih kata sandi yang belum pernah kamu pakai di layanan lain.
         </p>
       </div>
+
+      <Suspense fallback={null}>
+        <ExpiredLinkSlot
+          title="Tautan atur ulang tidak berlaku"
+          message="Tautan atur ulang sudah tidak berlaku. Minta tautan baru dari halaman lupa kata sandi."
+        />
+      </Suspense>
 
       <ResetPasswordForm />
 

@@ -1,9 +1,18 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { makeAuthDouble, setSupabaseDouble, supabaseDouble } from "@/test/supabase-double";
 import { PasswordResetForm } from "./password-reset-form";
+
+vi.mock("@/lib/supabase/client", () => ({
+  getSupabaseBrowserClient: () => supabaseDouble.current,
+}));
 
 afterEach(() => {
   cleanup();
+});
+
+beforeEach(() => {
+  setSupabaseDouble(null);
 });
 
 function ids(element: Element): string[] {
@@ -25,5 +34,28 @@ describe("PasswordResetForm", () => {
     expect(ids(screen.getByLabelText("Email akun"))).toEqual(
       expect.arrayContaining(["email-hint", "email-error"]),
     );
+  });
+
+  it("routes recovery emails through /auth/callback?next=/atur-ulang-password", async () => {
+    const client = makeAuthDouble();
+    setSupabaseDouble(client);
+
+    render(<PasswordResetForm />);
+    fireEvent.change(screen.getByLabelText("Email akun"), {
+      target: { value: "budi@pulih.id" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Kirim tautan atur ulang" }),
+    );
+
+    await waitFor(() => {
+      expect(client.auth.resetPasswordForEmail).toHaveBeenCalledWith(
+        "budi@pulih.id",
+        {
+          redirectTo: `${window.location.origin}/auth/callback?next=/atur-ulang-password`,
+        },
+      );
+    });
+    expect(screen.getByRole("status").textContent).toContain("tautan atur ulang sudah dikirim");
   });
 });

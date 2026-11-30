@@ -37,7 +37,7 @@ export function PasswordResetForm() {
     // Never report the outcome: an "email not found" error would turn this
     // form into an account-enumeration oracle.
     await supabase.auth.resetPasswordForEmail(values.email, {
-      redirectTo: `${window.location.origin}/atur-ulang-password`,
+      redirectTo: `${window.location.origin}/auth/callback?next=/atur-ulang-password`,
     });
     setSent(true);
   });

@@ -1,7 +1,9 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { searchParamsDouble } from "@/test/setup";
 import { makeAuthDouble, setSupabaseDouble, supabaseDouble } from "@/test/supabase-double";
 import { ApiErrorNotice } from "./api-error-notice";
+import { ExpiredLinkSlot } from "./expired-link-slot";
 import { ResendVerificationSlot } from "./resend-verification-slot";
 import { ResetPasswordForm } from "./reset-password-form";
 
@@ -15,6 +17,7 @@ afterEach(() => {
 
 beforeEach(() => {
   setSupabaseDouble(null);
+  searchParamsDouble.value = new URLSearchParams();
 });
 
 describe("ResetPasswordForm", () => {
@@ -134,8 +137,22 @@ describe("ResendVerificationSlot", () => {
       expect(client.auth.resend).toHaveBeenCalledWith({
         type: "signup",
         email: "budi@pulih.id",
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
+        },
       });
     });
     expect(screen.getByRole("status").textContent).toContain("tautan baru sudah dikirim");
+  });
+});
+
+describe("ExpiredLinkSlot", () => {
+  it("renders a destructive notice only when tautan=kedaluwarsa", () => {
+    const { rerender } = render(<ExpiredLinkSlot message="Tautan kedaluwarsa." />);
+    expect(screen.queryByRole("alert")).toBeNull();
+
+    searchParamsDouble.value = new URLSearchParams("tautan=kedaluwarsa");
+    rerender(<ExpiredLinkSlot message="Tautan kedaluwarsa." />);
+    expect(screen.getByRole("alert").textContent).toContain("Tautan kedaluwarsa.");
   });
 });

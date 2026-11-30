@@ -105,7 +105,10 @@ export function RegisterForm() {
     const { data, error } = await supabase.auth.signUp({
       email: values.email,
       password: values.password,
-      options: { data: { username: values.pseudonym } },
+      options: {
+        data: { username: values.pseudonym },
+        emailRedirectTo: `${window.location.origin}/auth/callback`,
+      },
     });
     if (error) {
       setFormError(authErrorMessage(error, "register"));

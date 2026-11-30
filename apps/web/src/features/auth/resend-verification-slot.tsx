@@ -40,6 +40,9 @@ export function ResendVerificationSlot() {
     const { error } = await supabase.auth.resend({
       type: "signup",
       email: values.email,
+      options: {
+        emailRedirectTo: `${window.location.origin}/auth/callback`,
+      },
     });
     if (error) {
       const lower = error.message.toLowerCase();
