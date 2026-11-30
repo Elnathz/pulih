@@ -204,6 +204,18 @@ Yang tidak boleh masuk log: JWT, jurnal, isi pesan, jawaban skrining, utang, dan
 
 Consent dicatat per tujuan dan versi: terms, privasi, simpan skrining opsional, riwayat intervensi opsional, ringkasan untuk partner, dan notifikasi. Penarikan consent menghentikan akses atau pembagian di masa depan. Alur penghapusan harus menilai kewajiban retensi yang sah. Operator tidak punya akses bebas ke data privat.
 
+Maksimal satu consent aktif per pengguna dan tujuan (D-015). Persetujuan eksplisit untuk versi baru menonaktifkan versi lama dan membuat catatan baru dalam satu transaksi; tidak ada persetujuan otomatis. Riwayat tetap tersedia dan audit membedakan pergantian versi dari pencabutan oleh pengguna.
+
+Kode tujuan API adalah `terms`, `privacy`, `screening`, `intervention`, `partner_summary`, dan `notifications` (D-017). API hanya menerima pemberian consent untuk versi terkini yang dikonfigurasi server; versi yang tidak tersedia menghasilkan 503, versi tidak cocok menghasilkan 422. Pencabutan tetap dapat dilakukan tanpa konfigurasi versi saat ini. Ulangan pencabutan mengembalikan waktu sebelumnya tanpa audit baru; catatan yang tidak ada menghasilkan 404.
+
+Pencabutan menyertakan `consentId` catatan yang dituju; jika ada catatan aktif lain untuk tujuan yang sama, API mengembalikan 409 agar pencabutan lama tidak mencabut persetujuan baru (D-018). `GET /me/consents` mengembalikan consent aktif milik pengguna. Akses fitur akun mensyaratkan terms dan privacy aktif, dengan pengecualian akses publik, bootstrap, pembacaan profil sendiri untuk setup, dan pengaturan consent (D-019).
+
+Saat memberikan consent, klien membuat UUID `consentId` dan memakai UUID yang sama untuk retry; untuk persetujuan baru setelah pencabutan, klien membuat UUID baru (D-020). Retry pemberian yang sudah dicabut menghasilkan 409 dan tidak mengaktifkan ulang consent.
+
+Setiap `POST /me/consents` juga mewajibkan header `Idempotency-Key` UUID yang berbeda untuk tiap tindakan grant atau revoke; retry tindakan yang sama menggunakan key dan payload yang sama (D-021). Dalam 24 jam, key yang sama dengan payload berbeda menghasilkan 409. Setelah 24 jam key boleh dipakai kembali; `consentId` tetap melindungi catatan lama. Key dan hash request disimpan atomik bersama consent dan audit, tanpa body atau respons tersimpan. Pembersihan key kedaluwarsa berlangsung saat mutasi consent pengguna berikutnya berhasil commit; tanpa aktivitas berhasil, metadata kedaluwarsa belum otomatis dihapus.
+
+Retry grant yang catatannya masih aktif mengembalikan catatan tersebut meskipun konfigurasi versi telah berubah. Jika catatannya telah dicabut, retry grant menghasilkan 409. Retry revoke mengembalikan catatan yang telah dicabut bila belum ada consent baru untuk tujuan tersebut; bila consent baru telah aktif, respons 409 agar klien memuat ulang status. Ini bukan replay buta atas respons lama.
+
 ## 4. Skema database
 
 ### 4.1 Konvensi dan ERD
@@ -246,10 +258,10 @@ erDiagram
 
 | Tabel | Kolom (selain id dan timestamp) | Constraint dan indeks |
 |---|---|---|
-| profiles | auth_user_id uuid, username varchar(32), timezone varchar(64), adult_confirmed_at timestamp?, status enum ACTIVE/SUSPENDED/DELETION_PENDING, locale varchar(8) | UQ auth_user_id, UQ lower(username), tidak ada email publik |
+| profiles | auth_user_id uuid, username varchar(32), timezone varchar(64), adult_confirmed_at timestamp?, status enum ACTIVE/SUSPENDED/DELETION_PENDING, locale varchar(8) | UQ auth_user_id, FK auth.users ON DELETE RESTRICT, UQ lower(username), tidak ada email publik |
 | roles | code varchar(32), label varchar(80) | UQ code |
 | user_roles | user_id uuid FK profiles, role_id uuid FK roles, granted_by uuid? | PK user_id+role_id |
-| consents | user_id FK, purpose varchar, version varchar, granted_at timestamp, revoked_at timestamp? | Indeks user_id, purpose, granted_at |
+| consents | user_id FK, purpose varchar, version varchar, granted_at timestamp, revoked_at timestamp? | Indeks user_id, purpose, granted_at; partial unique user_id+purpose untuk revoked_at IS NULL (D-015, implementasi WBS 1.8) |
 | audit_logs | actor_id FK?, action varchar, entity_type varchar, entity_id uuid?, request_id uuid, metadata jsonb, occurred_at timestamp | Append-only untuk role aplikasi, indeks entity, tipe, waktu |
 | feature_flags | key varchar, enabled bool, environment varchar, config jsonb | UQ key+environment, perubahan diaudit |
 | idempotency_keys | user_id FK, operation varchar, key uuid, request_hash varchar, resource_id uuid?, result_status int, expires_at timestamp | UQ user+operation+key, tidak menyimpan response sensitif |
@@ -542,10 +554,11 @@ Path relatif terhadap `/api/v1`.
 |---|---|---|
 | GET /health | Publik | Liveness saja, tanpa secret |
 | GET /ready | Ops terbatas | Kesehatan DB, status 200 atau 503 |
-| POST /me/bootstrap | Auth | username, adultConsent, timezone, hasilnya profil. Idempotent |
+| POST /me/bootstrap | Auth | username, adultConsent, timezone, hasilnya profil. Ulangan dengan data sama mengembalikan profil; data berbeda menghasilkan 409 (D-016) |
 | GET /me | Auth | Profil sendiri beserta role dan flag |
 | PATCH /me | User | Hanya field dalam allowlist |
-| POST /me/consents | User | purpose, version, granted, hasilnya catatan |
+| GET /me/consents | User | Daftar consent aktif milik pengguna, termasuk ID untuk pencabutan |
+| POST /me/consents | User | Header Idempotency-Key dan body purpose, version, granted, consentId; hasilnya catatan |
 | POST /me/export | User | Permintaan ekspor milik sendiri, butuh reauth baru |
 | POST /me/deletion | User | Permintaan penghapusan, butuh reauth baru |
 | GET /education/articles | Guest | category, search, cursor, hasilnya daftar terbit |

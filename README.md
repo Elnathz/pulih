@@ -80,6 +80,7 @@ Kerangka saat ini sudah jalan dengan `.env` hasil salinan example, walaupun isia
 | `PORT` | `3001` | Tetap |
 | `CORS_ORIGINS` | `http://localhost:3000` | Origin web, pisahkan dengan koma jika lebih dari satu |
 | `SUPABASE_URL` | `https://<ref>.supabase.co` | Dashboard Supabase, menu Project Settings bagian Data API |
+| `SUPABASE_PUBLISHABLE_KEY` | Publishable key (`sb_publishable_...`) | Project Settings bagian API Keys; dipakai API untuk memeriksa status user di Auth |
 | `SUPABASE_JWKS_URL` | `https://<ref>.supabase.co/auth/v1/.well-known/jwks.json` | Turunan dari URL proyek. Buka di browser untuk memastikan berisi kunci |
 | `JWT_ISSUER` | `https://<ref>.supabase.co/auth/v1` | Penerbit token login. Dicek ulang dengan token asli di WBS 1.8 |
 | `JWT_AUDIENCE` | `authenticated` | Tujuan token untuk user yang login. Dicek ulang di WBS 1.8 |
@@ -125,7 +126,8 @@ Semua dijalankan dari root.
 | `pnpm test:e2e` | Tes e2e api |
 | `pnpm build` | Build semua paket |
 | `pnpm --filter @pulih/api db:generate` | Generate ulang Prisma Client setelah mengubah `schema.prisma` |
-| `pnpm --filter @pulih/api db:migrate` | Buat dan jalankan migrasi di database dev (butuh `DIRECT_URL`) |
+| `pnpm --filter @pulih/api db:migrate` | Terapkan migrasi yang sudah ditinjau di database dev (butuh `DIRECT_URL`) |
+| `pnpm --filter @pulih/api db:seed` | Tambahkan lima role akun secara idempotent di database dev |
 | `pnpm --filter @pulih/api db:status` | Cek migrasi yang belum dijalankan |
 
 Sebelum membuka PR, jalankan `pnpm lint`, `pnpm typecheck`, `pnpm test`, dan `pnpm build`.
