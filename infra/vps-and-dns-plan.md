@@ -6,13 +6,16 @@ Acuan: `docs/SETUP.md` bagian 6 dan 7, `docs/TDD.md` bagian 10 dan 14, `AGENTS.m
 
 ## 1. Spesifikasi target VPS DEPA
 
-| Parameter | Baseline yang disepakati | Catatan operasional |
+Spesifikasi di bawah memperbarui asumsi awal `docs/SETUP.md` bagian 6.1 (2 vCPU, RAM 2 GB, disk 40 GB, Ubuntu 24.04 LTS) sesuai pilihan konfigurasi custom DEPA yang disiapkan Satria. Perubahan final tetap menunggu persetujuan review Farros di PR WBS 1.10.
+
+| Parameter | Pilihan konfigurasi DEPA | Catatan operasional |
 |---|---|---|
-| Penyedia | DEPA | Cek biaya aktual, IPv4 publik, dan opsi snapshot/backup saat pesan |
-| Sistem operasi | Ubuntu 24.04 LTS (alternatif 22.04 LTS) | Bukan pfSense |
-| Resource | 2 shared vCPU, RAM 2 GB, disk 40 GB | Estimasi Rp74.000/bulan (bukan jaminan harga) |
+| Penyedia | DEPA | Pastikan paket mencakup 1 IPv4 publik (bukan IPv6 saja) dan biaya bulanan aman minimal sampai final 27 Januari 2027 |
+| Sistem operasi | Ubuntu 26.04 LTS (fallback: Ubuntu 24.04 LTS) | Wajib rilis LTS (jangan pilih 26.10 non-LTS) dan bukan pfSense. Repo resmi Docker mendukung codename `resolute` |
+| Resource | 2 vCPU, RAM 4 GB, disk 30 GB | RAM 4 GB memberi headroom lega untuk uji beban dan Socket.IO. Disk di DEPA tidak bisa diturunkan setelah di-upgrade, jaga ruang dengan `docker image prune` berkala |
+| Auto backup DEPA | Tidak diaktifkan (No Auto Backup) | VPS bersifat stateless (kode di GitHub, image di GHCR, data dan file privat di Supabase). Backup wajib tim adalah backup database Supabase terenkripsi untuk latihan restore M4 dan salinan `api.env` di pengelola kata sandi privat Satria serta Farros |
 | Workload di VPS | Hanya container `@pulih/api` (NestJS + Socket.IO) dan `caddy:2` | Next.js di Vercel, PostgreSQL dan Storage di Supabase |
-| Build image | GitHub Actions Linux -> GHCR (`release-api.yml`, WBS 1.12) | Dilarang build Docker image di VPS RAM 2 GB |
+| Build image | GitHub Actions Linux -> GHCR (`release-api.yml`, WBS 1.12) | Tetap dilarang build Docker image di VPS agar performa runtime dan kapasitas disk 30 GB tetap aman |
 | Direktori deploy | `/opt/pulih` milik user `deploy` | File `api.env` dan `.env` compose wajib `chmod 600` |
 
 ## 2. Kebijakan SSH dan dua maintainer berwenang
