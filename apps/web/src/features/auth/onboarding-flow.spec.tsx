@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { routerDouble, searchParamsDouble } from "@/test/setup";
+import { pathnameDouble, routerDouble, searchParamsDouble } from "@/test/setup";
 import { renderWithQueryClient } from "@/test/render";
 import {
   makeAuthDouble,
@@ -179,15 +179,53 @@ describe("OnboardingFlow (D-025)", () => {
       screen.getByRole("link", { name: "Kirim ulang verifikasi" }).getAttribute("href"),
     ).toBe("/verifikasi-email");
   });
+
+  it("maps backend username validation error onto the pseudonym input during bootstrap", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = init?.method ?? "GET";
+      if (url.endsWith("/me") && method === "GET") {
+        return apiError(409, "PROFILE_SETUP_REQUIRED", "Lengkapi profil.");
+      }
+      if (url.endsWith("/me/bootstrap") && method === "POST") {
+        return jsonResponse(
+          {
+            error: {
+              code: "VALIDATION_ERROR",
+              message: "Validasi gagal",
+              requestId: "req-400",
+              fields: [{ field: "username", message: "Nama samaran sudah dipakai." }],
+            },
+          },
+          400,
+        );
+      }
+      return apiError(404, "NOT_FOUND");
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderWithQueryClient(<OnboardingFlow />);
+
+    const nameInput = await screen.findByLabelText("Nama samaran");
+    fireEvent.change(nameInput, { target: { value: "langit_biru" } });
+    fireEvent.click(screen.getByLabelText(/Saya berusia 18 tahun/));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Simpan profil dan lanjutkan" }),
+    );
+
+    expect(await screen.findByText("Nama samaran sudah dipakai.")).toBeTruthy();
+  });
 });
 
 describe("OnboardingGate", () => {
   beforeEach(() => {
     for (const fn of Object.values(routerDouble)) fn.mockClear();
+    pathnameDouble.value = "/";
     setSupabaseDouble(makeAuthDouble());
   });
 
   afterEach(() => {
+    pathnameDouble.value = "/";
     cleanup();
     vi.unstubAllGlobals();
     setSupabaseDouble(null);
@@ -278,5 +316,48 @@ describe("OnboardingGate", () => {
 
     expect(await screen.findByText("Konten Dashboard")).toBeTruthy();
     expect(routerDouble.replace).not.toHaveBeenCalled();
+  });
+
+  it("allows /pengaturan when profile exists even if consent documents return 503 (D-017, D-019)", async () => {
+    pathnameDouble.value = "/pengaturan";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith("/me")) return jsonResponse({ data: PROFILE }, 200);
+        if (url.endsWith("/me/consents")) return jsonResponse({ data: [] }, 200);
+        return apiError(503, "SERVICE_UNAVAILABLE");
+      }),
+    );
+
+    renderWithQueryClient(
+      <OnboardingGate>
+        <div>Halaman Pengaturan</div>
+      </OnboardingGate>,
+    );
+
+    expect(await screen.findByText("Halaman Pengaturan")).toBeTruthy();
+    expect(routerDouble.replace).not.toHaveBeenCalled();
+  });
+
+  it("still redirects /pengaturan to /onboarding when GET /me returns 409 PROFILE_SETUP_REQUIRED", async () => {
+    pathnameDouble.value = "/pengaturan";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => apiError(409, "PROFILE_SETUP_REQUIRED")),
+    );
+
+    renderWithQueryClient(
+      <OnboardingGate>
+        <div>Halaman Pengaturan</div>
+      </OnboardingGate>,
+    );
+
+    await waitFor(() => {
+      expect(routerDouble.replace).toHaveBeenCalledWith(
+        "/onboarding?lanjut=%2Fpengaturan",
+      );
+    });
+    expect(screen.queryByText("Halaman Pengaturan")).toBeNull();
   });
 });

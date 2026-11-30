@@ -80,4 +80,23 @@ describe("applyFieldErrors", () => {
     expect(count).toBe(0);
     expect(setError).not.toHaveBeenCalled();
   });
+
+  it("maps declared aliases onto allowed form fields and rejects unallowed alias targets", () => {
+    const setError = fakeSetError();
+    const count = applyFieldErrors<{ pseudonym: string }>(
+      setError,
+      [
+        { field: "username", message: "Nama samaran sudah dipakai." },
+        { field: "role", message: "Tidak boleh diubah." },
+      ],
+      ["pseudonym"],
+      { username: "pseudonym", role: "email" as "pseudonym" },
+    );
+
+    expect(count).toBe(1);
+    expect(setError).toHaveBeenCalledWith("pseudonym", {
+      type: "server",
+      message: "Nama samaran sudah dipakai.",
+    });
+  });
 });

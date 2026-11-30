@@ -24,10 +24,15 @@ export const searchParamsDouble = {
   value: new URLSearchParams(),
 };
 
+/** Mutable pathname so `usePathname` can be steered per test. */
+export const pathnameDouble = {
+  value: "/",
+};
+
 vi.mock("next/navigation", () => ({
   useRouter: () => routerDouble,
   useSearchParams: () => searchParamsDouble.value,
-  usePathname: () => "/",
+  usePathname: () => pathnameDouble.value,
   redirect: vi.fn(),
   notFound: vi.fn(),
 }));

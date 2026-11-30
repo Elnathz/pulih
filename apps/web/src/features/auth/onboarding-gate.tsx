@@ -19,27 +19,37 @@ function onboardingRedirectHref(pathname: string): string {
   return `/onboarding?lanjut=${encodeURIComponent(pathname)}`;
 }
 
+function isSettingsPath(pathname: string): boolean {
+  return pathname === "/pengaturan" || pathname.startsWith("/pengaturan/");
+}
+
 /**
  * Ensures signed-in users finish profile setup (`POST /me/bootstrap` when
  * `GET /me` returns `409 PROFILE_SETUP_REQUIRED`) and required Terms/Privacy
  * consents (`GET /me/consent-versions`) before viewing workspace pages (D-025).
+ *
+ * `/pengaturan` remains reachable once a profile exists so users can still
+ * inspect their profile and revoke optional consents even when required consent
+ * documents return `503` (D-017, D-019).
  */
 export function OnboardingGate({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname() || "/dashboard";
+  const settingsRoute = isSettingsPath(pathname);
   const session = useSession();
   const profile = useProfile(session.userId);
   const profileReady = Boolean(session.userId && profile.data);
-  const consents = useActiveConsents(session.userId, profileReady);
+  const checkConsentGate = profileReady && !settingsRoute;
+  const consents = useActiveConsents(session.userId, checkConsentGate);
   const consentVersions = useRequiredConsentDocuments(
     session.userId,
-    profileReady,
+    checkConsentGate,
   );
 
   const needsSetup = React.useMemo(() => {
     if (!session.userId) return false;
     if (isProfileSetupRequiredError(profile.error)) return true;
-    if (!profileReady) return false;
+    if (!checkConsentGate) return false;
     if (consentVersions.isPending || consents.isPending) return false;
     if (consentVersions.isError || consents.isError) return true;
     if (!consentVersions.data || consentVersions.data.length === 0 || !consents.data) {
@@ -51,7 +61,7 @@ export function OnboardingGate({ children }: { children: React.ReactNode }) {
   }, [
     session.userId,
     profile.error,
-    profileReady,
+    checkConsentGate,
     consentVersions.isPending,
     consents.isPending,
     consentVersions.isError,
@@ -100,7 +110,7 @@ export function OnboardingGate({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (consentVersions.isPending || consents.isPending) {
+  if (checkConsentGate && (consentVersions.isPending || consents.isPending)) {
     return <LoadingState label="Memeriksa persetujuan akun…" />;
   }
 

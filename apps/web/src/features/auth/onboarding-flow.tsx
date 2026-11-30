@@ -158,7 +158,12 @@ function BootstrapProfileStep({
       await mutation.mutateAsync(values);
     } catch (error) {
       if (error instanceof ApiClientError) {
-        const applied = applyFieldErrors(setError, error.fields, BOOTSTRAP_FIELDS);
+        const applied = applyFieldErrors(
+          setError,
+          error.fields,
+          BOOTSTRAP_FIELDS,
+          { username: "pseudonym" },
+        );
         if (applied > 0) {
           setFormError(
             "Sebagian data ditolak server. Perbaiki yang ditandai lalu coba lagi.",

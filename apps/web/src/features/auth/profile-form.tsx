@@ -101,7 +101,9 @@ export function ProfileForm({ userId }: { userId?: string | null }) {
     } catch (error) {
       const applied =
         error instanceof ApiClientError
-          ? applyFieldErrors(setError, error.fields, FIELDS)
+          ? applyFieldErrors(setError, error.fields, FIELDS, {
+              username: "pseudonym",
+            })
           : 0;
       setFormError(
         applied > 0

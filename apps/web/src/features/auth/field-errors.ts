@@ -19,15 +19,19 @@ export function applyFieldErrors<T extends FieldValues>(
   setError: UseFormSetError<T>,
   fields: readonly ApiFieldError[] | undefined,
   allowed: readonly Path<T>[],
+  aliases?: Readonly<Record<string, Path<T>>>,
 ): number {
   if (!fields?.length) return 0;
   const allowedSet = new Set<string>(allowed);
   let applied = 0;
   for (const field of fields) {
-    if (!allowedSet.has(field.field)) continue;
+    const target = allowedSet.has(field.field)
+      ? (field.field as Path<T>)
+      : aliases?.[field.field];
+    if (!target || !allowedSet.has(target)) continue;
     const message = field.message.trim();
     if (!message || message.length > MAX_MESSAGE_LENGTH) continue;
-    setError(field.field as Path<T>, { type: "server", message });
+    setError(target, { type: "server", message });
     applied += 1;
   }
   return applied;
