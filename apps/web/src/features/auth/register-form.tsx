@@ -108,13 +108,7 @@ export function RegisterForm() {
       options: { data: { username: values.pseudonym } },
     });
     if (error) {
-      const lower = error.message.toLowerCase();
-      // "already registered" is the one case the user must be told about.
-      setFormError(
-        lower.includes("already registered")
-          ? "Email ini sudah terdaftar. Coba masuk atau atur ulang kata sandi."
-          : authErrorMessage(error),
-      );
+      setFormError(authErrorMessage(error, "register"));
       return;
     }
 

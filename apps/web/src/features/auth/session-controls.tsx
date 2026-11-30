@@ -9,7 +9,7 @@ import { clearPrivateQueryCache } from "@/lib/api/query-keys";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 interface SessionControlsProps {
-  /** Authenticated profile once WBS 1.8 lands; null means signed out. */
+  /** Signed-in user pseudonym from `GET /me`; null means signed out. */
   pseudonym: string | null;
   /** Collapses to icon-free compact rows inside the mobile drawer. */
   compact?: boolean;

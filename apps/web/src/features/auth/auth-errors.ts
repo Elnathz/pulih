@@ -1,15 +1,20 @@
 import { ApiClientError } from "@/lib/api/client";
 
+export type AuthErrorContext = "login" | "register";
+
 /**
  * Indonesian message for a failed auth step.
  *
  * Supabase distinguishes "email not confirmed", "invalid credentials", and
- * "user already registered". Repeating those to the user turns the form into an
- * account-enumeration oracle, so sign-in and reset collapse to one generic
- * line. Only the cases a real user must act on (unverified email, rate limit,
- * network down) get their own text.
+ * "user already registered". Repeating those on login turns the form into an
+ * account-enumeration oracle, so sign-in collapses unknown failures to one
+ * generic line. Sign-up uses its own fallback so a rejected address never tells
+ * a new user "email or password doesn't match".
  */
-export function authErrorMessage(error: unknown): string {
+export function authErrorMessage(
+  error: unknown,
+  context: AuthErrorContext = "login",
+): string {
   if (error instanceof ApiClientError) {
     if (error.status === 401) return "Sesi tidak valid. Masuk lagi.";
     if (error.status === 403) return "Akun belum boleh memakai fitur ini.";
@@ -37,7 +42,18 @@ export function authErrorMessage(error: unknown): string {
   if (lower.includes("fetch") || lower.includes("network")) {
     return "Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.";
   }
-  // Deliberately generic: never reveal whether the account exists.
+
+  if (context === "register") {
+    if (lower.includes("already registered")) {
+      return "Email ini sudah terdaftar. Coba masuk atau atur ulang kata sandi.";
+    }
+    if (lower.includes("email") && lower.includes("invalid")) {
+      return "Alamat email tidak diterima server. Pakai alamat email aktif yang valid.";
+    }
+    return "Pendaftaran belum berhasil. Periksa kembali isianmu lalu coba lagi.";
+  }
+
+  // Deliberately generic on login: never reveal whether the account exists.
   return "Email atau kata sandi tidak cocok.";
 }
 
