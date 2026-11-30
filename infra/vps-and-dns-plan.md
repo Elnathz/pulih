@@ -1,0 +1,97 @@
+# Rencana Provisioning VPS DEPA, Firewall, DNS Cloudflare, dan Akses Tim (WBS 1.10)
+
+Dokumen ini menjadi baseline implementasi dan serah terima untuk WBS 1.10 (PIC Satria, reviewer keamanan Farros). Nilai `<VPS_IPV4>` dan `<domain>` adalah placeholder sampai VPS DEPA dan domain resmi dibeli serta disetujui tim. Jangan pernah menuliskan password, private key, atau secret di berkas ini.
+
+Acuan: `docs/SETUP.md` bagian 6 dan 7, `docs/TDD.md` bagian 10 dan 14, `AGENTS.md` bagian 1.2 dan 10, serta `docs/decisions.md` (D-012, D-013, D-014).
+
+## 1. Spesifikasi target VPS DEPA
+
+| Parameter | Baseline yang disepakati | Catatan operasional |
+|---|---|---|
+| Penyedia | DEPA | Cek biaya aktual, IPv4 publik, dan opsi snapshot/backup saat pesan |
+| Sistem operasi | Ubuntu 24.04 LTS (alternatif 22.04 LTS) | Bukan pfSense |
+| Resource | 2 shared vCPU, RAM 2 GB, disk 40 GB | Estimasi Rp74.000/bulan (bukan jaminan harga) |
+| Workload di VPS | Hanya container `@pulih/api` (NestJS + Socket.IO) dan `caddy:2` | Next.js di Vercel, PostgreSQL dan Storage di Supabase |
+| Build image | GitHub Actions Linux -> GHCR (`release-api.yml`, WBS 1.12) | Dilarang build Docker image di VPS RAM 2 GB |
+| Direktori deploy | `/opt/pulih` milik user `deploy` | File `api.env` dan `.env` compose wajib `chmod 600` |
+
+## 2. Kebijakan SSH dan dua maintainer berwenang
+
+Sesuai `docs/SETUP.md` bagian 7, minimal dua anggota tim memegang akses pemulihan dengan SSH key masing-masing (tanpa berbagi password plaintext).
+
+| Anggota | Peran operasional | Jenis akses | Status public key |
+|---|---|---|---|
+| Satria | PIC deployment dan operasional VPS | User `deploy` via SSH key `ed25519` | Disiapkan di laptop Satria (`pulih_depa_ed25519.pub`) |
+| Farros | Reviewer keamanan, migrasi, dan cadangan darurat | User `deploy` via SSH key `ed25519` terpisah | Minta public key `ed25519` Farros sebelum hardening |
+| Iqbal | Frontend dan verifikasi smoke web | Akses preview Vercel, tidak perlu SSH VPS | Tidak membutuhkan SSH ke VPS |
+
+Aturan pengerasan SSH:
+1. Buat user non-root `deploy` dan masukkan ke grup `sudo` serta `docker`.
+2. Pasang public key Satria dan Farros di `/home/deploy/.ssh/authorized_keys` (folder `.ssh` mode `700`, file `authorized_keys` mode `600`).
+3. Uji login `ssh -i ~/.ssh/pulih_depa_ed25519 deploy@<VPS_IPV4>` di terminal kedua dan pastikan `sudo whoami` berhasil sebelum menutup sesi root awal.
+4. Setelah login key terverifikasi, aktifkan hardening di `/etc/ssh/sshd_config.d/99-pulih-hardening.conf`:
+   - `PermitRootLogin no`
+   - `PasswordAuthentication no`
+   - `KbdInteractiveAuthentication no`
+   - `PubkeyAuthentication yes`
+   - `MaxAuthTries 4`
+5. Rollback bila terkunci: buka console web dari dashboard panel DEPA, login via console, hapus `/etc/ssh/sshd_config.d/99-pulih-hardening.conf`, lalu jalankan `sudo systemctl reload ssh`.
+
+## 3. Matriks port dan firewall (UFW)
+
+Default policy: `ufw default deny incoming` dan `ufw default allow outgoing`.
+
+| Port | Protokol | Status publik | Fungsi | Catatan keamanan |
+|---|---|---|---|---|
+| 22 | TCP | Terbatas (`ufw limit 22/tcp`) | SSH administrasi | Hanya via SSH key user `deploy` |
+| 80 | TCP | Terbuka | HTTP redirect dan ACME TLS Caddy | Wajib terbuka agar Let's Encrypt otomatis berjalan |
+| 443 | TCP | Terbuka | HTTPS REST API dan WSS Socket.IO | Diterima Caddy lalu diteruskan internal ke `api:3001` |
+| 3001 | TCP | Tertutup dari publik | Port internal container NestJS | Hanya diakses lewat network internal Docker Compose |
+| 5432 / 6543 | TCP | Tertutup dari publik | PostgreSQL (eksternal di Supabase) | Tidak ada database lokal di VPS |
+
+Rollback firewall: jika akses SSH terblokir karena aturan UFW, masuk lewat console web DEPA lalu jalankan `sudo ufw allow 22/tcp` atau `sudo ufw disable` sementara untuk perbaikan.
+
+## 4. Rencana Domain dan Cloudflare DNS
+
+Domain belum ditetapkan final oleh tim (placeholder `<domain>`). Target akhir:
+- Web frontend (Next.js di Vercel): `https://<domain>` (dan opsional `https://www.<domain>` redirect ke apex)
+- Backend API dan WebSocket (Caddy di VPS DEPA): `https://api.<domain>`
+
+| Subdomain / Name | Type | Target | Proxy Cloudflare (Tahap 1) | Proxy Cloudflare (Tahap 2) | Catatan |
+|---|---|---|---|---|---|
+| `@` (`<domain>`) | A atau ALIAS/CNAME | Sesuai instruksi DNS Vercel | DNS-only saat verifikasi | Opsional sesuai panduan Vercel | Jangan aktifkan cache pada rute privat |
+| `www` | CNAME | `cname.vercel-dns.com` | DNS-only saat verifikasi | Opsional | Redirect ke `<domain>` |
+| `api` (`api.<domain>`) | A | `<VPS_IPV4>` | Wajib DNS-only (awan abu-abu) | Proxied hanya setelah TLS + WSS lulus uji | Mode SSL/TLS Cloudflare wajib `Full (strict)` dan bypass cache untuk `/api/*` serta `/socket.io/*` |
+
+Checklist sinkronisasi origin setelah domain aktif:
+1. `CORS_ORIGINS` di `api.env` VPS diisi origin frontend yang persis (`https://<domain>`), tanpa wildcard.
+2. URL redirect di Supabase Auth (proyek kompetisi) didaftarkan eksplisit untuk `https://<domain>/**`.
+3. `NEXT_PUBLIC_API_URL` di Vercel diisi `https://api.<domain>/api/v1` dan `NEXT_PUBLIC_SOCKET_URL` diisi `https://api.<domain>`.
+4. Uji `curl -f https://api.<domain>/api/v1/health` (harus menjawab `{"data":{"status":"ok"}}`) dan verifikasi koneksi WSS sebelum mengaktifkan proxy Cloudflare.
+
+Rollback DNS: ubah record `api` kembali ke DNS-only (awan abu-abu) jika proxy Cloudflare mengganggu upgrade WebSocket atau handshake TLS.
+
+## 5. Pemisahan environment dan kredensial
+
+| Lingkungan | Proyek Supabase | Lokasi API | Lokasi Web | Catatan kunci |
+|---|---|---|---|---|
+| Local dev | Pulih development | Laptop masing-masing (`apps/api/.env`) | Laptop masing-masing (`apps/web/.env.local`) | Hanya untuk pengembangan dan tes lokal |
+| Staging / Preview | Pulih development | Backend dev/staging terpisah | Vercel Preview | Data 100% sintetis |
+| Produksi kompetisi | Pulih production (terpisah) | VPS DEPA (`/opt/pulih/api.env`, mode `600`) | Vercel Production | Buat ulang `APP_ENCRYPTION_KEY`, `REPORT_HMAC_KEY`, dan role `pulih_runtime` khusus proyek produksi bersama Farros |
+
+Aturan ketat:
+- Jangan pernah menyalin kunci dari laptop ke VPS produksi.
+- Jangan pernah menaruh `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL`, `DIRECT_URL`, `APP_ENCRYPTION_KEY`, atau `REPORT_HMAC_KEY` di Vercel atau variabel `NEXT_PUBLIC_*`.
+- `api.env` di VPS hanya dimiliki `deploy:deploy` dengan izin `600` (`chmod 600 /opt/pulih/api.env`).
+
+## 6. Checklist bukti penyelesaian WBS 1.10
+
+WBS 1.10 baru dinyatakan Selesai di tab Checklist dan tab WBS setelah semua bukti nyata berikut lengkap dan direview Farros:
+
+- [ ] Instance VPS Ubuntu DEPA aktif (`<VPS_IPV4>` tercatat di catatan privat tim, bukan repo publik).
+- [ ] Login SSH sebagai `deploy` memakai SSH key berhasil (minimal Satria, plus Farros setelah public key diterima).
+- [ ] Login password dan root SSH nonaktif (`sshd -T | grep -E 'permitrootlogin|passwordauthentication'`).
+- [ ] Output `sudo ufw status verbose` menunjukkan hanya port 22 (limit), 80, dan 443 yang diizinkan.
+- [ ] Output `docker --version` dan `docker compose version` berhasil dijalankan oleh user `deploy` tanpa `sudo`.
+- [ ] Uji konektivitas TCP dari VPS ke host pooler Supabase (IPv4/IPv6) berhasil.
+- [ ] Rencana domain dan DNS di dokumen ini disetujui Farros dan Iqbal.
