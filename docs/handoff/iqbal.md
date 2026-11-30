@@ -12,8 +12,8 @@ Terakhir diperbarui: 30 Nov 2026
   - Primitif di `apps/web/src/components/ui/`: `select`, `checkbox`, `field-message`, `form-field`, `dialog`, `sheet`, `tabs`, `alert`, `badge`, `button`, `card`, `input`, `separator`, `skeleton`.
   - Fitur di `apps/web/src/features/auth/`: `schema.ts` (Zod), `field-errors.ts`, `login-form`, `register-form`, `password-reset-form`, `reset-password-form`, `profile-form`, `consent-panel`, `confirm-dialog`, `settings-tabs`, `auth-backend-notice`, `api-error-notice`, `session-controls`, `session-expired-notice`, `session-expired-slot`.
   - Halaman: `/login`, `/register`, `/lupa-password`, `/verifikasi-email`, `/atur-ulang-password` di grup `(auth)`; `/pengaturan` di grup `(user)` memakai tabs Profil / Persetujuan / Data saya.
-  - Dependensi baru: `react-hook-form`, `zod`, `@hookform/resolvers`.
-  - Tes: 66 lulus di 15 berkas. Diverifikasi 30 Nov 2026 lewat `pnpm --filter @pulih/web test`.
+  - Tes: 95 lulus di 21 berkas. Diverifikasi 30 Nov 2026 lewat `pnpm --filter @pulih/web test`.
+  - Dependensi baru 1.9: `react-hook-form`, `zod`, `@hookform/resolvers`, `@supabase/ssr`, `@supabase/supabase-js`.
   - WBS 1.9 di sheet ada di `Berjalan` (WBS F13, Checklist J39/K39), catatan masih lokal.
 - **Audit aksesibilitas 1.9 (30 Nov)**. Enam cacat diperbaiki, empat tes baru ditambah.
   - Switch consent: `data-state` dipindah ke track dan knob memakai `group-data-[state=on]:translate-x-5`. Sebelumnya knob tidak pernah bergeser karena varian dipasang pada elemen yang tidak membawa `data-state`.
@@ -26,26 +26,28 @@ Terakhir diperbarui: 30 Nov 2026
 
 ## Yang sengaja belum dikerjakan di 1.9
 
-- Tidak ada panggilan jaringan. Setiap form valid menampilkan `AuthBackendNotice` yang menyebut WBS 1.8, bukan pura-pura berhasil (AGENTS 9).
-- `CONSENT_VERSIONS` masih seluruhnya `null`. Nilai final dan teks Ketentuan/Privasi menunggu Farros.
-- Tidak ada Klien Supabase, session hook, atau route guard klien. Guard tetap di backend.
+- `CONSENT_VERSIONS` masih seluruhnya `null`. Nilai final dan teks Ketentuan/Privasi menunggu Farros. Peta ini **tidak boleh dihapus**: `GET /me/consents` hanya mengembalikan consent aktif, jadi purpose yang belum pernah di-grant tidak punya versi, dan tidak ada endpoint yang mengekspos versi aktif (D-017).
 - Warna masih token netral WBS 1.6. Palet final menunggu `docs/design/tokens.md` dari Satria (WBS 1.4) dan frame auth 2.11.2.
 - Kontras `--input` (`#d4d4d4` pada `#ffffff`, sekitar 1.5:1) masih di bawah 3:1 WCAG 1.4.11. Ditunda menunggu token Satria, keputusan pemilik 30 Nov.
 - Skip link dan `id="konten"` pada landmark `main` ditunda ke WBS 2.2, keputusan pemilik 30 Nov.
+- Riwayat consent, ekspor data, dan hapus akun: endpoint belum ada (D-020), tombolnya tetap `disabled`.
+- Socket.IO belum diputus saat logout karena socket baru ada di WBS 5.4/5.5.
 
 ## Langkah berikutnya
 
-1. Setelah WBS 1.8 merge dan env Supabase terisi: ganti `ponytail:` stub di `features/auth/*` dengan panggilan Supabase Auth dan `POST /me/bootstrap`, `POST /me/consents`, `PATCH /me`, memakai `applyFieldErrors` untuk galat per field.
+1. Setelah `/me/consent-versions` ada (atau versi disetujui resmi): isi `CONSENT_VERSIONS` dari situ dan hapus peta statis.
 2. Setelah token Satria disetujui: ganti `globals.css` ke palet final, lalu cek ulang kontras di ketiga breakpoint.
-3. Setelah sesi nyata ada: tombol Keluar di `session-controls.tsx` dan `queryClient.clear()` saat logout.
+3. E2E manual, baru mungkin setelah akun demo ada.
 
 ## Blocker
 
-- Integrasi nyata 1.9 menunggu: `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` di `apps/web/.env.local` (masih kosong), `@supabase/supabase-js` belum terpasang, akun demo belum ada, `CONSENT_CURRENT_VERSIONS` kosong sehingga consent grant dibalas 503, dan `packages/contracts/src/generated.ts` baru ada di PR #8.
+- Integrasi nyata 1.9 menunggu: `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` di `apps/web/.env.local` (masih kosong, berkasnya identik dengan `.env.example`), akun demo belum ada, dan `CONSENT_CURRENT_VERSIONS` kosong sehingga consent grant dibalas 503.
 - Token dan frame auth menunggu Satria (WBS 1.4 dan 2.11.2).
 
 ## Butuh dari anggota lain
 
-- Farros: keputusan apakah `POST /me/consents` mewajibkan header `Idempotency-Key` (TDD 6.2) atau cukup `consentId` (D-020), lalu dicatat di `docs/decisions.md`. Juga `error.fields` di exception filter, versi consent final, akun demo, dan konfirmasi status WBS 1.6 (sheet menulis Selesai, UI-UX-Brief bagian 3 mendaftar 20 komponen, repo punya 14 primitif).
-- Farros, temuan terbuka untuk WBS 2.10: `apps/web` tidak punya `middleware.ts` dan `(user)/layout.tsx` tidak punya gerbang auth, jadi `/dashboard` membalas 200 tanpa login dan `AppShell role="user"` di-hardcode. Belum membocorkan data karena masih `MOCK_USER_PROFILE`, tetapi menjadi kebocoran saat 2.10 menyambungkan data nyata dan melanggar F00 AC "User A tidak bisa membaca data user B".
+- Farros, temuan env `apps/api/.env` yang memblokir integrasi: (1) `CORS_ORIGINS` berakhiran `/` sehingga setiap panggilan web ditolak, `parseCorsOrigins` hanya `trim()`; (2) `SUPABASE_PUBLISHABLE_KEY` tidak ada, `readAuthConfig` menolak tanpa prefiks `sb_publishable_` dan `AuthRuntime.initialize()` melempar sehingga request berautentikasi pertama dibalas 503; (3) `DATABASE_URL` dan `DIRECT_URL` beda pada password (`*` vs tanpa `*`), satu di antaranya salah; (4) `CONSENT_CURRENT_VERSIONS` kosong.
+- Farros: usul endpoint `GET /me/consent-versions` yang mengekspos versi aktif per purpose, atau konfirmasi bahwa peta statis di web memang cara resminya sampai versi dokumen ditetapkan (D-017). Tanpa salah satu, setiap perubahan versi jadi rilis web.
+- Farros: akun demo untuk uji E2E (`seed.mjs` hanya mengisi 5 role, tanpa user Supabase).
+- Farros: konfirmasi status WBS 1.6 (sheet menulis Selesai, UI-UX-Brief bagian 3 mendaftar 20 komponen, repo punya 14 primitif).
 - Satria: review tampilan form auth dan `/pengaturan` terhadap frame 2.11.1 dan 2.11.2, lalu kirim `docs/design/tokens.md` dari WBS 1.4.
