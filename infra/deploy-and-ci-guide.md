@@ -103,7 +103,8 @@ Karena pemilik repository adalah Farros (`Elnathz/pulih`) dan kode frontend dike
      - `NEXT_PUBLIC_SOCKET_URL` -> `https://api.<domain>`
      - `NEXT_PUBLIC_SUPABASE_URL` -> URL proyek `Pulih production`
      - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` -> publishable key proyek `Pulih production`
-4. Setelah URL preview aktif, verifikasi bahwa halaman publik (`/`, `/jeda`, `/login`) terbuka tanpa galat 500 dan tidak ada secret server yang ikut terkirim ke bundle klien.
+4. Saat Preview Vercel dipakai untuk menguji alur login atau auth, daftarkan URL Preview Vercel tersebut (atau pola wildcard preview yang disetujui tim) di Redirect URLs proyek Supabase Auth dev agar redirect callback tidak ditolak.
+5. Setelah URL preview aktif, verifikasi bahwa halaman publik (`/`, `/jeda`, `/login`) terbuka tanpa galat 500 dan tidak ada secret server yang ikut terkirim ke bundle klien.
 
 ## 5. Checklist bukti penyelesaian WBS 1.11 dan 1.12
 
