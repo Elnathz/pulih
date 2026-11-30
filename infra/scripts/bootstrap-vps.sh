@@ -319,21 +319,19 @@ harden_ssh() {
   fi
 
   cleanup_backup() {
-    if [[ -n "${backup_conf}" && -f "${backup_conf}" ]]; then
+    if [[ -n "${backup_conf:-}" && -f "${backup_conf}" ]]; then
       rm -f "${backup_conf}"
     fi
   }
 
   restore_ssh_conf() {
-    if [[ "${had_prev}" == "true" && -n "${backup_conf}" && -f "${backup_conf}" ]]; then
+    if [[ "${had_prev}" == "true" && -n "${backup_conf:-}" && -f "${backup_conf}" ]]; then
       cp -p "${backup_conf}" "${HARDENING_CONF}"
     else
       rm -f "${HARDENING_CONF}"
     fi
     cleanup_backup
   }
-
-  trap cleanup_backup RETURN
 
   cat > "${HARDENING_CONF}" <<'EOF'
 # Pulih SSH hardening (WBS 1.10)
@@ -381,6 +379,8 @@ EOF
     restore_ssh_conf
     exit 1
   fi
+
+  cleanup_backup
 
   echo "SSH hardening applied and verified via ${HARDENING_CONF}. Effective settings:"
   grep -E '^(permitrootlogin|passwordauthentication|pubkeyauthentication|kbdinteractiveauthentication) ' <<< "${effective}"
