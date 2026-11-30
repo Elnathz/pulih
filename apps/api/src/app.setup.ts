@@ -10,6 +10,7 @@ const validationFields = new Set([
   'slug', 'kind', 'category', 'title', 'summary', 'body', 'sources', 'requiresClinicalReview',
   'revision', 'reason', 'decision', 'status', 'limit', 'cursor', 'search', 'confirmNoClinicalGuidance',
   'from', 'to', 'gamblingStatus', 'urgeLevel', 'triggers', 'note',
+  'trigger', 'templateId', 'triggerCode', 'beforeLevel', 'afterLevel', 'chosenActions', 'skippedSteps', 'readyForKarya', 'completed',
 ]);
 
 // Only origins listed explicitly are allowed. No wildcard, so a missing
