@@ -47,6 +47,22 @@ export interface paths {
         patch: operations["UsersController_updateMe"];
         trace?: never;
     };
+    "/api/v1/me/consent-versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ConsentController_documents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/consents": {
         parameters: {
             query?: never;
@@ -57,6 +73,150 @@ export interface paths {
         get: operations["ConsentController_list"];
         put?: never;
         post: operations["ConsentController_record"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/education/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EducationController_categories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/education/articles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EducationController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/education/articles/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EducationController_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/articles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EditorialController_list"];
+        put?: never;
+        post: operations["EditorialController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/articles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EditorialController_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["EditorialController_update"];
+        trace?: never;
+    };
+    "/api/v1/admin/articles/{id}/submit-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["EditorialController_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/articles/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["EditorialController_review"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/articles/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["EditorialController_publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/articles/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["EditorialController_archive"];
         delete?: never;
         options?: never;
         head?: never;
@@ -88,10 +248,40 @@ export interface components {
         ProfileEnvelopeDto: {
             data: components["schemas"]["ProfileResponseDto"];
         };
+        ProfileSetupRequiredDto: {
+            /** @enum {string} */
+            code: "PROFILE_SETUP_REQUIRED";
+            message: string;
+            /** Format: uuid */
+            requestId: string;
+        };
+        ProfileSetupRequiredEnvelopeDto: {
+            error: components["schemas"]["ProfileSetupRequiredDto"];
+        };
         UpdateProfileDto: {
             username?: string;
             /** @example Asia/Jakarta */
             timezone?: string;
+        };
+        ConsentDocumentDto: {
+            /** @enum {string} */
+            purpose: "terms" | "privacy";
+            version: string;
+            /** Format: uri */
+            documentUrl: string;
+        };
+        ConsentDocumentsEnvelopeDto: {
+            data: components["schemas"]["ConsentDocumentDto"][];
+        };
+        ConsentDocumentsUnavailableDto: {
+            /** @enum {string} */
+            code: "SERVICE_UNAVAILABLE";
+            message: string;
+            /** Format: uuid */
+            requestId: string;
+        };
+        ConsentDocumentsUnavailableEnvelopeDto: {
+            error: components["schemas"]["ConsentDocumentsUnavailableDto"];
         };
         ConsentResponseDto: {
             /** Format: uuid */
@@ -120,6 +310,192 @@ export interface components {
         };
         ConsentEnvelopeDto: {
             data: components["schemas"]["ConsentResponseDto"];
+        };
+        ArticleCategoryDto: {
+            slug: string;
+            name: string;
+        };
+        ArticleCategoriesEnvelopeDto: {
+            data: components["schemas"]["ArticleCategoryDto"][];
+        };
+        PublicArticleSummaryDto: {
+            slug: string;
+            title: string;
+            summary: string;
+            /** @enum {string} */
+            kind: "INTERNAL" | "EXTERNAL";
+            category: components["schemas"]["ArticleCategoryDto"];
+            /** Format: date-time */
+            publishedAt: string;
+            /** Format: date-time */
+            reviewedAt: string;
+            editorialCredit: string;
+        };
+        ArticlePageMetaDto: {
+            nextCursor?: string;
+        };
+        PublicArticlesEnvelopeDto: {
+            data: components["schemas"]["PublicArticleSummaryDto"][];
+            meta: components["schemas"]["ArticlePageMetaDto"];
+        };
+        ArticleSourceDto: {
+            title: string;
+            publisher: string;
+            /** Format: uri */
+            url: string;
+        };
+        PublicArticleDto: {
+            slug: string;
+            title: string;
+            summary: string;
+            /** @enum {string} */
+            kind: "INTERNAL" | "EXTERNAL";
+            category: components["schemas"]["ArticleCategoryDto"];
+            /** Format: date-time */
+            publishedAt: string;
+            /** Format: date-time */
+            reviewedAt: string;
+            editorialCredit: string;
+            body: string;
+            sources: components["schemas"]["ArticleSourceDto"][];
+        };
+        PublicArticleEnvelopeDto: {
+            data: components["schemas"]["PublicArticleDto"];
+        };
+        EditorialArticleSummaryDto: {
+            slug: string;
+            title: string;
+            summary: string;
+            /** @enum {string} */
+            kind: "INTERNAL" | "EXTERNAL";
+            category: components["schemas"]["ArticleCategoryDto"];
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "DRAFT" | "PENDING_REVIEW" | "REVISION_REQUIRED" | "REJECTED" | "PUBLISHED" | "ARCHIVED";
+            revision: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        EditorialArticlesEnvelopeDto: {
+            data: components["schemas"]["EditorialArticleSummaryDto"][];
+            meta: components["schemas"]["ArticlePageMetaDto"];
+        };
+        ArticleDecisionReasonDto: {
+            revision: number;
+            reason: string;
+        };
+        EditorialArticleWithHistoryDto: {
+            slug: string;
+            title: string;
+            summary: string;
+            /** @enum {string} */
+            kind: "INTERNAL" | "EXTERNAL";
+            category: components["schemas"]["ArticleCategoryDto"];
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "DRAFT" | "PENDING_REVIEW" | "REVISION_REQUIRED" | "REJECTED" | "PUBLISHED" | "ARCHIVED";
+            revision: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: uuid */
+            categoryId: string;
+            /** Format: uuid */
+            authorId: string;
+            /** Format: uuid */
+            editorialReviewerId: string | null;
+            body: string;
+            sources: components["schemas"]["ArticleSourceDto"][];
+            requiresClinicalReview: boolean;
+            reviewReason: string | null;
+            /** Format: date-time */
+            reviewedAt: string | null;
+            /** Format: date-time */
+            publishedAt: string | null;
+            decisionReasons: components["schemas"]["ArticleDecisionReasonDto"][];
+        };
+        EditorialArticleWithHistoryEnvelopeDto: {
+            data: components["schemas"]["EditorialArticleWithHistoryDto"];
+        };
+        CreateArticleDto: {
+            slug: string;
+            /** @enum {string} */
+            kind: "INTERNAL" | "EXTERNAL";
+            category: string;
+            title: string;
+            summary: string;
+            body: string;
+            sources: components["schemas"]["ArticleSourceDto"][];
+            requiresClinicalReview: boolean;
+        };
+        EditorialArticleDto: {
+            slug: string;
+            title: string;
+            summary: string;
+            /** @enum {string} */
+            kind: "INTERNAL" | "EXTERNAL";
+            category: components["schemas"]["ArticleCategoryDto"];
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "DRAFT" | "PENDING_REVIEW" | "REVISION_REQUIRED" | "REJECTED" | "PUBLISHED" | "ARCHIVED";
+            revision: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: uuid */
+            categoryId: string;
+            /** Format: uuid */
+            authorId: string;
+            /** Format: uuid */
+            editorialReviewerId: string | null;
+            body: string;
+            sources: components["schemas"]["ArticleSourceDto"][];
+            requiresClinicalReview: boolean;
+            reviewReason: string | null;
+            /** Format: date-time */
+            reviewedAt: string | null;
+            /** Format: date-time */
+            publishedAt: string | null;
+        };
+        EditorialArticleEnvelopeDto: {
+            data: components["schemas"]["EditorialArticleDto"];
+        };
+        UpdateArticleDto: {
+            slug?: string;
+            /** @enum {string} */
+            kind?: "INTERNAL" | "EXTERNAL";
+            category?: string;
+            title?: string;
+            summary?: string;
+            body?: string;
+            sources?: components["schemas"]["ArticleSourceDto"][];
+            requiresClinicalReview?: boolean;
+            revision: number;
+        };
+        ArticleRevisionDto: {
+            revision: number;
+        };
+        ReviewArticleDto: {
+            revision: number;
+            reason: string;
+            /** @enum {string} */
+            decision: "REVISION_REQUIRED" | "REJECTED";
+        };
+        PublishArticleDto: {
+            revision: number;
+            /** @enum {boolean} */
+            confirmNoClinicalGuidance: true;
+        };
+        ArchiveArticleDto: {
+            revision: number;
+            reason: string;
         };
     };
     responses: never;
@@ -188,6 +564,15 @@ export interface operations {
                     "application/json": components["schemas"]["ProfileEnvelopeDto"];
                 };
             };
+            /** @description PROFILE_SETUP_REQUIRED for a verified identity without a profile. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileSetupRequiredEnvelopeDto"];
+                };
+            };
         };
     };
     UsersController_updateMe: {
@@ -209,6 +594,34 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProfileEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ConsentController_documents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsentDocumentsEnvelopeDto"];
+                };
+            };
+            /** @description Required consent documents are unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsentDocumentsUnavailableEnvelopeDto"];
                 };
             };
         };
@@ -253,6 +666,262 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsentEnvelopeDto"];
+                };
+            };
+        };
+    };
+    EducationController_categories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleCategoriesEnvelopeDto"];
+                };
+            };
+        };
+    };
+    EducationController_list: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+                category?: string;
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicArticlesEnvelopeDto"];
+                };
+            };
+        };
+    };
+    EducationController_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicArticleEnvelopeDto"];
+                };
+            };
+        };
+    };
+    EditorialController_list: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+                status?: "DRAFT" | "PENDING_REVIEW" | "REVISION_REQUIRED" | "REJECTED" | "PUBLISHED" | "ARCHIVED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditorialArticlesEnvelopeDto"];
+                };
+            };
+        };
+    };
+    EditorialController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateArticleDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditorialArticleEnvelopeDto"];
+                };
+            };
+        };
+    };
+    EditorialController_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditorialArticleWithHistoryEnvelopeDto"];
+                };
+            };
+        };
+    };
+    EditorialController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateArticleDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditorialArticleEnvelopeDto"];
+                };
+            };
+        };
+    };
+    EditorialController_submit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArticleRevisionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditorialArticleEnvelopeDto"];
+                };
+            };
+        };
+    };
+    EditorialController_review: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewArticleDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditorialArticleEnvelopeDto"];
+                };
+            };
+        };
+    };
+    EditorialController_publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishArticleDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditorialArticleEnvelopeDto"];
+                };
+            };
+        };
+    };
+    EditorialController_archive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArchiveArticleDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditorialArticleEnvelopeDto"];
                 };
             };
         };
