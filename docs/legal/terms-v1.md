@@ -1,24 +1,23 @@
 # Ketentuan Layanan Pulih
 
 Versi: `2026-11-30-v1`
-Tanggal berlaku: 30 November 2026
-Layanan: Pulih (web pendamping pemulihan dan digital wellbeing)
+Status: Draf untuk review tim. Tanggal berlaku ditetapkan saat versi ini diaktifkan.
 
-Dokumen ini mengatur penggunaan aplikasi web Pulih. Dengan membuat akun dan menyetujui dokumen ini, kamu menyatakan telah membaca, memahami, dan menyetujui seluruh ketentuan di bawah ini.
+Dokumen ini mengatur penggunaan demo Pulih. Setelah memverifikasi email, kamu dapat membuka Ketentuan Layanan dan Kebijakan Privasi sebelum memberikan persetujuan untuk masing-masing dokumen saat menyiapkan akun.
 
 ## 1. Ruang lingkup dan status demo kompetisi
 
-Pulih dikembangkan untuk membantu orang dewasa di Indonesia yang ingin mengurangi atau berhenti dari kebiasaan judi online melalui edukasi, panduan intervensi cepat (Jeda), pencatatan pemulihan harian (Nyala), buku catatan keuangan manual, dukungan komunitas termoderasi, rujukan layanan resmi, dan peluang kerja produktif melalui Karya.
+Pulih adalah aplikasi web pendamping bagi orang dewasa di Indonesia yang ingin mengurangi atau berhenti dari kebiasaan judi online. Pulih mengembangkan edukasi, Jeda, check-in Nyala, buku catatan keuangan manual, komunitas termoderasi, rujukan resmi, dan Karya. Ketentuan per fitur di bawah berlaku jika fitur tersebut tersedia pada demo.
 
-Pada tahap saat ini, Pulih dijalankan dalam cakupan demo kompetisi TECHCOMFEST 2027. Seluruh akun uji, pekerjaan Karya sandbox, dan data operasional pada lingkungan demo bersifat sintetis. Layanan ini belum merupakan peluncuran komersial atau layanan publik penuh. Selama masa demo, pengguna tidak boleh memasukkan data kesehatan, identitas hukum, rekening, atau data keuangan pribadi yang nyata.
+Pulih pada tahap ini disiapkan untuk demo kompetisi TECHCOMFEST 2027. Gunakan nama samaran dan data sintetis untuk mencoba fitur. Untuk verifikasi akun dan pemulihan akses, gunakan alamat email yang bisa kamu akses. Jangan masukkan identitas resmi, kondisi kesehatan nyata, nomor rekening, data keuangan pribadi, atau bukti pembayaran nyata ke dalam demo.
 
 ## 2. Batas layanan (bukan layanan medis atau hukum)
 
 Pulih bukan layanan medis, bukan alat diagnosis, bukan layanan terapi psikologis, dan bukan pengganti dokter, psikolog, psikiater, atau tenaga kesehatan profesional.
 
-- Fitur Jeda memakai panduan aturan deterministik yang sudah ditinjau, bukan kecerdasan buatan klinis.
+- Jeda memakai panduan berbasis aturan yang harus ditinjau sebelum fitur dibuka. Pulih tidak menggunakan AI untuk memberi diagnosis atau terapi.
 - Fitur Skrining membantu refleksi diri. Skrining anonim diproses di perangkat pengguna dan tidak menghasilkan diagnosis medis. Tanpa instrumen dan tinjauan profesional yang disetujui, sistem hanya menampilkan refleksi tanpa skor klinis dan rujukan resmi.
-- Jika kamu sedang mengalami kondisi darurat, krisis berat, atau dorongan untuk menyakiti diri sendiri, segera hubungi layanan darurat atau kanal bantuan resmi yang tercantum di halaman Bantuan.
+- Dalam keadaan darurat atau krisis berat, segera hubungi layanan darurat atau kanal bantuan resmi yang tersedia di wilayahmu.
 
 ## 3. Kelayakan usia dan akun pengguna
 
@@ -35,11 +34,11 @@ Pulih bukan layanan medis, bukan alat diagnosis, bukan layanan terapi psikologis
 
 ## 5. Ketentuan Karya
 
-- Karya mempertemukan pekerja dengan tugas dari mitra yang telah melalui verifikasi dengan tarif, kriteria penerimaan, kuota, dan tenggat yang transparan sebelum klaim.
+- Jika Karya tersedia di demo, tugas dan mitra sandbox diberi label sintetis. Karya hanya dapat menerima tugas nyata setelah mitra diverifikasi dan tarif, kriteria penerimaan, kuota, serta tenggatnya ditampilkan sebelum klaim.
 - Tidak ada biaya pendaftaran, tidak ada deposit, tidak ada dompet digital, tidak ada layanan escrow, dan tidak ada saldo yang disimpan di Pulih.
 - Pembayaran atas pekerjaan yang disetujui dilakukan langsung oleh mitra kepada pekerja melalui metode eksternal di luar platform, disertai unggahan bukti dan konfirmasi penerimaan dari pekerja. Bukti unggahan saja belum menandakan status pembayaran selesai tanpa konfirmasi yang sah.
 - Mitra tidak memiliki akses terhadap data kesehatan, check-in, skrining, atau catatan keuangan pribadi pekerja.
-- Pada lingkungan demo tanpa mitra dan pendanaan nyata, daftar pekerjaan Karya berjalan sebagai mode sandbox sintetis yang diberi label jelas dan tidak melibatkan transaksi uang nyata.
+- Demo Karya tidak melibatkan transaksi uang nyata.
 
 ## 6. Ketentuan buku catatan keuangan
 
@@ -49,7 +48,7 @@ Pulih bukan layanan medis, bukan alat diagnosis, bukan layanan terapi psikologis
 
 ## 7. Aturan komunitas (Ruang Cerita) dan moderasi
 
-Untuk menjaga ruang yang aman bagi seluruh pengguna, Ruang Cerita berlaku dengan aturan berikut:
+Ruang Cerita hanya membuka fitur menulis jika moderator sudah siap meninjau kiriman sebelum tayang. Saat fitur tersedia, berlaku aturan berikut.
 - Kiriman berbentuk teks saja, tampil secara kronologis, dan melewati moderasi sebelum dipublikasikan.
 - Dilarang membagikan tautan situs judi, promosi, iklan, tautan afiliasi, nomor kontak pribadi, ajakan grup pesan eksternal, konten SARA, pornografi, ujaran kebencian, atau konten yang melanggar hukum Indonesia.
 - Tidak tersedia fitur pesan langsung bebas antarpengguna.
@@ -62,7 +61,7 @@ Untuk menjaga ruang yang aman bagi seluruh pengguna, Ruang Cerita berlaku dengan
 
 ## 9. Perubahan ketentuan dan persetujuan ulang
 
-Jika terjadi perubahan substansial pada Ketentuan Layanan, Pulih akan menerbitkan nomor versi baru. Versi baru hanya berlaku setelah pengguna membaca dan memberikan persetujuan eksplisit kembali. Riwayat versi persetujuan tetap dicatat untuk keperluan audit.
+Jika ketentuan berubah secara substansial, Pulih menerbitkan naskah dengan nomor versi baru dan menjelaskan perubahannya. Jika Pulih meminta persetujuan ulang, kamu dapat membaca versi baru sebelum memilih untuk menyetujuinya. Pulih mencatat versi dan waktu setiap persetujuan.
 
 ## 10. Kontak pengelola
 
