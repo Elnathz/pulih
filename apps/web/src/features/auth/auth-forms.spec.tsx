@@ -178,9 +178,7 @@ describe("RegisterForm with Supabase", () => {
     fireEvent.click(screen.getByRole("button", { name: "Buat akun" }));
 
     await waitFor(() => {
-      expect(routerDouble.replace).toHaveBeenCalledWith(
-        "/verifikasi-email?email=user%40example.com",
-      );
+      expect(routerDouble.replace).toHaveBeenCalledWith("/verifikasi-email");
     });
 
     setSupabaseDouble(null);

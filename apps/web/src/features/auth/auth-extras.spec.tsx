@@ -1,6 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { searchParamsDouble } from "@/test/setup";
 import { makeAuthDouble, setSupabaseDouble, supabaseDouble } from "@/test/supabase-double";
 import { ApiErrorNotice } from "./api-error-notice";
 import { ResendVerificationSlot } from "./resend-verification-slot";
@@ -15,7 +14,6 @@ afterEach(() => {
 });
 
 beforeEach(() => {
-  searchParamsDouble.value = new URLSearchParams();
   setSupabaseDouble(null);
 });
 
@@ -115,17 +113,21 @@ describe("ApiErrorNotice", () => {
 });
 
 describe("ResendVerificationSlot", () => {
-  it("stays hidden when no email query parameter is present", () => {
-    const { container } = render(<ResendVerificationSlot />);
-    expect(container.firstChild).toBeNull();
+  it("validates the email before requesting a resend", async () => {
+    render(<ResendVerificationSlot />);
+    fireEvent.click(screen.getByRole("button", { name: "Kirim ulang tautan verifikasi" }));
+
+    expect(await screen.findByText("Email wajib diisi")).toBeTruthy();
   });
 
-  it("resends the signup link for the email in the query string", async () => {
+  it("resends the signup link for the re-entered email without reading the URL", async () => {
     const client = makeAuthDouble();
     setSupabaseDouble(client);
-    searchParamsDouble.value = new URLSearchParams("email=budi%40pulih.id");
 
     render(<ResendVerificationSlot />);
+    fireEvent.change(screen.getByLabelText("Email akun"), {
+      target: { value: "budi@pulih.id" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Kirim ulang tautan verifikasi" }));
 
     await waitFor(() => {
@@ -134,6 +136,6 @@ describe("ResendVerificationSlot", () => {
         email: "budi@pulih.id",
       });
     });
-    expect(screen.getByRole("status").textContent).toContain("Tautan verifikasi baru dikirim");
+    expect(screen.getByRole("status").textContent).toContain("tautan baru sudah dikirim");
   });
 });

@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -25,14 +24,12 @@ export default function VerifikasiEmailPage() {
       <Alert variant="muted">
         <AlertTitle>Belum menerima email?</AlertTitle>
         <AlertDescription>
-          Tunggu satu menit, lalu periksa folder spam. Jika tetap belum masuk,
-          kirim ulang tautan verifikasi atau periksa kembali alamat emailmu.
+          Tunggu satu menit, lalu periksa folder spam. Jika masih belum masuk,
+          masukkan kembali emailmu di bawah untuk mengirim ulang tautan.
         </AlertDescription>
       </Alert>
 
-      <Suspense fallback={null}>
-        <ResendVerificationSlot />
-      </Suspense>
+      <ResendVerificationSlot />
 
       <div className="flex flex-col gap-2 text-sm">
         <Button asChild variant="outline" className="w-full">

@@ -91,6 +91,9 @@ export type RequestPasswordResetInput = z.infer<
   typeof requestPasswordResetSchema
 >;
 
+export const resendVerificationSchema = z.object({ email });
+export type ResendVerificationInput = z.infer<typeof resendVerificationSchema>;
+
 /** Used on the reset-link landing page to set a new password. */
 export const newPasswordSchema = z
   .object({

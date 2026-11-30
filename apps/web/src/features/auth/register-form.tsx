@@ -113,9 +113,9 @@ export function RegisterForm() {
     }
 
     // A confirmation email is required before a session exists, so bootstrap
-    // cannot run yet; the verify-email page explains the next step.
+    // cannot run yet; navigate without putting the email in the URL (AGENTS 0.6).
     if (!data.session) {
-      router.replace(`/verifikasi-email?email=${encodeURIComponent(values.email)}`);
+      router.replace("/verifikasi-email");
       return;
     }
 
