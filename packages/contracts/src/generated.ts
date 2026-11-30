@@ -271,6 +271,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/interventions/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["InterventionController_templates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/interventions/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["InterventionController_listSessions"];
+        put?: never;
+        post: operations["InterventionController_createSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -603,6 +635,92 @@ export interface components {
         };
         CheckinSaveEnvelopeDto: {
             data: components["schemas"]["CheckinSaveDto"];
+        };
+        InterventionStepDto: {
+            stepId: string;
+            title: string;
+            description: string;
+            optional: boolean;
+        };
+        InterventionSupportOptionDto: {
+            code: string;
+            label: string;
+            route: string;
+        };
+        CrisisReferralDto: {
+            title: string;
+            guidance: string;
+            helpRoute: string;
+            officialChannelLabel: string;
+            officialChannelUrl: string;
+            emphasized: boolean;
+        };
+        InterventionTemplateDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            triggerCode: "MONEY_STRESS" | "STRESS" | "BOREDOM" | "PEER_INVITATION" | "OTHER";
+            version: number;
+            title: string;
+            steps: components["schemas"]["InterventionStepDto"][];
+            supportOptions: components["schemas"]["InterventionSupportOptionDto"][];
+            highDistressThreshold: number;
+            highDistress: boolean;
+            showKaryaOption: boolean;
+            /** @enum {string} */
+            guidanceScope: "NON_CLINICAL_SELF_HELP";
+            clinicalReviewed: boolean;
+            /** Format: date-time */
+            reviewedAt: string | null;
+            /** Format: uri */
+            sourceUrl: string;
+            disclaimer: string;
+            crisisReferral: components["schemas"]["CrisisReferralDto"];
+        };
+        InterventionTemplatesEnvelopeDto: {
+            data: components["schemas"]["InterventionTemplateDto"][];
+        };
+        CreateInterventionSessionDto: {
+            /** Format: uuid */
+            templateId: string;
+            /** @enum {string} */
+            triggerCode: "MONEY_STRESS" | "STRESS" | "BOREDOM" | "PEER_INVITATION" | "OTHER";
+            beforeLevel?: number;
+            afterLevel?: number;
+            chosenActions: string[];
+            skippedSteps?: boolean;
+            readyForKarya?: boolean;
+            completed?: boolean;
+        };
+        InterventionSessionDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            templateId: string;
+            /** @enum {string} */
+            triggerCode: "MONEY_STRESS" | "STRESS" | "BOREDOM" | "PEER_INVITATION" | "OTHER";
+            beforeLevel: number | null;
+            afterLevel: number | null;
+            chosenActions: string[];
+            skippedSteps: boolean;
+            readyForKarya: boolean;
+            showKaryaOption: boolean;
+            highDistress: boolean;
+            /** Format: date-time */
+            completedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            crisisReferral: components["schemas"]["CrisisReferralDto"];
+        };
+        InterventionSessionEnvelopeDto: {
+            data: components["schemas"]["InterventionSessionDto"];
+        };
+        InterventionSessionsMetaDto: {
+            nextCursor?: string;
+        };
+        InterventionSessionsListEnvelopeDto: {
+            data: components["schemas"]["InterventionSessionDto"][];
+            meta?: components["schemas"]["InterventionSessionsMetaDto"];
         };
     };
     responses: never;
@@ -1097,6 +1215,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CheckinSaveEnvelopeDto"];
+                };
+            };
+        };
+    };
+    InterventionController_templates: {
+        parameters: {
+            query?: {
+                trigger?: "MONEY_STRESS" | "STRESS" | "BOREDOM" | "PEER_INVITATION" | "OTHER";
+                urgeLevel?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterventionTemplatesEnvelopeDto"];
+                };
+            };
+        };
+    };
+    InterventionController_listSessions: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterventionSessionsListEnvelopeDto"];
+                };
+            };
+        };
+    };
+    InterventionController_createSession: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateInterventionSessionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterventionSessionEnvelopeDto"];
                 };
             };
         };
