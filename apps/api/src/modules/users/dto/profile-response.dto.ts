@@ -14,3 +14,13 @@ export class ProfileResponseDto implements UserProfile {
 export class ProfileEnvelopeDto {
   @ApiProperty({ type: ProfileResponseDto }) data!: ProfileResponseDto;
 }
+
+class ProfileSetupRequiredDto {
+  @ApiProperty({ enum: ['PROFILE_SETUP_REQUIRED'] }) code!: 'PROFILE_SETUP_REQUIRED';
+  @ApiProperty() message!: string;
+  @ApiProperty({ format: 'uuid' }) requestId!: string;
+}
+
+export class ProfileSetupRequiredEnvelopeDto {
+  @ApiProperty({ type: ProfileSetupRequiredDto }) error!: ProfileSetupRequiredDto;
+}
