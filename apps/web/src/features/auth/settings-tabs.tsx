@@ -5,6 +5,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ConsentPanel } from "@/features/auth/consent-panel";
 import { ProfileForm } from "@/features/auth/profile-form";
+import { useSession } from "@/features/auth/use-session";
 import { getTabPanelProps, Tabs } from "@/components/ui/tabs";
 
 const TABS = [
@@ -15,6 +16,7 @@ const TABS = [
 
 export function SettingsTabs() {
   const [active, setActive] = React.useState<string>("profil");
+  const { userId } = useSession();
   const prefix = "pengaturan";
 
   return (
@@ -25,7 +27,7 @@ export function SettingsTabs() {
       idPrefix={prefix}
     >
       <div {...getTabPanelProps(prefix, "profil", active === "profil")}>
-        <ProfileForm />
+        <ProfileForm userId={userId} />
       </div>
 
       <div {...getTabPanelProps(prefix, "privasi", active === "privasi")}>
@@ -35,7 +37,7 @@ export function SettingsTabs() {
             menghentikan pemakaian ke depan, tanpa menghapus catatan yang wajib
             disimpan.
           </p>
-          <ConsentPanel />
+          <ConsentPanel userId={userId} />
         </div>
       </div>
 
@@ -45,7 +47,8 @@ export function SettingsTabs() {
             <AlertTitle>Ekspor dan hapus akun</AlertTitle>
             <AlertDescription>
               Kamu berhak mengunduh data milikmu dan meminta penghapusan akun.
-              Keduanya aktif setelah backend F00 selesai (WBS 1.8).
+              Keduanya aktif setelah endpoint ekspor dan hapus tersedia di
+              backend.
             </AlertDescription>
           </Alert>
           <div className="flex flex-col gap-2 sm:flex-row">

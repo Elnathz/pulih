@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { readSupabaseEnv } from "@/lib/supabase/env";
 import type { UserProfile } from "@pulih/contracts";
 
 export type SessionStatus = "memuat" | "masuk" | "keluar";
@@ -23,29 +24,31 @@ const SIGNED_OUT: SessionState = {
   profile: null,
 };
 
+const PENDING: SessionState = {
+  status: "memuat",
+  userId: null,
+  accessToken: null,
+  profile: null,
+};
+
 /**
  * Client session state from Supabase Auth cookies (TDD 3.2).
  *
- * `loading` is true until the first `getUser()` resolves, so guards can avoid
- * flashing the signed-out UI at a signed-in user.
- *
- * When the public env is missing the client is `null` and this returns
- * `keluar` with `loading: false`: the UI shows the signed-out shell rather than
- * hanging on a spinner that can never finish.
+ * Starts as `memuat` only when the public env exists; without it the answer is
+ * already known to be `keluar`, so no effect has to correct it — the UI shows
+ * the signed-out shell instead of a spinner that can never finish.
  *
  * `profile` stays null here; callers fetch `GET /me` themselves. Keeping this
  * hook network-free means the shell renders without an API round trip.
  */
 export function useSession() {
-  const [state, setState] = React.useState<SessionState>(SIGNED_OUT);
-  const [loading, setLoading] = React.useState(true);
+  const [state, setState] = React.useState<SessionState>(() =>
+    readSupabaseEnv() ? PENDING : SIGNED_OUT,
+  );
 
   React.useEffect(() => {
     const supabase = getSupabaseBrowserClient();
-    if (!supabase) {
-      setLoading(false);
-      return;
-    }
+    if (!supabase) return;
 
     let active = true;
 
@@ -53,7 +56,6 @@ export function useSession() {
       if (!active) return;
       if (!data.user) {
         setState(SIGNED_OUT);
-        setLoading(false);
         return;
       }
       void supabase.auth.getSession().then(({ data: session }) => {
@@ -64,7 +66,6 @@ export function useSession() {
           accessToken: session.session?.access_token ?? null,
           profile: null,
         });
-        setLoading(false);
       });
     });
 
@@ -84,7 +85,6 @@ export function useSession() {
           profile: null,
         });
       }
-      setLoading(false);
     });
 
     return () => {
@@ -93,5 +93,5 @@ export function useSession() {
     };
   }, []);
 
-  return { ...state, loading } as const;
+  return { ...state, loading: state.status === "memuat" } as const;
 }

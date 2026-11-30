@@ -11,27 +11,24 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { formatIdr } from "@/lib/format";
-import {
-  MOCK_DASHBOARD_PREVIEW,
-  MOCK_USER_PROFILE,
-} from "@/lib/mocks/shell-mocks";
+import { MOCK_DASHBOARD_PREVIEW } from "@/lib/mocks/shell-mocks";
 
 export default function DashboardPage() {
-  const profile = MOCK_USER_PROFILE.data;
   const preview = MOCK_DASHBOARD_PREVIEW.data;
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
         <Badge variant="outline" className="w-fit">
-          {profile.demoLabel}
+          Pratinjau sintetis WBS 2.10
         </Badge>
         <h2 className="text-2xl font-semibold tracking-tight">
-          Halo, {profile.pseudonym}
+          Ringkasan pemulihan
         </h2>
         <p className="text-sm text-muted-foreground">
-          Kerangka dashboard pemulihan WBS 1.6. Data ringkasan dan rekomendasi
-          harian nyata disambungkan pada WBS 2.10.
+          Kerangka dashboard pemulihan WBS 1.6. Nama samaran tampil di panel
+          samping dari profil akunmu. Data ringkasan dan rekomendasi harian
+          nyata disambungkan pada WBS 2.10.
         </p>
       </div>
 

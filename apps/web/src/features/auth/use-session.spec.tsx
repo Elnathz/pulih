@@ -20,6 +20,12 @@ vi.mock("@/lib/supabase/client", () => ({
   getSupabaseBrowserClient: () => client,
 }));
 
+// The hook decides its initial state from the env, so a test must look like a
+// configured environment or it would never subscribe.
+vi.mock("@/lib/supabase/env", () => ({
+  readSupabaseEnv: () => ({ url: "https://example.supabase.co", publishableKey: "sb_publishable_x" }),
+}));
+
 const { useSession } = await import("./use-session");
 
 const USER = { id: "6a1b0c9e-1111-4a2b-8c3d-4e5f60718293" };
