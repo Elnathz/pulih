@@ -79,20 +79,22 @@ Jika rilis baru gagal healthcheck atau memunculkan 5xx:
 
 ## 4. Setup Vercel untuk `@pulih/web` (Preview dan Production)
 
-Karena pemilik repository adalah Farros (`Elnathz/pulih`) dan kode frontend dikelola Iqbal (`apps/web`), lakukan setup proyek Vercel bersama Farros dan Iqbal tanpa mengubah kode aplikasi:
+Karena paket Vercel Hobby hanya mendukung 1 akun personal (dan integrasi Git bawaan pada repository privat akan memblokir auto-deploy dari commit anggota tim lain), deployment web memakai arsitektur GitHub Actions + Vercel CLI `--prebuilt` (`.github/workflows/deploy-web.yml`). Dengan cara ini, seluruh PR dari Satria, Iqbal, dan Farros otomatis mendapat URL Preview sambil menjaga repository tetap privat dan gratis di paket Hobby.
 
-1. Cek kelayakan paket Vercel Hobby terlebih dahulu untuk repository tim dan tujuan lomba (TDD bagian 10, SETUP bagian 6.3).
-2. Hubungkan repository `Elnathz/pulih` di Vercel dengan pengaturan berikut:
+1. Buat proyek Vercel `pulih-web` secara lokal dari `apps/web` tanpa menghubungkan auto-deploy Git bawaan:
+   - Jalankan `pnpm dlx vercel login` lalu `pnpm dlx vercel link` di dalam `apps/web`.
+   - Pilih `Create a new project` (`pulih-web`), pilih `no` pada pertanyaan `Connect this Git repository to automatically deploy changes on every push?`, dan `no` pada `Customize settings?`.
+   - Pastikan folder lokal `apps/web/.vercel/` tetap tidak di-commit (sudah masuk `.gitignore`).
+2. Pengaturan proyek `pulih-web` di dashboard Vercel:
    - Framework Preset: `Next.js`
-   - Root Directory: `apps/web`
-   - Node.js Version: sesuaikan dengan `.node-version` (`26.x` jika tersedia di Vercel, atau catat versi aktual saat verifikasi bersama tim)
-   - Install Command: `pnpm install --frozen-lockfile` (dari root workspace otomatis terdeteksi Vercel)
-   - Build Command (penting):
-     ```bash
-     cd ../.. && pnpm --filter @pulih/contracts build && pnpm --filter @pulih/web build
-     ```
-     Alasan: `apps/web/package.json` menjalankan `next build` tanpa membangun `@pulih/contracts` lebih dulu, sehingga perintah build di atas menjamin `packages/contracts/dist` selalu tersedia pada checkout bersih Vercel.
-3. Environment Variables di Vercel (HANYA `NEXT_PUBLIC_*`, dilarang memasukkan secret server, `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL`, `DIRECT_URL`, atau kunci enkripsi):
+   - Node.js Version: `26.x` (cocok dengan `.node-version` dan `engines.node >=26.12.0 <27`)
+   - Root Directory: biarkan kosong (karena `.github/workflows/deploy-web.yml` menjalankan `pnpm install --frozen-lockfile` dan `pnpm --filter @pulih/contracts build` dari root, lalu menjalankan `vercel pull`, `vercel build`, dan `vercel deploy --prebuilt` di dalam `apps/web`).
+   - Git Integration: biarkan tidak terhubung agar semua deploy terkendali lewat `.github/workflows/deploy-web.yml` (Preview pada PR/push `develop`, Production hanya pada push `main`).
+3. Simpan 3 secret deployment di GitHub (`Elnathz/pulih` -> `Settings` -> `Secrets and variables` -> `Actions`, dikoordinasikan dengan Farros):
+   - `VERCEL_TOKEN`: token dari `Account Settings -> Tokens` di Vercel (masa berlaku minimal sampai akhir Februari 2027, jangan pernah ditaruh di repo atau chat).
+   - `VERCEL_ORG_ID`: nilai `orgId` dari `apps/web/.vercel/project.json`.
+   - `VERCEL_PROJECT_ID`: nilai `projectId` dari `apps/web/.vercel/project.json`.
+4. Environment Variables di dashboard Vercel `pulih-web` (HANYA `NEXT_PUBLIC_*`, dilarang memasukkan secret server, `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL`, `DIRECT_URL`, atau kunci enkripsi):
    - Preview (staging / PR):
      - `NEXT_PUBLIC_API_URL` -> URL API staging atau dev HTTPS (`/api/v1`)
      - `NEXT_PUBLIC_SOCKET_URL` -> origin API staging atau dev HTTPS (tanpa `/api/v1`)
@@ -103,8 +105,8 @@ Karena pemilik repository adalah Farros (`Elnathz/pulih`) dan kode frontend dike
      - `NEXT_PUBLIC_SOCKET_URL` -> `https://api.<domain>`
      - `NEXT_PUBLIC_SUPABASE_URL` -> URL proyek `Pulih production`
      - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` -> publishable key proyek `Pulih production`
-4. Saat Preview Vercel dipakai untuk menguji alur login atau auth, daftarkan URL Preview Vercel tersebut (atau pola wildcard preview yang disetujui tim) di Redirect URLs proyek Supabase Auth dev agar redirect callback tidak ditolak.
-5. Setelah URL preview aktif, verifikasi bahwa halaman publik (`/`, `/jeda`, `/login`) terbuka tanpa galat 500 dan tidak ada secret server yang ikut terkirim ke bundle klien.
+5. Saat Preview Vercel dipakai untuk menguji alur login atau auth, daftarkan URL Preview Vercel tersebut (atau pola wildcard preview yang disetujui tim) di Redirect URLs proyek Supabase Auth dev agar redirect callback tidak ditolak.
+6. Setelah URL preview aktif (terlihat di Job Summary `Deploy Web (Vercel)`), verifikasi bersama Iqbal bahwa halaman publik (`/`, `/jeda`, `/login`) terbuka tanpa galat 500 dan tidak ada secret server yang ikut terkirim ke bundle klien.
 
 ## 5. Checklist bukti penyelesaian WBS 1.11 dan 1.12
 
