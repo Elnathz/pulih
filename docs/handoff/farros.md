@@ -10,6 +10,10 @@ Pembaruan 29 Nov, WBS 1.7: Farros menyetujui schema privat serta koneksi, migras
 - Query baca `SELECT 1` melalui `DATABASE_URL` berhasil dengan `pg` dan Prisma Client hasil build pada Node 26. Setelah kredensial diperbarui, `DIRECT_URL` juga berhasil untuk query baca.
 - Farros menyetujui role login `pulih_runtime` terpisah. Role dibuat pada Supabase dev dan `DATABASE_URL` lokal diperbarui tanpa menampilkan kredensial. `DIRECT_URL` tetap memakai role migrasi. Runtime terbukti tidak dapat membuat schema.
 - Farros menyetujui penggunaan database dev untuk tes integrasi (D-013). Migrasi `20261129110000_initial_foundation` dan `20261129111500_restrict_consent_history` telah diterapkan di dev. Seed lima role telah dijalankan dua kali tanpa duplikasi. Tes integrasi mencakup username case-insensitive, FK profil, dan pembatasan hak runtime untuk audit dan consent. Review independen menemukan risiko shadow database dan seed persisten pada tes; alur migrasi dan tes telah diperbaiki. Pengujian tidak mencakup seluruh kasus keamanan.
+- Tindak lanjut review Iqbal: migrasi `20261129120000_revoke_profile_delete` diterapkan pada dev untuk mencabut DELETE profil dari runtime. Pencabutan consent memakai syarat `revoked_at IS NULL` dan mempertahankan waktu awal saat diulang.
+- D-015: migrasi `20261129130000_unique_active_consent` diterapkan pada dev. Service menjaga satu consent aktif per tujuan dan mencatat penggantian versi dalam transaksi. Versi dokumen yang disetujui harus dikonfigurasi sebelum pemberian consent tersedia.
+- Handoff untuk Iqbal: `GET /me/consents` mengembalikan consent aktif. `POST /me/consents` memerlukan `purpose`, `version`, `granted`, `consentId`, dan header UUID `Idempotency-Key`. Buat key baru untuk setiap tindakan grant atau revoke dan gunakan key serta payload yang sama saat retry dalam 24 jam. Untuk persetujuan baru buat `consentId` baru; untuk pencabutan gunakan ID consent aktif. Respons 409 menandakan konflik sehingga data perlu dimuat ulang. Terms dan privacy aktif diperlukan untuk fitur akun; profil sendiri dan pengaturan consent tetap dapat diakses saat setup.
+- Tes integrasi Supabase dev menggunakan fixture sintetis. Tes dua transaksi paralel juga lulus dengan fixture sementara yang di-commit dan dibersihkan sesuai pengecualian D-022; tes memeriksa antrean lock, grant, revoke, dan rollback saat audit gagal. JWT pengguna asli belum diverifikasi. Review tim masih diperlukan sebelum menyatakan WBS selesai.
 
 ## Mulai dari sini (untuk agen baru)
 
@@ -32,7 +36,7 @@ WBS 1.7 (Checklist 1.7.1), tenggat 1 Des, sudah dimulai atas persetujuan Farros.
 2. Lengkapi validasi konfigurasi environment yang semula direncanakan untuk WBS 1.7: `main.ts` masih menggunakan `process.loadEnvFile`, dan `@nestjs/config` belum dipasang.
 3. Tinjau dan perluas tes keamanan dan integrasi yang belum tercakup. Setelah review, perbarui WBS hanya dengan persetujuan dan bukti nyata.
 
-Sesudah itu WBS 1.8 (tenggat 2 Des): verifikasi JWT Supabase lewat JWKS, guard role, kepemilikan resource, consent API. `JWT_ISSUER` dan `JWT_AUDIENCE` sudah diisi Farros tetapi belum dicocokkan dengan token asli.
+WBS 1.8 mencakup verifikasi JWT melalui JWKS, guard role, profil, dan consent API. `JWT_ISSUER` dan `JWT_AUDIENCE` belum dicocokkan dengan token pengguna asli. Integrasi frontend dan review tim masih diperlukan.
 
 ## Kondisi lingkungan lokal
 

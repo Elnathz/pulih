@@ -10,7 +10,7 @@ export function shouldServeApiDocs(nodeEnv: string | undefined): boolean {
 }
 
 // Serves the UI at /docs and the JSON document at /docs-json.
-export function setupApiDocs(app: INestApplication): void {
+export function createApiDocument(app: INestApplication) {
   const config = new DocumentBuilder()
     .setTitle('Pulih API')
     .setDescription('REST API Pulih. Kontrak lengkap ada di docs/TDD.md bagian 6.')
@@ -18,7 +18,9 @@ export function setupApiDocs(app: INestApplication): void {
     .addBearerAuth()
     .build();
 
-  SwaggerModule.setup(API_DOCS_PATH, app, () =>
-    SwaggerModule.createDocument(app, config),
-  );
+  return SwaggerModule.createDocument(app, config);
+}
+
+export function setupApiDocs(app: INestApplication): void {
+  SwaggerModule.setup(API_DOCS_PATH, app, () => createApiDocument(app));
 }

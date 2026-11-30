@@ -104,6 +104,17 @@ describe.skipIf(process.env.WBS17_DATABASE_TEST !== '1')('database foundation', 
     }
   });
 
+  it('prevents runtime from deleting profiles directly', async () => {
+    const runtime = new Client({ connectionString: process.env.DATABASE_URL });
+    await runtime.connect();
+    try {
+      await expect(runtime.query('DELETE FROM pulih_private.profiles WHERE false'))
+        .rejects.toMatchObject({ code: '42501' });
+    } finally {
+      await runtime.end();
+    }
+  });
+
   it('allows consent revocation without rewriting or deleting history', async () => {
     const runtime = new Client({ connectionString: process.env.DATABASE_URL });
     await runtime.connect();
@@ -115,6 +126,29 @@ describe.skipIf(process.env.WBS17_DATABASE_TEST !== '1')('database foundation', 
         .rejects.toMatchObject({ code: '42501' });
     } finally {
       await runtime.end();
+    }
+  });
+
+  it('permits only one active consent per user and purpose across versions', async () => {
+    const authId = randomUUID();
+    const profileId = randomUUID();
+    const purpose = `test_${randomUUID()}`;
+    await client.query('BEGIN');
+    try {
+      await client.query('INSERT INTO auth.users (id) VALUES ($1)', [authId]);
+      await client.query(
+        `INSERT INTO pulih_private.profiles
+          (id, auth_user_id, username, timezone, status, locale, updated_at)
+         VALUES ($1, $2, $3, 'Asia/Jakarta', 'ACTIVE', 'id', now())`,
+        [profileId, authId, `u_${randomUUID().slice(0, 8)}`],
+      );
+      const sql = `INSERT INTO pulih_private.consents (id, user_id, purpose, version, granted_at)
+        VALUES ($1, $2, $3, $4, now())`;
+      await client.query(sql, [randomUUID(), profileId, purpose, '1.0']);
+      await expect(client.query(sql, [randomUUID(), profileId, purpose, '2.0']))
+        .rejects.toMatchObject({ code: '23505' });
+    } finally {
+      await client.query('ROLLBACK');
     }
   });
 
