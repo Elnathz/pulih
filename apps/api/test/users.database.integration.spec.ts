@@ -55,37 +55,43 @@ describe.skipIf(process.env.WBS17_DATABASE_TEST !== '1')('users database integra
         try {
           vi.stubEnv('CONSENT_CURRENT_VERSIONS', '{"privacy":"v1","terms":"v1"}');
           const firstConsentId = randomUUID();
-          const v1 = await consent.record(authUserId, first.id, { purpose: 'privacy', version: 'v1', granted: true, consentId: firstConsentId }, requestId);
-          expect(await consent.record(authUserId, first.id, { purpose: 'privacy', version: 'v1', granted: true, consentId: firstConsentId }, requestId)).toEqual(v1);
-          await consent.record(authUserId, first.id, { purpose: 'terms', version: 'v1', granted: true, consentId: randomUUID() }, requestId);
+          const firstGrantKey = randomUUID();
+          const v1 = await consent.record(authUserId, first.id, { purpose: 'privacy', version: 'v1', granted: true, consentId: firstConsentId }, requestId, firstGrantKey);
+          expect(await consent.record(authUserId, first.id, { purpose: 'privacy', version: 'v1', granted: true, consentId: firstConsentId }, requestId, firstGrantKey)).toEqual(v1);
+          await expect(consent.record(authUserId, first.id, { purpose: 'privacy', version: 'v1', granted: false, consentId: firstConsentId }, requestId, firstGrantKey))
+            .rejects.toBeInstanceOf(ConflictException);
+          await consent.record(authUserId, first.id, { purpose: 'terms', version: 'v1', granted: true, consentId: randomUUID() }, requestId, randomUUID());
           const updated = await service.updateProfile(authUserId, first.id, { timezone: 'Asia/Makassar' });
           expect(updated.timezone).toBe('Asia/Makassar');
           await expect(service.updateProfile(randomUUID(), first.id, { timezone: 'Asia/Jakarta' }))
             .rejects.toBeInstanceOf(NotFoundException);
           vi.stubEnv('CONSENT_CURRENT_VERSIONS', '{"privacy":"v2"}');
-          const v2 = await consent.record(authUserId, first.id, { purpose: 'privacy', version: 'v2', granted: true, consentId: randomUUID() }, requestId);
-          const revoked = await consent.record(authUserId, first.id, { purpose: 'privacy', version: 'v2', granted: false, consentId: v2.id }, requestId);
+          expect(await consent.record(authUserId, first.id, { purpose: 'privacy', version: 'v1', granted: true, consentId: firstConsentId }, requestId, firstGrantKey)).toEqual(v1);
+          const secondGrantKey = randomUUID();
+          const revokeKey = randomUUID();
+          const v2 = await consent.record(authUserId, first.id, { purpose: 'privacy', version: 'v2', granted: true, consentId: randomUUID() }, requestId, secondGrantKey);
+          const revoked = await consent.record(authUserId, first.id, { purpose: 'privacy', version: 'v2', granted: false, consentId: v2.id }, requestId, revokeKey);
           expect(revoked.revokedAt).not.toBeNull();
-          expect(await consent.record(authUserId, first.id, { purpose: 'privacy', version: 'v2', granted: false, consentId: v2.id }, requestId)).toEqual(revoked);
+          expect(await consent.record(authUserId, first.id, { purpose: 'privacy', version: 'v2', granted: false, consentId: v2.id }, requestId, revokeKey)).toEqual(revoked);
           expect(v2.id).not.toBe(v1.id);
           expect(await tx.consent.count({ where: { userId: first.id, purpose: 'privacy', revokedAt: null } })).toBe(0);
           expect(await tx.auditLog.count({ where: { actorId: first.id, action: 'consent_granted' } })).toBe(3);
           expect(await tx.auditLog.count({ where: { actorId: first.id, action: 'consent_version_replaced' } })).toBe(1);
           expect(await tx.auditLog.count({ where: { actorId: first.id, action: 'consent_revoked' } })).toBe(1);
-          await expect(consent.record(authUserId, first.id, { purpose: 'privacy', version: 'v2', granted: true, consentId: v2.id }, requestId))
+          await expect(consent.record(authUserId, first.id, { purpose: 'privacy', version: 'v2', granted: true, consentId: v2.id }, requestId, secondGrantKey))
             .rejects.toBeInstanceOf(ConflictException);
-          const renewed = await consent.record(authUserId, first.id, { purpose: 'privacy', version: 'v2', granted: true, consentId: randomUUID() }, requestId);
-          await expect(consent.record(authUserId, first.id, { purpose: 'privacy', version: 'v2', granted: false, consentId: v2.id }, requestId))
+          const renewed = await consent.record(authUserId, first.id, { purpose: 'privacy', version: 'v2', granted: true, consentId: randomUUID() }, requestId, randomUUID());
+          await expect(consent.record(authUserId, first.id, { purpose: 'privacy', version: 'v2', granted: false, consentId: v2.id }, requestId, revokeKey))
             .rejects.toBeInstanceOf(ConflictException);
           expect((await tx.consent.findUnique({ where: { id: renewed.id } }))?.revokedAt).toBeNull();
         } finally { vi.unstubAllEnvs(); }
         throw rollback;
-      }, { timeout: 30000, maxWait: 10000 });
+      }, { timeout: 60000, maxWait: 10000 });
       throw new Error('Synthetic transaction unexpectedly committed');
     } catch (error) {
       if (error !== rollback) throw error;
     }
     const remaining = await direct.$queryRaw<{ count: bigint }[]>`SELECT count(*)::bigint AS count FROM auth.users WHERE id = ${authUserId}::uuid`;
     expect(remaining[0].count).toBe(0n);
-  }, 45000);
+  }, 75000);
 });

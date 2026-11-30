@@ -212,6 +212,10 @@ Pencabutan menyertakan `consentId` catatan yang dituju; jika ada catatan aktif l
 
 Saat memberikan consent, klien membuat UUID `consentId` dan memakai UUID yang sama untuk retry; untuk persetujuan baru setelah pencabutan, klien membuat UUID baru (D-020). Retry pemberian yang sudah dicabut menghasilkan 409 dan tidak mengaktifkan ulang consent.
 
+Setiap `POST /me/consents` juga mewajibkan header `Idempotency-Key` UUID yang berbeda untuk tiap tindakan grant atau revoke; retry tindakan yang sama menggunakan key dan payload yang sama (D-021). Dalam 24 jam, key yang sama dengan payload berbeda menghasilkan 409. Setelah 24 jam key boleh dipakai kembali; `consentId` tetap melindungi catatan lama. Key dan hash request disimpan atomik bersama consent dan audit, tanpa body atau respons tersimpan. Pembersihan key kedaluwarsa berlangsung saat mutasi consent pengguna berikutnya berhasil commit; tanpa aktivitas berhasil, metadata kedaluwarsa belum otomatis dihapus.
+
+Retry grant yang catatannya masih aktif mengembalikan catatan tersebut meskipun konfigurasi versi telah berubah. Jika catatannya telah dicabut, retry grant menghasilkan 409. Retry revoke mengembalikan catatan yang telah dicabut bila belum ada consent baru untuk tujuan tersebut; bila consent baru telah aktif, respons 409 agar klien memuat ulang status. Ini bukan replay buta atas respons lama.
+
 ## 4. Skema database
 
 ### 4.1 Konvensi dan ERD
@@ -554,7 +558,7 @@ Path relatif terhadap `/api/v1`.
 | GET /me | Auth | Profil sendiri beserta role dan flag |
 | PATCH /me | User | Hanya field dalam allowlist |
 | GET /me/consents | User | Daftar consent aktif milik pengguna, termasuk ID untuk pencabutan |
-| POST /me/consents | User | purpose, version, granted, consentId; hasilnya catatan |
+| POST /me/consents | User | Header Idempotency-Key dan body purpose, version, granted, consentId; hasilnya catatan |
 | POST /me/export | User | Permintaan ekspor milik sendiri, butuh reauth baru |
 | POST /me/deletion | User | Permintaan penghapusan, butuh reauth baru |
 | GET /education/articles | Guest | category, search, cursor, hasilnya daftar terbit |

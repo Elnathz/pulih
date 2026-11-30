@@ -235,7 +235,9 @@ export interface operations {
     ConsentController_record: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
             path?: never;
             cookie?: never;
         };

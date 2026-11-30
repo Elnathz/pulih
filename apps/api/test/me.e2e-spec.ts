@@ -76,12 +76,14 @@ describe('profile endpoint (e2e)', () => {
   it('rejects unauthenticated and forged consent requests', async () => {
     await request(app.getHttpServer()).post('/api/v1/me/consents').send({ purpose: 'privacy', version: 'v1', granted: true, consentId: '44444444-4444-4444-8444-444444444444' }).expect(401);
     await request(app.getHttpServer()).post('/api/v1/me/consents').set('Authorization', 'Bearer synthetic-token')
+      .set('Idempotency-Key', '55555555-5555-4555-8555-555555555555')
       .send({ purpose: 'privacy', version: 'v1', granted: true, consentId: '44444444-4444-4444-8444-444444444444', userId: profile.id }).expect(400);
   });
 
   it('returns the current user consent without exposing identity details', async () => {
     const response = await request(app.getHttpServer()).post('/api/v1/me/consents')
-      .set('Authorization', 'Bearer synthetic-token').send({ purpose: 'privacy', version: 'v1', granted: true, consentId: '44444444-4444-4444-8444-444444444444' }).expect(200);
+      .set('Authorization', 'Bearer synthetic-token').set('Idempotency-Key', '55555555-5555-4555-8555-555555555555')
+      .send({ purpose: 'privacy', version: 'v1', granted: true, consentId: '44444444-4444-4444-8444-444444444444' }).expect(200);
     expect(response.body.data.purpose).toBe('privacy');
     expect(response.headers['cache-control']).toContain('no-store');
     expect(JSON.stringify(response.body)).not.toContain('synthetic-token');
@@ -92,6 +94,16 @@ describe('profile endpoint (e2e)', () => {
     const response = await request(app.getHttpServer()).get('/api/v1/me/consents')
       .set('Authorization', 'Bearer synthetic-token').expect(200);
     expect(response.body).toEqual({ data: [] });
+  });
+
+  it('requires an idempotency UUID for consent mutations', async () => {
+    const body = { purpose: 'privacy', version: 'v1', granted: true, consentId: '44444444-4444-4444-8444-444444444444' };
+    await request(app.getHttpServer()).post('/api/v1/me/consents')
+      .set('Authorization', 'Bearer synthetic-token').send(body).expect(400);
+    await request(app.getHttpServer()).post('/api/v1/me/consents')
+      .set('Authorization', 'Bearer synthetic-token').set('Idempotency-Key', 'invalid').send(body).expect(400);
+    await request(app.getHttpServer()).post('/api/v1/me/consents')
+      .set('Authorization', 'Bearer synthetic-token').set('Idempotency-Key', '55555555-5555-4555-8555-555555555555').send(body).expect(200);
   });
 
   it('returns safe field errors for invalid inputs without reflecting their values', async () => {

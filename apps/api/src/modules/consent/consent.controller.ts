@@ -1,5 +1,6 @@
-import { Body, Controller, ForbiddenException, Get, HttpCode, Post, Req } from '@nestjs/common';
-import { ApiBearerAuth, ApiBody, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { BadRequestException, Body, Controller, ForbiddenException, Get, Headers, HttpCode, Post, Req } from '@nestjs/common';
+import { ApiBearerAuth, ApiBody, ApiHeader, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { isUUID } from 'class-validator';
 import type { Request } from 'express';
 import { AllowConsentSetup, Roles } from '../auth/auth.decorators.js';
 import type { RequestIdentity } from '../auth/auth.service.js';
@@ -26,10 +27,13 @@ export class ConsentController {
   @HttpCode(200)
   @Roles('USER', 'PARTNER', 'PROFESSIONAL', 'MODERATOR', 'ADMIN')
   @ApiBody({ type: RecordConsentDto })
+  @ApiHeader({ name: 'Idempotency-Key', required: true, schema: { type: 'string', format: 'uuid' } })
   @ApiOkResponse({ type: ConsentEnvelopeDto })
   async record(@Req() request: Request & { identity?: RequestIdentity; requestId?: string },
-    @Body() input: RecordConsentDto): Promise<ConsentEnvelopeDto> {
+    @Body() input: RecordConsentDto,
+    @Headers('idempotency-key') idempotencyKey: string | undefined): Promise<ConsentEnvelopeDto> {
     if (!request.identity?.profile || !request.requestId) throw new ForbiddenException();
-    return { data: await this.consent.record(request.identity.authUserId, request.identity.profile.id, input, request.requestId) };
+    if (!idempotencyKey || !isUUID(idempotencyKey)) throw new BadRequestException();
+    return { data: await this.consent.record(request.identity.authUserId, request.identity.profile.id, input, request.requestId, idempotencyKey) };
   }
 }
