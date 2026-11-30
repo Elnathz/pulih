@@ -1,0 +1,68 @@
+# Production Docker Compose stack for the Pulih DEPA VPS (WBS 1.11).
+# Usage on VPS (/opt/pulih):
+#   docker compose -f compose.prod.yml --env-file .env pull
+#   docker compose -f compose.prod.yml --env-file .env up -d
+#
+# Rules (docs/SETUP.md 6.2, docs/TDD.md 10):
+# - Never build images on the VPS; always pull an immutable GHCR SHA/digest tag.
+# - Port 3001 stays internal to the Docker network; only Caddy publishes 80 and 443.
+# - api.env and .env must be chmod 600 owned by deploy:deploy and never committed.
+
+services:
+  api:
+    image: ${API_IMAGE:?Set API_IMAGE to an immutable GHCR tag or digest in .env}
+    env_file:
+      - ${API_ENV_FILE:-./api.env}
+    environment:
+      NODE_ENV: production
+      PORT: "3001"
+    init: true
+    restart: unless-stopped
+    expose:
+      - "3001"
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1536m
+    cpus: 1.5
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - pulih_internal
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?Set API_DOMAIN (e.g. api.example.com) in .env}
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    cpus: 0.5
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - pulih_internal
+
+networks:
+  pulih_internal:
+    driver: bridge
+
+volumes:
+  caddy_data:
+  caddy_config:

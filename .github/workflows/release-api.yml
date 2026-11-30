@@ -1,0 +1,209 @@
+# Linux Docker build, container smoke test, and GHCR publish for @pulih/api (WBS 1.11 & 1.12).
+# Security rules (docs/SETUP.md 5-6, docs/TDD.md 10, AGENTS.md 10):
+# - Never pass application secrets as Docker build args or copy .env into the image.
+# - PRs run build + smoke test with read-only permissions; GHCR push runs only on develop/main.
+# - Every image pushed gets an immutable commit SHA tag and digest (never relying on :latest).
+
+name: Release API Image
+
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - apps/api/**
+      - packages/contracts/**
+      - compose.prod.yml
+      - infra/caddy/Caddyfile
+      - infra/scripts/**
+      - .dockerignore
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .github/workflows/release-api.yml
+  push:
+    branches: [develop, main]
+    paths:
+      - apps/api/**
+      - packages/contracts/**
+      - compose.prod.yml
+      - infra/caddy/Caddyfile
+      - infra/scripts/**
+      - .dockerignore
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .github/workflows/release-api.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-api-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build-and-smoke:
+    name: Build Linux image and verify health
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Validate VPS bootstrap script and authorized_keys tests
+        run: |
+          bash -n infra/scripts/bootstrap-vps.sh
+          bash -n infra/scripts/test-bootstrap-vps.sh
+          bash infra/scripts/test-bootstrap-vps.sh
+
+      - name: Validate Compose and Caddyfile syntax
+        run: |
+          API_IMAGE=ghcr.io/elnathz/pulih-api:smoke \
+          API_DOMAIN=api.example.invalid \
+          API_ENV_FILE=apps/api/.env.example \
+            docker compose -f compose.prod.yml config --quiet
+
+          docker run --rm \
+            -e API_DOMAIN=api.example.invalid \
+            -v "$PWD/infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            caddy:2-alpine \
+            caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
+      - name: Build Linux API image (no push)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: pulih-api:smoke
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Smoke test container health, non-root user, and disabled Swagger
+        run: |
+          docker run -d \
+            --name pulih-api-smoke \
+            -p 127.0.0.1:3001:3001 \
+            -e NODE_ENV=production \
+            -e PORT=3001 \
+            -e CORS_ORIGINS=https://example.invalid \
+            pulih-api:smoke
+
+          echo "Waiting for Docker HEALTHCHECK to report healthy..."
+          status=""
+          for i in $(seq 1 30); do
+            status="$(docker inspect --format='{{.State.Health.Status}}' pulih-api-smoke 2>/dev/null || echo 'missing')"
+            if [ "$status" = "healthy" ]; then
+              break
+            fi
+            if [ "$status" = "unhealthy" ] || [ "$(docker inspect --format='{{.State.Running}}' pulih-api-smoke)" != "true" ]; then
+              echo "Container failed health check (status=$status). Logs:"
+              docker logs pulih-api-smoke
+              exit 1
+            fi
+            sleep 2
+          done
+
+          if [ "$status" != "healthy" ]; then
+            echo "Timed out waiting for healthy container (last status=$status). Logs:"
+            docker logs pulih-api-smoke
+            exit 1
+          fi
+
+          uid="$(docker exec pulih-api-smoke id -u)"
+          echo "Container runtime UID: $uid"
+          if [ "$uid" = "0" ]; then
+            echo "Error: container must not run as root (UID 0)."
+            exit 1
+          fi
+
+          health_body="$(curl -fsS http://127.0.0.1:3001/api/v1/health)"
+          echo "Health response: $health_body"
+          echo "$health_body" | grep -q '"status":"ok"'
+
+          docs_code="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3001/docs)"
+          docs_json_code="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3001/docs-json)"
+          echo "Production docs check: /docs=$docs_code /docs-json=$docs_json_code"
+          if [ "$docs_code" != "404" ] || [ "$docs_json_code" != "404" ]; then
+            echo "Error: Swagger endpoints must return 404 when NODE_ENV=production."
+            exit 1
+          fi
+
+      - name: Clean up smoke container
+        if: always()
+        run: docker rm -f pulih-api-smoke 2>/dev/null || true
+
+  publish-ghcr:
+    name: Push immutable image to GHCR
+    needs: build-and-smoke
+    if: >-
+      (github.event_name == 'push' && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main'))
+      || (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract immutable image metadata
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ghcr.io/${{ github.repository }}-api
+          tags: |
+            type=sha,prefix=sha-,format=short
+            type=ref,event=branch
+
+      - name: Build and push Linux API image
+        id: push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Record immutable digest in job summary
+        env:
+          IMAGE_DIGEST: ${{ steps.push.outputs.digest }}
+          IMAGE_TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          image_repo="ghcr.io/${GITHUB_REPOSITORY,,}-api"
+          {
+            echo "## Pulih API Image Published"
+            echo ""
+            echo "- Immutable digest: \`${image_repo}@${IMAGE_DIGEST}\`"
+            echo "- Tags:"
+            while IFS= read -r tag; do
+              [ -n "$tag" ] && echo "  - \`${tag}\`"
+            done <<< "$IMAGE_TAGS"
+          } >> "$GITHUB_STEP_SUMMARY"

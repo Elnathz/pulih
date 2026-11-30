@@ -1,0 +1,21 @@
+# Reverse proxy for @pulih/api (HTTPS + automatic WebSocket/WSS upgrade for Socket.IO).
+# API_DOMAIN is supplied via Compose .env on the VPS (never hardcoded with secrets).
+# References: docs/SETUP.md 6.2, docs/TDD.md 10, infra/vps-and-dns-plan.md.
+
+{$API_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# Caddy automatically proxies WebSocket upgrades (wss://) for /socket.io/*.
+	reverse_proxy api:3001 {
+		health_uri /api/v1/health
+		health_interval 30s
+		health_timeout 5s
+	}
+}

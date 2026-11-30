@@ -1,0 +1,48 @@
+# Keep Docker build context small and guarantee no secrets enter the image.
+.git
+.github
+.vercel
+.turbo
+.pnpm-store
+node_modules
+**/node_modules
+
+# Build outputs and generated artifacts (rebuilt cleanly inside Linux builder stage)
+**/dist
+**/.next
+**/out
+**/build
+**/coverage
+**/playwright-report
+**/test-results
+**/*.tsbuildinfo
+apps/api/src/generated
+
+# Secrets, environment files, keys, and local dumps (never in image)
+.env
+.env.*
+**/.env
+**/.env.*
+api.env
+**/api.env
+*.pem
+*.key
+*.dump
+*.sql.gz
+*.backup
+private/
+
+# Non-API repo files (apps/web/package.json stays included so pnpm --frozen-lockfile resolves workspace manifests)
+apps/web/src
+apps/web/public
+apps/web/next.config.*
+apps/web/tsconfig.json
+apps/web/vitest.*
+apps/web/eslint.*
+docs/
+graphify-out/
+infra/
+*.md
+*.log
+.DS_Store
+Thumbs.db
