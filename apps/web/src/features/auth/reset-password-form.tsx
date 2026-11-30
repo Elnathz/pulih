@@ -1,16 +1,20 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { FormField, describedBy } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { AuthBackendNotice } from "./auth-backend-notice";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { AUTH_UNAVAILABLE_MESSAGE, authErrorMessage } from "./auth-errors";
+import { AuthErrorNotice } from "./auth-error-notice";
 import { PASSWORD_MIN, newPasswordSchema, type NewPasswordInput } from "./schema";
 
 export function ResetPasswordForm() {
-  const [submitted, setSubmitted] = React.useState(false);
+  const router = useRouter();
+  const [formError, setFormError] = React.useState<string | null>(null);
   const {
     register,
     handleSubmit,
@@ -20,9 +24,33 @@ export function ResetPasswordForm() {
     defaultValues: { password: "", passwordConfirm: "" },
   });
 
-  // ponytail: no network call until Supabase Auth updateUser exists (WBS 1.8).
-  const onSubmit = handleSubmit(() => {
-    setSubmitted(true);
+  const onSubmit = handleSubmit(async (values) => {
+    setFormError(null);
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) {
+      setFormError(AUTH_UNAVAILABLE_MESSAGE);
+      return;
+    }
+
+    // Requires the recovery session Supabase sets from the emailed link.
+    const { data } = await supabase.auth.getSession();
+    if (!data.session) {
+      setFormError(
+        "Tautan atur ulang sudah tidak berlaku. Minta tautan baru dari halaman lupa kata sandi.",
+      );
+      return;
+    }
+
+    const { error } = await supabase.auth.updateUser({
+      password: values.password,
+    });
+    if (error) {
+      setFormError(authErrorMessage(error));
+      return;
+    }
+
+    router.replace("/login");
+    router.refresh();
   });
 
   return (
@@ -63,11 +91,11 @@ export function ResetPasswordForm() {
         />
       </FormField>
 
-      <Button type="submit" disabled={isSubmitting}>
-        Simpan kata sandi baru
-      </Button>
+      {formError ? <AuthErrorNotice message={formError} /> : null}
 
-      {submitted ? <AuthBackendNotice /> : null}
+      <Button type="submit" disabled={isSubmitting}>
+        {isSubmitting ? "Menyimpan…" : "Simpan kata sandi baru"}
+      </Button>
     </form>
   );
 }

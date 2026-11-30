@@ -1,11 +1,19 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { setSupabaseDouble, supabaseDouble } from "@/test/supabase-double";
 import { ApiErrorNotice } from "./api-error-notice";
 import { ResetPasswordForm } from "./reset-password-form";
-import { SessionControls } from "./session-controls";
+
+vi.mock("@/lib/supabase/client", () => ({
+  getSupabaseBrowserClient: () => supabaseDouble.current,
+}));
 
 afterEach(() => {
   cleanup();
+});
+
+beforeEach(() => {
+  setSupabaseDouble(null);
 });
 
 describe("ResetPasswordForm", () => {
@@ -39,7 +47,7 @@ describe("ResetPasswordForm", () => {
     expect(await screen.findByText("Kata sandi belum sama")).toBeTruthy();
   });
 
-  it("accepts a valid new password and shows the backend notice", async () => {
+  it("accepts a valid new password and explains the missing recovery session", async () => {
     render(<ResetPasswordForm />);
     fireEvent.change(screen.getByLabelText("Kata sandi baru"), {
       target: { value: "rahasia123" },
@@ -51,26 +59,8 @@ describe("ResetPasswordForm", () => {
       screen.getByRole("button", { name: "Simpan kata sandi baru" }),
     );
 
-    expect(await screen.findByRole("status")).toBeTruthy();
-  });
-});
-
-describe("SessionControls", () => {
-  it("offers sign-in links when signed out", () => {
-    render(<SessionControls pseudonym={null} />);
-    expect(screen.getByRole("link", { name: "Masuk" }).getAttribute("href")).toBe(
-      "/login",
-    );
-    expect(
-      screen.getByRole("link", { name: "Daftar" }).getAttribute("href"),
-    ).toBe("/register");
-  });
-
-  it("shows the pseudonym and disables sign-out until the backend exists", () => {
-    render(<SessionControls pseudonym="langit_biru" />);
-    expect(screen.getByText("langit_biru")).toBeTruthy();
-    const signOut = screen.getByRole("button", { name: /Keluar/ });
-    expect((signOut as HTMLButtonElement).disabled).toBe(true);
+    // No Supabase env in this spec, so the form must say so, not claim success.
+    expect(await screen.findByRole("alert")).toBeTruthy();
   });
 });
 

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
@@ -8,7 +9,11 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { FieldMessage } from "@/components/ui/field-message";
 import { FormField, describedBy } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { AuthBackendNotice } from "./auth-backend-notice";
+import { apiRequest, ApiClientError } from "@/lib/api/client";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { AUTH_UNAVAILABLE_MESSAGE, authErrorMessage } from "./auth-errors";
+import { AuthErrorNotice } from "./auth-error-notice";
+import { applyFieldErrors } from "./field-errors";
 import { ConsentVersionSuffix } from "./consent-version-suffix";
 import {
   CONSENT_VERSIONS,
@@ -20,11 +25,30 @@ import {
 const CONSENT_LABEL_CLASS =
   "flex items-start gap-3 text-sm text-foreground";
 
+const FIELDS = [
+  "pseudonym",
+  "email",
+  "password",
+  "passwordConfirm",
+  "isAdult",
+  "acceptTerms",
+  "acceptPrivacy",
+] as const;
+
 export function RegisterForm() {
-  const [submitted, setSubmitted] = React.useState(false);
+  const router = useRouter();
+  const [formError, setFormError] = React.useState<string | null>(null);
+  /**
+   * Set when the Supabase account exists but `POST /me/bootstrap` failed.
+   * The account is real, so we must offer a retry instead of a fake success:
+   * signing up again would only return "already registered".
+   */
+  const [needsBootstrap, setNeedsBootstrap] = React.useState(false);
   const {
     register,
     handleSubmit,
+    setError,
+    clearErrors,
     formState: { errors, isSubmitting },
   } = useForm<RegisterInput>({
     resolver: zodResolver(registerSchema),
@@ -39,10 +63,119 @@ export function RegisterForm() {
     },
   });
 
-  // ponytail: no network call until Supabase Auth + POST /me/bootstrap (WBS 1.8).
-  const onSubmit = handleSubmit(() => {
-    setSubmitted(true);
+  async function bootstrap(
+    values: RegisterInput,
+    accessToken: string | null,
+  ): Promise<boolean> {
+    try {
+      await apiRequest("/me/bootstrap", {
+        method: "POST",
+        accessToken: accessToken ?? undefined,
+        body: {
+          username: values.pseudonym,
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          adultConsent: true,
+        },
+      });
+      return true;
+    } catch (error) {
+      const applied =
+        error instanceof ApiClientError
+          ? applyFieldErrors(setError, error.fields, FIELDS)
+          : 0;
+      setFormError(
+        applied > 0
+          ? "Sebagian data ditolak server. Perbaiki yang ditandai lalu coba lagi."
+          : authErrorMessage(error),
+      );
+      return false;
+    }
+  }
+
+  const onSubmit = handleSubmit(async (values) => {
+    setFormError(null);
+    clearErrors();
+
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) {
+      setFormError(AUTH_UNAVAILABLE_MESSAGE);
+      return;
+    }
+
+    const { data, error } = await supabase.auth.signUp({
+      email: values.email,
+      password: values.password,
+      options: { data: { username: values.pseudonym } },
+    });
+    if (error) {
+      const lower = error.message.toLowerCase();
+      // "already registered" is the one case the user must be told about.
+      setFormError(
+        lower.includes("already registered")
+          ? "Email ini sudah terdaftar. Coba masuk atau atur ulang kata sandi."
+          : authErrorMessage(error),
+      );
+      return;
+    }
+
+    // A confirmation email is required before a session exists, so bootstrap
+    // cannot run yet; the verify-email page explains the next step.
+    if (!data.session) {
+      router.replace(`/verifikasi-email?email=${encodeURIComponent(values.email)}`);
+      return;
+    }
+
+    const ok = await bootstrap(values, data.session.access_token);
+    if (!ok) {
+      setNeedsBootstrap(true);
+      return;
+    }
+
+    router.replace("/dashboard");
+    router.refresh();
   });
+
+  async function retryBootstrap(values: RegisterInput) {
+    setFormError(null);
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) {
+      setFormError(AUTH_UNAVAILABLE_MESSAGE);
+      return;
+    }
+    const { data } = await supabase.auth.getSession();
+    if (!data.session) {
+      router.replace("/login");
+      return;
+    }
+    if (await bootstrap(values, data.session.access_token)) {
+      router.replace("/dashboard");
+      router.refresh();
+    }
+  }
+
+  if (needsBootstrap) {
+    return (
+      <div className="flex flex-col gap-4">
+        <AuthErrorNotice
+          message={
+            formError ??
+            "Akun dibuat, tetapi profil belum selesai disimpan."
+          }
+        />
+        <p className="text-sm text-muted-foreground">
+          Akunmu sudah terbuat. Sisa satu langkah: simpan nama samaran dan
+          persetujuan. Jangan daftar ulang.
+        </p>
+        <Button
+          type="button"
+          disabled={isSubmitting}
+          onClick={() => void handleSubmit(retryBootstrap)()}
+        >
+          {isSubmitting ? "Menyimpan…" : "Selesaikan profil"}
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
@@ -172,11 +305,11 @@ export function RegisterForm() {
         ) : null}
       </div>
 
-      <Button type="submit" disabled={isSubmitting}>
-        Buat akun
-      </Button>
+      {formError ? <AuthErrorNotice message={formError} /> : null}
 
-      {submitted ? <AuthBackendNotice /> : null}
+      <Button type="submit" disabled={isSubmitting}>
+        {isSubmitting ? "Membuat akun…" : "Buat akun"}
+      </Button>
     </form>
   );
 }

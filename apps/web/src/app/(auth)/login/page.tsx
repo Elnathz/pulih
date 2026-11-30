@@ -25,7 +25,10 @@ export default function LoginPage() {
         <SessionExpiredSlot />
       </Suspense>
 
-      <LoginForm />
+      {/* LoginForm reads `?lanjut=` via useSearchParams, so it needs a boundary. */}
+      <Suspense fallback={null}>
+        <LoginForm />
+      </Suspense>
 
       <div className="flex flex-col gap-2 text-sm">
         <Link

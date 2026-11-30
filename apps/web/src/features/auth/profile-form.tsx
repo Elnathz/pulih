@@ -3,10 +3,19 @@
 import * as React from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { UserProfile } from "@pulih/contracts";
 import { Button } from "@/components/ui/button";
 import { FormField, describedBy } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { LoadingState } from "@/components/shared/loading-state";
+import { apiRequest, ApiClientError } from "@/lib/api/client";
+import { queryKeys } from "@/lib/api/query-keys";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { authErrorMessage } from "./auth-errors";
+import { AuthErrorNotice } from "./auth-error-notice";
+import { applyFieldErrors } from "./field-errors";
 import { profileSchema, type ProfileInput } from "./schema";
 
 /**
@@ -26,18 +35,90 @@ const TIMEZONES = [
   "America/New_York",
 ] as const;
 
-export function ProfileForm() {
+const FIELDS = ["pseudonym", "timezone"] as const;
+
+async function getAccessToken(): Promise<string | null> {
+  const supabase = getSupabaseBrowserClient();
+  if (!supabase) return null;
+  const { data } = await supabase.auth.getSession();
+  return data.session?.access_token ?? null;
+}
+
+/** `GET /me` — the backend profile, source of truth for role and status. */
+export function useProfile(userId: string | null) {
+  return useQuery({
+    queryKey: queryKeys.me(userId ?? "anonymous"),
+    enabled: Boolean(userId),
+    queryFn: async () => {
+      const accessToken = await getAccessToken();
+      const response = await apiRequest<UserProfile>("/me", { accessToken: accessToken ?? undefined });
+      return response.data;
+    },
+  });
+}
+
+export function ProfileForm({ userId }: { userId?: string | null }) {
+  const queryClient = useQueryClient();
+  const profile = useProfile(userId ?? null);
+  const [formError, setFormError] = React.useState<string | null>(null);
+  const [saved, setSaved] = React.useState(false);
+
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting, isSubmitSuccessful },
+    reset,
+    setError,
+    formState: { errors, isSubmitting },
   } = useForm<ProfileInput>({
     resolver: zodResolver(profileSchema),
     defaultValues: { pseudonym: "", timezone: "Asia/Jakarta" },
   });
 
-  // ponytail: local only until PATCH /me (WBS 1.8) exists.
-  const onSubmit = handleSubmit(() => undefined);
+  // The form mirrors the server profile; it never invents values.
+  React.useEffect(() => {
+    if (!profile.data) return;
+    reset({ pseudonym: profile.data.username, timezone: profile.data.timezone });
+  }, [profile.data, reset]);
+
+  const mutation = useMutation({
+    mutationFn: async (values: ProfileInput) => {
+      const accessToken = await getAccessToken();
+      const response = await apiRequest<UserProfile>("/me", {
+        method: "PATCH",
+        accessToken: accessToken ?? undefined,
+        // PATCH /me accepts username and timezone only (D-016): role is not editable.
+        body: { username: values.pseudonym, timezone: values.timezone },
+      });
+      return response.data;
+    },
+    onSuccess: async (data) => {
+      setSaved(true);
+      queryClient.setQueryData(queryKeys.me(userId ?? "anonymous"), data);
+      await queryClient.invalidateQueries({ queryKey: queryKeys.me(userId ?? "anonymous") });
+    },
+  });
+
+  const onSubmit = handleSubmit(async (values) => {
+    setFormError(null);
+    setSaved(false);
+    try {
+      await mutation.mutateAsync(values);
+    } catch (error) {
+      const applied =
+        error instanceof ApiClientError
+          ? applyFieldErrors(setError, error.fields, FIELDS)
+          : 0;
+      setFormError(
+        applied > 0
+          ? "Sebagian data ditolak server. Perbaiki yang ditandai lalu coba lagi."
+          : authErrorMessage(error),
+      );
+    }
+  });
+
+  if (profile.isPending && userId) {
+    return <LoadingState label="Memuat profil…" />;
+  }
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
@@ -81,13 +162,18 @@ export function ProfileForm() {
         </Select>
       </FormField>
 
+      {profile.isError ? (
+        <AuthErrorNotice message={authErrorMessage(profile.error)} />
+      ) : null}
+      {formError ? <AuthErrorNotice message={formError} /> : null}
+
       <div className="flex items-center gap-3">
-        <Button type="submit" disabled={isSubmitting}>
-          Simpan profil
+        <Button type="submit" disabled={isSubmitting || mutation.isPending}>
+          {isSubmitting || mutation.isPending ? "Menyimpan…" : "Simpan profil"}
         </Button>
-        {isSubmitSuccessful ? (
+        {saved ? (
           <p role="status" className="text-xs text-muted-foreground">
-            Tersimpan lokal. Pengiriman ke server menunggu WBS 1.8.
+            Tersimpan.
           </p>
         ) : null}
       </div>
