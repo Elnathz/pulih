@@ -14,6 +14,7 @@ export const PROTECTED_PREFIXES = [
   "/keuangan",
   "/konsultasi",
   "/notifikasi",
+  "/onboarding",
   "/pengaturan",
   "/recovery",
   "/admin",

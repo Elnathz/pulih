@@ -16,24 +16,7 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { authErrorMessage } from "./auth-errors";
 import { AuthErrorNotice } from "./auth-error-notice";
 import { applyFieldErrors } from "./field-errors";
-import { profileSchema, type ProfileInput } from "./schema";
-
-/**
- * IANA timezone options. Short list covering Indonesia plus common diaspora
- * zones; replace with the full tz database if users outside these need it.
- */
-const TIMEZONES = [
-  "Asia/Jakarta",
-  "Asia/Makassar",
-  "Asia/Jayapura",
-  "Asia/Pontianak",
-  "Asia/Singapore",
-  "Asia/Kuala_Lumpur",
-  "Asia/Tokyo",
-  "Australia/Sydney",
-  "Europe/Amsterdam",
-  "America/New_York",
-] as const;
+import { profileSchema, TIMEZONES, type ProfileInput } from "./schema";
 
 const FIELDS = ["pseudonym", "timezone"] as const;
 
@@ -49,6 +32,15 @@ export function useProfile(userId: string | null) {
   return useQuery({
     queryKey: queryKeys.me(userId ?? "anonymous"),
     enabled: Boolean(userId),
+    retry: (failureCount, error) => {
+      if (
+        error instanceof ApiClientError &&
+        [401, 403, 404, 409].includes(error.status)
+      ) {
+        return false;
+      }
+      return failureCount < 1;
+    },
     queryFn: async () => {
       const accessToken = await getAccessToken();
       const response = await apiRequest<UserProfile>("/me", { accessToken: accessToken ?? undefined });

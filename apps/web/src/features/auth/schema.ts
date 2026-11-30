@@ -35,6 +35,19 @@ export const CONSENT_VERSIONS: Record<ConsentPurpose, string | null> = {
   notifications: null,
 };
 
+export const TIMEZONES = [
+  "Asia/Jakarta",
+  "Asia/Makassar",
+  "Asia/Jayapura",
+  "Asia/Pontianak",
+  "Asia/Singapore",
+  "Asia/Kuala_Lumpur",
+  "Asia/Tokyo",
+  "Australia/Sydney",
+  "Europe/Amsterdam",
+  "America/New_York",
+] as const;
+
 export const PSEUDONYM_MIN = 3;
 /** Backend `BootstrapProfileDto` caps username at 32 characters. */
 export const PSEUDONYM_MAX = 32;
@@ -46,6 +59,15 @@ const pseudonym = z
   .min(PSEUDONYM_MIN, `Minimal ${PSEUDONYM_MIN} karakter`)
   .max(PSEUDONYM_MAX, `Maksimal ${PSEUDONYM_MAX} karakter`)
   .regex(/^[a-zA-Z0-9_]+$/, "Hanya huruf, angka, dan garis bawah");
+
+const timezone = z
+  .string()
+  .min(1, "Zona waktu wajib dipilih")
+  .regex(/^[A-Za-z]+\/[A-Za-z_+-]+$/, "Format zona waktu IANA, mis. Asia/Jakarta");
+
+const adultConsent = z
+  .boolean()
+  .refine((value) => value, "Konfirmasi usia 18 tahun ke atas wajib");
 
 const email = z
   .string()
@@ -70,21 +92,20 @@ export const registerSchema = z
     email,
     password,
     passwordConfirm: z.string().min(1, "Ulangi kata sandi"),
-    isAdult: z
-      .boolean()
-      .refine((value) => value, "Konfirmasi usia 18 tahun ke atas wajib"),
-    acceptTerms: z
-      .boolean()
-      .refine((value) => value, "Persetujuan Ketentuan Layanan wajib"),
-    acceptPrivacy: z
-      .boolean()
-      .refine((value) => value, "Persetujuan Kebijakan Privasi wajib"),
+    isAdult: adultConsent,
   })
   .refine((data) => data.password === data.passwordConfirm, {
     path: ["passwordConfirm"],
     message: "Kata sandi belum sama",
   });
 export type RegisterInput = z.infer<typeof registerSchema>;
+
+export const bootstrapProfileSchema = z.object({
+  pseudonym,
+  timezone,
+  adultConsent,
+});
+export type BootstrapProfileInput = z.infer<typeof bootstrapProfileSchema>;
 
 export const requestPasswordResetSchema = z.object({ email });
 export type RequestPasswordResetInput = z.infer<
@@ -108,10 +129,7 @@ export type NewPasswordInput = z.infer<typeof newPasswordSchema>;
 
 export const profileSchema = z.object({
   pseudonym,
-  timezone: z
-    .string()
-    .min(1, "Zona waktu wajib dipilih")
-    .regex(/^[A-Za-z]+\/[A-Za-z_+-]+$/, "Format zona waktu IANA, mis. Asia/Jakarta"),
+  timezone,
 });
 export type ProfileInput = z.infer<typeof profileSchema>;
 

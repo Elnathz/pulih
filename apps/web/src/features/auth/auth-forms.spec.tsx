@@ -83,24 +83,19 @@ describe("RegisterForm", () => {
     expect(screen.getByLabelText(/Saya berusia 18 tahun/)).toBeTruthy();
   });
 
-  it("requires both consent checkboxes", async () => {
+  it("explains that Terms and Privacy are agreed after verification instead of showing early consent checkboxes", () => {
     render(<RegisterForm />);
-    fill();
-    fireEvent.click(screen.getByLabelText(/Saya berusia 18 tahun/));
-    fireEvent.click(screen.getByRole("button", { name: "Buat akun" }));
-
-    await waitFor(() => {
-      expect(screen.getByText("Persetujuan Ketentuan Layanan wajib")).toBeTruthy();
-    });
-    expect(screen.getByText("Persetujuan Kebijakan Privasi wajib")).toBeTruthy();
+    expect(screen.queryByLabelText(/Ketentuan Layanan/)).toBeNull();
+    expect(screen.queryByLabelText(/Kebijakan Privasi/)).toBeNull();
+    expect(
+      screen.getByText(/Ketentuan Layanan dan Kebijakan Privasi ditampilkan/),
+    ).toBeTruthy();
   });
 
   it("explains that auth is not configured after a valid submit", async () => {
     render(<RegisterForm />);
     fill();
     fireEvent.click(screen.getByLabelText(/Saya berusia 18 tahun/));
-    fireEvent.click(screen.getByLabelText(/Ketentuan Layanan/));
-    fireEvent.click(screen.getByLabelText(/Kebijakan Privasi/));
     fireEvent.click(screen.getByRole("button", { name: "Buat akun" }));
 
     await waitFor(() => {
@@ -130,8 +125,6 @@ describe("RegisterForm with Supabase", () => {
       target: { value: "rahasia123" },
     });
     fireEvent.click(screen.getByLabelText(/Saya berusia 18 tahun/));
-    fireEvent.click(screen.getByLabelText(/Ketentuan Layanan/));
-    fireEvent.click(screen.getByLabelText(/Kebijakan Privasi/));
   };
 
   it("offers a retry when the account exists but bootstrap fails", async () => {
@@ -159,6 +152,7 @@ describe("RegisterForm with Supabase", () => {
     });
     expect(screen.queryByRole("alert")?.textContent).not.toContain("berhasil");
     expect(routerDouble.replace).not.toHaveBeenCalledWith("/dashboard");
+    expect(routerDouble.replace).not.toHaveBeenCalledWith("/onboarding");
 
     vi.unstubAllGlobals();
     setSupabaseDouble(null);

@@ -3,6 +3,7 @@ import { metadata as authLayoutMetadata } from "./layout";
 import LoginPage, { metadata as loginMetadata } from "./login/page";
 import RegisterPage, { metadata as registerMetadata } from "./register/page";
 import LupaPasswordPage from "./lupa-password/page";
+import OnboardingPage from "./onboarding/page";
 import VerifikasiEmailPage from "./verifikasi-email/page";
 import AturUlangPasswordPage from "./atur-ulang-password/page";
 
@@ -17,11 +18,12 @@ describe("(auth) route group", () => {
     expect(authLayoutMetadata.robots).toEqual({ index: false, follow: false });
   });
 
-  it("exposes the five auth routes with page-level titles", () => {
+  it("exposes the auth and onboarding routes with page-level titles", () => {
     const pages = [
       { component: LoginPage, title: "Masuk | Pulih" },
       { component: RegisterPage, title: "Daftar | Pulih" },
       { component: LupaPasswordPage, title: "Lupa kata sandi | Pulih" },
+      { component: OnboardingPage, title: "Lengkapi akun | Pulih" },
       { component: VerifikasiEmailPage, title: "Verifikasi email | Pulih" },
       {
         component: AturUlangPasswordPage,

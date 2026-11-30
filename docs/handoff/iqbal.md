@@ -10,9 +10,14 @@ Terakhir diperbarui: 30 Nov 2026
 - WBS 1.6 (Checklist 1.6.1 dan 1.6.2) **Selesai** dan sudah masuk `dev-iqbal` lewat PR #6 (`69aa094`) dan PR #7 (`127f21a`), keduanya sudah merge.
 - WBS 1.9 (Login, registrasi, profil, consent, session UI) **Berjalan**.
   - Primitif di `apps/web/src/components/ui/`: `select`, `checkbox`, `field-message`, `form-field`, `dialog`, `sheet`, `tabs`, `alert`, `badge`, `button`, `card`, `input`, `separator`, `skeleton`.
-  - Fitur di `apps/web/src/features/auth/`: `schema.ts` (Zod), `field-errors.ts`, `auth-errors.ts`, `auth-error-notice.tsx`, `login-form`, `register-form`, `password-reset-form`, `reset-password-form`, `resend-verification-slot`, `profile-form`, `consent-panel`, `confirm-dialog`, `settings-tabs`, `api-error-notice`, `session-controls`, `session-expired-notice`, `session-expired-slot`, `use-session`.
-  - Halaman: `/login`, `/register`, `/lupa-password`, `/verifikasi-email`, `/atur-ulang-password` di grup `(auth)`; `/pengaturan` di grup `(user)` memakai tabs Profil / Persetujuan / Data saya.
-  - Tes: 100 lulus di 23 berkas. Diverifikasi 30 Nov 2026 lewat `pnpm --filter @pulih/web test` dan cek CI root penuh (`lint`, `typecheck`, `test`, `test:e2e`, `build`).
+  - Fitur di `apps/web/src/features/auth/`: `schema.ts` (Zod), `field-errors.ts`, `auth-errors.ts`, `auth-error-notice.tsx`, `expired-link-slot.tsx`, `login-form`, `register-form`, `onboarding-flow`, `onboarding-gate`, `password-reset-form`, `reset-password-form`, `resend-verification-slot`, `profile-form`, `consent-panel`, `confirm-dialog`, `settings-tabs`, `api-error-notice`, `session-controls`, `session-expired-notice`, `session-expired-slot`, `use-session`.
+  - Halaman & route: `/login`, `/register`, `/onboarding`, `/lupa-password`, `/verifikasi-email`, `/atur-ulang-password` di grup `(auth)`; `/auth/callback` route handler untuk pertukaran `code` PKCE dan `token_hash` OTP; `/pengaturan` di grup `(user)` memakai tabs Profil / Persetujuan / Data saya; `(user)/layout.tsx` dijaga `OnboardingGate`.
+  - Integrasi `D-025` (pasca merge PR #11 ke `develop`):
+    - `RegisterForm` hanya meminta usia 18+ (Terms & Privacy dipindah ke onboarding setelah dokumen resmi terbuka), lalu meneruskan `emailRedirectTo` ke `/auth/callback` (dan `PasswordResetForm` ke `/auth/callback?next=/atur-ulang-password`).
+    - `OnboardingFlow` + `OnboardingGate` membedakan `409 PROFILE_SETUP_REQUIRED` dari `GET /me` -> `POST /me/bootstrap`, lalu membaca `GET /me/consent-versions` + `GET /me/consents` dan menyimpan persetujuan `terms` & `privacy` dengan `consentId` & `Idempotency-Key` (`D-020`, `D-021`). Pada `503` (dokumen belum dikonfigurasi), pengguna ditahan di `/onboarding` dan tidak diarahkan ke `/dashboard`.
+    - `ConsentPanel` di `/pengaturan` juga membaca versi serta tautan `Baca dokumen` dari `GET /me/consent-versions` untuk `terms` & `privacy`.
+    - Perbaikan UX dari uji dev: `ProfileForm` tidak menumpuk dua alert identik dan menonaktifkan submit bila `GET /me` gagal; `SessionControls` di `AppShell` menjaga status sesi aktif + tombol `Keluar` meski `GET /me` belum mengembalikan profil; `SettingsTabs` menunda fetch `GET /me/consents` bila profil gagal/belum siap.
+  - Tes `@pulih/web`: 119 lulus di 25 berkas (`pnpm --filter @pulih/web test`), `lint`, `typecheck`, dan `build` (28 rute) lulus setelah commit lanjutan PR #9.
   - Dependensi baru 1.9: `react-hook-form`, `zod`, `@hookform/resolvers`, `@supabase/ssr`, `@supabase/supabase-js`.
   - Uji browser lokal (30 Nov):
     - Tanpa sesi: middleware mengarahkan `/dashboard` dan `/pengaturan` ke `/login?sesi=kedaluwarsa&lanjut=...`, `/` dan `/jeda` tetap terbuka, `360px` bebas overflow, dan `/login` memanggil Supabase Auth (`invalid_credentials` → `"Email atau kata sandi tidak cocok."`) tanpa galat konsol/CORS. Bug inline `process.env.NEXT_PUBLIC_*` di `lib/supabase/env.ts` ditemukan dan diperbaiki (`process.env` wajib dibaca statis untuk bundle browser).
@@ -31,7 +36,7 @@ Terakhir diperbarui: 30 Nov 2026
 
 ## Yang sengaja belum dikerjakan di 1.9
 
-- `CONSENT_VERSIONS` masih seluruhnya `null`. Nilai final dan teks Ketentuan/Privasi menunggu Farros. Peta ini **tidak boleh dihapus**: `GET /me/consents` hanya mengembalikan consent aktif, jadi purpose yang belum pernah di-grant tidak punya versi, dan tidak ada endpoint yang mengekspos versi aktif (D-017).
+- `CONSENT_VERSIONS` masih dipertahankan sebagai fallback (`null`) hanya untuk 4 purpose opsional (`screening`, `intervention`, `partner_summary`, `notifications`) yang belum dikembalikan oleh `GET /me/consent-versions` (`D-017`). Untuk `terms` dan `privacy`, UI sudah membaca versi dan tautan `documentUrl` langsung dari `GET /me/consent-versions` (`D-025`).
 - Warna masih token netral WBS 1.6. Palet final menunggu `docs/design/tokens.md` dari Satria (WBS 1.4) dan frame auth 2.11.2.
 - Kontras `--input` (`#d4d4d4` pada `#ffffff`, sekitar 1.5:1) masih di bawah 3:1 WCAG 1.4.11. Ditunda menunggu token Satria, keputusan pemilik 30 Nov.
 - Skip link dan `id="konten"` pada landmark `main` ditunda ke WBS 2.2, keputusan pemilik 30 Nov.
@@ -40,19 +45,17 @@ Terakhir diperbarui: 30 Nov 2026
 
 ## Langkah berikutnya
 
-1. Setelah `/me/consent-versions` ada (atau versi disetujui resmi): isi `CONSENT_VERSIONS` dari situ dan hapus peta statis.
+1. Isi `CONSENT_CURRENT_VERSIONS` (HTTPS) di env dev oleh Farros untuk uji E2E penuh `/onboarding` (`POST /me/consents` -> `/dashboard`) dengan akun baru + verifikasi email Brevo + `/auth/callback`.
 2. Setelah token Satria disetujui: ganti `globals.css` ke palet final, lalu cek ulang kontras di ketiga breakpoint.
-3. E2E manual, baru mungkin setelah akun demo ada.
+3. Lanjut WBS 2.2 (Edukasi Kenali Judol + Kalkulator, memakai endpoint F01 dari PR #11 setelah migrasi dev diterapkan).
 
 ## Blocker
 
-- Uji E2E penuh (login nyata → `/dashboard` → `/pengaturan` profil + consent → logout) masih menunggu akun demo di Supabase dev dan pengisian `CONSENT_CURRENT_VERSIONS` (tanpanya grant consent dibalas 503). Di laptop pengembang lain, salin `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` ke `apps/web/.env.local`.
+- Uji E2E penuh jalur consent onboarding (`POST /me/consents` -> `/dashboard`) di browser masih menunggu pengisian `CONSENT_CURRENT_VERSIONS` ber-URL HTTPS di dev oleh Farros (tanpanya `GET /me/consent-versions` membalas `503` dan pengguna ditahan di `/onboarding`). Di laptop pengembang lain, salin `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` ke `apps/web/.env.local`.
 - Token dan frame auth menunggu Satria (WBS 1.4 dan 2.11.2).
 
 ## Butuh dari anggota lain
 
-- Farros, status env `apps/api/.env`: `CORS_ORIGINS`, `SUPABASE_PUBLISHABLE_KEY`, `JWT_AUDIENCE`, dan `DATABASE_URL` (`pulih_runtime`) sudah beres dan API lokal bisa start; yang tersisa hanya `CONSENT_CURRENT_VERSIONS` (kosong, sehingga consent grant dibalas 503), `DIRECT_URL` masih memakai `*` mentah di password (perlu `%2A` jika CLI Prisma gagal parse), dan rotasi rahasia/password yang sempat ditempel di log sesi sebelum dipakai bersama/produksi.
-- Farros: usul endpoint `GET /me/consent-versions` yang mengekspos versi aktif per purpose, atau konfirmasi bahwa peta statis di web memang cara resminya sampai versi dokumen ditetapkan (D-017). Tanpa salah satu, setiap perubahan versi jadi rilis web.
-- Farros: akun uji dev pertama sudah dibuat (`uji.wbs19@pulih.test` / username `uji_wbs19` di Supabase dev; silakan dihapus lewat `DIRECT_URL` bila DB dev ingin dikosongkan lagi). Catatan penting: pengiriman email bawaan Supabase Free Tier (tanpa custom SMTP) terkena batas laju per jam (`429`) saat `/register` diuji — pertimbangkan custom SMTP atau menonaktifkan konfirmasi email di dev. Juga tinjau alur **post-verification bootstrap**: jika konfirmasi email Supabase aktif (`signUp` membalas tanpa sesi), `POST /me/bootstrap` belum pernah dipanggil saat daftar; ketika user terverifikasi lalu login via `/login`, `GET /me` membalas `403` (disatukan oleh `AuthGuard` bersama akun yang dilarang), sehingga perlu kode/respons yang membedakan "profil belum dibuat (`PROFILE_NOT_INITIALIZED`)" dari `403` agar web dapat mengarahkan user melengkapi profil tanpa mempercayai `user_metadata`.
+- Farros: isi `CONSENT_CURRENT_VERSIONS` (`{"terms":{"version":...,"documentUrl":"https://..."},"privacy":{...}}`) di dev supaya uji browser end-to-end PR #9 lolos sampai `/dashboard`, terapkan migrasi `20261130150000_education_editorial` di dev untuk WBS 2.2, serta rotasi rahasia/password dev sebelum dipakai bersama/produksi.
 - Farros: konfirmasi status WBS 1.6 (sheet menulis Selesai, UI-UX-Brief bagian 3 mendaftar 20 komponen, repo punya 14 primitif).
-- Satria: review tampilan form auth dan `/pengaturan` terhadap frame 2.11.1 dan 2.11.2, lalu kirim `docs/design/tokens.md` dari WBS 1.4.
+- Satria: review tampilan form auth, `/onboarding`, dan `/pengaturan` terhadap frame 2.11.1 dan 2.11.2, lalu kirim `docs/design/tokens.md` dari WBS 1.4, serta siapkan DKIM/DMARC Brevo saat domain final ditetapkan.

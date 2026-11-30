@@ -4,6 +4,7 @@ import {
   PSEUDONYM_MAX,
   PSEUDONYM_MIN,
   REQUIRED_CONSENT_PURPOSES,
+  bootstrapProfileSchema,
   loginSchema,
   profileSchema,
   recordConsentSchema,
@@ -16,8 +17,6 @@ const validRegister = {
   password: "rahasia123",
   passwordConfirm: "rahasia123",
   isAdult: true,
-  acceptTerms: true,
-  acceptPrivacy: true,
 };
 
 describe("registerSchema", () => {
@@ -34,19 +33,6 @@ describe("registerSchema", () => {
     if (!result.success) {
       expect(result.error.issues[0]?.path).toEqual(["isAdult"]);
     }
-  });
-
-  it("requires both consent acceptances", () => {
-    const noTerms = registerSchema.safeParse({
-      ...validRegister,
-      acceptTerms: false,
-    });
-    const noPrivacy = registerSchema.safeParse({
-      ...validRegister,
-      acceptPrivacy: false,
-    });
-    expect(noTerms.success).toBe(false);
-    expect(noPrivacy.success).toBe(false);
   });
 
   it("rejects mismatched password confirmation", () => {
@@ -88,6 +74,28 @@ describe("loginSchema", () => {
     expect(loginSchema.safeParse({ email: "a@b.co", password: "" }).success).toBe(
       false,
     );
+  });
+});
+
+describe("bootstrapProfileSchema", () => {
+  it("accepts valid pseudonym, IANA timezone, and adult confirmation", () => {
+    expect(
+      bootstrapProfileSchema.safeParse({
+        pseudonym: "langit",
+        timezone: "Asia/Jakarta",
+        adultConsent: true,
+      }).success,
+    ).toBe(true);
+  });
+
+  it("requires adult confirmation", () => {
+    expect(
+      bootstrapProfileSchema.safeParse({
+        pseudonym: "langit",
+        timezone: "Asia/Jakarta",
+        adultConsent: false,
+      }).success,
+    ).toBe(false);
   });
 });
 

@@ -8,7 +8,13 @@ import { LoadingState } from "@/components/shared/loading-state";
 import { ApiClientError } from "@/lib/api/client";
 import { queryKeys } from "@/lib/api/query-keys";
 import { ConfirmDialog } from "./confirm-dialog";
-import { consentErrorNode, useActiveConsents, useConsentMutation } from "./consent-api";
+import {
+  consentErrorNode,
+  useActiveConsents,
+  useConsentMutation,
+  useRequiredConsentDocuments,
+  type ConsentDocument,
+} from "./consent-api";
 import { CONSENT_PURPOSES, CONSENT_VERSIONS, recordConsentSchema } from "./schema";
 
 interface ConsentEntry {
@@ -17,6 +23,8 @@ interface ConsentEntry {
   consentId: string | null;
   /** Version the user agreed to; taken from the server record, never invented. */
   version: string | null;
+  /** Official HTTPS document URL when exposed by `GET /me/consent-versions`. */
+  documentUrl?: string | null;
   /**
    * One idempotency key per action, kept across retries of that same action and
    * dropped once it succeeds or the server rejects it with 409 (D-021).
@@ -27,33 +35,38 @@ interface ConsentEntry {
 type ConsentState = Record<ConsentPurpose, ConsentEntry>;
 
 /**
- * Seeds local state from `GET /me/consents` (active records only).
- *
- * A purpose with no active record has no version: `GET /me/consents` filters
- * `revokedAt: null`, so a never-granted purpose yields nothing. The static
- * `CONSENT_VERSIONS` map fills that gap until an endpoint exposes the active
- * version (D-017).
+ * Seeds local state from `GET /me/consents` and optional `GET /me/consent-versions`.
  */
-export function seedConsentState(records: ConsentRecord[]): ConsentState {
+export function seedConsentState(
+  records: ConsentRecord[],
+  documents: ConsentDocument[] = [],
+): ConsentState {
   const byPurpose = new Map<ConsentPurpose, ConsentRecord>();
   for (const record of records) {
     if (record.revokedAt === null) byPurpose.set(record.purpose, record);
+  }
+  const docsByPurpose = new Map<ConsentPurpose, ConsentDocument>();
+  for (const doc of documents) {
+    docsByPurpose.set(doc.purpose, doc);
   }
 
   return Object.fromEntries(
     CONSENT_PURPOSES.map((item) => {
       const active = byPurpose.get(item.purpose);
+      const doc = docsByPurpose.get(item.purpose);
       const entry: ConsentEntry = active
         ? {
             granted: true,
             consentId: active.id,
             version: active.version,
+            documentUrl: doc?.documentUrl ?? null,
             idempotencyKey: null,
           }
         : {
             granted: false,
             consentId: null,
-            version: CONSENT_VERSIONS[item.purpose],
+            version: doc?.version ?? CONSENT_VERSIONS[item.purpose],
+            documentUrl: doc?.documentUrl ?? null,
             idempotencyKey: null,
           };
       return [item.purpose, entry];
@@ -98,19 +111,20 @@ interface ConsentPanelProps {
 export function ConsentPanel({ userId }: ConsentPanelProps) {
   const queryClient = useQueryClient();
   const consents = useActiveConsents(userId ?? null);
+  const documents = useRequiredConsentDocuments(userId ?? null);
   const mutation = useConsentMutation(userId ?? null);
   const [state, setState] = React.useState<ConsentState>(() => seedConsentState([]));
   const [pendingRevoke, setPendingRevoke] = React.useState<ConsentPurpose | null>(null);
 
-  // Re-seed when the server list arrives or changes so the panel mirrors
-  // reality. Done during render (React's "adjust state on new input" pattern)
-  // rather than in an effect: an effect would paint the stale list first and
-  // then cause a second render. A refetch also resets in-flight keys, which is
-  // what we want — the server already moved on (D-021).
+  // Re-seed when the server list or document catalog changes so the panel mirrors
+  // reality, while preserving any in-flight idempotency key across catalog updates.
   const [seededFrom, setSeededFrom] = React.useState<typeof consents.data>(undefined);
-  if (consents.data !== seededFrom) {
+  const [seededDocsFrom, setSeededDocsFrom] =
+    React.useState<typeof documents.data>(undefined);
+  if (consents.data !== seededFrom || documents.data !== seededDocsFrom) {
     setSeededFrom(consents.data);
-    setState(seedConsentState(consents.data ?? []));
+    setSeededDocsFrom(documents.data);
+    setState(seedConsentState(consents.data ?? [], documents.data ?? []));
   }
 
   const pendingItem = CONSENT_PURPOSES.find((item) => item.purpose === pendingRevoke);
@@ -176,6 +190,7 @@ export function ConsentPanel({ userId }: ConsentPanelProps) {
       consentId: entry.consentId ?? crypto.randomUUID(),
       granted: true,
       version,
+      documentUrl: entry.documentUrl,
       idempotencyKey: entry.idempotencyKey,
     });
   }
@@ -210,6 +225,16 @@ export function ConsentPanel({ userId }: ConsentPanelProps) {
                 </span>
                 {item.required ? (
                   <Badge variant="outline">wajib</Badge>
+                ) : null}
+                {entry.documentUrl ? (
+                  <a
+                    href={entry.documentUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                  >
+                    Baca dokumen (v{entry.version})
+                  </a>
                 ) : null}
                 {!versionReady ? (
                   <span className="text-xs text-muted-foreground">

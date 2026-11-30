@@ -118,7 +118,11 @@ describe("ConsentPanel revoke against the API", () => {
     getCount = 0;
     postResponses = [];
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
       const method = init?.method ?? "GET";
+      if (method === "GET" && url.endsWith("/me/consent-versions")) {
+        return apiError(503, "SERVICE_UNAVAILABLE");
+      }
       if (method === "GET") {
         getCount += 1;
         return jsonResponse({ data: [ACTIVE_RECORD] }, 200);
@@ -217,5 +221,39 @@ describe("ConsentPanel revoke against the API", () => {
       expect(postKeys.length).toBe(2);
     });
     expect(postKeys[1]).not.toBe(postKeys[0]);
+  });
+
+  it("reads active versions and document links for terms and privacy from GET /me/consent-versions", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/me/consent-versions")) {
+        return jsonResponse(
+          {
+            data: [
+              {
+                purpose: "terms",
+                version: "v2",
+                documentUrl: "https://example.test/terms/v2",
+              },
+              {
+                purpose: "privacy",
+                version: "v3",
+                documentUrl: "https://example.test/privacy/v3",
+              },
+            ],
+          },
+          200,
+        );
+      }
+      return jsonResponse({ data: [] }, 200);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderWithQueryClient(<ConsentPanel userId="u1" />);
+
+    const link = await screen.findByRole("link", { name: "Baca dokumen (vv2)" });
+    expect(link.getAttribute("href")).toBe("https://example.test/terms/v2");
+    expect((switchFor("Ketentuan Layanan") as HTMLButtonElement).disabled).toBe(false);
+    expect((switchFor("Kebijakan Privasi") as HTMLButtonElement).disabled).toBe(false);
   });
 });

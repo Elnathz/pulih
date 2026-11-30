@@ -10,6 +10,7 @@ describe("isProtectedPath", () => {
   it("protects account routes and their children", () => {
     expect(isProtectedPath("/dashboard")).toBe(true);
     expect(isProtectedPath("/karya/saya")).toBe(true);
+    expect(isProtectedPath("/onboarding")).toBe(true);
     expect(isProtectedPath("/pengaturan")).toBe(true);
     expect(isProtectedPath("/admin")).toBe(true);
   });

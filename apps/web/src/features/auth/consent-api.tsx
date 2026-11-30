@@ -2,11 +2,23 @@
 
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { ConsentRecord } from "@pulih/contracts";
+import type { ConsentRecord, components } from "@pulih/contracts";
 import { apiRequest, ApiClientError } from "@/lib/api/client";
 import { queryKeys } from "@/lib/api/query-keys";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { ApiErrorNotice, type AuthApiErrorContext } from "./api-error-notice";
+
+export type ConsentDocument = components["schemas"]["ConsentDocumentDto"];
+
+function shouldRetryConsentQuery(failureCount: number, error: unknown): boolean {
+  if (
+    error instanceof ApiClientError &&
+    [401, 403, 404, 409, 422, 503].includes(error.status)
+  ) {
+    return false;
+  }
+  return failureCount < 1;
+}
 
 async function accessToken(): Promise<string | undefined> {
   const supabase = getSupabaseBrowserClient();
@@ -16,14 +28,40 @@ async function accessToken(): Promise<string | undefined> {
 }
 
 /** Active consents from `GET /me/consents`, keyed per user. */
-export function useActiveConsents(userId: string | null) {
+export function useActiveConsents(userId: string | null, enabled = true) {
   return useQuery({
     queryKey: queryKeys.consents(userId ?? "anonymous"),
-    enabled: Boolean(userId),
+    enabled: Boolean(userId) && enabled,
+    retry: shouldRetryConsentQuery,
     queryFn: async () => {
       const response = await apiRequest<ConsentRecord[]>("/me/consents", {
         accessToken: await accessToken(),
       });
+      return response.data;
+    },
+  });
+}
+
+/**
+ * Required Terms and Privacy document versions + HTTPS URLs from
+ * `GET /me/consent-versions` (D-025). Answers 503 until the server configures
+ * approved documents.
+ */
+export function useRequiredConsentDocuments(
+  userId: string | null,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: queryKeys.consentVersions(userId ?? "anonymous"),
+    enabled: Boolean(userId) && enabled,
+    retry: shouldRetryConsentQuery,
+    queryFn: async () => {
+      const response = await apiRequest<ConsentDocument[]>(
+        "/me/consent-versions",
+        {
+          accessToken: await accessToken(),
+        },
+      );
       return response.data;
     },
   });

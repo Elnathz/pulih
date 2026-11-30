@@ -14,9 +14,7 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { AUTH_UNAVAILABLE_MESSAGE, authErrorMessage } from "./auth-errors";
 import { AuthErrorNotice } from "./auth-error-notice";
 import { applyFieldErrors } from "./field-errors";
-import { ConsentVersionSuffix } from "./consent-version-suffix";
 import {
-  CONSENT_VERSIONS,
   PASSWORD_MIN,
   registerSchema,
   type RegisterInput,
@@ -31,8 +29,6 @@ const FIELDS = [
   "password",
   "passwordConfirm",
   "isAdult",
-  "acceptTerms",
-  "acceptPrivacy",
 ] as const;
 
 export function RegisterForm() {
@@ -58,8 +54,6 @@ export function RegisterForm() {
       password: "",
       passwordConfirm: "",
       isAdult: false,
-      acceptTerms: false,
-      acceptPrivacy: false,
     },
   });
 
@@ -128,7 +122,7 @@ export function RegisterForm() {
       return;
     }
 
-    router.replace("/dashboard");
+    router.replace("/onboarding");
     router.refresh();
   });
 
@@ -145,7 +139,7 @@ export function RegisterForm() {
       return;
     }
     if (await bootstrap(values, data.session.access_token)) {
-      router.replace("/dashboard");
+      router.replace("/onboarding");
       router.refresh();
     }
   }
@@ -261,45 +255,10 @@ export function RegisterForm() {
           </FieldMessage>
         ) : null}
 
-        <label htmlFor="acceptTerms" className={CONSENT_LABEL_CLASS}>
-          <Checkbox
-            id="acceptTerms"
-            aria-invalid={errors.acceptTerms ? true : undefined}
-            aria-describedby={describedBy(
-              errors.acceptTerms ? "acceptTerms-error" : undefined,
-            )}
-            {...register("acceptTerms")}
-          />
-          <span>
-            Saya menyetujui Ketentuan Layanan
-            <ConsentVersionSuffix version={CONSENT_VERSIONS.terms} />.
-          </span>
-        </label>
-        {errors.acceptTerms?.message ? (
-          <FieldMessage id="acceptTerms-error" invalid role="alert">
-            {errors.acceptTerms.message}
-          </FieldMessage>
-        ) : null}
-
-        <label htmlFor="acceptPrivacy" className={CONSENT_LABEL_CLASS}>
-          <Checkbox
-            id="acceptPrivacy"
-            aria-invalid={errors.acceptPrivacy ? true : undefined}
-            aria-describedby={describedBy(
-              errors.acceptPrivacy ? "acceptPrivacy-error" : undefined,
-            )}
-            {...register("acceptPrivacy")}
-          />
-          <span>
-            Saya menyetujui Kebijakan Privasi
-            <ConsentVersionSuffix version={CONSENT_VERSIONS.privacy} />.
-          </span>
-        </label>
-        {errors.acceptPrivacy?.message ? (
-          <FieldMessage id="acceptPrivacy-error" invalid role="alert">
-            {errors.acceptPrivacy.message}
-          </FieldMessage>
-        ) : null}
+        <p className="text-xs text-muted-foreground">
+          Ketentuan Layanan dan Kebijakan Privasi ditampilkan untuk disetujui
+          setelah email diverifikasi (D-025).
+        </p>
       </div>
 
       {formError ? <AuthErrorNotice message={formError} /> : null}

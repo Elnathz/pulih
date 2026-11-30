@@ -11,6 +11,14 @@ export type AuthErrorContext = "login" | "register";
  * generic line. Sign-up uses its own fallback so a rejected address never tells
  * a new user "email or password doesn't match".
  */
+export function isProfileSetupRequiredError(error: unknown): boolean {
+  return (
+    error instanceof ApiClientError &&
+    error.status === 409 &&
+    error.code === "PROFILE_SETUP_REQUIRED"
+  );
+}
+
 export function authErrorMessage(
   error: unknown,
   context: AuthErrorContext = "login",
@@ -18,6 +26,9 @@ export function authErrorMessage(
   if (error instanceof ApiClientError) {
     if (error.status === 401) return "Sesi tidak valid. Masuk lagi.";
     if (error.status === 403) return "Akun belum boleh memakai fitur ini.";
+    if (isProfileSetupRequiredError(error)) {
+      return "Profil belum dilengkapi. Selesaikan pengaturan profil terlebih dahulu.";
+    }
     if (error.status === 409) return "Data sudah tercatat. Muat ulang halaman.";
     if (error.status === 422) return "Data ditolak server. Periksa kembali isianmu.";
     if (error.status === 429) return "Terlalu banyak percobaan. Tunggu sebentar.";
