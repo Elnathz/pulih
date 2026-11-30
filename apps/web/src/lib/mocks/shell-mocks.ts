@@ -1,22 +1,8 @@
-import type { ApiSuccess, HealthStatus } from "@pulih/contracts";
-
-export type AppRole =
-  | "guest"
-  | "user"
-  | "partner"
-  | "professional"
-  | "moderator"
-  | "admin";
-
-export interface DemoShellProfile {
-  id: string;
-  pseudonym: string;
-  role: AppRole;
-  timezone: string;
-  isDemoMock: true;
-  demoLabel: string;
-}
-
+/**
+ * Demo fixtures for shell screens whose backend endpoints do not exist yet
+ * (WBS 2.10 dashboard aggregation, TDD 6.2). Every value here is labelled as a
+ * synthetic preview in the UI; never present one as live data (AGENTS 0.6).
+ */
 export interface DemoDashboardPreview {
   checkinStreak: number;
   confirmedNoStreak: number;
@@ -33,28 +19,7 @@ export interface StaticJedaStep {
   durationHint: string;
 }
 
-/**
- * Typed mock response matching @pulih/contracts envelope until backend endpoints
- * (WBS 1.7+) are wired in WBS 1.9 and Sprint 2 (AGENTS 8.4).
- */
-export const MOCK_HEALTH_RESPONSE: ApiSuccess<HealthStatus> = {
-  data: {
-    status: "ok",
-  },
-};
-
-export const MOCK_USER_PROFILE: ApiSuccess<DemoShellProfile> = {
-  data: {
-    id: "00000000-0000-4000-8000-000000000001",
-    pseudonym: "Peserta Demo",
-    role: "user",
-    timezone: "Asia/Jakarta",
-    isDemoMock: true,
-    demoLabel: "Contoh sintetis (WBS 1.6 shell, belum terhubung auth)",
-  },
-};
-
-export const MOCK_DASHBOARD_PREVIEW: ApiSuccess<DemoDashboardPreview> = {
+export const MOCK_DASHBOARD_PREVIEW = {
   data: {
     checkinStreak: 0,
     confirmedNoStreak: 0,
@@ -62,7 +27,7 @@ export const MOCK_DASHBOARD_PREVIEW: ApiSuccess<DemoDashboardPreview> = {
     nextActionLabel: "Mulai check-in harian setelah modul Nyala tersedia (WBS 2.4)",
     sampleBudgetIdr: "0",
     isDemoMock: true,
-  },
+  } satisfies DemoDashboardPreview,
 };
 
 /**

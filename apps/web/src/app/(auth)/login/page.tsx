@@ -1,23 +1,54 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { ModuleShellPage } from "@/components/shell/module-shell-page";
-import { Button } from "@/components/ui/button";
+import { Suspense } from "react";
+import { LoginForm } from "@/features/auth/login-form";
+import { SessionExpiredSlot } from "@/features/auth/session-expired-slot";
+
+export const metadata: Metadata = {
+  title: "Masuk | Pulih",
+};
 
 export default function LoginPage() {
   return (
-    <div className="flex flex-col gap-4">
-      <ModuleShellPage
-        title="Masuk ke Pulih"
-        description="Autentikasi melalui Supabase Auth disiapkan setelah WBS 1.8 (backend JWT) dan desain auth WBS 2.11.2."
-        wbsRef="WBS 1.9"
-        frRef="F00"
-      />
-      <div className="flex items-center justify-between text-sm">
-        <Link href="/register" className="underline underline-offset-4">
-          Belum punya akun? Daftar
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-1">
+        <h1 className="text-2xl font-semibold tracking-tight">
+          Masuk ke Pulih
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Akun dipakai untuk menyimpan check-in dan rencana keuanganmu. Kamu
+          bisa memakai Jeda tanpa masuk.
+        </p>
+      </div>
+
+      <Suspense fallback={null}>
+        <SessionExpiredSlot />
+      </Suspense>
+
+      {/* LoginForm reads `?lanjut=` via useSearchParams, so it needs a boundary. */}
+      <Suspense fallback={null}>
+        <LoginForm />
+      </Suspense>
+
+      <div className="flex flex-col gap-2 text-sm">
+        <Link
+          href="/lupa-password"
+          className="w-fit underline underline-offset-4"
+        >
+          Lupa kata sandi?
         </Link>
-        <Button asChild variant="ghost" size="sm">
-          <Link href="/jeda">Akses Jeda tanpa login</Link>
-        </Button>
+        <p>
+          Belum punya akun?{" "}
+          <Link href="/register" className="underline underline-offset-4">
+            Daftar
+          </Link>
+        </p>
+        <p className="text-muted-foreground">
+          Butuh bantuan sekarang?{" "}
+          <Link href="/jeda" className="underline underline-offset-4">
+            Buka Jeda tanpa login
+          </Link>
+        </p>
       </div>
     </div>
   );
