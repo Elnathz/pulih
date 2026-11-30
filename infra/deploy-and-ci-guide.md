@@ -1,0 +1,118 @@
+# Panduan Docker, GHCR, Deploy VPS DEPA, dan Vercel (WBS 1.11 dan WBS 1.12)
+
+Dokumen ini menjadi runbook operasional untuk WBS 1.11 (Dockerfile API, Compose produksi, Caddy, healthcheck) dan WBS 1.12 (pipeline GHCR Linux, review CI, dan setup Vercel preview/produksi).
+
+Acuan: `docs/TDD.md` bagian 10 dan 14, `docs/SETUP.md` bagian 5 dan 6, `AGENTS.md` bagian 1.2, 6, 10, dan 17, `docs/decisions.md` (D-006, D-012), serta `infra/vps-and-dns-plan.md`.
+
+## 1. Catatan review CI existing (`.github/workflows/ci.yml`, D-012)
+
+Hasil pemeriksaan Satria terhadap `.github/workflows/ci.yml` yang disiapkan Farros:
+- Baik: semua action sudah di-pin ke commit SHA, `permissions` hanya `contents: read`, `persist-credentials: false`, concurrency cancel aktif untuk PR, dan tidak ada secret di workflow pemeriksaan.
+- Baik: urutan `pnpm install --frozen-lockfile`, `db:generate`, `lint`, `typecheck`, `test`, `test:e2e`, dan `build` berjalan di runner `ubuntu-latest`.
+- Catatan tindak lanjut sprint berikutnya (bukan blocker M1): tes integrasi DB sementara dan smoke Playwright (SETUP bagian 5) belum terpasang di `ci.yml` dan perlu ditambahkan setelah fitur inti dan skema stabil.
+
+## 2. Alur build image Linux dan GHCR (`release-api.yml`)
+
+1. Setiap PR ke `develop` atau `main` yang menyentuh berkas API, contracts, Docker, Compose, atau Caddy akan menjalankan job `build-and-smoke` di runner Linux (`ubuntu-latest`) dengan izin baca saja (`contents: read`):
+   - Memvalidasi sintaks `compose.prod.yml` dan `infra/caddy/Caddyfile` memakai container resmi `caddy:2-alpine`.
+   - Membangun image `apps/api/Dockerfile` (multi-stage `node:26.12.0-slim`, `pnpm@12.23.0`, Prisma client terkompilasi, tanpa `devDependencies`, tanpa build-arg secret).
+   - Menjalankan container smoke test dan memverifikasi empat hal: Docker `HEALTHCHECK` berstatus `healthy`, container berjalan non-root (UID bukan `0`), `GET /api/v1/health` menjawab 200 dengan `"status":"ok"`, serta `/docs` dan `/docs-json` menjawab 404 saat `NODE_ENV=production`.
+2. Saat PR di-merge ke `develop` atau `main` (atau lewat `workflow_dispatch` pada kedua branch itu), job `publish-ghcr` mendorong image `linux/amd64` ke `ghcr.io/elnathz/pulih-api` dengan tag immutable `sha-<shortsha>` dan tag branch, lalu mencatat digest `sha256:...` di Job Summary.
+3. Jangan pernah menyalin `.env`, `api.env`, atau kunci privat ke Docker context (sudah diblokir di `.dockerignore`).
+
+## 3. Langkah deploy dan rollback di VPS DEPA
+
+Prasyarat: WBS 1.10 selesai (user `deploy` aktif, SSH key teruji, UFW hanya 22/80/443, Docker + Compose terpasang, DNS `api.<domain>` sudah mengarah ke IPv4 VPS dengan mode DNS-only tahap 1).
+
+### 3.1 Persiapan pertama kali di `/opt/pulih`
+
+1. Login sebagai `deploy`:
+   ```bash
+   ssh -i ~/.ssh/pulih_depa_ed25519 deploy@<VPS_IPV4>
+   ```
+2. Login ke GHCR memakai Personal Access Token (classic atau fine-grained dengan izin `read:packages` saja, bukan write):
+   ```bash
+   echo "<GHCR_READ_TOKEN>" | docker login ghcr.io -u <GITHUB_USERNAME> --password-stdin
+   ```
+3. Salin `compose.prod.yml` dan `infra/caddy/Caddyfile` ke `/opt/pulih/` (jaga struktur `/opt/pulih/infra/caddy/Caddyfile`).
+4. Buat `/opt/pulih/.env` dari `infra/compose.env.example` dan isi `API_IMAGE` dengan digest immutable dari Job Summary serta `API_DOMAIN` dengan `api.<domain>`. Atur izin ketat:
+   ```bash
+   chmod 600 /opt/pulih/.env
+   ```
+5. Buat `/opt/pulih/api.env` berdasarkan `apps/api/.env.example` memakai kredensial proyek Supabase kompetisi yang terpisah dari dev (koordinasi dengan Farros). Atur izin ketat:
+   ```bash
+   chmod 600 /opt/pulih/api.env
+   ```
+
+### 3.2 Menjalankan rilis dan verifikasi
+
+1. Pastikan migrasi database sudah dijalankan secara terkendali oleh Farros sebelum menaikkan image baru (container tidak menjalankan migrasi otomatis saat start).
+2. Tarik image dan jalankan stack di `/opt/pulih`:
+   ```bash
+   cd /opt/pulih
+   docker compose -f compose.prod.yml --env-file .env pull
+   docker compose -f compose.prod.yml --env-file .env up -d
+   docker compose -f compose.prod.yml --env-file .env ps
+   ```
+3. Verifikasi dari luar server:
+   - `curl -fsS https://api.<domain>/api/v1/health` harus menjawab `{"data":{"status":"ok"}}`.
+   - `curl -i https://api.<domain>/docs` harus menjawab `404`.
+   - Verifikasi sertifikat TLS aktif (Caddy ACME) dan koneksi WebSocket (`wss://api.<domain>/socket.io/`) lulus uji sebelum mengaktifkan proxy Cloudflare tahap 2.
+4. Catat digest rilis yang aktif di log operasional tim.
+5. Secara berkala (agar disk 30 GB tetap lega), bersihkan image lama yang tidak dipakai (sisakan minimal satu digest versi sebelumnya untuk rollback):
+   ```bash
+   docker image ls ghcr.io/elnathz/pulih-api
+   ```
+
+### 3.3 Rollback cepat
+
+Jika rilis baru gagal healthcheck atau memunculkan 5xx:
+1. Ganti nilai `API_IMAGE` di `/opt/pulih/.env` kembali ke digest `sha256:...` versi stabil sebelumnya.
+2. Jalankan:
+   ```bash
+   cd /opt/pulih
+   docker compose -f compose.prod.yml --env-file .env pull
+   docker compose -f compose.prod.yml --env-file .env up -d
+   docker compose -f compose.prod.yml --env-file .env ps
+   ```
+3. Jika migrasi database sudah telanjur naik, koordinasikan dengan Farros: hanya rollback skema bila aman, selain itu perbaiki ke depan (TDD bagian 10).
+
+## 4. Setup Vercel untuk `@pulih/web` (Preview dan Production)
+
+Karena pemilik repository adalah Farros (`Elnathz/pulih`) dan kode frontend dikelola Iqbal (`apps/web`), lakukan setup proyek Vercel bersama Farros dan Iqbal tanpa mengubah kode aplikasi:
+
+1. Cek kelayakan paket Vercel Hobby terlebih dahulu untuk repository tim dan tujuan lomba (TDD bagian 10, SETUP bagian 6.3).
+2. Hubungkan repository `Elnathz/pulih` di Vercel dengan pengaturan berikut:
+   - Framework Preset: `Next.js`
+   - Root Directory: `apps/web`
+   - Node.js Version: sesuaikan dengan `.node-version` (`26.x` jika tersedia di Vercel, atau catat versi aktual saat verifikasi bersama tim)
+   - Install Command: `pnpm install --frozen-lockfile` (dari root workspace otomatis terdeteksi Vercel)
+   - Build Command (penting):
+     ```bash
+     cd ../.. && pnpm --filter @pulih/contracts build && pnpm --filter @pulih/web build
+     ```
+     Alasan: `apps/web/package.json` menjalankan `next build` tanpa membangun `@pulih/contracts` lebih dulu, sehingga perintah build di atas menjamin `packages/contracts/dist` selalu tersedia pada checkout bersih Vercel.
+3. Environment Variables di Vercel (HANYA `NEXT_PUBLIC_*`, dilarang memasukkan secret server, `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL`, `DIRECT_URL`, atau kunci enkripsi):
+   - Preview (staging / PR):
+     - `NEXT_PUBLIC_API_URL` -> URL API staging atau dev HTTPS (`/api/v1`)
+     - `NEXT_PUBLIC_SOCKET_URL` -> origin API staging atau dev HTTPS (tanpa `/api/v1`)
+     - `NEXT_PUBLIC_SUPABASE_URL` -> URL proyek `Pulih development` (tanpa garis miring di akhir)
+     - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` -> publishable key proyek `Pulih development`
+   - Production (branch `main`):
+     - `NEXT_PUBLIC_API_URL` -> `https://api.<domain>/api/v1`
+     - `NEXT_PUBLIC_SOCKET_URL` -> `https://api.<domain>`
+     - `NEXT_PUBLIC_SUPABASE_URL` -> URL proyek `Pulih production`
+     - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` -> publishable key proyek `Pulih production`
+4. Setelah URL preview aktif, verifikasi bahwa halaman publik (`/`, `/jeda`, `/login`) terbuka tanpa galat 500 dan tidak ada secret server yang ikut terkirim ke bundle klien.
+
+## 5. Checklist bukti penyelesaian WBS 1.11 dan 1.12
+
+WBS 1.11 baru ditandai Selesai di sheet setelah:
+- [ ] Workflow `Release API Image` job `build-and-smoke` lulus hijau di GitHub Actions Linux (container `healthy`, non-root, `/docs` 404).
+- [ ] Stack `compose.prod.yml` berjalan di VPS DEPA dengan HTTPS dan WSS aktif pada `api.<domain>` (bergantung WBS 1.10 dan domain).
+- [ ] Review keamanan dan konfigurasi oleh Farros lulus.
+
+WBS 1.12 baru ditandai Selesai di sheet setelah:
+- [ ] `ci.yml` direview Satria (tercatat di bagian 1 dokumen ini) dan lulus hijau di PR.
+- [ ] `release-api.yml` berhasil mem-push image immutable ke GHCR saat merge ke `develop` tanpa kebocoran secret.
+- [ ] Proyek Vercel `apps/web` terhubung dan URL Preview berhasil ter-build serta teruji bersama Iqbal.
