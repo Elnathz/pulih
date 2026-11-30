@@ -92,12 +92,12 @@ Aturan ketat:
 
 ## 6. Checklist bukti penyelesaian WBS 1.10
 
-WBS 1.10 baru dinyatakan Selesai di tab Checklist dan tab WBS setelah semua bukti nyata berikut lengkap dan direview Farros:
+WBS 1.10 baru dinyatakan Selesai di tab Checklist dan tab WBS setelah semua bukti nyata berikut lengkap dan direview Farros (status diverifikasi 30 Nov 2026 tanpa mencantumkan IP publik maupun kredensial):
 
-- [ ] Instance VPS Ubuntu DEPA aktif (`<VPS_IPV4>` tercatat di catatan privat tim, bukan repo publik).
-- [ ] Login SSH sebagai `deploy` memakai SSH key berhasil (minimal Satria, plus Farros setelah public key diterima).
-- [ ] Login password dan root SSH nonaktif (`sshd -T | grep -E 'permitrootlogin|passwordauthentication'`).
-- [ ] Output `sudo ufw status verbose` menunjukkan hanya port 22 (limit), 80, dan 443 yang diizinkan.
-- [ ] Output `docker --version` dan `docker compose version` berhasil dijalankan oleh user `deploy` tanpa `sudo`.
-- [ ] Uji konektivitas TCP dari VPS ke host pooler Supabase (IPv4/IPv6) berhasil.
-- [ ] Rencana domain dan DNS di dokumen ini disetujui Farros dan Iqbal.
+- [x] Instance VPS Ubuntu DEPA aktif (`Ubuntu 26.04 LTS / resolute`, RAM 3.8 GiB, disk ~28 GB; `<VPS_IPV4>` hanya di catatan privat tim, bukan repo publik).
+- [x] Login SSH sebagai `deploy` memakai SSH key berhasil untuk dua maintainer (Satria dan Farros, `mode=merge, active_keys=2`), teruji sebelum dan sesudah fase 2 hardening.
+- [x] Login password dan root SSH nonaktif via `/etc/ssh/sshd_config.d/01-pulih-hardening.conf` (`sshd -T`: `permitrootlogin no`, `pubkeyauthentication yes`, `passwordauthentication no`, `kbdinteractiveauthentication no`; uji `root` via password ditolak `Permission denied (publickey).`).
+- [x] Output `ufw status verbose` menunjukkan `deny incoming / allow outgoing` dengan hanya port `22/tcp` (limit), `80/tcp`, dan `443/tcp` (IPv4 dan IPv6) yang diizinkan.
+- [x] Output `docker --version` (`29.10.1`), `docker ps`, dan `docker compose version` (`v5.8.1`) berhasil dijalankan oleh user `deploy` tanpa `sudo`.
+- [ ] Uji konektivitas TCP dari VPS ke host pooler Supabase (port 6543) berhasil.
+- [ ] Rencana domain dan DNS di dokumen ini (plus nama domain final) disetujui Farros dan Iqbal.
