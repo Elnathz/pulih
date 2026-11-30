@@ -67,12 +67,15 @@ Domain belum ditetapkan final oleh tim (placeholder `<domain>`). Target akhir:
 | `@` (`<domain>`) | A atau ALIAS/CNAME | Sesuai instruksi DNS Vercel | DNS-only saat verifikasi | Opsional sesuai panduan Vercel | Jangan aktifkan cache pada rute privat |
 | `www` | CNAME | `cname.vercel-dns.com` | DNS-only saat verifikasi | Opsional | Redirect ke `<domain>` |
 | `api` (`api.<domain>`) | A | `<VPS_IPV4>` | Wajib DNS-only (awan abu-abu) | Proxied hanya setelah TLS + WSS lulus uji | Mode SSL/TLS Cloudflare wajib `Full (strict)` dan bypass cache untuk `/api/*` serta `/socket.io/*` |
+| `mail._domainkey` (atau selector Brevo) | TXT | Nilai DKIM dari dashboard Brevo | DNS-only (TXT) | DNS-only (TXT) | Autentikasi email Custom SMTP Brevo (`noreply@<domain>`) saat domain final aktif |
+| `_dmarc` | TXT | `v=DMARC1; p=none; rua=mailto:<alamat-laporan>` (atau sesuai kebijakan tim) | DNS-only (TXT) | DNS-only (TXT) | Kebijakan DMARC untuk Custom SMTP Brevo (`noreply@<domain>`) |
 
 Checklist sinkronisasi origin setelah domain aktif:
 1. `CORS_ORIGINS` di `api.env` VPS diisi origin frontend yang persis (`https://<domain>`), tanpa wildcard.
-2. URL redirect di Supabase Auth (proyek kompetisi) didaftarkan eksplisit untuk `https://<domain>/**`.
+2. URL redirect di Supabase Auth (proyek kompetisi) didaftarkan eksplisit per rute yang dipakai (misalnya `https://<domain>/auth/callback`, `https://<domain>/auth/confirm`, `https://<domain>/reset-password`), tanpa wildcard `/**` (sesuai `docs/SETUP.md` bagian 6.3).
 3. `NEXT_PUBLIC_API_URL` di Vercel diisi `https://api.<domain>/api/v1` dan `NEXT_PUBLIC_SOCKET_URL` diisi `https://api.<domain>`.
 4. Uji `curl -f https://api.<domain>/api/v1/health` (harus menjawab `{"data":{"status":"ok"}}`) dan verifikasi koneksi WSS sebelum mengaktifkan proxy Cloudflare.
+5. Setelah record TXT DKIM dan DMARC Brevo terverifikasi di Cloudflare, arahkan Custom SMTP proyek Supabase kompetisi ke pengirim `noreply@<domain>` bersama Farros.
 
 Rollback DNS: ubah record `api` kembali ke DNS-only (awan abu-abu) jika proxy Cloudflare mengganggu upgrade WebSocket atau handshake TLS.
 
