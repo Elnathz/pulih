@@ -158,20 +158,39 @@ merge_authorized_keys_streams() {
 }
 
 # Core file-level merge/replace helper (also unit-tested via test-bootstrap-vps.sh).
-# Writes atomically via temp file only after validation and merge succeed.
+# Stages temp files in the target directory, applies mode 0600 (and optional chown),
+# and replaces target_auth_keys via atomic same-filesystem mv only after all checks pass.
 merge_authorized_keys_file() {
   local target_auth_keys="$1"
   local pubkey_file="$2"
   local mode="$3" # "merge" or "replace"
+  local owner_spec="${4:-}"
 
   if [[ ! -s "${pubkey_file}" ]]; then
     echo "Error: public key file '${pubkey_file}' does not exist or is empty." >&2
     return 1
   fi
 
-  local tmp_incoming tmp_merged
-  tmp_incoming="$(mktemp)"
-  tmp_merged="$(mktemp)"
+  local target_dir
+  target_dir="$(dirname "${target_auth_keys}")"
+  if [[ ! -d "${target_dir}" ]]; then
+    echo "Error: destination directory '${target_dir}' does not exist." >&2
+    return 1
+  fi
+
+  local tmp_incoming=""
+  local tmp_merged=""
+
+  if ! tmp_incoming="$(mktemp "${target_dir}/.authorized_keys.in.XXXXXX")"; then
+    echo "Error: failed to create temporary validation file in '${target_dir}'." >&2
+    return 1
+  fi
+
+  if ! tmp_merged="$(mktemp "${target_dir}/.authorized_keys.tmp.XXXXXX")"; then
+    echo "Error: failed to create temporary staged file in '${target_dir}'." >&2
+    rm -f "${tmp_incoming}"
+    return 1
+  fi
 
   # Validate incoming pubkey_file on its own first and ensure >= 1 valid key.
   if ! merge_authorized_keys_streams "${pubkey_file}" > "${tmp_incoming}"; then
@@ -194,7 +213,11 @@ merge_authorized_keys_file() {
       return 1
     fi
   else
-    cp "${tmp_incoming}" "${tmp_merged}"
+    if ! cp "${tmp_incoming}" "${tmp_merged}"; then
+      echo "Error: failed to stage replacement authorized_keys in '${target_dir}'." >&2
+      rm -f "${tmp_incoming}" "${tmp_merged}"
+      return 1
+    fi
   fi
 
   local final_count
@@ -205,8 +228,28 @@ merge_authorized_keys_file() {
     return 1
   fi
 
-  cp "${tmp_merged}" "${target_auth_keys}"
-  rm -f "${tmp_incoming}" "${tmp_merged}"
+  if ! chmod 600 "${tmp_merged}"; then
+    echo "Error: failed to set mode 0600 on staged authorized_keys." >&2
+    rm -f "${tmp_incoming}" "${tmp_merged}"
+    return 1
+  fi
+
+  if [[ -n "${owner_spec}" ]]; then
+    if ! chown "${owner_spec}" "${tmp_merged}"; then
+      echo "Error: failed to set ownership '${owner_spec}' on staged authorized_keys." >&2
+      rm -f "${tmp_incoming}" "${tmp_merged}"
+      return 1
+    fi
+  fi
+
+  # Atomic same-filesystem rename replaces target_auth_keys only after all checks pass.
+  if ! mv -f "${tmp_merged}" "${target_auth_keys}"; then
+    echo "Error: atomic rename to '${target_auth_keys}' failed; existing file preserved." >&2
+    rm -f "${tmp_incoming}" "${tmp_merged}"
+    return 1
+  fi
+
+  rm -f "${tmp_incoming}"
   echo "Updated ${target_auth_keys} (mode=${mode}, active_keys=${final_count})."
 }
 
@@ -261,12 +304,9 @@ update_authorized_keys() {
     install -m 600 -o "${DEPLOY_USER}" -g "${DEPLOY_USER}" /dev/null "${auth_keys}"
   fi
 
-  if ! merge_authorized_keys_file "${auth_keys}" "${pubkey_file}" "${mode}"; then
+  if ! merge_authorized_keys_file "${auth_keys}" "${pubkey_file}" "${mode}" "${DEPLOY_USER}:${DEPLOY_USER}"; then
     exit 1
   fi
-
-  chown "${DEPLOY_USER}:${DEPLOY_USER}" "${auth_keys}"
-  chmod 600 "${auth_keys}"
 }
 
 setup_deploy_user() {

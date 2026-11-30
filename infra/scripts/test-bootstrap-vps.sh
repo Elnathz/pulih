@@ -121,4 +121,29 @@ merge_authorized_keys_file "${auth5}" "${in5_valid}" "replace" >/dev/null
 assert_line_count "${auth5}" 1 "Case 5 replaced count"
 assert_contains_exact "${auth5}" "${line_plain3}" "Case 5 replaced key present"
 
+echo "Running Case 6a: simulated atomic rename (mv) failure preserves existing file and cleans temp files..."
+dir6="${TMP_DIR}/case6"
+mkdir -p "${dir6}"
+auth6="${dir6}/authorized_keys"
+in6="${TMP_DIR}/in6"
+printf '%s\n' "${line_opt1}" > "${auth6}"
+printf '%s\n' "${line_plain3}" > "${in6}"
+if (
+  mv() { return 1; }
+  merge_authorized_keys_file "${auth6}" "${in6}" "merge"
+) >/dev/null 2>&1; then
+  fail "Case 6a expected merge to fail when atomic mv fails"
+fi
+assert_line_count "${auth6}" 1 "Case 6a existing count preserved on mv failure"
+assert_contains_exact "${auth6}" "${line_opt1}" "Case 6a existing entry preserved on mv failure"
+leftover6="$(find "${dir6}" -maxdepth 1 -name '.authorized_keys.*' | wc -l | tr -d '[:space:]')"
+if [[ "${leftover6}" != "0" ]]; then
+  fail "Case 6a left ${leftover6} temporary file(s) behind after failed write"
+fi
+
+echo "Running Case 6b: missing destination directory fails cleanly..."
+if merge_authorized_keys_file "${TMP_DIR}/nonexistent_dir/authorized_keys" "${in6}" "merge" >/dev/null 2>&1; then
+  fail "Case 6b expected merge to fail when target directory does not exist"
+fi
+
 echo "ALL bootstrap-vps.sh authorized_keys tests PASSED."
