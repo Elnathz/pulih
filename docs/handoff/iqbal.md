@@ -12,8 +12,9 @@ Terakhir diperbarui: 30 Nov 2026
   - Primitif di `apps/web/src/components/ui/`: `select`, `checkbox`, `field-message`, `form-field`, `dialog`, `sheet`, `tabs`, `alert`, `badge`, `button`, `card`, `input`, `separator`, `skeleton`.
   - Fitur di `apps/web/src/features/auth/`: `schema.ts` (Zod), `field-errors.ts`, `login-form`, `register-form`, `password-reset-form`, `reset-password-form`, `profile-form`, `consent-panel`, `confirm-dialog`, `settings-tabs`, `auth-backend-notice`, `api-error-notice`, `session-controls`, `session-expired-notice`, `session-expired-slot`.
   - Halaman: `/login`, `/register`, `/lupa-password`, `/verifikasi-email`, `/atur-ulang-password` di grup `(auth)`; `/pengaturan` di grup `(user)` memakai tabs Profil / Persetujuan / Data saya.
-  - Tes: 95 lulus di 21 berkas. Diverifikasi 30 Nov 2026 lewat `pnpm --filter @pulih/web test`.
+  - Tes: 96 lulus di 22 berkas. Diverifikasi 30 Nov 2026 lewat `pnpm --filter @pulih/web test`.
   - Dependensi baru 1.9: `react-hook-form`, `zod`, `@hookform/resolvers`, `@supabase/ssr`, `@supabase/supabase-js`.
+  - Uji browser lokal (30 Nov): middleware mengarahkan `/dashboard` dan `/pengaturan` tanpa sesi ke `/login?sesi=kedaluwarsa&lanjut=...`, `/` dan `/jeda` tetap terbuka, `/login` memanggil Supabase Auth (`invalid_credentials` → `"Email atau kata sandi tidak cocok."`) tanpa galat konsol/CORS, dan 360px bebas overflow. Bug inline `process.env.NEXT_PUBLIC_*` di `lib/supabase/env.ts` ditemukan dan diperbaiki (`process.env` wajib dibaca statis untuk bundle browser).
   - WBS 1.9 di sheet ada di `Berjalan` (WBS F13, Checklist J39/K39), catatan masih lokal.
 - **Audit aksesibilitas 1.9 (30 Nov)**. Enam cacat diperbaiki, empat tes baru ditambah.
   - Switch consent: `data-state` dipindah ke track dan knob memakai `group-data-[state=on]:translate-x-5`. Sebelumnya knob tidak pernah bergeser karena varian dipasang pada elemen yang tidak membawa `data-state`.
@@ -41,12 +42,12 @@ Terakhir diperbarui: 30 Nov 2026
 
 ## Blocker
 
-- Integrasi nyata 1.9 menunggu: `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` di `apps/web/.env.local` (masih kosong, berkasnya identik dengan `.env.example`), akun demo belum ada, dan `CONSENT_CURRENT_VERSIONS` kosong sehingga consent grant dibalas 503.
+- Uji E2E penuh (login nyata → `/dashboard` → `/pengaturan` profil + consent → logout) masih menunggu akun demo di Supabase dev dan pengisian `CONSENT_CURRENT_VERSIONS` (tanpanya grant consent dibalas 503). Di laptop pengembang lain, salin `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` ke `apps/web/.env.local`.
 - Token dan frame auth menunggu Satria (WBS 1.4 dan 2.11.2).
 
 ## Butuh dari anggota lain
 
-- Farros, temuan env `apps/api/.env` yang memblokir integrasi: (1) `CORS_ORIGINS` berakhiran `/` sehingga setiap panggilan web ditolak, `parseCorsOrigins` hanya `trim()`; (2) `SUPABASE_PUBLISHABLE_KEY` tidak ada, `readAuthConfig` menolak tanpa prefiks `sb_publishable_` dan `AuthRuntime.initialize()` melempar sehingga request berautentikasi pertama dibalas 503; (3) `DATABASE_URL` dan `DIRECT_URL` beda pada password (`*` vs tanpa `*`), satu di antaranya salah; (4) `CONSENT_CURRENT_VERSIONS` kosong.
+- Farros, status env `apps/api/.env`: `CORS_ORIGINS`, `SUPABASE_PUBLISHABLE_KEY`, `JWT_AUDIENCE`, dan `DATABASE_URL` (`pulih_runtime`) sudah beres dan API lokal bisa start; yang tersisa hanya `CONSENT_CURRENT_VERSIONS` (kosong, sehingga consent grant dibalas 503), `DIRECT_URL` masih memakai `*` mentah di password (perlu `%2A` jika CLI Prisma gagal parse), dan rotasi rahasia/password yang sempat ditempel di log sesi sebelum dipakai bersama/produksi.
 - Farros: usul endpoint `GET /me/consent-versions` yang mengekspos versi aktif per purpose, atau konfirmasi bahwa peta statis di web memang cara resminya sampai versi dokumen ditetapkan (D-017). Tanpa salah satu, setiap perubahan versi jadi rilis web.
 - Farros: akun demo untuk uji E2E (`seed.mjs` hanya mengisi 5 role, tanpa user Supabase).
 - Farros: konfirmasi status WBS 1.6 (sheet menulis Selesai, UI-UX-Brief bagian 3 mendaftar 20 komponen, repo punya 14 primitif).
