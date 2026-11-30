@@ -1,14 +1,16 @@
-# Vercel Preview and Production deployment for @pulih/web via Vercel CLI --prebuilt (WBS 1.12).
+# Vercel Preview and Production deployment for @pulih/web via Vercel CLI (WBS 1.12).
 # Why GitHub Actions CLI instead of native Vercel Git auto-deploy?
 # - On the Vercel Hobby plan, native Git integration on a private repository only auto-deploys
 #   commits authored by the personal Vercel account owner and blocks other team members.
-# - Deploying --prebuilt from GitHub Actions lets Satria, Iqbal, and Farros all get Preview
-#   URLs on every PR while keeping the repository private and free on Hobby.
+# - Running `vercel deploy` from GitHub Actions lets Satria, Iqbal, and Farros all get Preview
+#   URLs on every PR while letting Vercel build the pnpm monorepo natively (avoiding --prebuilt
+#   symlink mismatches with root node_modules/.pnpm).
 #
 # Security rules (docs/SETUP.md 6.3, docs/TDD.md 10, AGENTS.md 10):
-# - Only NEXT_PUBLIC_* env vars may live in Vercel project settings (never backend secrets).
+# - .vercelignore blocks backend code and all .env/secret files from upload.
+# - Only NEXT_PUBLIC_* env vars may live in Vercel project settings.
 # - Production deploys run ONLY on push/dispatch to main.
-# - Never print VERCEL_TOKEN or pulled .env files to logs.
+# - Never print VERCEL_TOKEN or env values to logs.
 
 name: Deploy Web (Vercel)
 
@@ -22,6 +24,7 @@ on:
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
       - .node-version
+      - .vercelignore
       - .github/workflows/deploy-web.yml
   push:
     branches: [develop, main]
@@ -32,6 +35,7 @@ on:
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
       - .node-version
+      - .vercelignore
       - .github/workflows/deploy-web.yml
   workflow_dispatch:
 
@@ -75,22 +79,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up pnpm
-        if: steps.config.outputs.ready == 'true'
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
       - name: Set up Node.js
         if: steps.config.outputs.ready == 'true'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .node-version
-          cache: pnpm
-
-      - name: Install dependencies and build @pulih/contracts
-        if: steps.config.outputs.ready == 'true'
-        run: |
-          pnpm install --frozen-lockfile
-          pnpm --filter @pulih/contracts build
 
       - name: Install Vercel CLI
         if: steps.config.outputs.ready == 'true'
@@ -108,33 +101,14 @@ jobs:
             echo "prod_flag=" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Pull Vercel project settings and public env
+      - name: Deploy @pulih/web to Vercel
         if: steps.config.outputs.ready == 'true'
-        working-directory: apps/web
-        env:
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: vercel pull --yes --environment="${{ steps.target.outputs.env }}" --token="$VERCEL_TOKEN"
-
-      - name: Build prebuilt Next.js output
-        if: steps.config.outputs.ready == 'true'
-        working-directory: apps/web
-        env:
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: vercel build ${{ steps.target.outputs.prod_flag }} --token="$VERCEL_TOKEN"
-
-      - name: Deploy prebuilt artifact to Vercel
-        if: steps.config.outputs.ready == 'true'
-        working-directory: apps/web
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
-          deploy_url="$(vercel deploy --prebuilt ${{ steps.target.outputs.prod_flag }} --token="$VERCEL_TOKEN")"
+          deploy_url="$(vercel deploy --yes ${{ steps.target.outputs.prod_flag }} --token="$VERCEL_TOKEN")"
           {
             echo "## Pulih Web Deployed (${{ steps.target.outputs.env }})"
             echo ""

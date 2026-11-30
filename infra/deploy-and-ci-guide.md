@@ -79,16 +79,25 @@ Jika rilis baru gagal healthcheck atau memunculkan 5xx:
 
 ## 4. Setup Vercel untuk `@pulih/web` (Preview dan Production)
 
-Karena paket Vercel Hobby hanya mendukung 1 akun personal (dan integrasi Git bawaan pada repository privat akan memblokir auto-deploy dari commit anggota tim lain), deployment web memakai arsitektur GitHub Actions + Vercel CLI `--prebuilt` (`.github/workflows/deploy-web.yml`). Dengan cara ini, seluruh PR dari Satria, Iqbal, dan Farros otomatis mendapat URL Preview sambil menjaga repository tetap privat dan gratis di paket Hobby.
+Karena paket Vercel Hobby hanya mendukung 1 akun personal (dan integrasi Git bawaan pada repository privat akan memblokir auto-deploy dari commit anggota tim lain), deployment web memakai GitHub Actions + Vercel CLI remote build (`.github/workflows/deploy-web.yml`) dengan `.vercelignore` di root. Dengan cara ini, seluruh PR dari Satria, Iqbal, dan Farros otomatis mendapat URL Preview sambil menjaga repository tetap privat dan gratis di Hobby, serta menghindari kendala symlink `node_modules/.pnpm` pada mode `--prebuilt`.
 
 1. Buat proyek Vercel `pulih-web` secara lokal dari `apps/web` tanpa menghubungkan auto-deploy Git bawaan:
    - Jalankan `pnpm dlx vercel login` lalu `pnpm dlx vercel link` di dalam `apps/web`.
    - Pilih `Create a new project` (`pulih-web`), pilih `no` pada pertanyaan `Connect this Git repository to automatically deploy changes on every push?`, dan `no` pada `Customize settings?`.
    - Pastikan folder lokal `apps/web/.vercel/` tetap tidak di-commit (sudah masuk `.gitignore`).
-2. Pengaturan proyek `pulih-web` di dashboard Vercel:
+2. Pengaturan proyek `pulih-web` di dashboard Vercel (`Settings -> Build and Deployment`):
    - Framework Preset: `Next.js`
    - Node.js Version: `26.x` (cocok dengan `.node-version` dan `engines.node >=26.12.0 <27`)
-   - Root Directory: biarkan kosong (karena `.github/workflows/deploy-web.yml` menjalankan `pnpm install --frozen-lockfile` dan `pnpm --filter @pulih/contracts build` dari root, lalu menjalankan `vercel pull`, `vercel build`, dan `vercel deploy --prebuilt` di dalam `apps/web`).
+   - Root Directory: `apps/web` dengan opsi `Include files outside the root directory in the Build Step` aktif.
+   - Install Command (Override aktif):
+     ```bash
+     cd ../.. && pnpm install --frozen-lockfile --filter @pulih/web...
+     ```
+     (Memasang dependensi `@pulih/web` dan `@pulih/contracts` saja tanpa menjalankan `postinstall` `prisma generate` milik `apps/api`.)
+   - Build Command (Override aktif):
+     ```bash
+     cd ../.. && pnpm --filter @pulih/contracts build && pnpm --filter @pulih/web build
+     ```
    - Git Integration: biarkan tidak terhubung agar semua deploy terkendali lewat `.github/workflows/deploy-web.yml` (Preview pada PR/push `develop`, Production hanya pada push `main`).
 3. Simpan 3 secret deployment di GitHub (`Elnathz/pulih` -> `Settings` -> `Secrets and variables` -> `Actions`, dikoordinasikan dengan Farros):
    - `VERCEL_TOKEN`: token dari `Account Settings -> Tokens` di Vercel (masa berlaku minimal sampai akhir Februari 2027, jangan pernah ditaruh di repo atau chat).
