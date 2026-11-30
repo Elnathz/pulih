@@ -37,6 +37,7 @@ model Profile {
   roles            UserRole[]
   consents         Consent[]
   auditLogs        AuditLog[]
+  idempotencyKeys  IdempotencyKey[]
 
   @@map("profiles")
   @@schema("pulih_private")
@@ -93,5 +94,21 @@ model AuditLog {
   @@index([entityType, entityId, occurredAt])
   @@index([actorId])
   @@map("audit_logs")
+  @@schema("pulih_private")
+}
+
+model IdempotencyKey {
+  userId      String   @map("user_id") @db.Uuid
+  key         String   @db.Uuid
+  operation   String   @db.VarChar(48)
+  requestHash String   @map("request_hash") @db.VarChar(64)
+  resourceId  String   @map("resource_id") @db.Uuid
+  resultStatus Int     @map("result_status")
+  expiresAt   DateTime @map("expires_at") @db.Timestamptz(6)
+  user        Profile  @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([userId, operation, key])
+  @@index([userId, operation, expiresAt])
+  @@map("idempotency_keys")
   @@schema("pulih_private")
 }

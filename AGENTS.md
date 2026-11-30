@@ -484,6 +484,9 @@ Aturan:
 
 Isi deskripsi PR: ID WBS dan FR, ringkasan perubahan, cara mengujinya, hasil tes yang benar-benar dijalankan, dampak migrasi atau konfigurasi, dampak keamanan, tangkapan layar (data sintetis) untuk perubahan UI, dan hal yang belum teruji. Jangan menambahkan atribusi AI.
 
+- Saat diminta mereview PR anggota lain, tulis komentar review yang menyebut area review, hal yang terverifikasi, temuan beserta prioritas dan lokasi, tes yang dijalankan atau belum dijalankan, serta kesimpulan atau keputusan review. Jangan mengarang temuan atau hasil. Komentar untuk temuan spesifik ditempatkan pada thread yang relevan bila tersedia.
+- Setelah pembaruan pada PR yang dikerjakan dikirim, tulis komentar yang menjelaskan perubahan baru dan hasil tes yang benar-benar dijalankan. Sebutkan tindak lanjut review yang sudah atau belum ditangani. Jangan mengirim komentar hanya untuk perubahan lokal yang belum di-push.
+
 ## 12. Alur kerja untuk setiap tugas
 
 Pengguna menetapkan aturan bahwa implementasi wajib dikonfirmasi dulu. Karena itu urutannya selalu begini.
@@ -568,6 +571,14 @@ Kasus kritis yang harus ada (rinci di TDD bagian 11, T00 sampai T16):
 12. Alur utama berjalan di mobile dan desktop.
 
 Jangan menyatakan hasil tes, kinerja, atau benchmark sebelum benar-benar dijalankan. Laporkan lulus atau gagal beserta lingkungan tesnya.
+
+### 14.1 Performa sebagai bagian dari pekerjaan
+
+- Pertimbangkan waktu muat, respons interaksi, dan kebutuhan resource sejak merancang setiap fitur, terutama pada alur P0 dan perangkat mobile.
+- Hindari query N+1, pengambilan data berlebihan, pemuatan aset atau dependensi yang tidak diperlukan, dan pekerjaan berulang. Ukur bottleneck sebelum melakukan optimasi yang menambah kompleksitas.
+- Gunakan target awal PRD NFR-04 dan skenario TDD 9: 20 pengguna virtual, p95 baca di bawah 500 ms, mutasi di bawah 1 detik, dan tingkat galat di bawah 1%. Ini target, bukan hasil yang sudah tercapai.
+- Untuk pengujian beban, catat lingkungan, region, skenario, jumlah pengguna, waktu respons, tingkat galat, dan penggunaan resource yang relevan. Gunakan data sintetis dan laporkan hasil apa adanya.
+- Optimasi tidak boleh mengurangi keamanan, otorisasi, privasi, atau aksesibilitas. Data privat tetap `no-store` dan tidak masuk cache publik.
 
 ## 15. Milestone dan gerbang rilis
 

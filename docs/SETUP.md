@@ -115,7 +115,7 @@ Catatan Prisma:
 - Siapkan `prisma.config.ts` atau schema sesuai versi. Gunakan pool koneksi untuk runtime dan URL direct atau session untuk migrasi, sesuai panduan Supabase.
 - Jalankan `pnpm --filter @pulih/api exec prisma generate`. Migrasi hanya di proyek dev. Jangan `migrate reset` di produksi.
 - `pnpm --filter @pulih/api db:seed` menambahkan lima role akun tanpa membuat akun pengguna. Jalankan hanya setelah memastikan `DIRECT_URL` menunjuk environment yang dimaksud. Seed aman diulang.
-- WBS 1.7 memakai schema `pulih_private`. Sediakan role login `pulih_runtime` dengan kredensial sendiri sebelum migrasi. `DATABASE_URL` menggunakan role tersebut; `DIRECT_URL` menggunakan kredensial migrasi terpisah. Runtime hanya boleh membaca dan menambah `audit_logs`, serta mencabut consent melalui kolom `revoked_at` tanpa menghapus atau menulis ulang riwayat.
+- WBS 1.7 memakai schema `pulih_private`. Sediakan role login `pulih_runtime` dengan kredensial sendiri sebelum migrasi. `DATABASE_URL` menggunakan role tersebut; `DIRECT_URL` menggunakan kredensial migrasi terpisah. Runtime tidak boleh menghapus profil secara langsung, hanya boleh membaca dan menambah `audit_logs`, serta mencabut consent melalui kolom `revoked_at` tanpa menghapus atau menulis ulang riwayat.
 - Tes integrasi database bersifat opt-in: dari `apps/api`, set `WBS17_DATABASE_TEST=1` lalu jalankan `pnpm exec vitest run test/database.integration.spec.ts`. Pastikan kedua URL menunjuk dev. Tes memakai transaksi rollback untuk data sintetis; tes tidak menjalankan seed. Seed role dijalankan terpisah dan persisten.
 - `db:migrate` menjalankan `prisma migrate deploy` untuk menerapkan migrasi yang sudah dibuat dan ditinjau. Migrasi baru perlu disusun dan ditinjau dahulu. `migrate dev` membutuhkan shadow database dengan `auth.users` dari Supabase; jangan gunakan shadow database kosong untuk migrasi ini.
 - Swagger hanya untuk dev atau staging terbatas.
@@ -140,6 +140,7 @@ NODE_ENV=development
 PORT=3001
 CORS_ORIGINS=http://localhost:3000
 SUPABASE_URL=
+SUPABASE_PUBLISHABLE_KEY=
 SUPABASE_JWKS_URL=
 JWT_ISSUER=
 JWT_AUDIENCE=
@@ -155,6 +156,9 @@ DEMO_MODE=true
 Aturan pengisian:
 
 - Isi nilai dari dashboard proyek yang benar. Jangan menebak issuer atau audience, dan jangan menyalin service role key ke web.
+- Isi `SUPABASE_PUBLISHABLE_KEY` dengan publishable key proyek yang sama, bukan service role key. API memakai kunci ini untuk pemeriksaan pengguna ke Supabase Auth.
+- Isi `CONSENT_CURRENT_VERSIONS` dengan objek JSON yang memetakan tujuan ke versi dokumen yang benar-benar telah disetujui, misalnya `{"privacy":"<versi-yang-disetujui>"}`. Jika versi tujuan belum dikonfigurasi, pemberian consent untuk tujuan itu menghasilkan 503; pencabutan tetap dapat dilakukan. Jangan menggunakan placeholder sebagai versi dokumen nyata.
+- Setelah mengubah DTO atau endpoint, jalankan `pnpm --filter @pulih/api contracts:generate` untuk menghasilkan tipe OpenAPI bersama. Periksa kesesuaiannya dengan `pnpm --filter @pulih/api contracts:check`.
 - Buat key acak 32 byte dengan crypto tooling, simpan di secret manager, dan pakai encoding yang disepakati backend.
 - Pisahkan development dan kompetisi.
 - `.gitignore` berisi `.env`, `.env.*` kecuali file example, `node_modules`, `.next`, `dist`, `coverage`, dump lokal, dan bukti privat.
