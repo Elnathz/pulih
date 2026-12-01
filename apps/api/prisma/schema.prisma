@@ -41,8 +41,9 @@ model Profile {
   articles         Article[]      @relation("ArticleAuthor")
   reviewedArticles Article[]      @relation("ArticleReviewer")
   articleEdits     ArticleEditor[]
-  dailyCheckins    DailyCheckin[]
-  earnedMilestones UserMilestone[]
+  dailyCheckins        DailyCheckin[]
+  earnedMilestones     UserMilestone[]
+  interventionSessions InterventionSession[]
 
   @@map("profiles")
   @@schema("pulih_private")
@@ -77,8 +78,9 @@ model Consent {
   purpose   String
   version   String
   grantedAt DateTime  @map("granted_at") @db.Timestamptz(6)
-  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(6)
-  user      Profile   @relation(fields: [userId], references: [id], onDelete: Restrict)
+  revokedAt            DateTime?             @map("revoked_at") @db.Timestamptz(6)
+  user                 Profile               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  interventionSessions InterventionSession[]
 
   @@index([userId, purpose, grantedAt])
   @@map("consents")
@@ -256,5 +258,54 @@ model UserMilestone {
 
   @@id([userId, milestoneId])
   @@map("user_milestones")
+  @@schema("pulih_private")
+}
+
+enum InterventionTemplateStatus {
+  DRAFT
+  APPROVED
+  ARCHIVED
+
+  @@schema("pulih_private")
+}
+
+model InterventionTemplate {
+  id                    String                     @id @default(uuid()) @db.Uuid
+  triggerCode           CheckinTrigger             @map("trigger_code")
+  version               Int
+  title                 String                     @db.VarChar(120)
+  stepsJson             Json                       @map("steps_json") @db.JsonB
+  supportOptionsJson    Json                       @map("support_options_json") @db.JsonB
+  highDistressThreshold Int                        @default(8) @map("high_distress_threshold") @db.SmallInt
+  clinicalReviewed      Boolean                    @default(false) @map("clinical_reviewed")
+  reviewedAt            DateTime?                  @map("reviewed_at") @db.Timestamptz(3)
+  sourceUrl             String                     @map("source_url")
+  status                InterventionTemplateStatus @default(DRAFT)
+  sessions              InterventionSession[]
+
+  @@unique([triggerCode, version])
+  @@map("intervention_templates")
+  @@schema("pulih_private")
+}
+
+model InterventionSession {
+  id            String               @id @default(uuid()) @db.Uuid
+  userId        String               @map("user_id") @db.Uuid
+  templateId    String               @map("template_id") @db.Uuid
+  triggerCode   CheckinTrigger       @map("trigger_code")
+  beforeLevel   Int?                 @map("before_level") @db.SmallInt
+  afterLevel    Int?                 @map("after_level") @db.SmallInt
+  chosenActions Json                 @default("[]") @map("chosen_actions") @db.JsonB
+  skippedSteps  Boolean              @default(false) @map("skipped_steps")
+  readyForKarya Boolean              @default(false) @map("ready_for_karya")
+  consentId     String               @map("consent_id") @db.Uuid
+  completedAt   DateTime?            @map("completed_at") @db.Timestamptz(3)
+  createdAt     DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  user          Profile              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  template      InterventionTemplate @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  consent       Consent              @relation(fields: [consentId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt, id])
+  @@map("intervention_sessions")
   @@schema("pulih_private")
 }

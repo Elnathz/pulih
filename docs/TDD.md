@@ -287,8 +287,8 @@ erDiagram
 | daily_checkins | user_id FK, local_date date, timezone_at_entry varchar, gambling_status enum NO/YES/SKIP, urge_level smallint?, triggers CheckinTrigger[], note_ciphertext text?, revision int | UQ dan indeks user_id+local_date, CHECK urge 0 sampai 10, maksimal lima pemicu, revision positif |
 | milestones | code varchar, threshold int untuk jumlah check-in, label varchar, enabled bool | UQ code, threshold positif |
 | user_milestones | user_id FK, milestone_id FK, unlocked_at timestamp | PK user_id+milestone_id, tidak pernah dicabut karena kekambuhan |
-| intervention_templates | trigger_code varchar, version int, steps_json jsonb, reviewed_at timestamp?, source_url text, status enum | UQ trigger_code+version, hanya yang disetujui |
-| intervention_sessions | user_id FK, template_id FK, trigger_code varchar, before_level smallint?, after_level smallint?, chosen_actions jsonb, consent_id FK, completed_at timestamp? | Opsional, hanya pemilik, cek 0 sampai 10 |
+| intervention_templates | trigger_code CheckinTrigger, version int, title varchar, steps_json jsonb, support_options_json jsonb, high_distress_threshold smallint, clinical_reviewed bool, reviewed_at timestamp?, source_url text, status enum | UQ trigger_code+version, partial UQ satu status APPROVED per trigger_code, CHECK source_url HTTPS dan clinical_reviewed butuh reviewed_at (D-026) |
+| intervention_sessions | user_id FK, template_id FK, trigger_code CheckinTrigger, before_level smallint?, after_level smallint?, chosen_actions jsonb, skipped_steps bool, ready_for_karya bool, consent_id FK, completed_at timestamp?, created_at timestamp | Opsional dengan consent `intervention` aktif, hanya pemilik, cek level 0 sampai 10, indeks `(user_id, created_at, id)` |
 
 Aturan data skrining:
 
@@ -602,8 +602,9 @@ Path relatif terhadap `/api/v1`.
 | PUT /recovery/checkins/:localDate | User aktif, pemilik | `Idempotency-Key` UUID, `gamblingStatus`, `urgeLevel?`, `triggers?`, `note?`, `revision`. Respons berisi tanggal, revision, dan ringkasan saat ini |
 | GET /recovery/checkins | User, pemilik | `from` dan `to` inklusif, maksimal 93 hari. Respons berisi check-in yang tersimpan. Tanggal tanpa entri berarti belum diisi |
 | GET /recovery/summary | User, pemilik | Hitungan, dua streak, dan kode milestone |
-| GET /interventions/templates | Guest | Template yang disetujui, ada fallback statis |
-| POST /interventions/sessions | User | trigger, template, feedback, consent, hasilnya catatan opsional |
+| GET /interventions/templates | Guest | Query opsional `trigger` dan `urgeLevel` (0–10). Template `APPROVED` berversi dengan penanda `NON_CLINICAL_SELF_HELP`, `clinicalReviewed`, dan rujukan krisis selalu tersedia (D-026); ada fallback statis di web |
+| POST /interventions/sessions | User aktif, pemilik | Header `Idempotency-Key` UUID; mensyaratkan consent `intervention` aktif di database. Body `templateId`, `triggerCode`, `beforeLevel?`, `afterLevel?`, `chosenActions`, `skippedSteps?`, `readyForKarya?`, `completed?` |
+| GET /interventions/sessions | User, pemilik | Riwayat sesi Jeda milik sendiri dengan paginasi cursor `(createdAt, id)` maksimal 50 dan `no-store` |
 | GET /dashboard | User | Metrik agregat dan tindakan |
 | GET /community/posts | User | cursor, circle, hasilnya feed yang disetujui dan terlihat |
 | POST /community/posts | User | body, category, hasilnya pending |
