@@ -14,8 +14,8 @@ Spesifikasi di bawah memperbarui asumsi awal `docs/SETUP.md` bagian 6.1 (2 vCPU,
 | Sistem operasi | Ubuntu 26.04 LTS (fallback: Ubuntu 24.04 LTS) | Wajib rilis LTS (jangan pilih 26.10 non-LTS) dan bukan pfSense. Repo resmi Docker mendukung codename `resolute` |
 | Resource | 2 vCPU, RAM 4 GB, disk 30 GB | RAM 4 GB memberi headroom lega untuk uji beban dan Socket.IO. Disk di DEPA tidak bisa diturunkan setelah di-upgrade, jaga ruang dengan `docker image prune` berkala |
 | Auto backup DEPA | Tidak diaktifkan (No Auto Backup) | VPS bersifat stateless (kode di GitHub, image di GHCR, data dan file privat di Supabase). Backup wajib tim adalah backup database Supabase terenkripsi untuk latihan restore M4 dan salinan `api.env` di pengelola kata sandi privat Satria serta Farros |
-| Workload di VPS | Hanya container `@pulih/api` (NestJS + Socket.IO) dan `caddy:2` | Next.js di Vercel, PostgreSQL dan Storage di Supabase |
-| Build image | GitHub Actions Linux -> GHCR (`release-api.yml`, WBS 1.12) | Tetap dilarang build Docker image di VPS agar performa runtime dan kapasitas disk 30 GB tetap aman |
+| Workload di VPS | Container `@pulih/web` (Next.js standalone, port internal 3000), `@pulih/api` (NestJS + Socket.IO, port internal 3001), dan `caddy:2` (D-027) | PostgreSQL dan Storage tetap di Supabase; tidak ada Vercel Hobby |
+| Build image | GitHub Actions Linux -> GHCR (`release-api.yml` dan `release-web.yml`, WBS 1.12) | Tetap dilarang build Docker image di VPS agar performa runtime dan kapasitas disk 30 GB tetap aman |
 | Direktori deploy | `/opt/pulih` milik user `deploy` | File `api.env` dan `.env` compose wajib `chmod 600` |
 
 ## 2. Kebijakan SSH dan dua maintainer berwenang
@@ -26,7 +26,7 @@ Sesuai `docs/SETUP.md` bagian 7, minimal dua anggota tim memegang akses pemuliha
 |---|---|---|---|
 | Satria | PIC deployment dan operasional VPS | User `deploy` via SSH key `ed25519` | Disiapkan di laptop Satria (`pulih_depa_ed25519.pub`) |
 | Farros | Reviewer keamanan, migrasi, dan cadangan darurat | User `deploy` via SSH key `ed25519` terpisah | Minta public key `ed25519` Farros sebelum hardening |
-| Iqbal | Frontend dan verifikasi smoke web | Akses preview Vercel, tidak perlu SSH VPS | Tidak membutuhkan SSH ke VPS |
+| Iqbal | Frontend dan verifikasi smoke web | Akses staging web HTTPS, tidak perlu SSH VPS | Tidak membutuhkan SSH ke VPS |
 
 Aturan pengerasan SSH:
 1. Dari sesi `root` awal VPS, jalankan fase 1 (`bash infra/scripts/bootstrap-vps.sh --phase1 --pubkey-file <file>`) untuk membuat user non-root `deploy` (tanpa password Unix dan tanpa aturan `NOPASSWD` sudoers), memasukkan `deploy` ke grup `docker`, menyiapkan `/opt/pulih`, memasang UFW, dan menggabungkan public key ke `/home/deploy/.ssh/authorized_keys` (folder `.ssh` mode `700`, file `authorized_keys` mode `600`). Jalur normal `--phase1` mempertahankan key aktif yang sudah ada dan mencegah duplikasi; pencabutan key dilakukan secara eksplisit lewat `--replace-authorized-keys --pubkey-file <file-semua-key-aktif>`.
@@ -50,46 +50,47 @@ Default policy: `ufw default deny incoming` dan `ufw default allow outgoing`.
 |---|---|---|---|---|
 | 22 | TCP | Terbatas (`ufw limit 22/tcp`) | SSH administrasi | Hanya via SSH key user `deploy` |
 | 80 | TCP | Terbuka | HTTP redirect dan ACME TLS Caddy | Wajib terbuka agar Let's Encrypt otomatis berjalan |
-| 443 | TCP | Terbuka | HTTPS REST API dan WSS Socket.IO | Diterima Caddy lalu diteruskan internal ke `api:3001` |
-| 3001 | TCP | Tertutup dari publik | Port internal container NestJS | Hanya diakses lewat network internal Docker Compose |
+| 443 | TCP | Terbuka | HTTPS Web, REST API, dan WSS Socket.IO | Diterima Caddy lalu diteruskan internal ke `web:3000` dan `api:3001` (D-027) |
+| 3000 | TCP | Tertutup dari publik | Port internal container Next.js (`@pulih/web`) | Hanya diakses lewat network internal Docker Compose (D-027) |
+| 3001 | TCP | Tertutup dari publik | Port internal container NestJS (`@pulih/api`) | Hanya diakses lewat network internal Docker Compose |
 | 5432 / 6543 | TCP | Tertutup dari publik | PostgreSQL (eksternal di Supabase) | Tidak ada database lokal di VPS |
 
 Rollback firewall: jika akses SSH terblokir karena aturan UFW, masuk lewat console web DEPA lalu jalankan `sudo ufw allow 22/tcp` atau `sudo ufw disable` sementara untuk perbaikan.
 
 ## 4. Rencana Domain dan Cloudflare DNS
 
-Domain belum ditetapkan final oleh tim (placeholder `<domain>`). Target akhir:
-- Web frontend (Next.js di Vercel): `https://<domain>` (dan opsional `https://www.<domain>` redirect ke apex)
-- Backend API dan WebSocket (Caddy di VPS DEPA): `https://api.<domain>`
+Domain belum ditetapkan final oleh tim (placeholder `<domain>`). Target akhir (diperbarui D-027):
+- Web frontend (Next.js standalone di VPS DEPA via Caddy): `https://<domain>`
+- Backend API dan WebSocket (NestJS di VPS DEPA via Caddy): `https://api.<domain>`
 
 | Subdomain / Name | Type | Target | Proxy Cloudflare (Tahap 1) | Proxy Cloudflare (Tahap 2) | Catatan |
 |---|---|---|---|---|---|
-| `@` (`<domain>`) | A atau ALIAS/CNAME | Sesuai instruksi DNS Vercel | DNS-only saat verifikasi | Opsional sesuai panduan Vercel | Jangan aktifkan cache pada rute privat |
-| `www` | CNAME | `cname.vercel-dns.com` | DNS-only saat verifikasi | Opsional | Redirect ke `<domain>` |
+| `@` (`<domain>`) | A | `<VPS_IPV4>` | Wajib DNS-only saat verifikasi ACME | Proxied setelah TLS lulus uji | Bypass cache untuk halaman personal/autentikasi (`no-store`) |
+| `www` | CNAME | `<domain>` | Wajib DNS-only saat verifikasi | Opsional | Redirect ke `https://<domain>` lewat Caddy atau Cloudflare Rule |
 | `api` (`api.<domain>`) | A | `<VPS_IPV4>` | Wajib DNS-only (awan abu-abu) | Proxied hanya setelah TLS + WSS lulus uji | Mode SSL/TLS Cloudflare wajib `Full (strict)` dan bypass cache untuk `/api/*` serta `/socket.io/*` |
 | `mail._domainkey` (atau selector Brevo) | TXT | Nilai DKIM dari dashboard Brevo | DNS-only (TXT) | DNS-only (TXT) | Autentikasi email Custom SMTP Brevo (`noreply@<domain>`) saat domain final aktif |
 | `_dmarc` | TXT | `v=DMARC1; p=none; rua=mailto:<alamat-laporan>` (atau sesuai kebijakan tim) | DNS-only (TXT) | DNS-only (TXT) | Kebijakan DMARC untuk Custom SMTP Brevo (`noreply@<domain>`) |
 
 Checklist sinkronisasi origin setelah domain aktif:
 1. `CORS_ORIGINS` di `api.env` VPS diisi origin frontend yang persis (`https://<domain>`), tanpa wildcard.
-2. URL redirect di Supabase Auth (proyek kompetisi) didaftarkan eksplisit per rute yang dipakai (misalnya `https://<domain>/auth/callback`, `https://<domain>/auth/confirm`, `https://<domain>/reset-password`), tanpa wildcard `/**` (sesuai `docs/SETUP.md` bagian 6.3).
-3. `NEXT_PUBLIC_API_URL` di Vercel diisi `https://api.<domain>/api/v1` dan `NEXT_PUBLIC_SOCKET_URL` diisi `https://api.<domain>`.
-4. Uji `curl -f https://api.<domain>/api/v1/health` (harus menjawab `{"data":{"status":"ok"}}`) dan verifikasi koneksi WSS sebelum mengaktifkan proxy Cloudflare.
+2. URL redirect di Supabase Auth (proyek kompetisi) didaftarkan eksplisit per rute yang dipakai (misalnya `https://<domain>/auth/callback`, `https://<domain>/auth/confirm`, `https://<domain>/atur-ulang-password`), tanpa wildcard `/**` (sesuai `docs/SETUP.md` bagian 6.3).
+3. Variabel build publik web (`NEXT_PUBLIC_API_URL=https://api.<domain>/api/v1`, `NEXT_PUBLIC_SOCKET_URL=https://api.<domain>`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) disimpan di GitHub Actions Environment Variables terpisah (`staging` untuk `develop`, `production` untuk `main`; jangan menaruhnya di level Repository agar `production` tidak mewarisi `staging`) dan divalidasi fail-fast sebelum `release-web.yml` membangun image (D-027).
+4. Uji `curl -f https://<domain>/` dan `curl -f https://api.<domain>/api/v1/health` (harus menjawab `{"data":{"status":"ok"}}`) serta verifikasi koneksi WSS sebelum mengaktifkan proxy Cloudflare.
 5. Setelah record TXT DKIM dan DMARC Brevo terverifikasi di Cloudflare, arahkan Custom SMTP proyek Supabase kompetisi ke pengirim `noreply@<domain>` bersama Farros.
 
-Rollback DNS: ubah record `api` kembali ke DNS-only (awan abu-abu) jika proxy Cloudflare mengganggu upgrade WebSocket atau handshake TLS.
+Rollback DNS: ubah record `@` dan `api` kembali ke DNS-only (awan abu-abu) jika proxy Cloudflare mengganggu upgrade WebSocket atau handshake TLS.
 
 ## 5. Pemisahan environment dan kredensial
 
 | Lingkungan | Proyek Supabase | Lokasi API | Lokasi Web | Catatan kunci |
 |---|---|---|---|---|
 | Local dev | Pulih development | Laptop masing-masing (`apps/api/.env`) | Laptop masing-masing (`apps/web/.env.local`) | Hanya untuk pengembangan dan tes lokal |
-| Staging / Preview | Pulih development | Endpoint publik staging/dev HTTPS (tidak bisa mengarah ke `localhost:3001`) | Vercel Preview | Data 100% sintetis; Vercel Preview hanya bisa memanggil API lewat URL publik HTTPS |
-| Produksi kompetisi | Pulih production (terpisah) | VPS DEPA (`/opt/pulih/api.env`, mode `600`) | Vercel Production | Buat ulang `APP_ENCRYPTION_KEY`, `REPORT_HMAC_KEY`, dan role `pulih_runtime` khusus proyek produksi bersama Farros. `api.env` container hanya memakai `DATABASE_URL` (`pulih_runtime`), tanpa `DIRECT_URL` |
+| Staging / Uji integrasi | Pulih development | VPS DEPA staging atau endpoint dev HTTPS | Image `ghcr.io/elnathz/pulih-web:develop` (D-027) | Data 100% sintetis; variabel `NEXT_PUBLIC_*` publik berasal dari environment `staging` GitHub Actions |
+| Produksi kompetisi | Pulih production (terpisah) | VPS DEPA (`/opt/pulih/api.env`, mode `600`) | VPS DEPA (`ghcr.io/elnathz/pulih-web@sha256:...`, D-027) | Buat ulang `APP_ENCRYPTION_KEY`, `REPORT_HMAC_KEY`, dan role `pulih_runtime` khusus proyek produksi bersama Farros. `api.env` container hanya memakai `DATABASE_URL` (`pulih_runtime`), tanpa `DIRECT_URL` |
 
 Aturan ketat:
 - Jangan pernah menyalin kunci dari laptop ke VPS produksi.
-- Jangan pernah menaruh `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL`, `DIRECT_URL`, `APP_ENCRYPTION_KEY`, atau `REPORT_HMAC_KEY` di Vercel atau variabel `NEXT_PUBLIC_*`.
+- Jangan pernah menaruh `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL`, `DIRECT_URL`, `APP_ENCRYPTION_KEY`, atau `REPORT_HMAC_KEY` di `NEXT_PUBLIC_*` atau Docker build args image web.
 - Pisahkan kredensial migrasi: `DIRECT_URL` tidak boleh dimasukkan ke `/opt/pulih/api.env` milik container runtime; `DIRECT_URL` hanya dipakai pada langkah migrasi terkendali oleh Farros (D-014).
 - `api.env` di VPS hanya dimiliki `deploy:deploy` dengan izin `600` (`chmod 600 /opt/pulih/api.env`).
 

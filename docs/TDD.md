@@ -798,8 +798,7 @@ Ini adalah default rekayasa untuk pilot sintetis, bukan penetapan retensi menuru
 | Supabase Auth | Auth dan JWT | Refresh sekali, kedaluwarsa mengarah ke login, Jeda publik tidak terpengaruh |
 | Supabase PostgreSQL | Transaksi Prisma | 503 dengan request ID, retry hanya untuk operasi aman dan idempotent |
 | Supabase Storage | File privat | Retry upload, signed key kedaluwarsa, pembersihan file yatim |
-| Vercel | Web | Cek build dan preview, halaman pemeliharaan sebagai cadangan |
-| DEPA dan Caddy | API dan WSS | Restart container, pulihkan digest GHCR sebelumnya |
+| DEPA dan Caddy | Web (Next.js standalone), API, dan WSS (D-027) | Restart container, pulihkan digest GHCR sebelumnya (`WEB_IMAGE` / `API_IMAGE`) |
 | Rujukan resmi | Tautan eksternal | Verifikasi berkala, tanpa ketersediaan karangan |
 | AduanKonten dan CekRekening | Pelaporan eksternal | Serah terima manual user atau admin, tanpa asumsi API |
 
@@ -815,8 +814,8 @@ Performa:
 - Cache hanya artikel dan template publik. Respons privat no-store.
 - Paginasi cursor, DTO proyeksi terbatas, hindari N+1, filter beralaskan indeks, koneksi Prisma pooled.
 - Target beban awal: 20 VU dengan alur campuran realistis (publik, check-in, daftar pekerjaan, 10 socket chat bersamaan), p95 baca di bawah 500 ms, mutasi di bawah 1 detik, galat di bawah 1%. Laporan benchmark yang sebenarnya mencatat kondisi dan bottleneck, bukan janji.
-- DEPA: 2 vCPU shared, RAM 2 GB, disk 40 GB, perkiraan Rp74 ribu per bulan berdasarkan tangkapan layar pengguna. Next.js dan DB berada di luar VPS.
-- Build image di CI. Tidak ada DB atau Redis lokal di VPS.
+- DEPA (diperbarui D-027): 2 vCPU, RAM 4 GB, disk 30 GB, menjalankan container `@pulih/web` (Next.js standalone), `@pulih/api` (NestJS + Socket.IO), dan Caddy. PostgreSQL serta Storage tetap di Supabase.
+- Build image web dan API dilakukan di GitHub Actions Linux (GHCR), bukan di VPS. Tidak ada DB atau Redis lokal di VPS.
 - Pantau RSS, CPU, dan disk. Upgrade bila tekanan memori berkelanjutan. Latensi jaringan ke region Supabase harus diukur.
 - Batas resource dipasang konservatif setelah profiling, dengan restart policy dan rotasi log.
 
@@ -824,25 +823,24 @@ Performa:
 
 Setup server:
 
-- Satria sebagai PIC: Ubuntu LTS di DEPA, SSH key, user deploy non-root, SSH dibatasi, firewall hanya 80 dan 443, port 3001 tidak publik, Docker dan Compose, reverse proxy Caddy, Cloudflare DNS.
-- Farros mereview migrasi auth dan DB serta secret. Iqbal mengurus env frontend dan preview Vercel.
-- Domain khusus belum ditetapkan. Pilih `<domain>` dan `api.<domain>`, verifikasi kepemilikan, dan pakai record DNS dari Vercel serta IPv4 VPS.
+- Satria sebagai PIC: Ubuntu LTS di DEPA, SSH key, user deploy non-root, SSH dibatasi, firewall hanya 80 dan 443, port internal 3000 (web) dan 3001 (API) tidak publik, Docker dan Compose, reverse proxy Caddy, Cloudflare DNS.
+- Farros mereview migrasi auth dan DB serta secret. Iqbal memvalidasi build dan rilis `@pulih/web` beserta env `NEXT_PUBLIC_*`.
+- Domain khusus belum ditetapkan. Pilih `<domain>` dan `api.<domain>`, verifikasi kepemilikan, dan arahkan record DNS A keduanya ke IPv4 VPS DEPA (D-027).
 - HTTPS dan WSS wajib. Swagger tidak diekspos di produksi kecuali dengan akses terbatas. Health publik tidak memuat info sensitif.
-- Kelayakan Vercel Hobby dan kuota gratis Supabase (termasuk pause) harus diverifikasi sebelum submission dan sampai final. Siapkan anggaran dan kontak cadangan.
+- Kuota gratis Supabase (termasuk pause) dan masa aktif VPS DEPA harus diverifikasi sebelum submission dan sampai final. Siapkan anggaran dan kontak cadangan.
 
 Alur rilis:
 
-1. PR, lalu CI menjalankan lint, typecheck, tes, dan build.
+1. PR, lalu CI menjalankan lint, typecheck, tes, build, serta container smoke test web dan API.
 2. Merge ke develop untuk staging, lalu UAT.
 3. Tag atau merge ke main setelah persetujuan Farros.
-4. Image GHCR immutable dengan commit SHA.
+4. Image GHCR immutable (`pulih-api` dan `pulih-web`) dengan commit SHA dan digest.
 5. Migrasi dengan kredensial terpisah pada langkah terkendali (backup dulu).
-6. Pull image dan compose up.
-7. Smoke check untuk health, auth, check-in, dan chat (sintetis).
-8. Rilis frontend Vercel yang kompatibel dengan API.
-9. Catat digest rilis dan bukti.
+6. Pull image `API_IMAGE` dan `WEB_IMAGE`, lalu compose up di VPS DEPA.
+7. Smoke check untuk health API, halaman web publik, auth, check-in, dan chat (sintetis).
+8. Catat digest rilis (`API_IMAGE` dan `WEB_IMAGE`) beserta bukti.
 
-Aturan tambahan: jangan jalankan migrasi destruktif otomatis saat container start. Rollback memakai digest image sebelumnya. Rollback DB hanya jika aman, selain itu perbaiki ke depan. Frontend bisa di-rollback lewat Vercel. Uji rollback terdokumentasi sebelum final.
+Aturan tambahan: jangan jalankan migrasi destruktif otomatis saat container start. Rollback API maupun web memakai digest image GHCR sebelumnya di `/opt/pulih/.env` lalu compose up (D-027). Rollback DB hanya jika aman, selain itu perbaiki ke depan. Uji rollback terdokumentasi sebelum final.
 
 Monitoring:
 
@@ -935,8 +933,10 @@ Cara kerja:
 | CORS_ORIGINS | API | Origin web yang diizinkan persis |
 | NODE_ENV, PORT | API | production dan 3001 |
 | DEMO_MODE | API | Penanda lingkungan kompetisi sintetis |
-| API_IMAGE | VPS | Digest atau tag GHCR yang immutable |
-| API_DOMAIN | Caddy | Domain backend terverifikasi yang dipilih |
+| API_IMAGE | VPS | Digest atau tag GHCR immutable `pulih-api` |
+| WEB_IMAGE | VPS | Digest atau tag GHCR immutable `pulih-web` (D-027) |
+| API_DOMAIN | Caddy | Domain backend terverifikasi (`api.<domain>`) |
+| WEB_DOMAIN | Caddy | Domain frontend terverifikasi (`<domain>`, D-027) |
 
 Baca SETUP.md untuk bootstrap, CI, dan runbook yang diusulkan. AGENTS.md mengatur perilaku implementasi. Semua ini hanya dokumentasi. Membuat dokumen ini tidak berarti repositori atau infrastruktur cloud sudah disiapkan.
 

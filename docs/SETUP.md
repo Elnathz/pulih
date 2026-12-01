@@ -26,7 +26,7 @@ Simpan `PRD.md`, `TDD.md`, `SETUP.md`, dan `UI-UX-Brief.md` di folder `docs/`. J
 |---|---|
 | Farros | Repo GitHub, Supabase dev dan kompetisi, skema, NestJS, kontrak API, secret backend |
 | Iqbal | Node dan pnpm, Next.js, akses Figma, env web, integrasi API |
-| Satria | Figma, moodboard, logo dan token, pustaka komponen, serah terima layar, VPS Ubuntu di DEPA, domain, Cloudflare, Vercel, GitHub Actions dan GHCR, deployment, QA desain, demo |
+| Satria | Figma, moodboard, logo dan token, pustaka komponen, serah terima layar, VPS Ubuntu di DEPA (API, Web, Caddy), domain, Cloudflare, GitHub Actions dan GHCR, deployment, QA desain, demo |
 
 Alat yang dipasang di semua laptop: Git, VS Code, Node.js LTS dengan versi yang sama (pilih yang kompatibel dengan Next.js, NestJS, dan Prisma saat PoC), dan pnpm.
 
@@ -182,7 +182,7 @@ Alamat lokal:
 
 Jalankan `pnpm dev:web` atau `pnpm dev:api` jika hanya butuh salah satu. Pastikan hot reload bekerja di frontend dan backend.
 
-Iqbal boleh memakai fixture DTO tiruan (berlabel demo) sambil menunggu endpoint. Logika bisnis utama tidak ditulis di frontend. Satria bisa memakai preview Vercel untuk audit desain.
+Iqbal boleh memakai fixture DTO tiruan (berlabel demo) sambil menunggu endpoint. Logika bisnis utama tidak ditulis di frontend. Satria bisa memakai lingkungan staging VPS DEPA atau preview lokal untuk audit desain.
 
 Alur Git:
 
@@ -241,57 +241,61 @@ Review PR: Farros untuk auth, pembayaran, skema, dan chat. Iqbal untuk UI. Satri
 
 ### 6.1 VPS DEPA
 
-- Pilih Ubuntu 24.04 LTS (atau 22.04 LTS yang masih didukung), bukan pfSense.
-- Asumsi spesifikasi: 2 shared vCPU, RAM 2 GB, disk 40 GB, Rp74.000 per bulan berdasarkan konfigurasi yang dibahas. Cek biaya aktual, IP, dan backup.
+- Pilih Ubuntu LTS yang didukung (26.04 LTS atau 24.04 LTS), bukan pfSense.
+- Spesifikasi aktual (diperbarui D-027): 2 shared vCPU, RAM 4 GB, disk 30 GB, menjalankan container `@pulih/web` (Next.js standalone), `@pulih/api` (NestJS + Socket.IO), dan Caddy. Cek biaya aktual, IP, dan kapasitas disk berkala.
 - Buat user deploy dengan SSH key. Nonaktifkan login password dan root SSH setelah akses alternatif teruji.
-- Firewall hanya membuka SSH terbatas, 80, dan 443. Jangan membuka 3001 dan 5432.
+- Firewall hanya membuka SSH terbatas, 80, dan 443. Jangan membuka 3000, 3001, dan 5432.
 - Pasang Docker Engine dan plugin Compose dari dokumentasi resmi sesuai OS.
 - Pastikan disk dan RAM cukup serta rotasi log aktif.
-- Build image di CI, bukan di VPS 2 GB.
+- Build image web dan API dilakukan di CI (GitHub Actions Linux ke GHCR), bukan di VPS.
 
 ### 6.2 Docker dan Caddy
 
-Buat Dockerfile NestJS multi-stage sesuai struktur monorepo:
+Buat Dockerfile multi-stage sesuai struktur monorepo untuk `@pulih/api` (`apps/api/Dockerfile`) dan `@pulih/web` (`apps/web/Dockerfile`, output Next.js standalone sesuai D-027):
 
-- Install dari lockfile root, build API dan contracts, generate Prisma client untuk target Linux.
-- Salin dependensi runtime produksi dan hasil `dist`, jalankan sebagai user non-root.
-- Uji entrypoint dan binary native sebelum rilis. Hindari contoh Dockerfile generik yang tidak cocok dengan versi Prisma dan pnpm.
-- Image GHCR diberi tag SHA commit atau digest, bukan hanya `latest`.
+- Install dari lockfile root, build contracts dan aplikasi target, generate Prisma client untuk target Linux (API).
+- Salin dependensi runtime produksi dan hasil build (`dist` untuk API, `.next/standalone` dan `.next/static` untuk web), jalankan sebagai user non-root.
+- Uji entrypoint, healthcheck, dan rute publik sebelum rilis. Hindari contoh Dockerfile generik yang tidak cocok dengan versi Prisma, Next.js, dan pnpm.
+- Image GHCR (`ghcr.io/elnathz/pulih-api` dan `ghcr.io/elnathz/pulih-web`) diberi tag SHA commit atau digest immutable, bukan hanya `latest`.
 
-Contoh compose (sesuaikan dengan image yang sudah dibangun):
+Acuan konfigurasi lengkap ada di `compose.prod.yml` dan `infra/caddy/Caddyfile` di root repo (rangkuman layanan):
 
 ```yaml
 services:
- api:
- image: ${API_IMAGE}
- env_file: ./api.env
- restart: unless-stopped
- expose: ['3001']
- logging:
- driver: json-file
- options:
- max-size: '10m'
- max-file: '3'
- caddy:
- image: caddy:2
- restart: unless-stopped
- ports: ['80:80', '443:443']
- environment:
- API_DOMAIN: ${API_DOMAIN}
- volumes:
- - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
- - caddy_data:/data
- - caddy_config:/config
+  api:
+    image: ${API_IMAGE}
+    env_file: ./api.env
+    restart: unless-stopped
+    expose: ['3001']
+  web:
+    image: ${WEB_IMAGE}
+    restart: unless-stopped
+    expose: ['3000']
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ['80:80', '443:443']
+    environment:
+      API_DOMAIN: ${API_DOMAIN}
+      WEB_DOMAIN: ${WEB_DOMAIN}
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
 volumes:
- caddy_data:
- caddy_config:
+  caddy_data:
+  caddy_config:
 ```
 
-`infra/caddy/Caddyfile`:
+`infra/caddy/Caddyfile` (ringkas):
 
 ```caddyfile
+{$WEB_DOMAIN} {
+  reverse_proxy web:3000
+}
+
 {$API_DOMAIN} {
- reverse_proxy api:3001
+  reverse_proxy api:3001
 }
 ```
 
@@ -299,28 +303,28 @@ Catatan:
 
 - Caddy mendukung reverse proxy WebSocket secara otomatis.
 - Atur domain dan DNS yang nyata lebih dulu dan izinkan port ACME.
-- `api.env` dimiliki user deploy dengan mode 600. Tidak ada secret di build args maupun image.
-- `API_IMAGE` dan `API_DOMAIN` ada di `.env` compose yang juga privat.
+- `api.env` dimiliki user deploy dengan mode 600. Tidak ada secret di build args maupun image web/API.
+- `API_IMAGE`, `WEB_IMAGE`, `API_DOMAIN`, dan `WEB_DOMAIN` ada di `.env` compose (`/opt/pulih/.env`) yang juga bermode 600.
 - Aktifkan redaksi log secara eksplisit di API. Pasang pembaruan sistem dan batasi akses SSH.
 
-### 6.3 Vercel dan DNS
+### 6.3 Web (Next.js Standalone di VPS DEPA) dan DNS (D-027)
 
-- Buat proyek web dari monorepo dengan root `apps/web`. Izinkan akses ke file workspace, pastikan lockfile pnpm ter-resolve, dan package bersama ter-build.
-- Isi env kompetisi di Vercel (hanya publishable key). Pakai deployment preview untuk staging dengan data dev yang terpisah.
-- Pastikan paket Hobby layak untuk tim dan repo serta tujuan penggunaannya. Ganti paket atau penyedia jika perlu.
-- Pasang domain khusus setelah persetujuan tim.
-- Di Cloudflare DNS, pakai record dari Vercel untuk web dan record A atau AAAA untuk IP publik backend.
-- Mulai dengan DNS-only untuk backend agar verifikasi TLS berjalan. Aktifkan proxy hanya setelah WSS dan SSL tervalidasi. Jika proxy aktif, pakai Full (strict) dan jangan cache API atau auth.
-- CORS memakai origin frontend yang persis. URL redirect Supabase Auth didaftarkan eksplisit. HTTPS dan WSS wajib.
+- Sesuai `D-027`, hosting `@pulih/web` dipindahkan dari Vercel Hobby ke container Next.js standalone (`output: "standalone"`) di VPS DEPA yang dibangun lewat `.github/workflows/release-web.yml` dan disimpan di GHCR (`ghcr.io/elnathz/pulih-web`).
+- Karena Next.js menanam variabel `NEXT_PUBLIC_*` pada saat build, pisahkan konfigurasi lewat **GitHub Actions Environments**: environment `staging` untuk branch `develop` dan environment `production` untuk branch `main`.
+- Isi keempat variabel publik (`NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SOCKET_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) di masing-masing environment. Jangan menyimpannya di level Repository agar `production` tidak mewarisi target `staging`. Job publish wajib gagal sebelum build jika ada variabel yang kosong atau URL targetnya tidak valid; placeholder hanya dipakai pada job smoke PR.
+- Pasang domain khusus setelah persetujuan tim (`<domain>` untuk web dan `api.<domain>` untuk API).
+- Di Cloudflare DNS, arahkan record A untuk `@` (`<domain>`) dan `api` (`api.<domain>`) ke IPv4 publik VPS DEPA.
+- Mulai dengan DNS-only (awan abu-abu) untuk web dan backend agar verifikasi TLS ACME Caddy berjalan. Aktifkan proxy Cloudflare hanya setelah HTTPS, WSS, dan alur login tervalidasi. Jika proxy aktif, pakai mode `Full (strict)` dan jangan cache API, auth, atau halaman personal.
+- CORS memakai origin frontend yang persis (`https://<domain>`). URL redirect Supabase Auth didaftarkan eksplisit per rute. HTTPS dan WSS wajib.
 
 ### 6.4 Checklist rilis CI/CD
 
-1. CI PR hijau. Farros menyetujui skema dan keamanan, Iqbal frontend, Satria operasional.
-2. Build image API di GitHub Actions Linux dan push ke GHCR dengan SHA yang immutable. Beri `packages: write` hanya pada workflow build. Token deploy hanya read untuk pull.
+1. CI PR hijau (termasuk smoke image Linux untuk API dan web). Farros menyetujui skema dan keamanan, Iqbal frontend, Satria operasional.
+2. Build image API (`release-api.yml`) dan image web (`release-web.yml`, terikat ke environment `staging` untuk `develop` atau `production` untuk `main`) di GitHub Actions Linux lalu push ke GHCR dengan SHA dan digest yang immutable. Beri `packages: write` hanya pada workflow build. Token deploy di VPS hanya `read:packages` untuk pull.
 3. Backup sebelum migrasi. Jalankan Prisma `migrate deploy` dengan kredensial migrasi khusus lewat skrip atau container yang disetujui. Jangan memakai `db push` atau reset di produksi. Pastikan migrasi kompatibel dengan API lama.
-4. Perbarui `API_IMAGE`, pull image, lalu `docker compose -f compose.prod.yml up -d`. Jangan menampilkan secret. Jalankan `curl -f https://api.<domain>/api/v1/health` dan verifikasi WSS dengan klien nyata.
-5. Rilis build Next.js yang kompatibel. Smoke test login, check-in, Karya, penolakan role, dan chat (jika aktif). Uji di jendela incognito dengan data sintetis. Catat commit, digest image, waktu, pemilik, dan hasil.
-6. Rollback: kembalikan deployment Vercel dan `API_IMAGE` ke digest terverifikasi sebelumnya, restart compose, lalu smoke test. Rollback database hanya jika jelas aman, selain itu perbaiki ke depan. Latih restore secara terpisah.
+4. Perbarui `API_IMAGE` dan `WEB_IMAGE` di `/opt/pulih/.env`, pull image, lalu `docker compose -f compose.prod.yml --env-file .env up -d`. Jangan menampilkan secret. Jalankan `curl -f https://<domain>/`, `curl -f https://<domain>/jeda`, dan `curl -f https://api.<domain>/api/v1/health`, lalu verifikasi WSS dengan klien nyata.
+5. Smoke test login, check-in, Karya, penolakan role, dan chat (jika aktif) di jendela incognito dengan data sintetis. Catat commit, digest `API_IMAGE` dan `WEB_IMAGE`, waktu, pemilik, dan hasil.
+6. Rollback: kembalikan `WEB_IMAGE` dan/atau `API_IMAGE` di `/opt/pulih/.env` ke digest terverifikasi sebelumnya, pull jika perlu, jalankan `docker compose -f compose.prod.yml --env-file .env up -d`, lalu smoke test (D-027). Rollback database hanya jika jelas aman, selain itu perbaiki ke depan. Latih restore secara terpisah.
 
 ### 6.5 Milestone dan bukti rilis
 
@@ -346,7 +350,7 @@ Harian sebelum submission dan final: uptime, kredit atau saldo, masa berlaku dom
 
 Aturan operasional:
 
-- Pakai monitor health eksternal, bukan container tambahan yang berat di VPS 2 GB.
+- Pakai monitor health eksternal, bukan container tambahan yang berat di VPS.
 - Backup DB terenkripsi dan storage sesuai kebutuhan. Uji restore ke proyek terisolasi. RPO 24 jam dan RTO 2 jam hanya sebagai target pilot.
 - Siapkan dua maintainer berwenang dan MFA bila tersedia.
 - Jangan mengunggah data sensitif nyata sebelum gerbang peluncuran nyata ditinjau.
@@ -362,15 +366,16 @@ Aturan operasional:
 | WSS terputus | HTTPS Caddy, path Socket.IO, guard origin dan room, token kedaluwarsa |
 | VPS kehabisan memori | Build di luar server, metrik memori, proses kecil, upgrade bila terukur |
 | Supabase pause | Verifikasi proyek sebelum menyimpulkan, pulihkan layanan sesuai penyedia |
-| Build Vercel gagal | Root workspace, lockfile, package bersama, paket repo atau tim |
+| Build image web GHCR gagal | Variabel `NEXT_PUBLIC_*` di environment `staging`/`production`, root workspace, lockfile, package bersama, `apps/web/Dockerfile` |
 
 ## 8. Dokumentasi resmi
 
 - Next.js: https://nextjs.org/docs/app
+- Next.js standalone output: https://nextjs.org/docs/app/api-reference/config/next-config-js/output
+- Next.js environment variables: https://nextjs.org/docs/app/guides/environment-variables
 - NestJS: https://docs.nestjs.com/
 - pnpm Workspaces: https://pnpm.io/workspaces
 - Supabase dengan Prisma: https://supabase.com/docs/guides/database/prisma
 - Docker di Ubuntu: https://docs.docker.com/engine/install/ubuntu/
 - Caddy: https://caddyserver.com/docs/
-- Vercel monorepos: https://vercel.com/docs/monorepos
 - GitHub Actions: https://docs.github.com/actions

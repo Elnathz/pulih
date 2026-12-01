@@ -67,12 +67,15 @@ jobs:
       - name: Validate Compose and Caddyfile syntax
         run: |
           API_IMAGE=ghcr.io/elnathz/pulih-api:smoke \
+          WEB_IMAGE=ghcr.io/elnathz/pulih-web:smoke \
           API_DOMAIN=api.example.invalid \
+          WEB_DOMAIN=example.invalid \
           API_ENV_FILE=apps/api/.env.example \
             docker compose -f compose.prod.yml config --quiet
 
           docker run --rm \
             -e API_DOMAIN=api.example.invalid \
+            -e WEB_DOMAIN=example.invalid \
             -v "$PWD/infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro" \
             caddy:2-alpine \
             caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
