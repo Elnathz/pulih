@@ -45,18 +45,23 @@ Terakhir diperbarui: 1 Des 2026
 
 ## Langkah berikutnya
 
-1. Isi `CONSENT_CURRENT_VERSIONS` (HTTPS) di env dev oleh Farros untuk uji E2E penuh `/onboarding` (`POST /me/consents` -> `/dashboard`) dengan akun baru + verifikasi email Brevo + `/auth/callback`.
-2. Setelah token Satria disetujui: ganti `globals.css` ke palet final, lalu cek ulang kontras di ketiga breakpoint.
-3. Lanjut WBS 2.2 (Edukasi Kenali Judol + Kalkulator, memakai endpoint F01 dari PR #11 setelah migrasi dev diterapkan).
+1. Isi `CONSENT_CURRENT_VERSIONS` (HTTPS) di env dev/staging oleh Farros mengarah ke `/ketentuan` dan `/privasi` untuk uji E2E penuh `/onboarding` (`POST /me/consents` -> `/dashboard`) dengan akun baru + verifikasi email Brevo + `/auth/callback`.
+2. Setelah token Satria disetujui (`docs/design/tokens.md`): ganti `globals.css` ke palet final, lalu cek ulang kontras di ketiga breakpoint.
+3. Lanjut WBS 2.4 (Nyala check-in UI & calendar di `/check-in`), WBS 2.6 (Jeda UI), dan WBS 2.2.1 (Landing, `/bantuan`, FAQ).
+
+## WBS 1.9 Lanjutan — Halaman Publik `/ketentuan` dan `/privasi` (1 Des)
+
+- Menambahkan halaman publik statis `/ketentuan` (`apps/web/src/app/(public)/ketentuan/page.tsx`) dan `/privasi` (`apps/web/src/app/(public)/privasi/page.tsx`) plus komponen `apps/web/src/features/legal/` yang merender naskah v1 `2026-11-30-v1` (disinkronkan dari `docs/legal/terms-v1.md` dan `privacy-v1.md` ke dalam `apps/web/src` karena `.dockerignore` mengecualikan `docs/`), serta tautan di `PublicFooter`.
+- Verifikasi lokal (`@pulih/web`): `lint`, `typecheck`, `test` (`31` berkas / `162` tes lulus), serta `next build` kompilasi + TypeScript + generate `31/31` halaman statis berhasil; langkah akhir salin symlink `.next/standalone` terkena `EPERM` Windows di mesin lokal sehingga verifikasi build `standalone` mengandalkan Linux `CI` & `Release Web Image`.
 
 ## Blocker
 
 - Uji E2E penuh jalur consent onboarding (`POST /me/consents` -> `/dashboard`) di browser masih menunggu pengisian `CONSENT_CURRENT_VERSIONS` ber-URL HTTPS di dev oleh Farros (tanpanya `GET /me/consent-versions` membalas `503` dan pengguna ditahan di `/onboarding`). Di laptop pengembang lain, salin `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` ke `apps/web/.env.local`.
 - Token dan frame auth menunggu Satria (WBS 1.4 dan 2.11.2).
 
-## WBS 2.2 Kenali Judol (F01) — PR #14 (1 Des)
+## WBS 2.2 Kenali Judol (F01) — PR #14 Merged (`9e41ef4`, 1 Des)
 
-- Halaman publik `/edukasi` (daftar + pencarian + filter kategori + kalkulator) dan `/edukasi/[slug]` (detail + sumber + 404) sudah di-commit di `dev-iqbal` (PR #14, disetujui Farros dan Satria).
+- Halaman publik `/edukasi` (daftar + pencarian + filter kategori + kalkulator) dan `/edukasi/[slug]` (detail + sumber + 404) sudah di-merge ke `develop` lewat PR #14 (`9e41ef4`, disetujui Farros dan Satria, CI + Docker smoke image lulus).
 - Pembacaan data: **Server Component + `fetch` native** dengan `next: { revalidate: 60 }` (TDD 5.6 mengizinkan cache publik ber-TTL pendek). Tanpa dependensi baru, tanpa TanStack Query supaya metadata SEO tetap jalan.
 - Kedua route mengekspor `instant = false` karena membaca `searchParams`/`params` di luar Suspense; tanpa itu `next build` gagal di Next 16 ("blocking-prerender-dynamic"). Hasil build: `/edukasi` dan `/edukasi/[slug]` bertanda dinamis, 29 halaman lain tetap statis.
 - `body` artikel dirender sebagai **plain text** (`whitespace-pre-line`, `max-w-prose`). Farros mengonfirmasi MVP tetap memakai plain text tanpa parser Markdown.
