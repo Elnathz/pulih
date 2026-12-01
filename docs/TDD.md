@@ -581,6 +581,7 @@ Path relatif terhadap `/api/v1`.
 | PATCH /me | User | Hanya field dalam allowlist |
 | GET /me/consents | User | Daftar consent aktif milik pengguna, termasuk ID untuk pencabutan |
 | GET /me/consent-versions | User dengan profil | Daftar `purpose`, `version`, dan `documentUrl` untuk Terms dan Privacy. Tersedia sebelum consent aktif. 503 bila dokumen wajib belum lengkap |
+| GET /me/optional-consent-versions | User dengan profil | Daftar `purpose`, `version`, dan `documentUrl?` untuk tujuan opsional (`screening`, `intervention`, `partner_summary`, `notifications`) yang dikonfigurasi di `CONSENT_CURRENT_VERSIONS`. Mengembalikan `[]` jika belum disetel; terpisah dari `/me/consent-versions` agar tidak memblokir onboarding wajib |
 | POST /me/consents | User | Header Idempotency-Key dan body purpose, version, granted, consentId; hasilnya catatan |
 | POST /me/export | User | Permintaan ekspor milik sendiri, butuh reauth baru |
 | POST /me/deletion | User | Permintaan penghapusan, butuh reauth baru |
@@ -593,15 +594,15 @@ Path relatif terhadap `/api/v1`.
 | POST /admin/articles/:id/review | Admin reviewer | Minta revisi atau tolak naskah berdasarkan revisi dan alasan |
 | POST /admin/articles/:id/publish | Admin reviewer | Body `revision` dan `confirmNoClinicalGuidance: true`. Setujui dan terbitkan revisi yang lolos gerbang sumber dan tinjauan secara atomik |
 | POST /admin/articles/:id/archive | Admin | Arsipkan artikel terbit dengan alasan dan revisi terkini |
-| GET /screening/instruments/current | Guest | Hanya versi yang disetujui, respons tidak di-log |
-| POST /screening/attempts | User | version, answers (transien), saveConsent, hasilnya skor |
-| GET /screening/attempts | User | Hasil minimal milik sendiri |
+| GET /screening/instruments/current | Guest | Tahap A (sebelum Gate G02 terpenuhi): mengembalikan `{ mode: "REFLECTION_ONLY" }` dengan `no-store` tanpa membaca DB atau skor klinis. Setelah G02 disetujui, hanya mengembalikan versi instrumen yang disetujui; respons tidak di-log |
+| POST /screening/attempts | User | Belum dibuka sebelum Gate G02 (`404`). Setelah G02: `version`, `answers` (transien), pilihan simpan eksplisit, consent `screening` aktif, `Idempotency-Key`, hasilnya skor minimal terenkripsi |
+| GET /screening/attempts | User | Belum dibuka sebelum Gate G02 (`404`). Setelah G02: hasil minimal milik sendiri dengan paginasi cursor dan `no-store` |
 | GET dan PATCH /recovery/profile | User | Preferensi dan pemicu |
 | GET /recovery/plan | User | Versi saat ini |
 | POST /recovery/plans | User | Konfirmasi versi baru |
-| PUT /recovery/checkins/:localDate | User aktif, pemilik | `Idempotency-Key` UUID, `gamblingStatus`, `urgeLevel?`, `triggers?`, `note?`, `revision`. Respons berisi tanggal, revision, dan ringkasan saat ini |
+| PUT /recovery/checkins/:localDate | User aktif, pemilik | `Idempotency-Key` UUID, `gamblingStatus`, `urgeLevel?`, `triggers?`, `note?`, `revision`. Respons berisi tanggal, revision, dan ringkasan saat ini (termasuk `milestones` terstruktur) |
 | GET /recovery/checkins | User, pemilik | `from` dan `to` inklusif, maksimal 93 hari. Respons berisi check-in yang tersimpan. Tanggal tanpa entri berarti belum diisi |
-| GET /recovery/summary | User, pemilik | Hitungan, dua streak, dan kode milestone |
+| GET /recovery/summary | User, pemilik | Hitungan, dua streak, dan daftar milestone terstruktur (`code`, `threshold`, `label`, `unlockedAt`) |
 | GET /interventions/templates | Guest | Query opsional `trigger` dan `urgeLevel` (0–10). Template `APPROVED` berversi dengan penanda `NON_CLINICAL_SELF_HELP`, `clinicalReviewed`, dan rujukan krisis selalu tersedia (D-026); ada fallback statis di web |
 | POST /interventions/sessions | User aktif, pemilik | Header `Idempotency-Key` UUID; mensyaratkan consent `intervention` aktif di database. Body `templateId`, `triggerCode`, `beforeLevel?`, `afterLevel?`, `chosenActions`, `skippedSteps?`, `readyForKarya?`, `completed?` |
 | GET /interventions/sessions | User, pemilik | Riwayat sesi Jeda milik sendiri dengan paginasi cursor `(createdAt, id)` maksimal 50 dan `no-store` |

@@ -3,11 +3,28 @@
 Pemilik: Farros (Project Lead dan Backend Engineer). Branch kerja: `dev-eln`.
 Hanya Farros dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: 1 Des 2026.
+Terakhir diperbarui: 2 Des 2026.
+
+## Serah terima Kenali Diri WBS 2.7 Tahap A dan perbaikan kontrak
+
+- WBS 2.7.1 Tahap A (F09 Kenali Diri) selesai di `dev-eln` sesuai [rancangan 2026-12-01](../superpowers/specs/2026-12-01-wbs-2-7-screening-design.md):
+  - `GET /api/v1/screening/instruments/current` (`@Public()`, `Cache-Control: no-store`) mengembalikan `{ data: { mode: "REFLECTION_ONLY" } }` tanpa membaca DB, tanpa skor klinis, dan tanpa migrasi baru.
+  - `POST /api/v1/screening/attempts` dan `GET /api/v1/screening/attempts` sengaja tetap `404` sampai Gate G02 (instrumen dan reviewer profesional) terpenuhi. Checklist `2.7.1` tetap terbuka sampai Tahap B selesai.
+  - Iqbal (WBS 2.8): pakai `mode === "REFLECTION_ONLY"` dari endpoint publik ini dan sediakan fallback refleksi statis lokal bila API tidak tersedia. Simpan jawaban refleksi hanya di state memori halaman (jangan kirim ke API, query string, `localStorage`, `sessionStorage`, atau analitik) dan sertakan bukti uji jaringan browser bahwa jawaban tidak pernah dikirim keluar.
+- Perbaikan discovery consent opsional (tindak lanjut review PR #15):
+  - Ditambahkan `GET /api/v1/me/optional-consent-versions` (`@AllowConsentSetup()`, role `USER`/`PARTNER`/`PROFESSIONAL`/`MODERATOR`/`ADMIN`, `no-store`) yang mengembalikan `{ data: { purpose, version, documentUrl? }[] }` untuk tujuan opsional (`screening`, `intervention`, `partner_summary`, `notifications`) yang dikonfigurasi di `CONSENT_CURRENT_VERSIONS`, dan mengembalikan `[]` (bukan `503`) bila belum disetel.
+  - Sengaja dipisah dari `GET /api/v1/me/consent-versions` agar `OnboardingGate` web tidak menganggap consent opsional sebagai syarat wajib onboarding.
+  - Iqbal (WBS 2.6 Jeda): baca versi aktif `intervention` dari `GET /api/v1/me/optional-consent-versions` (jika ada) sebelum memanggil `POST /api/v1/me/consents` saat user menyalakan simpan sesi Jeda.
+- Perbaikan milestone terstruktur Nyala (tindak lanjut review PR #13):
+  - `GET /api/v1/recovery/summary` dan `PUT /api/v1/recovery/checkins/:localDate` sekarang mengembalikan `milestones` berupa `{ code, threshold, label, unlockedAt }[]` menggantikan `string[]` (aman karena UI WBS 2.4 belum mulai).
+  - Iqbal (WBS 2.4 Nyala): langsung pakai `label`, `threshold`, dan `unlockedAt` dari API tanpa membuat tabel label sendiri di frontend.
+- Penyelarasan `docs/legal/privacy-v1.md` bagian 5 (tindak lanjut review PR #17 & D-027):
+  - Menambahkan VPS DEPA (hosting web Next.js, API, dan Caddy) serta Cloudflare (DNS) ke daftar penyedia.
+  - Iqbal: saat finalisasi naskah legal (lanjutan PR #17), sinkronkan bagian 5 di `apps/web/src/features/legal/legal-documents.ts` dengan `docs/legal/privacy-v1.md`.
 
 ## Serah terima Jeda WBS 2.5
 
-- WBS 2.5.1 (F11 Jeda) selesai diimplementasikan di lokal `dev-eln` sesuai D-026 (Pendekatan A): migrasi `20261201013000_intervention_jeda` di schema `pulih_private` berisi tabel `intervention_templates` (5 template bantu diri non-klinis dasar berstatus `APPROVED` dengan `clinicalReviewed: false` dan sumber resmi HTTPS) serta `intervention_sessions`.
+- WBS 2.5.1 (F11 Jeda) selesai di-merge lewat PR #15 sesuai D-026 (Pendekatan A): migrasi `20261201013000_intervention_jeda` di schema `pulih_private` berisi tabel `intervention_templates` (5 template bantu diri non-klinis dasar berstatus `APPROVED` dengan `clinicalReviewed: false` dan sumber resmi HTTPS) serta `intervention_sessions`.
 - Kontrak API di `@pulih/contracts` dan [TDD 6.2](../TDD.md#62-katalog-endpoint):
   - `GET /api/v1/interventions/templates` (`@Public()`, query opsional `trigger` dan `urgeLevel` 0 sampai 10): selalu menyertakan `crisisReferral`, `disclaimer`, `guidanceScope: "NON_CLINICAL_SELF_HELP"`, `highDistress`, dan `showKaryaOption: false`.
   - `POST /api/v1/interventions/sessions` (`@Roles('USER')`, header `Idempotency-Key` UUID): mensyaratkan consent `intervention` aktif di database (tolak `403` bila belum aktif), memvalidasi `chosenActions` terhadap langkah template `APPROVED`, dan tidak mengaktifkan `showKaryaOption` saat distres tinggi (`>= 8`).
@@ -35,7 +52,7 @@ Terakhir diperbarui: 1 Des 2026.
 
 - PR #9 (`dev-iqbal`), PR #11 (kontrak D-025), dan PR #12 (`docs/legal/terms-v1.md` dan `docs/legal/privacy-v1.md`, versi `2026-11-30-v1`) sudah di-merge ke `develop`.
 - SMTP dev: Custom SMTP Brevo dipasang pada proyek Supabase dev dengan pengirim `senyumbersamapulih@gmail.com` (kredensial SMTP hanya disimpan di dashboard Supabase, tidak di repo atau `.env`). Karena masih memakai alamat Gmail tanpa domain khusus, email uji dapat masuk ke folder Spam. Untuk kompetisi nanti akan memakai domain resmi dengan record DKIM dan DMARC di Cloudflare bersama Satria.
-- Lanjutan untuk uji live grant consent (Opsi A): Iqbal menampilkan `docs/legal/terms-v1.md` dan `docs/legal/privacy-v1.md` di rute publik `/ketentuan` dan `/privasi` pada `@pulih/web`. Setelah Vercel Preview/Production aktif (WBS 1.12), Farros mengisi `CONSENT_CURRENT_VERSIONS` dengan URL HTTPS publik kedua halaman tersebut.
+- Lanjutan untuk uji live grant consent (Opsi A): Iqbal sudah membuat halaman publik `/ketentuan` dan `/privasi` pada `@pulih/web` (PR #17). Setelah staging VPS DEPA aktif dengan HTTPS (D-027, WBS 1.12) dan naskah legal final disetujui, Farros mengisi `CONSENT_CURRENT_VERSIONS` dengan URL HTTPS publik kedua halaman tersebut.
 
 ## Riwayat fondasi
 

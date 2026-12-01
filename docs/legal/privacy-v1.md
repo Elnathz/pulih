@@ -49,9 +49,11 @@ Pulih membatasi data yang dikumpulkan sesuai kebutuhan fitur yang tersedia.
 
 ## 5. Penyedia layanan pihak ketiga yang digunakan
 
-Pada lingkungan pengujian, Pulih menggunakan penyedia berikut untuk menyiapkan dan menjalankan alur akun demo.
+Pada lingkungan pengujian dan demo, Pulih menggunakan penyedia berikut untuk menyiapkan dan menjalankan layanan.
 - Supabase (autentikasi email dan basis data PostgreSQL).
 - Brevo (pengiriman email transaksional untuk verifikasi akun dan atur ulang kata sandi melalui Supabase Auth).
+- VPS DEPA (hosting aplikasi web Next.js, layanan API, dan reverse proxy Caddy dengan enkripsi HTTPS; lihat D-027).
+- Cloudflare (pengelolaan DNS domain Pulih).
 
 ## 6. Hak pengguna dan kendali persetujuan
 
