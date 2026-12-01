@@ -100,6 +100,37 @@ describe('profile endpoint (e2e)', () => {
     }
   });
 
+  it('exposes configured optional consent versions without failing when unset', async () => {
+    const server = app.getHttpServer();
+    await request(server).get('/api/v1/me/optional-consent-versions').expect(401);
+
+    vi.stubEnv('CONSENT_CURRENT_VERSIONS', '');
+    try {
+      const empty = await request(server).get('/api/v1/me/optional-consent-versions')
+        .set('Authorization', 'Bearer synthetic-token').expect(200);
+      expect(empty.body).toEqual({ data: [] });
+      expect(empty.headers['cache-control']).toContain('no-store');
+    } finally {
+      vi.unstubAllEnvs();
+    }
+
+    vi.stubEnv('CONSENT_CURRENT_VERSIONS', JSON.stringify({
+      terms: { version: 'test-terms', documentUrl: 'https://example.test/terms/test-terms' },
+      privacy: { version: 'test-privacy', documentUrl: 'https://example.test/privacy/test-privacy' },
+      intervention: '2026-12-01-v1',
+    }));
+    try {
+      const result = await request(server).get('/api/v1/me/optional-consent-versions')
+        .set('Authorization', 'Bearer synthetic-token').expect(200);
+      expect(result.body.data).toEqual([
+        { purpose: 'intervention', version: '2026-12-01-v1' },
+      ]);
+      expect(result.headers['cache-control']).toContain('no-store');
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('accepts a verified bootstrap request without trusting a client role', async () => {
     const valid = { username: 'samaran', timezone: 'Asia/Jakarta', adultConsent: true };
     const result = await request(app.getHttpServer()).post('/api/v1/me/bootstrap')

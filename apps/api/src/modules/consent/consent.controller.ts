@@ -5,8 +5,12 @@ import type { Request } from 'express';
 import { AllowConsentSetup, Roles } from '../auth/auth.decorators.js';
 import type { RequestIdentity } from '../auth/auth.service.js';
 import { ConsentService } from './consent.service.js';
-import { listRequiredConsentDocuments } from './consent-version.js';
-import { ConsentDocumentsEnvelopeDto, ConsentDocumentsUnavailableEnvelopeDto } from './dto/consent-document.dto.js';
+import { listOptionalConsentVersions, listRequiredConsentDocuments } from './consent-version.js';
+import {
+  ConsentDocumentsEnvelopeDto,
+  ConsentDocumentsUnavailableEnvelopeDto,
+  OptionalConsentVersionsEnvelopeDto,
+} from './dto/consent-document.dto.js';
 import { ConsentEnvelopeDto, ConsentListEnvelopeDto } from './dto/consent-response.dto.js';
 import { RecordConsentDto } from './dto/record-consent.dto.js';
 
@@ -26,6 +30,13 @@ export class ConsentController {
   })
   documents(): ConsentDocumentsEnvelopeDto {
     return { data: listRequiredConsentDocuments(process.env.CONSENT_CURRENT_VERSIONS) };
+  }
+
+  @Get('optional-consent-versions')
+  @Roles('USER', 'PARTNER', 'PROFESSIONAL', 'MODERATOR', 'ADMIN')
+  @ApiOkResponse({ type: OptionalConsentVersionsEnvelopeDto })
+  optionalVersions(): OptionalConsentVersionsEnvelopeDto {
+    return { data: listOptionalConsentVersions(process.env.CONSENT_CURRENT_VERSIONS) };
   }
 
   @Get('consents')
