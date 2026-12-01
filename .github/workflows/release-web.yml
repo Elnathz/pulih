@@ -1,7 +1,9 @@
-# Linux Docker build, container smoke test, and GHCR publish for @pulih/web (WBS 1.11 & 1.12, D-026).
+# Linux Docker build, container smoke test, and GHCR publish for @pulih/web (WBS 1.11 & 1.12, D-027).
 # Security rules (docs/SETUP.md 5-6, docs/TDD.md 10, AGENTS.md 10):
 # - Only public NEXT_PUBLIC_* variables may be passed as Docker build args (never secrets).
-# - PRs run build + smoke test with read-only permissions; GHCR push runs only on develop/main.
+# - PRs run build + smoke test with read-only permissions and safe placeholders; GHCR push runs only on develop/main.
+# - Branch-to-environment binding: develop -> GitHub Actions environment 'staging', main -> 'production'.
+# - Publish fails fast before Docker build if any required NEXT_PUBLIC_* variable is empty or invalid.
 # - Every image pushed gets an immutable commit SHA tag and digest (never relying on :latest).
 
 name: Release Web Image
@@ -142,12 +144,127 @@ jobs:
     if: >-
       (github.event_name == 'push' && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main'))
       || (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main'))
+    environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
       packages: write
     steps:
+      - name: Validate target environment public build variables
+        id: pubvars
+        env:
+          TARGET_ENV: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
+          VAR_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
+          VAR_SOCKET_URL: ${{ vars.NEXT_PUBLIC_SOCKET_URL }}
+          VAR_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          VAR_SUPABASE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          set -euo pipefail
+          errors=0
+
+          case "$GITHUB_REF" in
+            refs/heads/develop) expected_env="staging" ;;
+            refs/heads/main) expected_env="production" ;;
+            *)
+              echo "::error::Unsupported ref for publish: ${GITHUB_REF}"
+              exit 1
+              ;;
+          esac
+
+          if [ "$TARGET_ENV" != "$expected_env" ]; then
+            echo "::error::Environment mismatch for ${GITHUB_REF}: expected '${expected_env}', got '${TARGET_ENV}'."
+            exit 1
+          fi
+
+          echo "Validating NEXT_PUBLIC_* build variables for environment '${TARGET_ENV}' (ref: ${GITHUB_REF})"
+
+          check_https_url() {
+            local name="$1"
+            local val="$2"
+            local mode="$3"
+
+            if [ -z "$val" ]; then
+              echo "::error::${name} is empty in GitHub Actions environment '${TARGET_ENV}'."
+              errors=1
+              return
+            fi
+
+            if [[ "$val" =~ [[:space:]] ]]; then
+              echo "::error::${name} must not contain whitespace."
+              errors=1
+              return
+            fi
+
+            if [[ ! "$val" =~ ^https://([A-Za-z0-9-]+\.)+[A-Za-z]{2,}(:[0-9]+)?(/.*)?$ ]]; then
+              echo "::error::${name} must be a valid HTTPS URL with a public hostname."
+              errors=1
+              return
+            fi
+
+            local lower="${val,,}"
+            if [[ "$lower" =~ ^https://(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(:|/|$) ]] \
+              || [[ "$lower" =~ ^https://[^/]*\.localhost(:|/|$) ]] \
+              || [[ "$lower" == *".invalid"* ]] \
+              || [[ "$lower" =~ ^https://([^/]*\.)?example\.(com|org|net)(:|/|$) ]] \
+              || [[ "$lower" == *"replace_me"* ]] \
+              || [[ "$lower" == *"<domain>"* ]]; then
+              echo "::error::${name} must not point to localhost or a placeholder domain."
+              errors=1
+              return
+            fi
+
+            if [ "$mode" = "api" ]; then
+              if [[ ! "$val" =~ ^https://([A-Za-z0-9-]+\.)+[A-Za-z]{2,}(:[0-9]+)?/api/v1$ ]]; then
+                echo "::error::${name} must end with /api/v1 without a trailing slash (e.g. https://api.example.id/api/v1)."
+                errors=1
+                return
+              fi
+            elif [ "$mode" = "origin" ]; then
+              if [[ ! "$val" =~ ^https://([A-Za-z0-9-]+\.)+[A-Za-z]{2,}(:[0-9]+)?$ ]]; then
+                echo "::error::${name} must be a bare HTTPS origin without path or trailing slash (e.g. https://api.example.id)."
+                errors=1
+                return
+              fi
+            fi
+          }
+
+          check_https_url "NEXT_PUBLIC_API_URL" "$VAR_API_URL" "api"
+          check_https_url "NEXT_PUBLIC_SOCKET_URL" "$VAR_SOCKET_URL" "origin"
+          check_https_url "NEXT_PUBLIC_SUPABASE_URL" "$VAR_SUPABASE_URL" "origin"
+
+          if [ -z "$VAR_SUPABASE_KEY" ]; then
+            echo "::error::NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY is empty in GitHub Actions environment '${TARGET_ENV}'."
+            errors=1
+          elif [[ "$VAR_SUPABASE_KEY" =~ [[:space:]] ]]; then
+            echo "::error::NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY must not contain whitespace."
+            errors=1
+          elif [[ "$VAR_SUPABASE_KEY" == sb_secret_* ]]; then
+            echo "::error::NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY must not use a secret key (sb_secret_*)."
+            errors=1
+          elif [[ ! "$VAR_SUPABASE_KEY" =~ ^sb_publishable_[A-Za-z0-9._-]{8,}$ ]]; then
+            echo "::error::NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY must be a valid Supabase publishable key (sb_publishable_*)."
+            errors=1
+          elif [[ "${VAR_SUPABASE_KEY,,}" == *"placeholder"* ]] \
+            || [[ "${VAR_SUPABASE_KEY,,}" == *"smoke"* ]] \
+            || [[ "${VAR_SUPABASE_KEY,,}" == *"replace_me"* ]]; then
+            echo "::error::NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY must not be a smoke or placeholder value."
+            errors=1
+          fi
+
+          if [ "$errors" -ne 0 ]; then
+            echo "Aborting publish before Docker build. Set all four public NEXT_PUBLIC_* variables in GitHub Actions Environment '${TARGET_ENV}'."
+            exit 1
+          fi
+
+          {
+            echo "target_env=${TARGET_ENV}"
+            echo "api_url=${VAR_API_URL}"
+            echo "socket_url=${VAR_SOCKET_URL}"
+            echo "supabase_url=${VAR_SUPABASE_URL}"
+            echo "supabase_key=${VAR_SUPABASE_KEY}"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -172,19 +289,6 @@ jobs:
             type=sha,prefix=sha-,format=short
             type=ref,event=branch
 
-      - name: Resolve public build arguments (non-secret)
-        id: pubvars
-        env:
-          VAR_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
-          VAR_SOCKET_URL: ${{ vars.NEXT_PUBLIC_SOCKET_URL }}
-          VAR_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
-          VAR_SUPABASE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
-        run: |
-          echo "api_url=${VAR_API_URL:-http://localhost:3001/api/v1}" >> "$GITHUB_OUTPUT"
-          echo "socket_url=${VAR_SOCKET_URL:-http://localhost:3001}" >> "$GITHUB_OUTPUT"
-          echo "supabase_url=${VAR_SUPABASE_URL}" >> "$GITHUB_OUTPUT"
-          echo "supabase_key=${VAR_SUPABASE_KEY}" >> "$GITHUB_OUTPUT"
-
       - name: Build and push Linux web image
         id: push
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -205,6 +309,8 @@ jobs:
 
       - name: Record immutable digest in job summary
         env:
+          TARGET_ENV: ${{ steps.pubvars.outputs.target_env }}
+          API_URL: ${{ steps.pubvars.outputs.api_url }}
           IMAGE_DIGEST: ${{ steps.push.outputs.digest }}
           IMAGE_TAGS: ${{ steps.meta.outputs.tags }}
         run: |
@@ -212,6 +318,8 @@ jobs:
           {
             echo "## Pulih Web Image Published"
             echo ""
+            echo "- Environment: \`${TARGET_ENV}\` (branch \`${GITHUB_REF_NAME}\`)"
+            echo "- Target API URL: \`${API_URL}\`"
             echo "- Immutable digest: \`${image_repo}@${IMAGE_DIGEST}\`"
             echo "- Tags:"
             while IFS= read -r tag; do
