@@ -1,8 +1,8 @@
 # Panduan Docker, GHCR, dan Deploy VPS DEPA untuk API serta Web (WBS 1.11 dan WBS 1.12)
 
-Dokumen ini menjadi runbook operasional untuk WBS 1.11 (Dockerfile API dan Web, Compose produksi, Caddy, healthcheck) dan WBS 1.12 (pipeline GHCR Linux untuk `@pulih/api` dan `@pulih/web`, serta review CI). Sesuai `D-026`, hosting `@pulih/web` dipindahkan dari Vercel Hobby ke VPS DEPA (RAM 4 GB) bersama `@pulih/api` di belakang Caddy.
+Dokumen ini menjadi runbook operasional untuk WBS 1.11 (Dockerfile API dan Web, Compose produksi, Caddy, healthcheck) dan WBS 1.12 (pipeline GHCR Linux untuk `@pulih/api` dan `@pulih/web`, serta review CI). Sesuai `D-027`, hosting `@pulih/web` dipindahkan dari Vercel Hobby ke VPS DEPA (RAM 4 GB) bersama `@pulih/api` di belakang Caddy.
 
-Acuan: `docs/TDD.md` bagian 10 dan 14, `docs/SETUP.md` bagian 5 dan 6, `AGENTS.md` bagian 1.2, 6, 10, dan 17, `docs/decisions.md` (D-006, D-012, D-026), serta `infra/vps-and-dns-plan.md`.
+Acuan: `docs/TDD.md` bagian 10 dan 14, `docs/SETUP.md` bagian 5 dan 6, `AGENTS.md` bagian 1.2, 6, 10, dan 17, `docs/decisions.md` (D-006, D-012, D-027), serta `infra/vps-and-dns-plan.md`.
 
 ## 1. Catatan review CI existing (`.github/workflows/ci.yml`, D-012)
 
@@ -78,20 +78,21 @@ Jika rilis baru API atau Web gagal healthcheck atau memunculkan 5xx:
    ```
 3. Jika migrasi database sudah telanjur naik, koordinasikan dengan Farros: hanya rollback skema bila aman, selain itu perbaiki ke depan (TDD bagian 10).
 
-## 4. Pipeline build & GHCR untuk `@pulih/web` (`release-web.yml`, D-026)
+## 4. Pipeline build & GHCR untuk `@pulih/web` (`release-web.yml`, D-027)
 
 Menggantikan Vercel Hobby (yang memblokir commit kontributor lain pada repository privat dengan `TEAM_ACCESS_REQUIRED`), `@pulih/web` kini dibungkus sebagai container Next.js *standalone* (`apps/web/Dockerfile`) dan dipublikasikan ke GHCR (`ghcr.io/elnathz/pulih-web`) lewat `.github/workflows/release-web.yml`:
 
-1. Pada setiap PR ke `develop` atau `main`, job `build-and-smoke` memvalidasi `compose.prod.yml` dan `infra/caddy/Caddyfile`, membangun image `linux/amd64`, lalu menjalankan container *smoke test* (memastikan `HEALTHCHECK` berstatus `healthy`, berjalan non-root UID bukan `0`, dan rute publik `/` serta `/jeda` menjawab HTTP `200`).
-2. Saat PR di-merge ke `develop` atau `main` (atau lewat `workflow_dispatch`), job `publish-ghcr` mendorong image immutable `ghcr.io/elnathz/pulih-web` dengan tag `sha-<shortsha>` serta tag branch, dan mencetak digest `sha256:...` di Job Summary.
-3. Variabel publik web (`NEXT_PUBLIC_*`) untuk build GHCR disimpan di GitHub Actions Repository Variables (`Settings -> Secrets and variables -> Actions -> Variables`, HANYA variabel publik dan BUKAN secret):
-   - `NEXT_PUBLIC_API_URL` -> `https://api.<domain>/api/v1`
-   - `NEXT_PUBLIC_SOCKET_URL` -> `https://api.<domain>`
-   - `NEXT_PUBLIC_SUPABASE_URL` -> URL proyek Supabase target (tanpa garis miring di akhir)
-   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` -> publishable key Supabase target (`sb_publishable_...`)
-4. Dilarang keras memasukkan `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL`, `DIRECT_URL`, `APP_ENCRYPTION_KEY`, atau `REPORT_HMAC_KEY` ke build args atau variabel `NEXT_PUBLIC_*`.
-5. Setelah image web berjalan di VPS DEPA pada `https://<domain>`, daftarkan URL callback eksplisit (`https://<domain>/auth/callback`, `https://<domain>/auth/confirm`, `https://<domain>/atur-ulang-password`) di Redirect URLs proyek Supabase Auth dan pastikan `CORS_ORIGINS=https://<domain>` di `/opt/pulih/api.env`.
-6. Workflow lama `.github/workflows/deploy-web.yml` telah dinonaktifkan dari pemicu PR/push (`workflow_dispatch` saja, berstatus deprecated) agar tidak memunculkan kegagalan `TEAM_ACCESS_REQUIRED`.
+1. Pada setiap PR ke `develop` atau `main`, job `build-and-smoke` memvalidasi `compose.prod.yml` dan `infra/caddy/Caddyfile`, membangun image `linux/amd64` dengan *placeholder* publik aman, lalu menjalankan container *smoke test* (memastikan `HEALTHCHECK` berstatus `healthy`, berjalan non-root UID bukan `0`, dan rute publik `/` serta `/jeda` menjawab HTTP `200`).
+2. Saat PR di-merge ke `develop` atau `main` (atau lewat `workflow_dispatch` pada kedua branch itu), job `publish-ghcr` terikat ke GitHub Actions Environment sesuai branch (`develop` -> environment `staging`, `main` -> environment `production`), mendorong image immutable `ghcr.io/elnathz/pulih-web` dengan tag `sha-<shortsha>` serta tag branch, dan mencetak nama environment, target API URL, serta digest `sha256:...` di Job Summary.
+3. Karena Next.js menanam variabel `NEXT_PUBLIC_*` pada saat build, keempat variabel publik wajib disimpan di **GitHub Actions Environment Variables** (`Settings -> Environments -> staging` untuk `develop` dan `production` untuk `main`, HANYA variabel publik dan BUKAN secret). Jangan menyimpan keempat variabel tersebut di level Repository agar `production` tidak bisa mewarisi konfigurasi `staging`:
+   - `NEXT_PUBLIC_API_URL` -> `https://api.<domain>/api/v1` (wajib HTTPS publik dan berakhir `/api/v1`)
+   - `NEXT_PUBLIC_SOCKET_URL` -> `https://api.<domain>` (wajib origin HTTPS publik tanpa path atau trailing slash)
+   - `NEXT_PUBLIC_SUPABASE_URL` -> `https://<project-ref>.supabase.co` (wajib origin HTTPS publik tanpa `/rest/v1` atau trailing slash)
+   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` -> publishable key Supabase target (`sb_publishable_...`, bukan `sb_secret_...` dan bukan placeholder)
+4. Job `publish-ghcr` memvalidasi keempat variabel tersebut sebelum build Docker. Jika ada variabel yang kosong, mengandung spasi, mengarah ke `localhost` / domain placeholder, atau berformat tidak sah, job langsung gagal (*fail-fast*) sehingga image rusak tidak pernah terbit ke GHCR.
+5. Dilarang keras memasukkan `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL`, `DIRECT_URL`, `APP_ENCRYPTION_KEY`, atau `REPORT_HMAC_KEY` ke build args atau variabel `NEXT_PUBLIC_*`.
+6. Setelah image web berjalan di VPS DEPA pada `https://<domain>`, daftarkan URL callback eksplisit (`https://<domain>/auth/callback`, `https://<domain>/auth/confirm`, `https://<domain>/atur-ulang-password`) di Redirect URLs proyek Supabase Auth dan pastikan `CORS_ORIGINS=https://<domain>` di `/opt/pulih/api.env`.
+7. Workflow lama `.github/workflows/deploy-web.yml` telah dinonaktifkan dari pemicu PR/push (`workflow_dispatch` saja, berstatus deprecated) agar tidak memunculkan kegagalan `TEAM_ACCESS_REQUIRED`.
 
 ## 5. Checklist bukti penyelesaian WBS 1.11 dan 1.12
 

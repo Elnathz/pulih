@@ -797,7 +797,7 @@ Ini adalah default rekayasa untuk pilot sintetis, bukan penetapan retensi menuru
 | Supabase Auth | Auth dan JWT | Refresh sekali, kedaluwarsa mengarah ke login, Jeda publik tidak terpengaruh |
 | Supabase PostgreSQL | Transaksi Prisma | 503 dengan request ID, retry hanya untuk operasi aman dan idempotent |
 | Supabase Storage | File privat | Retry upload, signed key kedaluwarsa, pembersihan file yatim |
-| DEPA dan Caddy | Web (Next.js standalone), API, dan WSS (D-026) | Restart container, pulihkan digest GHCR sebelumnya (`WEB_IMAGE` / `API_IMAGE`) |
+| DEPA dan Caddy | Web (Next.js standalone), API, dan WSS (D-027) | Restart container, pulihkan digest GHCR sebelumnya (`WEB_IMAGE` / `API_IMAGE`) |
 | Rujukan resmi | Tautan eksternal | Verifikasi berkala, tanpa ketersediaan karangan |
 | AduanKonten dan CekRekening | Pelaporan eksternal | Serah terima manual user atau admin, tanpa asumsi API |
 
@@ -813,7 +813,7 @@ Performa:
 - Cache hanya artikel dan template publik. Respons privat no-store.
 - Paginasi cursor, DTO proyeksi terbatas, hindari N+1, filter beralaskan indeks, koneksi Prisma pooled.
 - Target beban awal: 20 VU dengan alur campuran realistis (publik, check-in, daftar pekerjaan, 10 socket chat bersamaan), p95 baca di bawah 500 ms, mutasi di bawah 1 detik, galat di bawah 1%. Laporan benchmark yang sebenarnya mencatat kondisi dan bottleneck, bukan janji.
-- DEPA (diperbarui D-026): 2 vCPU, RAM 4 GB, disk 30 GB, menjalankan container `@pulih/web` (Next.js standalone), `@pulih/api` (NestJS + Socket.IO), dan Caddy. PostgreSQL serta Storage tetap di Supabase.
+- DEPA (diperbarui D-027): 2 vCPU, RAM 4 GB, disk 30 GB, menjalankan container `@pulih/web` (Next.js standalone), `@pulih/api` (NestJS + Socket.IO), dan Caddy. PostgreSQL serta Storage tetap di Supabase.
 - Build image web dan API dilakukan di GitHub Actions Linux (GHCR), bukan di VPS. Tidak ada DB atau Redis lokal di VPS.
 - Pantau RSS, CPU, dan disk. Upgrade bila tekanan memori berkelanjutan. Latensi jaringan ke region Supabase harus diukur.
 - Batas resource dipasang konservatif setelah profiling, dengan restart policy dan rotasi log.
@@ -824,7 +824,7 @@ Setup server:
 
 - Satria sebagai PIC: Ubuntu LTS di DEPA, SSH key, user deploy non-root, SSH dibatasi, firewall hanya 80 dan 443, port internal 3000 (web) dan 3001 (API) tidak publik, Docker dan Compose, reverse proxy Caddy, Cloudflare DNS.
 - Farros mereview migrasi auth dan DB serta secret. Iqbal memvalidasi build dan rilis `@pulih/web` beserta env `NEXT_PUBLIC_*`.
-- Domain khusus belum ditetapkan. Pilih `<domain>` dan `api.<domain>`, verifikasi kepemilikan, dan arahkan record DNS A keduanya ke IPv4 VPS DEPA (D-026).
+- Domain khusus belum ditetapkan. Pilih `<domain>` dan `api.<domain>`, verifikasi kepemilikan, dan arahkan record DNS A keduanya ke IPv4 VPS DEPA (D-027).
 - HTTPS dan WSS wajib. Swagger tidak diekspos di produksi kecuali dengan akses terbatas. Health publik tidak memuat info sensitif.
 - Kuota gratis Supabase (termasuk pause) dan masa aktif VPS DEPA harus diverifikasi sebelum submission dan sampai final. Siapkan anggaran dan kontak cadangan.
 
@@ -839,7 +839,7 @@ Alur rilis:
 7. Smoke check untuk health API, halaman web publik, auth, check-in, dan chat (sintetis).
 8. Catat digest rilis (`API_IMAGE` dan `WEB_IMAGE`) beserta bukti.
 
-Aturan tambahan: jangan jalankan migrasi destruktif otomatis saat container start. Rollback API maupun web memakai digest image GHCR sebelumnya di `/opt/pulih/.env` lalu compose up (D-026). Rollback DB hanya jika aman, selain itu perbaiki ke depan. Uji rollback terdokumentasi sebelum final.
+Aturan tambahan: jangan jalankan migrasi destruktif otomatis saat container start. Rollback API maupun web memakai digest image GHCR sebelumnya di `/opt/pulih/.env` lalu compose up (D-027). Rollback DB hanya jika aman, selain itu perbaiki ke depan. Uji rollback terdokumentasi sebelum final.
 
 Monitoring:
 
@@ -933,9 +933,9 @@ Cara kerja:
 | NODE_ENV, PORT | API | production dan 3001 |
 | DEMO_MODE | API | Penanda lingkungan kompetisi sintetis |
 | API_IMAGE | VPS | Digest atau tag GHCR immutable `pulih-api` |
-| WEB_IMAGE | VPS | Digest atau tag GHCR immutable `pulih-web` (D-026) |
+| WEB_IMAGE | VPS | Digest atau tag GHCR immutable `pulih-web` (D-027) |
 | API_DOMAIN | Caddy | Domain backend terverifikasi (`api.<domain>`) |
-| WEB_DOMAIN | Caddy | Domain frontend terverifikasi (`<domain>`, D-026) |
+| WEB_DOMAIN | Caddy | Domain frontend terverifikasi (`<domain>`, D-027) |
 
 Baca SETUP.md untuk bootstrap, CI, dan runbook yang diusulkan. AGENTS.md mengatur perilaku implementasi. Semua ini hanya dokumentasi. Membuat dokumen ini tidak berarti repositori atau infrastruktur cloud sudah disiapkan.
 

@@ -1,9 +1,9 @@
-# Production Docker Compose stack for the Pulih DEPA VPS (WBS 1.11, updated D-026).
+# Production Docker Compose stack for the Pulih DEPA VPS (WBS 1.11, updated D-027).
 # Usage on VPS (/opt/pulih):
 #   docker compose -f compose.prod.yml --env-file .env pull
 #   docker compose -f compose.prod.yml --env-file .env up -d
 #
-# Rules (docs/SETUP.md 6.2, docs/TDD.md 10, docs/decisions.md D-026):
+# Rules (docs/SETUP.md 6.2, docs/TDD.md 10, docs/decisions.md D-027):
 # - Never build images on the VPS; always pull immutable GHCR SHA/digest tags.
 # - Ports 3000 (web) and 3001 (api) stay internal to the Docker network; only Caddy publishes 80 and 443.
 # - api.env and .env must be chmod 600 owned by deploy:deploy and never committed.
