@@ -1,10 +1,10 @@
 import { Body, Controller, ForbiddenException, Get, HttpCode, Patch, Post, Req } from '@nestjs/common';
-import { ApiBearerAuth, ApiBody, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiBody, ApiConflictResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
-import { AllowConsentSetup, AllowUninitialized, Roles } from '../auth/auth.decorators.js';
+import { AllowConsentSetup, AllowUninitialized, ReportProfileSetupRequired, Roles } from '../auth/auth.decorators.js';
 import type { RequestIdentity } from '../auth/auth.service.js';
 import { BootstrapProfileDto } from './dto/bootstrap-profile.dto.js';
-import { ProfileEnvelopeDto } from './dto/profile-response.dto.js';
+import { ProfileEnvelopeDto, ProfileSetupRequiredEnvelopeDto } from './dto/profile-response.dto.js';
 import { UpdateProfileDto } from './dto/update-profile.dto.js';
 import { UsersService } from './users.service.js';
 
@@ -30,8 +30,13 @@ export class UsersController {
 
   @Get()
   @AllowConsentSetup()
+  @ReportProfileSetupRequired()
   @Roles('USER', 'PARTNER', 'PROFESSIONAL', 'MODERATOR', 'ADMIN')
   @ApiOkResponse({ type: ProfileEnvelopeDto })
+  @ApiConflictResponse({
+    description: 'PROFILE_SETUP_REQUIRED for a verified identity without a profile.',
+    type: ProfileSetupRequiredEnvelopeDto,
+  })
   getMe(@Req() request: Request & { identity?: RequestIdentity }): ProfileEnvelopeDto {
     if (!request.identity?.profile) throw new ForbiddenException();
     return { data: request.identity.profile };

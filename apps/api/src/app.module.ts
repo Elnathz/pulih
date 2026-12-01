@@ -3,8 +3,10 @@ import { HealthModule } from './health/health.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 import { ConsentModule } from './modules/consent/consent.module.js';
+import { EducationModule } from './modules/education/education.module.js';
+import { RecoveryModule } from './modules/recovery/recovery.module.js';
 
 @Module({
-  imports: [HealthModule, AuthModule, UsersModule, ConsentModule],
+  imports: [HealthModule, AuthModule, UsersModule, ConsentModule, EducationModule, RecoveryModule],
 })
 export class AppModule {}

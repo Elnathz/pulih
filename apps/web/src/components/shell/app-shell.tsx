@@ -3,9 +3,13 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import { MoreHorizontal } from "lucide-react";
+import type { UserProfile } from "@pulih/contracts";
 import { HelpCta } from "@/components/shared/help-cta";
 import { NavIcon } from "@/components/shell/nav-icon";
+import { SessionControls } from "@/features/auth/session-controls";
+import { useSession } from "@/features/auth/use-session";
 import { Badge } from "@/components/ui/badge";
 import {
   Sheet,
@@ -15,7 +19,10 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import type { AppRole } from "@/lib/mocks/shell-mocks";
+import { apiRequest } from "@/lib/api/client";
+import { queryKeys } from "@/lib/api/query-keys";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import type { AppRole } from "@/lib/roles";
 import {
   getMobilePrimaryNav,
   getNavItemsForRole,
@@ -30,12 +37,39 @@ interface AppShellProps {
 }
 
 /**
+ * The backend profile for the signed-in user, or null when signed out.
+ * Pseudonym comes from `GET /me`, never from the JWT or a mock (AGENTS 0.5,
+ * TDD 3.1). The `role` prop still picks the navigation set: role-gated routes
+ * are enforced by the API, not by which menu renders.
+ */
+function useShellProfile() {
+  const { userId, loading } = useSession();
+  const query = useQuery({
+    queryKey: queryKeys.me(userId ?? "anonymous"),
+    enabled: Boolean(userId),
+    queryFn: async () => {
+      const supabase = getSupabaseBrowserClient();
+      const token = supabase
+        ? (await supabase.auth.getSession()).data.session?.access_token
+        : undefined;
+      const response = await apiRequest<UserProfile>("/me", {
+        accessToken: token ?? undefined,
+      });
+      return response.data;
+    },
+  });
+  return { profile: query.data ?? null, signedIn: Boolean(userId), loading };
+}
+
+/**
  * Shared role-aware application shell for authenticated route groups.
  * Renders desktop sidebar and mobile 360px bottom nav + overflow drawer.
  */
 export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = React.useState(false);
+  const { profile, signedIn, loading } = useShellProfile();
+  const pseudonym = profile?.username ?? null;
 
   const navItems = React.useMemo(() => getNavItemsForRole(role), [role]);
   const mobilePrimary = React.useMemo(() => getMobilePrimaryNav(role), [role]);
@@ -99,7 +133,7 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
           </nav>
         </div>
 
-        <div className="flex flex-col gap-2 border-t border-border pt-4">
+        <div className="flex flex-col gap-3 border-t border-border pt-4">
           <Link
             href="/bantuan"
             className="flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -107,6 +141,7 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
             <NavIcon iconKey="heart" />
             <span>Bantuan Resmi</span>
           </Link>
+          <SessionControls pseudonym={pseudonym} signedIn={signedIn} loading={loading} />
         </div>
       </aside>
 
@@ -215,6 +250,9 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
                     <NavIcon iconKey="heart" />
                     <span>Bantuan Resmi</span>
                   </Link>
+                  <div className="border-t border-border pt-3">
+                    <SessionControls pseudonym={pseudonym} signedIn={signedIn} loading={loading} compact />
+                  </div>
                 </nav>
               </SheetContent>
             </Sheet>

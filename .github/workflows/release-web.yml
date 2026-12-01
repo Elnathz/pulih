@@ -1,4 +1,4 @@
-# Linux Docker build, container smoke test, and GHCR publish for @pulih/web (WBS 1.11 & 1.12, D-023).
+# Linux Docker build, container smoke test, and GHCR publish for @pulih/web (WBS 1.11 & 1.12, D-026).
 # Security rules (docs/SETUP.md 5-6, docs/TDD.md 10, AGENTS.md 10):
 # - Only public NEXT_PUBLIC_* variables may be passed as Docker build args (never secrets).
 # - PRs run build + smoke test with read-only permissions; GHCR push runs only on develop/main.

@@ -1,4 +1,4 @@
-# DEPRECATED (D-023): Vercel Hobby auto-deploy is disabled because private repository commits
+# DEPRECATED (D-026): Vercel Hobby auto-deploy is disabled because private repository commits
 # authored by other team members are blocked with TEAM_ACCESS_REQUIRED.
 # Production and staging web images are now built and published via .github/workflows/release-web.yml
 # to GHCR (ghcr.io/elnathz/pulih-web) and served from the DEPA VPS behind Caddy.

@@ -38,6 +38,11 @@ model Profile {
   consents         Consent[]
   auditLogs        AuditLog[]
   idempotencyKeys  IdempotencyKey[]
+  articles         Article[]      @relation("ArticleAuthor")
+  reviewedArticles Article[]      @relation("ArticleReviewer")
+  articleEdits     ArticleEditor[]
+  dailyCheckins    DailyCheckin[]
+  earnedMilestones UserMilestone[]
 
   @@map("profiles")
   @@schema("pulih_private")
@@ -110,5 +115,146 @@ model IdempotencyKey {
   @@id([userId, operation, key])
   @@index([userId, operation, expiresAt])
   @@map("idempotency_keys")
+  @@schema("pulih_private")
+}
+
+enum ArticleKind {
+  INTERNAL
+  EXTERNAL
+
+  @@schema("pulih_private")
+}
+
+enum ArticleStatus {
+  DRAFT
+  PENDING_REVIEW
+  REVISION_REQUIRED
+  REJECTED
+  PUBLISHED
+  ARCHIVED
+
+  @@schema("pulih_private")
+}
+
+model ArticleCategory {
+  id       String    @id @default(uuid()) @db.Uuid
+  slug     String    @unique @db.VarChar(64)
+  name     String    @db.VarChar(100)
+  articles Article[]
+
+  @@map("article_categories")
+  @@schema("pulih_private")
+}
+
+model Article {
+  id                     String          @id @default(uuid()) @db.Uuid
+  categoryId             String          @map("category_id") @db.Uuid
+  kind                   ArticleKind
+  slug                   String          @unique @db.VarChar(120)
+  title                  String          @db.VarChar(160)
+  summary                String          @db.VarChar(400)
+  body                   String
+  sources                Json            @db.JsonB
+  authorId               String          @map("author_id") @db.Uuid
+  editorialReviewerId    String?         @map("editorial_reviewer_id") @db.Uuid
+  requiresClinicalReview Boolean         @map("requires_clinical_review")
+  reviewReason           String?         @map("review_reason") @db.VarChar(300)
+  status                 ArticleStatus   @default(DRAFT)
+  revision               Int             @default(1)
+  reviewedAt             DateTime?       @map("reviewed_at") @db.Timestamptz(3)
+  publishedAt            DateTime?       @map("published_at") @db.Timestamptz(3)
+  createdAt              DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  category               ArticleCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  author                 Profile         @relation("ArticleAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  editorialReviewer      Profile?        @relation("ArticleReviewer", fields: [editorialReviewerId], references: [id], onDelete: Restrict)
+  editors                ArticleEditor[]
+  decisionReasons        ArticleDecisionReason[]
+
+  @@index([status, publishedAt, id])
+  @@index([status, createdAt, id])
+  @@index([categoryId, status, publishedAt, id])
+  @@map("articles")
+  @@schema("pulih_private")
+}
+
+model ArticleEditor {
+  articleId String  @map("article_id") @db.Uuid
+  editorId  String  @map("editor_id") @db.Uuid
+  article   Article @relation(fields: [articleId], references: [id], onDelete: Restrict)
+  editor    Profile @relation(fields: [editorId], references: [id], onDelete: Restrict)
+
+  @@id([articleId, editorId])
+  @@map("article_editors")
+  @@schema("pulih_private")
+}
+
+model ArticleDecisionReason {
+  articleId String  @map("article_id") @db.Uuid
+  revision  Int
+  reason    String  @db.VarChar(300)
+  article   Article @relation(fields: [articleId], references: [id], onDelete: Restrict)
+
+  @@id([articleId, revision])
+  @@map("article_decision_reasons")
+  @@schema("pulih_private")
+}
+
+enum GamblingStatus {
+  NO
+  YES
+  SKIP
+
+  @@schema("pulih_private")
+}
+
+enum CheckinTrigger {
+  MONEY_STRESS
+  STRESS
+  BOREDOM
+  PEER_INVITATION
+  OTHER
+
+  @@schema("pulih_private")
+}
+
+model DailyCheckin {
+  id              String           @id @default(uuid()) @db.Uuid
+  userId          String           @map("user_id") @db.Uuid
+  localDate       DateTime         @map("local_date") @db.Date
+  timezoneAtEntry String           @map("timezone_at_entry") @db.VarChar(64)
+  gamblingStatus  GamblingStatus   @map("gambling_status")
+  urgeLevel       Int?             @map("urge_level") @db.SmallInt
+  triggers        CheckinTrigger[] @default([])
+  noteCiphertext  String?          @map("note_ciphertext")
+  revision        Int              @default(1)
+  user            Profile          @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, localDate])
+  @@map("daily_checkins")
+  @@schema("pulih_private")
+}
+
+model Milestone {
+  id        String          @id @default(uuid()) @db.Uuid
+  code      String          @unique @db.VarChar(48)
+  threshold Int
+  label     String          @db.VarChar(100)
+  enabled   Boolean         @default(true)
+  earned    UserMilestone[]
+
+  @@map("milestones")
+  @@schema("pulih_private")
+}
+
+model UserMilestone {
+  userId      String    @map("user_id") @db.Uuid
+  milestoneId String    @map("milestone_id") @db.Uuid
+  unlockedAt  DateTime  @map("unlocked_at") @db.Timestamptz(3)
+  user        Profile   @relation(fields: [userId], references: [id], onDelete: Restrict)
+  milestone   Milestone @relation(fields: [milestoneId], references: [id], onDelete: Restrict)
+
+  @@id([userId, milestoneId])
+  @@map("user_milestones")
   @@schema("pulih_private")
 }

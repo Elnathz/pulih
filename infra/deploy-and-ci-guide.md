@@ -1,8 +1,8 @@
 # Panduan Docker, GHCR, dan Deploy VPS DEPA untuk API serta Web (WBS 1.11 dan WBS 1.12)
 
-Dokumen ini menjadi runbook operasional untuk WBS 1.11 (Dockerfile API dan Web, Compose produksi, Caddy, healthcheck) dan WBS 1.12 (pipeline GHCR Linux untuk `@pulih/api` dan `@pulih/web`, serta review CI). Sesuai `D-023`, hosting `@pulih/web` dipindahkan dari Vercel Hobby ke VPS DEPA (RAM 4 GB) bersama `@pulih/api` di belakang Caddy.
+Dokumen ini menjadi runbook operasional untuk WBS 1.11 (Dockerfile API dan Web, Compose produksi, Caddy, healthcheck) dan WBS 1.12 (pipeline GHCR Linux untuk `@pulih/api` dan `@pulih/web`, serta review CI). Sesuai `D-026`, hosting `@pulih/web` dipindahkan dari Vercel Hobby ke VPS DEPA (RAM 4 GB) bersama `@pulih/api` di belakang Caddy.
 
-Acuan: `docs/TDD.md` bagian 10 dan 14, `docs/SETUP.md` bagian 5 dan 6, `AGENTS.md` bagian 1.2, 6, 10, dan 17, `docs/decisions.md` (D-006, D-012, D-023), serta `infra/vps-and-dns-plan.md`.
+Acuan: `docs/TDD.md` bagian 10 dan 14, `docs/SETUP.md` bagian 5 dan 6, `AGENTS.md` bagian 1.2, 6, 10, dan 17, `docs/decisions.md` (D-006, D-012, D-026), serta `infra/vps-and-dns-plan.md`.
 
 ## 1. Catatan review CI existing (`.github/workflows/ci.yml`, D-012)
 
@@ -78,7 +78,7 @@ Jika rilis baru API atau Web gagal healthcheck atau memunculkan 5xx:
    ```
 3. Jika migrasi database sudah telanjur naik, koordinasikan dengan Farros: hanya rollback skema bila aman, selain itu perbaiki ke depan (TDD bagian 10).
 
-## 4. Pipeline build & GHCR untuk `@pulih/web` (`release-web.yml`, D-023)
+## 4. Pipeline build & GHCR untuk `@pulih/web` (`release-web.yml`, D-026)
 
 Menggantikan Vercel Hobby (yang memblokir commit kontributor lain pada repository privat dengan `TEAM_ACCESS_REQUIRED`), `@pulih/web` kini dibungkus sebagai container Next.js *standalone* (`apps/web/Dockerfile`) dan dipublikasikan ke GHCR (`ghcr.io/elnathz/pulih-web`) lewat `.github/workflows/release-web.yml`:
 

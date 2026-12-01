@@ -1,4 +1,5 @@
 import type { ApiError, ApiFieldError, ApiSuccess, HealthStatus } from "@pulih/contracts";
+import { redirectIfUnauthorized } from "./session-expiry";
 
 const DEFAULT_API_BASE_URL = "http://localhost:3001/api/v1";
 
@@ -121,6 +122,11 @@ export async function apiRequest<T>(
   }
 
   if (!response.ok) {
+    // A private call rejected with 401 means the session cookie died while the
+    // tab was open; send the user to log in again with an explanation (WBS 1.9
+    // Paket 4). The error is still thrown so callers keep their own handling.
+    if (!isPublic) redirectIfUnauthorized(response.status);
+
     if (isApiErrorBody(parsed)) {
       throw new ApiClientError({
         status: response.status,

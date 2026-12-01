@@ -3,7 +3,7 @@
 # Multi-stage production image for @pulih/web (Next.js 16 standalone).
 # Build context MUST be the repository root:
 #   docker build -f apps/web/Dockerfile -t pulih-web .
-# References: docs/TDD.md 10, docs/decisions.md D-006 & D-023, infra/deploy-and-ci-guide.md.
+# References: docs/TDD.md 10, docs/decisions.md D-006 & D-026, infra/deploy-and-ci-guide.md.
 #
 # Security rules:
 # - Only public browser-safe NEXT_PUBLIC_* build args are accepted here.

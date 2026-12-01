@@ -5,7 +5,12 @@ import { ApiExceptionFilter, ValidationException } from './common/api-exception.
 
 export const API_PREFIX = 'api/v1';
 // shortcut: only current DTO fields are named; extend when new validated DTOs are added.
-const validationFields = new Set(['username', 'timezone', 'adultConsent', 'purpose', 'version', 'granted', 'consentId']);
+const validationFields = new Set([
+  'username', 'timezone', 'adultConsent', 'purpose', 'version', 'granted', 'consentId',
+  'slug', 'kind', 'category', 'title', 'summary', 'body', 'sources', 'requiresClinicalReview',
+  'revision', 'reason', 'decision', 'status', 'limit', 'cursor', 'search', 'confirmNoClinicalGuidance',
+  'from', 'to', 'gamblingStatus', 'urgeLevel', 'triggers', 'note',
+]);
 
 // Only origins listed explicitly are allowed. No wildcard, so a missing
 // CORS_ORIGINS value means cross-origin calls are rejected rather than opened up.

@@ -14,7 +14,7 @@ Spesifikasi di bawah memperbarui asumsi awal `docs/SETUP.md` bagian 6.1 (2 vCPU,
 | Sistem operasi | Ubuntu 26.04 LTS (fallback: Ubuntu 24.04 LTS) | Wajib rilis LTS (jangan pilih 26.10 non-LTS) dan bukan pfSense. Repo resmi Docker mendukung codename `resolute` |
 | Resource | 2 vCPU, RAM 4 GB, disk 30 GB | RAM 4 GB memberi headroom lega untuk uji beban dan Socket.IO. Disk di DEPA tidak bisa diturunkan setelah di-upgrade, jaga ruang dengan `docker image prune` berkala |
 | Auto backup DEPA | Tidak diaktifkan (No Auto Backup) | VPS bersifat stateless (kode di GitHub, image di GHCR, data dan file privat di Supabase). Backup wajib tim adalah backup database Supabase terenkripsi untuk latihan restore M4 dan salinan `api.env` di pengelola kata sandi privat Satria serta Farros |
-| Workload di VPS | Container `@pulih/web` (Next.js standalone, port internal 3000), `@pulih/api` (NestJS + Socket.IO, port internal 3001), dan `caddy:2` (D-023) | PostgreSQL dan Storage tetap di Supabase; tidak ada Vercel Hobby |
+| Workload di VPS | Container `@pulih/web` (Next.js standalone, port internal 3000), `@pulih/api` (NestJS + Socket.IO, port internal 3001), dan `caddy:2` (D-026) | PostgreSQL dan Storage tetap di Supabase; tidak ada Vercel Hobby |
 | Build image | GitHub Actions Linux -> GHCR (`release-api.yml` dan `release-web.yml`, WBS 1.12) | Tetap dilarang build Docker image di VPS agar performa runtime dan kapasitas disk 30 GB tetap aman |
 | Direktori deploy | `/opt/pulih` milik user `deploy` | File `api.env` dan `.env` compose wajib `chmod 600` |
 
@@ -50,8 +50,8 @@ Default policy: `ufw default deny incoming` dan `ufw default allow outgoing`.
 |---|---|---|---|---|
 | 22 | TCP | Terbatas (`ufw limit 22/tcp`) | SSH administrasi | Hanya via SSH key user `deploy` |
 | 80 | TCP | Terbuka | HTTP redirect dan ACME TLS Caddy | Wajib terbuka agar Let's Encrypt otomatis berjalan |
-| 443 | TCP | Terbuka | HTTPS Web, REST API, dan WSS Socket.IO | Diterima Caddy lalu diteruskan internal ke `web:3000` dan `api:3001` (D-023) |
-| 3000 | TCP | Tertutup dari publik | Port internal container Next.js (`@pulih/web`) | Hanya diakses lewat network internal Docker Compose (D-023) |
+| 443 | TCP | Terbuka | HTTPS Web, REST API, dan WSS Socket.IO | Diterima Caddy lalu diteruskan internal ke `web:3000` dan `api:3001` (D-026) |
+| 3000 | TCP | Tertutup dari publik | Port internal container Next.js (`@pulih/web`) | Hanya diakses lewat network internal Docker Compose (D-026) |
 | 3001 | TCP | Tertutup dari publik | Port internal container NestJS (`@pulih/api`) | Hanya diakses lewat network internal Docker Compose |
 | 5432 / 6543 | TCP | Tertutup dari publik | PostgreSQL (eksternal di Supabase) | Tidak ada database lokal di VPS |
 
@@ -59,7 +59,7 @@ Rollback firewall: jika akses SSH terblokir karena aturan UFW, masuk lewat conso
 
 ## 4. Rencana Domain dan Cloudflare DNS
 
-Domain belum ditetapkan final oleh tim (placeholder `<domain>`). Target akhir (diperbarui D-023):
+Domain belum ditetapkan final oleh tim (placeholder `<domain>`). Target akhir (diperbarui D-026):
 - Web frontend (Next.js standalone di VPS DEPA via Caddy): `https://<domain>`
 - Backend API dan WebSocket (NestJS di VPS DEPA via Caddy): `https://api.<domain>`
 
@@ -74,7 +74,7 @@ Domain belum ditetapkan final oleh tim (placeholder `<domain>`). Target akhir (d
 Checklist sinkronisasi origin setelah domain aktif:
 1. `CORS_ORIGINS` di `api.env` VPS diisi origin frontend yang persis (`https://<domain>`), tanpa wildcard.
 2. URL redirect di Supabase Auth (proyek kompetisi) didaftarkan eksplisit per rute yang dipakai (misalnya `https://<domain>/auth/callback`, `https://<domain>/auth/confirm`, `https://<domain>/atur-ulang-password`), tanpa wildcard `/**` (sesuai `docs/SETUP.md` bagian 6.3).
-3. Variabel build publik web (`NEXT_PUBLIC_API_URL=https://api.<domain>/api/v1`, `NEXT_PUBLIC_SOCKET_URL=https://api.<domain>`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) disimpan di GitHub Actions Repository/Environment Variables (hanya variabel publik, tanpa secret) agar disuntikkan saat `release-web.yml` membangun image (D-023).
+3. Variabel build publik web (`NEXT_PUBLIC_API_URL=https://api.<domain>/api/v1`, `NEXT_PUBLIC_SOCKET_URL=https://api.<domain>`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) disimpan di GitHub Actions Repository/Environment Variables (hanya variabel publik, tanpa secret) agar disuntikkan saat `release-web.yml` membangun image (D-026).
 4. Uji `curl -f https://<domain>/` dan `curl -f https://api.<domain>/api/v1/health` (harus menjawab `{"data":{"status":"ok"}}`) serta verifikasi koneksi WSS sebelum mengaktifkan proxy Cloudflare.
 5. Setelah record TXT DKIM dan DMARC Brevo terverifikasi di Cloudflare, arahkan Custom SMTP proyek Supabase kompetisi ke pengirim `noreply@<domain>` bersama Farros.
 
@@ -85,8 +85,8 @@ Rollback DNS: ubah record `@` dan `api` kembali ke DNS-only (awan abu-abu) jika 
 | Lingkungan | Proyek Supabase | Lokasi API | Lokasi Web | Catatan kunci |
 |---|---|---|---|---|
 | Local dev | Pulih development | Laptop masing-masing (`apps/api/.env`) | Laptop masing-masing (`apps/web/.env.local`) | Hanya untuk pengembangan dan tes lokal |
-| Staging / Uji integrasi | Pulih development | VPS DEPA staging atau endpoint dev HTTPS | Image `ghcr.io/elnathz/pulih-web:develop` (D-023) | Data 100% sintetis; variabel `NEXT_PUBLIC_*` publik berasal dari environment `staging` GitHub Actions |
-| Produksi kompetisi | Pulih production (terpisah) | VPS DEPA (`/opt/pulih/api.env`, mode `600`) | VPS DEPA (`ghcr.io/elnathz/pulih-web@sha256:...`, D-023) | Buat ulang `APP_ENCRYPTION_KEY`, `REPORT_HMAC_KEY`, dan role `pulih_runtime` khusus proyek produksi bersama Farros. `api.env` container hanya memakai `DATABASE_URL` (`pulih_runtime`), tanpa `DIRECT_URL` |
+| Staging / Uji integrasi | Pulih development | VPS DEPA staging atau endpoint dev HTTPS | Image `ghcr.io/elnathz/pulih-web:develop` (D-026) | Data 100% sintetis; variabel `NEXT_PUBLIC_*` publik berasal dari environment `staging` GitHub Actions |
+| Produksi kompetisi | Pulih production (terpisah) | VPS DEPA (`/opt/pulih/api.env`, mode `600`) | VPS DEPA (`ghcr.io/elnathz/pulih-web@sha256:...`, D-026) | Buat ulang `APP_ENCRYPTION_KEY`, `REPORT_HMAC_KEY`, dan role `pulih_runtime` khusus proyek produksi bersama Farros. `api.env` container hanya memakai `DATABASE_URL` (`pulih_runtime`), tanpa `DIRECT_URL` |
 
 Aturan ketat:
 - Jangan pernah menyalin kunci dari laptop ke VPS produksi.

@@ -3,7 +3,31 @@
 Pemilik: Farros (Project Lead dan Backend Engineer). Branch kerja: `dev-eln`.
 Hanya Farros dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: 29 Nov 2026, saat serah terima dari Claude Code ke agen lain.
+Terakhir diperbarui: 1 Des 2026.
+
+## Serah terima Nyala WBS 2.3
+
+- WBS 2.3.1 dan 2.3.2 menambahkan API simpan check-in, kalender, ringkasan, dan milestone. Lihat tipe OpenAPI di `@pulih/contracts` dan [TDD 6.2](../TDD.md#62-katalog-endpoint).
+- Iqbal: gunakan `revision: 0` untuk entri pertama. Untuk koreksi kirim revision dari entri, isi lengkap, dan `Idempotency-Key` UUID. Retry memakai key dan isi yang sama. Saat 409, muat ulang data sebelum pengguna mencoba menyimpan lagi.
+- Gunakan `todayProvisional` saat hari ini belum diisi. Tanggal kosong di kalender berarti belum ada laporan. `SKIP` dihitung dalam streak check-in dan memutus streak bebas judi. Milestone didasarkan pada total check-in dan tetap tersimpan setelah koreksi.
+- Tes PostgreSQL 16 lokal memastikan dua koreksi serentak pada revision yang sama menghasilkan satu penyimpanan dan satu `409`, dengan satu audit koreksi. Pada 367.010 baris sintetis, `EXPLAIN ANALYZE` memakai indeks `(user_id, local_date)`. Eksekusi SQL kalender 93 hari tercatat 0,067 ms dan ringkasan akun dengan 2.000 entri tercatat 1,278 ms. Waktu ini hanya mengukur query lokal.
+- Migrasi `20261201001500_recovery_checkins` terpasang di Supabase dev. `db:status` menunjukkan semua tujuh migrasi sudah diterapkan. Enam milestone dan batas hak akses terverifikasi lewat login `pulih_runtime`.
+- Smoke API lokal terhubung ke Supabase dev. Ringkasan tanpa sesi mengembalikan `401`. Simpan, retry, kalender, dan ringkasan dengan identitas sintetis mengembalikan `200`. Pemakaian ulang key dengan isi berbeda mengembalikan `409`. Catatan tersimpan terenkripsi dan audit tercatat satu kali. Smoke HTTP memakai transaksi koneksi migrasi karena perpindahan role ditolak. Fixture di-rollback dan dipastikan tidak tersisa. JWT Supabase nyata dan integrasi web masih perlu diuji.
+
+## Serah terima F01 dan F06
+
+- Farros (WBS 2.1.1) menyelesaikan skema dan API editorial F01 sesuai D-023 lewat PR #11 (approved `norelac`, CI lulus, merged ke `develop`). Migrasi `20261130150000_education_editorial` sudah diterapkan di Supabase dev (`db:status` 7/7 up to date). WBS `2.1` dan `2.1.1` sudah ditandai `Selesai` di sheet WBS.
+- Iqbal (WBS 2.2) bisa memakai kontrak daftar dan detail publik di [TDD 6.2](../TDD.md#62-katalog-endpoint). Baca publik tanpa login. Kategori, pencarian judul, slug, sumber, dan kredit editorial tersedia dari API. Form kiriman pengguna menyusul di P1.
+- Satria: gunakan brief daftar dan detail edukasi saat serah terima. Status review dan alasannya hanya untuk alur editorial. Di F06, kebutuhan lomba tetap direktori publik dan rujukan krisis. Profil profesional dan alur perkenalan/booking adalah rancangan pilot P1 (D-024).
+- Booking dan unggahan kredensial nyata bergantung pada penyedia terverifikasi dan kesiapan operasional. Belum ada klaim bahwa penyedia, honor, atau slot gratis sudah tersedia.
+
+## Serah terima onboarding WBS 1.9
+
+- PR #9 (`dev-iqbal`), PR #11 (kontrak D-025), dan PR #12 (`docs/legal/terms-v1.md` dan `docs/legal/privacy-v1.md`, versi `2026-11-30-v1`) sudah di-merge ke `develop`.
+- SMTP dev: Custom SMTP Brevo dipasang pada proyek Supabase dev dengan pengirim `senyumbersamapulih@gmail.com` (kredensial SMTP hanya disimpan di dashboard Supabase, tidak di repo atau `.env`). Karena masih memakai alamat Gmail tanpa domain khusus, email uji dapat masuk ke folder Spam. Untuk kompetisi nanti akan memakai domain resmi dengan record DKIM dan DMARC di Cloudflare bersama Satria.
+- Lanjutan untuk uji live grant consent (Opsi A): Iqbal menampilkan `docs/legal/terms-v1.md` dan `docs/legal/privacy-v1.md` di rute publik `/ketentuan` dan `/privasi` pada `@pulih/web`. Setelah Vercel Preview/Production aktif (WBS 1.12), Farros mengisi `CONSENT_CURRENT_VERSIONS` dengan URL HTTPS publik kedua halaman tersebut.
+
+## Riwayat fondasi
 
 Pembaruan 29 Nov, WBS 1.7: Farros menyetujui schema privat serta koneksi, migrasi, seed, dan tes pada dev. Rancangan dan rencana ada di `docs/superpowers/specs/2026-11-29-wbs-1-7-design.md` dan `docs/superpowers/plans/2026-11-29-wbs-1-7.md`.
 
@@ -17,18 +41,18 @@ Pembaruan 29 Nov, WBS 1.7: Farros menyetujui schema privat serta koneksi, migras
 
 ## Mulai dari sini (untuk agen baru)
 
-Urutan baca: `AGENTS.md`, berkas ini, `docs/decisions.md`, lalu bagian PRD dan TDD yang terkait tugas. `graphify-out/GRAPH_REPORT.md` boleh dipakai sebagai peta, tetapi sudah basi (lihat Utang kecil).
+Urutan baca: `AGENTS.md`, berkas ini, `docs/decisions.md`, lalu bagian PRD dan TDD yang terkait tugas. Gunakan `graphify-out/GRAPH_REPORT.md` sebagai peta dan cocokkan hasilnya dengan dokumen sumber.
 
 Cek dulu keadaan nyata sebelum percaya catatan ini: `git branch --show-current`, `git status`, `git fetch`, daftar PR, dan baris WBS terkait.
 
-## Status terakhir
+## Status fondasi per 29 November
 
 - WBS 1.1 dan 1.5 Selesai. Bukti 1.5: PR #3, PR #5, dan CI lulus (https://github.com/Elnathz/pulih/actions/runs/46167918142). Yang belum dicoba: `pnpm dev` di Linux. PR #5 di-merge Iqbal (`norelac`) tanpa review yang tercatat di GitHub. Satria belum tercatat melihat `ci.yml`.
 - Yang sudah ada: monorepo pnpm, `@pulih/api` (NestJS 12, `GET /api/v1/health`, Swagger `/docs` di luar produksi, CORS allowlist), Prisma 7.10.1 tanpa model, `@pulih/web` (Next.js 16, masih kerangka), `@pulih/contracts` (tipe envelope), CI `.github/workflows/ci.yml`.
 - Alur kerja agen: keputusan berbasis dokumen (AGENTS 3.2), log keputusan, handoff per orang, gerbang kerja (AGENTS 12.2), alat opsional (AGENTS 12.3).
 - Branch per 29 Nov sebelum commit handoff ini: `develop` dan `dev-eln` sama (merge PR #5). `main` masih di PR #4, jadi belum memuat CI dan alur kerja baru. `dev-iqbal` dan `dev-satria` masih Initial commit.
 
-## Langkah berikutnya
+## Rencana fondasi per 29 November
 
 WBS 1.7 (Checklist 1.7.1), tenggat 1 Des, sudah dimulai atas persetujuan Farros. Migrasi dan seed dev telah berjalan; pekerjaan belum dinyatakan selesai.
 
@@ -75,7 +99,7 @@ Status tidak berubah otomatis. Kolom G hanya menghitung deliverable yang Selesai
 
 - Nomor D-NNN bisa bentrok jika dua branch menambah entri bersamaan.
 - Nama gerbang "TDD" di AGENTS 12.2 bisa tertukar dengan Technical Design Document.
-- Graph dibangun sebelum CI dan beberapa suntingan dokumen, dan punya 1 relasi tanpa simpul tujuan. Hanya Farros yang memperbaruinya (D-009), sebelum PR ke `develop` atau setelah perubahan besar.
+- Hanya Farros memperbarui graph (D-009), sebelum PR ke `develop` atau setelah perubahan besar.
 - `graph.json` belum diatur di `.gitattributes`, sehingga diff-nya ramai.
 - Tabel dokumen AGENTS bagian 3, pohon folder AGENTS bagian 5, dan README belum mencantumkan `docs/decisions.md`, `docs/handoff/`, dan `graphify-out/`.
 - CI belum punya DB tes dan Playwright (SETUP 5).
@@ -83,5 +107,5 @@ Status tidak berubah otomatis. Kolom G hanya menghitung deliverable yang Selesai
 ## Butuh dari anggota lain
 
 - Iqbal dan Satria: di branch masing-masing jalankan `git fetch`, `git switch dev-<nama>`, `git pull`, `git merge origin/develop`, `pnpm install`, lalu baca handoff masing-masing.
-- Satria: periksa `.github/workflows/ci.yml`, lalu lanjutkan bagian deploy WBS 1.12 (D-012). Status 1.12 di WBS masih Belum mulai.
-- Iqbal: WBS 1.6, tenggat 1 Des.
+- Satria: periksa `.github/workflows/ci.yml`, lalu lanjutkan bagian deploy WBS 1.12 (D-012). Status 1.12 di WBS masih Belum mulai. Setelah domain final dan Cloudflare DNS (PR #10) ditetapkan, siapkan record DKIM dan DMARC Brevo untuk alamat pengirim resmi (misalnya `noreply@<domain>`) pada environment kompetisi agar email auth tidak masuk Spam (`*.vercel.app` tidak bisa diverifikasi di Brevo).
+- Iqbal: WBS 1.6 dan PR #9 (WBS 1.9) sudah masuk `develop`. Selanjutnya review PR WBS 2.3 (Nyala), buat halaman publik `/ketentuan` dan `/privasi` dari `docs/legal/` (PR #12), dan lanjut ke WBS 2.2 (Edukasi) serta WBS 2.4 (Nyala UI).

@@ -1,4 +1,4 @@
-import type { AppRole } from "@/lib/mocks/shell-mocks";
+import type { AppRole } from "@/lib/roles";
 
 export type NavIconKey =
   | "home"

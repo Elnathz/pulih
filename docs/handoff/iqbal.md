@@ -3,25 +3,59 @@
 Pemilik: Iqbal (Frontend Engineer). Branch kerja: `dev-iqbal`.
 Hanya Iqbal dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: 29 Nov 2026
+Terakhir diperbarui: 30 Nov 2026
 
 ## Status terakhir
 
-- WBS 1.6 (Checklist 1.6.1 dan 1.6.2) selesai di `dev-iqbal` lokal (menunggu review dan persetujuan push/PR).
-- `1.6.1`: route group `(public)`, `(auth)`, `(user)`, `(partner)`, `(professional)`, `(admin)` lengkap dengan layout `noindex` untuk area privat, navigasi role-aware (`src/lib/navigation.ts`), `PublicHeader`/`PublicFooter`, dan `AppShell` responsif (sidebar desktop + bottom navigation mobile 360px dengan maksimal 4 menu utama + drawer Lainnya).
-- `1.6.2`: token netral sementara di `src/app/globals.css`, primitif `shadcn/ui` inti (`button`, `card`, `badge`, `input`, `skeleton`, `alert`, `separator`, `sheet`), komponen state bersama (`loading-state`, `empty-state`, `error-state`, `unavailable-state`, `help-cta`), `ApiClient` berbasis `@pulih/contracts`, `QueryProvider` + scoped `queryKeys`, helper format IDR/tanggal, typed mock sintetis, dan Vitest + React Testing Library (5 berkas, 15 tes lulus).
-- Verifikasi native `localhost:3000` mengembalikan HTTP 200 untuk `/`, `/jeda`, `/login`, `/dashboard`, `/partner`, `/professional`, `/moderation`, dan `/admin`.
+- WBS 1.6 (Checklist 1.6.1 dan 1.6.2) **Selesai** dan sudah masuk `dev-iqbal` lewat PR #6 (`69aa094`) dan PR #7 (`127f21a`), keduanya sudah merge.
+- WBS 1.9 (Login, registrasi, profil, consent, session UI) **Berjalan**.
+  - Primitif di `apps/web/src/components/ui/`: `select`, `checkbox`, `field-message`, `form-field`, `dialog`, `sheet`, `tabs`, `alert`, `badge`, `button`, `card`, `input`, `separator`, `skeleton`.
+  - Fitur di `apps/web/src/features/auth/`: `schema.ts` (Zod), `field-errors.ts`, `auth-errors.ts`, `auth-error-notice.tsx`, `expired-link-slot.tsx`, `login-form`, `register-form`, `onboarding-flow`, `onboarding-gate`, `password-reset-form`, `reset-password-form`, `resend-verification-slot`, `profile-form`, `consent-panel`, `confirm-dialog`, `settings-tabs`, `api-error-notice`, `session-controls`, `session-expired-notice`, `session-expired-slot`, `use-session`.
+  - Halaman & route: `/login`, `/register`, `/onboarding`, `/lupa-password`, `/verifikasi-email`, `/atur-ulang-password` di grup `(auth)`; `/auth/callback` route handler untuk pertukaran `code` PKCE dan `token_hash` OTP; `/pengaturan` di grup `(user)` memakai tabs Profil / Persetujuan / Data saya; `(user)/layout.tsx` dijaga `OnboardingGate`.
+  - Integrasi `D-025` (pasca merge PR #11 ke `develop`):
+    - `RegisterForm` hanya meminta usia 18+ (Terms & Privacy dipindah ke onboarding setelah dokumen resmi terbuka), lalu meneruskan `emailRedirectTo` ke `/auth/callback` (dan `PasswordResetForm` ke `/auth/callback?next=/atur-ulang-password`).
+    - `OnboardingFlow` + `OnboardingGate` membedakan `409 PROFILE_SETUP_REQUIRED` dari `GET /me` -> `POST /me/bootstrap`, lalu membaca `GET /me/consent-versions` + `GET /me/consents` dan menyimpan persetujuan `terms` & `privacy` dengan `consentId` & `Idempotency-Key` (`D-020`, `D-021`). Pada `503` (dokumen belum dikonfigurasi), pengguna ditahan di `/onboarding` dan tidak diarahkan ke `/dashboard`.
+    - `ConsentPanel` di `/pengaturan` juga membaca versi serta tautan `Baca dokumen` dari `GET /me/consent-versions` untuk `terms` & `privacy`.
+    - Perbaikan UX dari uji dev: `ProfileForm` tidak menumpuk dua alert identik dan menonaktifkan submit bila `GET /me` gagal; `SessionControls` di `AppShell` menjaga status sesi aktif + tombol `Keluar` meski `GET /me` belum mengembalikan profil; `SettingsTabs` menunda fetch `GET /me/consents` bila profil gagal/belum siap.
+  - Tes `@pulih/web`: 119 lulus di 25 berkas (`pnpm --filter @pulih/web test`), `lint`, `typecheck`, dan `build` (28 rute) lulus setelah commit lanjutan PR #9.
+  - Dependensi baru 1.9: `react-hook-form`, `zod`, `@hookform/resolvers`, `@supabase/ssr`, `@supabase/supabase-js`.
+  - Uji browser lokal (30 Nov):
+    - Tanpa sesi: middleware mengarahkan `/dashboard` dan `/pengaturan` ke `/login?sesi=kedaluwarsa&lanjut=...`, `/` dan `/jeda` tetap terbuka, `360px` bebas overflow, dan `/login` memanggil Supabase Auth (`invalid_credentials` → `"Email atau kata sandi tidak cocok."`) tanpa galat konsol/CORS. Bug inline `process.env.NEXT_PUBLIC_*` di `lib/supabase/env.ts` ditemukan dan diperbaiki (`process.env` wajib dibaca statis untuk bundle browser).
+    - `/register` & `/verifikasi-email`: `signUp` `@example.com` ditolak Supabase (`400 email_address_invalid`), memicu perbaikan pesan error `/register` dan penghapusan teks stale `WBS 1.8` di `/verifikasi-email`. Percobaan berulang mengenai batas laju email bawaan Supabase (`429`). Menindaklanjuti review Farros pada PR #9 (poin 3), query `?email=` dihapus dari redirect `/verifikasi-email` dan form kirim ulang meminta pengguna mengetik emailnya kembali.
+    - Terautentikasi (akun uji sintetis dev `uji.wbs19@pulih.test` / `uji_wbs19`, dikonfirmasi lewat Admin API, lalu `POST /me/bootstrap` → `200`): `/login` berhasil → `/dashboard` tetap terbuka, `GET /me` → `200` menampilkan `uji_wbs19` di sidebar → `/pengaturan` memuat profil (`uji_wbs19`, `Asia/Jakarta`) dan `GET /me/consents` → `200` (6 switch nonaktif karena `CONSENT_VERSIONS` null) → `PATCH /me` ditolak `403` sesuai `D-019` (consent wajib belum aktif) dengan alert `"Akun belum boleh memakai fitur ini."` → `Keluar` membersihkan sesi sehingga `/dashboard` kembali redirect ke `/login?sesi=kedaluwarsa`.
+    - Terakhir belum diuji live: `PATCH /me` sukses `200`, `POST /me/consents` (`201`/`409`), dan onboarding pasca-verifikasi email karena menunggu poin 1 & 2 dari Farros (`PROFILE_NOT_INITIALIZED` + dokumen & versi `CONSENT_CURRENT_VERSIONS`).
+  - WBS 1.9 di sheet ada di `Berjalan` (WBS F13, Checklist J39 `Review`, K39 PR #9).
+- **Audit aksesibilitas 1.9 (30 Nov)**. Enam cacat diperbaiki, empat tes baru ditambah.
+  - Switch consent: `data-state` dipindah ke track dan knob memakai `group-data-[state=on]:translate-x-5`. Sebelumnya knob tidak pernah bergeser karena varian dipasang pada elemen yang tidak membawa `data-state`.
+  - Target sentuh switch naik dari 24px ke 44px; tombol tutup `dialog.tsx` dari 36px ke 44px.
+  - `aria-describedby` kini mempertahankan hint saat error muncul (`register-form`, `profile-form`).
+  - `AlertDescription` mewarisi warna induk, jadi isi alert destructive tidak lagi abu di dalam judul merah.
+  - `autoFocus` dihapus dari `/login` dan `/register` supaya tidak memicu lompatan gulir di 360px.
+  - `field-errors.ts` baru: `applyFieldErrors` memetakan `error.fields` ke react-hook-form dengan allowlist nama field dan batas panjang pesan.
+- **Bug build ditemukan dan diperbaiki**: `crypto.randomUUID()` dipanggil saat render di `consent-panel.tsx` sehingga `next build` gagal di prerender `/pengaturan`. `consentId` sekarang `string | null`, UUID dibuat di handler `grant`.
+
+## Yang sengaja belum dikerjakan di 1.9
+
+- `CONSENT_VERSIONS` masih dipertahankan sebagai fallback (`null`) hanya untuk 4 purpose opsional (`screening`, `intervention`, `partner_summary`, `notifications`) yang belum dikembalikan oleh `GET /me/consent-versions` (`D-017`). Untuk `terms` dan `privacy`, UI sudah membaca versi dan tautan `documentUrl` langsung dari `GET /me/consent-versions` (`D-025`).
+- Warna masih token netral WBS 1.6. Palet final menunggu `docs/design/tokens.md` dari Satria (WBS 1.4) dan frame auth 2.11.2.
+- Kontras `--input` (`#d4d4d4` pada `#ffffff`, sekitar 1.5:1) masih di bawah 3:1 WCAG 1.4.11. Ditunda menunggu token Satria, keputusan pemilik 30 Nov.
+- Skip link dan `id="konten"` pada landmark `main` ditunda ke WBS 2.2, keputusan pemilik 30 Nov.
+- Riwayat consent, ekspor data, dan hapus akun: endpoint belum ada (D-020), tombolnya tetap `disabled`.
+- Socket.IO belum diputus saat logout karena socket baru ada di WBS 5.4/5.5.
 
 ## Langkah berikutnya
 
-1. Tinjau ulang perubahan WBS 1.6, commit, push ke `origin/dev-iqbal`, dan buka PR ke `develop` setelah persetujuan Iqbal.
-2. Lanjut ke WBS 1.9 (Login, registrasi, profil, consent, session UI) setelah dependensi WBS 1.8 (Farros) dan WBS 1.3/1.4/2.11.2 (Satria) siap.
+1. Isi `CONSENT_CURRENT_VERSIONS` (HTTPS) di env dev oleh Farros untuk uji E2E penuh `/onboarding` (`POST /me/consents` -> `/dashboard`) dengan akun baru + verifikasi email Brevo + `/auth/callback`.
+2. Setelah token Satria disetujui: ganti `globals.css` ke palet final, lalu cek ulang kontras di ketiga breakpoint.
+3. Lanjut WBS 2.2 (Edukasi Kenali Judol + Kalkulator, memakai endpoint F01 dari PR #11 setelah migrasi dev diterapkan).
 
 ## Blocker
 
-- WBS 1.9 belum dapat diintegrasikan penuh karena menunggu backend auth JWT/consent (WBS 1.8) serta token dan desain auth dari Satria (WBS 1.4 dan 2.11.2).
+- Uji E2E penuh jalur consent onboarding (`POST /me/consents` -> `/dashboard`) di browser masih menunggu pengisian `CONSENT_CURRENT_VERSIONS` ber-URL HTTPS di dev oleh Farros (tanpanya `GET /me/consent-versions` membalas `503` dan pengguna ditahan di `/onboarding`). Di laptop pengembang lain, salin `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` ke `apps/web/.env.local`.
+- Token dan frame auth menunggu Satria (WBS 1.4 dan 2.11.2).
 
 ## Butuh dari anggota lain
 
-- Satria: review shell, layout per role, dan navigasi mobile 360px (deliverable 1.6.1), serta kirim token final `docs/design/tokens.md` (WBS 1.4) dan frame auth/publik (WBS 2.11.1 dan 2.11.2).
-- Farros: review API client, query scope, dan typed mock (deliverable 1.6.2). Catatan CI: `apps/web` saat ini menjalankan `pnpm --filter @pulih/contracts build` sebelum `eslint`, `typecheck`, dan `vitest` agar `packages/contracts/dist` tersedia sebelum tahap `pnpm build` di `.github/workflows/ci.yml`.
+- Farros: isi `CONSENT_CURRENT_VERSIONS` (`{"terms":{"version":...,"documentUrl":"https://..."},"privacy":{...}}`) di dev supaya uji browser end-to-end PR #9 lolos sampai `/dashboard`, terapkan migrasi `20261130150000_education_editorial` di dev untuk WBS 2.2, serta rotasi rahasia/password dev sebelum dipakai bersama/produksi.
+- Farros: konfirmasi status WBS 1.6 (sheet menulis Selesai, UI-UX-Brief bagian 3 mendaftar 20 komponen, repo punya 14 primitif).
+- Satria: review tampilan form auth, `/onboarding`, dan `/pengaturan` terhadap frame 2.11.1 dan 2.11.2, lalu kirim `docs/design/tokens.md` dari WBS 1.4, serta siapkan DKIM/DMARC Brevo saat domain final ditetapkan.
