@@ -32,11 +32,7 @@ api.env
 *.backup
 private/
 
-# Non-API repo files (apps/web/package.json stays included so pnpm --frozen-lockfile resolves workspace manifests)
-apps/web/src
-apps/web/public
-apps/web/next.config.*
-apps/web/tsconfig.json
+# Test, lint, docs, and infra files excluded from application image contexts
 apps/web/vitest.*
 apps/web/eslint.*
 docs/

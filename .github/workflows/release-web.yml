@@ -1,0 +1,220 @@
+# Linux Docker build, container smoke test, and GHCR publish for @pulih/web (WBS 1.11 & 1.12, D-023).
+# Security rules (docs/SETUP.md 5-6, docs/TDD.md 10, AGENTS.md 10):
+# - Only public NEXT_PUBLIC_* variables may be passed as Docker build args (never secrets).
+# - PRs run build + smoke test with read-only permissions; GHCR push runs only on develop/main.
+# - Every image pushed gets an immutable commit SHA tag and digest (never relying on :latest).
+
+name: Release Web Image
+
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - apps/web/**
+      - packages/contracts/**
+      - compose.prod.yml
+      - infra/caddy/Caddyfile
+      - .dockerignore
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .github/workflows/release-web.yml
+  push:
+    branches: [develop, main]
+    paths:
+      - apps/web/**
+      - packages/contracts/**
+      - compose.prod.yml
+      - infra/caddy/Caddyfile
+      - .dockerignore
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .github/workflows/release-web.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-web-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build-and-smoke:
+    name: Build Linux web image and verify health
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Validate Compose and Caddyfile syntax
+        run: |
+          API_IMAGE=ghcr.io/elnathz/pulih-api:smoke \
+          WEB_IMAGE=ghcr.io/elnathz/pulih-web:smoke \
+          API_DOMAIN=api.example.invalid \
+          WEB_DOMAIN=example.invalid \
+          API_ENV_FILE=apps/api/.env.example \
+            docker compose -f compose.prod.yml config --quiet
+
+          docker run --rm \
+            -e API_DOMAIN=api.example.invalid \
+            -e WEB_DOMAIN=example.invalid \
+            -v "$PWD/infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            caddy:2-alpine \
+            caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
+      - name: Build Linux web image (no push)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: pulih-web:smoke
+          build-args: |
+            NEXT_PUBLIC_API_URL=https://api.example.invalid/api/v1
+            NEXT_PUBLIC_SOCKET_URL=https://api.example.invalid
+            NEXT_PUBLIC_SUPABASE_URL=https://example.invalid
+            NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_smoke_placeholder
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Smoke test container health, non-root user, and public routes
+        run: |
+          docker run -d \
+            --name pulih-web-smoke \
+            -p 127.0.0.1:3000:3000 \
+            pulih-web:smoke
+
+          echo "Waiting for Docker HEALTHCHECK to report healthy..."
+          status=""
+          for i in $(seq 1 30); do
+            status="$(docker inspect --format='{{.State.Health.Status}}' pulih-web-smoke 2>/dev/null || echo 'missing')"
+            if [ "$status" = "healthy" ]; then
+              break
+            fi
+            if [ "$status" = "unhealthy" ] || [ "$(docker inspect --format='{{.State.Running}}' pulih-web-smoke)" != "true" ]; then
+              echo "Container failed health check (status=$status). Logs:"
+              docker logs pulih-web-smoke
+              exit 1
+            fi
+            sleep 2
+          done
+
+          if [ "$status" != "healthy" ]; then
+            echo "Timed out waiting for healthy container (last status=$status). Logs:"
+            docker logs pulih-web-smoke
+            exit 1
+          fi
+
+          uid="$(docker exec pulih-web-smoke id -u)"
+          echo "Container runtime UID: $uid"
+          if [ "$uid" = "0" ]; then
+            echo "Error: container must not run as root (UID 0)."
+            exit 1
+          fi
+
+          home_code="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/)"
+          jeda_code="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/jeda)"
+          echo "Public route check: /=$home_code /jeda=$jeda_code"
+          if [ "$home_code" != "200" ] || [ "$jeda_code" != "200" ]; then
+            echo "Error: public routes / and /jeda must return HTTP 200."
+            exit 1
+          fi
+
+      - name: Clean up smoke container
+        if: always()
+        run: docker rm -f pulih-web-smoke 2>/dev/null || true
+
+  publish-ghcr:
+    name: Push immutable web image to GHCR
+    needs: build-and-smoke
+    if: >-
+      (github.event_name == 'push' && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main'))
+      || (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract immutable image metadata
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ghcr.io/${{ github.repository }}-web
+          tags: |
+            type=sha,prefix=sha-,format=short
+            type=ref,event=branch
+
+      - name: Resolve public build arguments (non-secret)
+        id: pubvars
+        env:
+          VAR_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
+          VAR_SOCKET_URL: ${{ vars.NEXT_PUBLIC_SOCKET_URL }}
+          VAR_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          VAR_SUPABASE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          echo "api_url=${VAR_API_URL:-http://localhost:3001/api/v1}" >> "$GITHUB_OUTPUT"
+          echo "socket_url=${VAR_SOCKET_URL:-http://localhost:3001}" >> "$GITHUB_OUTPUT"
+          echo "supabase_url=${VAR_SUPABASE_URL}" >> "$GITHUB_OUTPUT"
+          echo "supabase_key=${VAR_SUPABASE_KEY}" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push Linux web image
+        id: push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            NEXT_PUBLIC_API_URL=${{ steps.pubvars.outputs.api_url }}
+            NEXT_PUBLIC_SOCKET_URL=${{ steps.pubvars.outputs.socket_url }}
+            NEXT_PUBLIC_SUPABASE_URL=${{ steps.pubvars.outputs.supabase_url }}
+            NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${{ steps.pubvars.outputs.supabase_key }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Record immutable digest in job summary
+        env:
+          IMAGE_DIGEST: ${{ steps.push.outputs.digest }}
+          IMAGE_TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          image_repo="ghcr.io/${GITHUB_REPOSITORY,,}-web"
+          {
+            echo "## Pulih Web Image Published"
+            echo ""
+            echo "- Immutable digest: \`${image_repo}@${IMAGE_DIGEST}\`"
+            echo "- Tags:"
+            while IFS= read -r tag; do
+              [ -n "$tag" ] && echo "  - \`${tag}\`"
+            done <<< "$IMAGE_TAGS"
+          } >> "$GITHUB_STEP_SUMMARY"

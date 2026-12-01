@@ -1,42 +1,12 @@
-# Vercel Preview and Production deployment for @pulih/web via Vercel CLI (WBS 1.12).
-# Why GitHub Actions CLI instead of native Vercel Git auto-deploy?
-# - On the Vercel Hobby plan, native Git integration on a private repository only auto-deploys
-#   commits authored by the personal Vercel account owner and blocks other team members.
-# - Running `vercel deploy` from GitHub Actions lets Satria, Iqbal, and Farros all get Preview
-#   URLs on every PR while letting Vercel build the pnpm monorepo natively (avoiding --prebuilt
-#   symlink mismatches with root node_modules/.pnpm).
-#
-# Security rules (docs/SETUP.md 6.3, docs/TDD.md 10, AGENTS.md 10):
-# - .vercelignore blocks backend code and all .env/secret files from upload.
-# - Only NEXT_PUBLIC_* env vars may live in Vercel project settings.
-# - Production deploys run ONLY on push/dispatch to main.
-# - Never print VERCEL_TOKEN or env values to logs.
+# DEPRECATED (D-023): Vercel Hobby auto-deploy is disabled because private repository commits
+# authored by other team members are blocked with TEAM_ACCESS_REQUIRED.
+# Production and staging web images are now built and published via .github/workflows/release-web.yml
+# to GHCR (ghcr.io/elnathz/pulih-web) and served from the DEPA VPS behind Caddy.
+# Keep this workflow manual-only until removed completely after M2.
 
-name: Deploy Web (Vercel)
+name: Deploy Web (Vercel - Deprecated)
 
 on:
-  pull_request:
-    branches: [develop, main]
-    paths:
-      - apps/web/**
-      - packages/contracts/**
-      - package.json
-      - pnpm-lock.yaml
-      - pnpm-workspace.yaml
-      - .node-version
-      - .vercelignore
-      - .github/workflows/deploy-web.yml
-  push:
-    branches: [develop, main]
-    paths:
-      - apps/web/**
-      - packages/contracts/**
-      - package.json
-      - pnpm-lock.yaml
-      - pnpm-workspace.yaml
-      - .node-version
-      - .vercelignore
-      - .github/workflows/deploy-web.yml
   workflow_dispatch:
 
 permissions:

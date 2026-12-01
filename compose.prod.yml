@@ -1,11 +1,11 @@
-# Production Docker Compose stack for the Pulih DEPA VPS (WBS 1.11).
+# Production Docker Compose stack for the Pulih DEPA VPS (WBS 1.11, updated D-023).
 # Usage on VPS (/opt/pulih):
 #   docker compose -f compose.prod.yml --env-file .env pull
 #   docker compose -f compose.prod.yml --env-file .env up -d
 #
-# Rules (docs/SETUP.md 6.2, docs/TDD.md 10):
-# - Never build images on the VPS; always pull an immutable GHCR SHA/digest tag.
-# - Port 3001 stays internal to the Docker network; only Caddy publishes 80 and 443.
+# Rules (docs/SETUP.md 6.2, docs/TDD.md 10, docs/decisions.md D-023):
+# - Never build images on the VPS; always pull immutable GHCR SHA/digest tags.
+# - Ports 3000 (web) and 3001 (api) stay internal to the Docker network; only Caddy publishes 80 and 443.
 # - api.env and .env must be chmod 600 owned by deploy:deploy and never committed.
 
 services:
@@ -32,17 +32,42 @@ services:
     networks:
       - pulih_internal
 
+  web:
+    image: ${WEB_IMAGE:?Set WEB_IMAGE to an immutable GHCR tag or digest in .env}
+    environment:
+      NODE_ENV: production
+      HOSTNAME: "0.0.0.0"
+      PORT: "3000"
+    init: true
+    restart: unless-stopped
+    expose:
+      - "3000"
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1024m
+    cpus: 1.0
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - pulih_internal
+
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
     depends_on:
       api:
         condition: service_healthy
+      web:
+        condition: service_healthy
     ports:
       - "80:80"
       - "443:443"
     environment:
       API_DOMAIN: ${API_DOMAIN:?Set API_DOMAIN (e.g. api.example.com) in .env}
+      WEB_DOMAIN: ${WEB_DOMAIN:?Set WEB_DOMAIN (e.g. example.com) in .env}
     volumes:
       - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
