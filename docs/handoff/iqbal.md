@@ -3,7 +3,7 @@
 Pemilik: Iqbal (Frontend Engineer). Branch kerja: `dev-iqbal`.
 Hanya Iqbal dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: 30 Nov 2026
+Terakhir diperbarui: 1 Des 2026
 
 ## Status terakhir
 
@@ -54,31 +54,28 @@ Terakhir diperbarui: 30 Nov 2026
 - Uji E2E penuh jalur consent onboarding (`POST /me/consents` -> `/dashboard`) di browser masih menunggu pengisian `CONSENT_CURRENT_VERSIONS` ber-URL HTTPS di dev oleh Farros (tanpanya `GET /me/consent-versions` membalas `503` dan pengguna ditahan di `/onboarding`). Di laptop pengembang lain, salin `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` ke `apps/web/.env.local`.
 - Token dan frame auth menunggu Satria (WBS 1.4 dan 2.11.2).
 
-## WBS 2.2 Kenali Judol (F01) — kerangka selesai 1 Des
+## WBS 2.2 Kenali Judol (F01) — PR #14 (1 Des)
 
-- Halaman publik `/edukasi` (daftar + pencarian + filter kategori + kalkulator) dan `/edukasi/[slug]` (detail + sumber + 404) sudah ada di `dev-iqbal`, belum di-commit.
+- Halaman publik `/edukasi` (daftar + pencarian + filter kategori + kalkulator) dan `/edukasi/[slug]` (detail + sumber + 404) sudah di-commit di `dev-iqbal` (PR #14, disetujui Farros dan Satria).
 - Pembacaan data: **Server Component + `fetch` native** dengan `next: { revalidate: 60 }` (TDD 5.6 mengizinkan cache publik ber-TTL pendek). Tanpa dependensi baru, tanpa TanStack Query supaya metadata SEO tetap jalan.
 - Kedua route mengekspor `instant = false` karena membaca `searchParams`/`params` di luar Suspense; tanpa itu `next build` gagal di Next 16 ("blocking-prerender-dynamic"). Hasil build: `/edukasi` dan `/edukasi/[slug]` bertanda dinamis, 29 halaman lain tetap statis.
-- `body` artikel dirender sebagai **plain text** (`whitespace-pre-line`). Markdown butuh parser = dependensi baru, jadi menunggu jawaban Farros (TDD 5.6: "teks atau Markdown aman").
+- `body` artikel dirender sebagai **plain text** (`whitespace-pre-line`, `max-w-prose`). Farros mengonfirmasi MVP tetap memakai plain text tanpa parser Markdown.
 - Kalkulator: fungsi murni `calculateLoss` di `features/education/calculator.ts`, `bigint` untuk aritmetika uang, frekuensi 0–31, tidak mengirim apa pun ke server (PRD FR-01.2).
-- Tes `@pulih/web`: **28 berkas / 140 tes lulus** (naik dari 123). Berkas baru: `calculator.spec.ts` (9), `article-card.spec.tsx` (3), `education.spec.tsx` (5).
+- Tes `@pulih/web`: **30 berkas / 159 tes lulus** (termasuk `calculator.spec.ts`, `article-card.spec.tsx`, `education.spec.tsx`, `lib/api/education.spec.ts`, dan `edukasi-routes.spec.tsx`).
 - Catatan: `apps/web/tsconfig.json` memakai `target: ES2017`, jadi literal `bigint` (`750_000n`) ditolak `tsc`. Pakai `BigInt(750000)` di tes.
 
-### Status data dev (diprobe 1 Des 00:58)
+### Status data dev (diprobe 1 Des)
 
 - `GET /education/categories` → 200 dengan 3 kategori (`dukungan`, `kenali-judol`, `pemulihan`).
-- `GET /education/articles` → 200 `{"data":[],"meta":{}}`. Migrasi `20261130150000_education_editorial` belum diterapkan di Supabase dev, jadi halaman menampilkan `UnavailableState` "Belum ada artikel terbit", bukan galat.
+- `GET /education/articles` → 200 `{"data":[],"meta":{}}`. Render kartu dan detail dengan data `PUBLISHED` nyata menunggu seed artikel terbit di Supabase dev oleh Farros.
 
 ### Butuh dari Farros untuk 2.2
 
-1. Terapkan migrasi `20261130150000_education_editorial` di Supabase dev.
-2. Seed minimal 2 artikel `PUBLISHED` (satu `INTERNAL`, satu `EXTERNAL`) dengan `sources`, `reviewedAt`, agar kartu dan detail bisa diverifikasi dengan data nyata.
-3. Konfirmasi format `body`: plain text atau Markdown.
+1. Seed minimal 2 artikel `PUBLISHED` (satu `INTERNAL`, satu `EXTERNAL`) dengan `sources` dan `reviewedAt`, agar kartu dan detail bisa diverifikasi dengan data nyata.
 
-### Butuh dari Satria untuk 2.2
+### Butuh dari Satria untuk 2.2 & 1.4
 
-1. Frame 2.11.1 (daftar, detail, pencarian, hasil kosong, kalkulator).
-2. `docs/design/tokens.md` (WBS 1.4). Tampilan saat ini memakai token netral WBS 1.6.
+1. Frame final `2.2.1` (landing, bantuan, FAQ) dan `docs/design/tokens.md` (`WBS 1.4`) setelah selesai fokus DevOps PR #16. Tampilan saat ini memakai token netral WBS 1.6.
 
 ## Butuh dari anggota lain
 
