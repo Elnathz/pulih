@@ -37,6 +37,18 @@ export function PublicFooter() {
           >
             Bantuan Resmi
           </Link>
+          <Link
+            href="/ketentuan"
+            className="inline-flex min-h-11 items-center text-muted-foreground hover:text-foreground"
+          >
+            Ketentuan Layanan
+          </Link>
+          <Link
+            href="/privasi"
+            className="inline-flex min-h-11 items-center text-muted-foreground hover:text-foreground"
+          >
+            Kebijakan Privasi
+          </Link>
         </nav>
       </div>
     </footer>
