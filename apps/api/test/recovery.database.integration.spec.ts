@@ -130,7 +130,14 @@ describe.skipIf(!directUrl && !runtimeUrl)('Nyala database behaviors', () => {
     expect(audit[0]?.metadata).toEqual({ revision: 1 });
     expect(
       (await recovery.summary(owner.profileId, 'Asia/Jakarta')).milestones,
-    ).toEqual(['FIRST_CHECKIN']);
+    ).toEqual([
+      expect.objectContaining({
+        code: 'FIRST_CHECKIN',
+        threshold: 1,
+        label: 'Check-in pertama',
+        unlockedAt: expect.any(String),
+      }),
+    ]);
     await expect(
       recovery.save(
         '2026-12-02',
@@ -174,7 +181,10 @@ describe.skipIf(!directUrl && !runtimeUrl)('Nyala database behaviors', () => {
     });
     await recovery.save('2026-11-27', no, actor, key());
     const earned = await recovery.save('2026-11-26', no, actor, key());
-    expect(earned.milestones).toEqual(['FIRST_CHECKIN', 'CHECKIN_7']);
+    expect(earned.milestones.map((item) => item.code)).toEqual([
+      'FIRST_CHECKIN',
+      'CHECKIN_7',
+    ]);
     expect(earned.checkinStreak).toBe(7);
     const correction = await recovery.save(
       '2026-12-01',
@@ -186,8 +196,11 @@ describe.skipIf(!directUrl && !runtimeUrl)('Nyala database behaviors', () => {
       revision: 2,
       checkinStreak: 7,
       confirmedNoStreak: 0,
-      milestones: ['FIRST_CHECKIN', 'CHECKIN_7'],
     });
+    expect(correction.milestones.map((item) => item.code)).toEqual([
+      'FIRST_CHECKIN',
+      'CHECKIN_7',
+    ]);
     await postgres.query(
       "UPDATE pulih_private.profiles SET timezone='Asia/Singapore' WHERE id=$1",
       [actor.profileId],
