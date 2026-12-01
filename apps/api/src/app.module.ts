@@ -6,8 +6,9 @@ import { ConsentModule } from './modules/consent/consent.module.js';
 import { EducationModule } from './modules/education/education.module.js';
 import { InterventionModule } from './modules/intervention/intervention.module.js';
 import { RecoveryModule } from './modules/recovery/recovery.module.js';
+import { ScreeningModule } from './modules/screening/screening.module.js';
 
 @Module({
-  imports: [HealthModule, AuthModule, UsersModule, ConsentModule, EducationModule, RecoveryModule, InterventionModule],
+  imports: [HealthModule, AuthModule, UsersModule, ConsentModule, EducationModule, RecoveryModule, InterventionModule, ScreeningModule],
 })
 export class AppModule {}
