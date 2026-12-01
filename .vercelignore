@@ -1,0 +1,48 @@
+# Keep Vercel remote build uploads lean and ensure backend code/secrets are never uploaded.
+.git
+.github
+.vercel
+.turbo
+.pnpm-store
+node_modules
+**/node_modules
+
+# Build outputs and caches
+**/dist
+**/.next
+**/out
+**/build
+**/coverage
+**/playwright-report
+**/test-results
+**/*.tsbuildinfo
+
+# Secrets, environment files, keys, and dumps (never uploaded)
+.env
+.env.*
+**/.env
+**/.env.*
+api.env
+**/api.env
+*.pem
+*.key
+*.dump
+*.sql.gz
+*.backup
+private/
+
+# Non-web files (keep apps/api/package.json so pnpm --frozen-lockfile resolves workspace manifests)
+apps/api/src
+apps/api/test
+apps/api/prisma
+apps/api/prisma.config.ts
+apps/api/Dockerfile
+apps/api/scripts
+docs/
+graphify-out/
+infra/
+compose.prod.yml
+*.md
+*.log
+.DS_Store
+Thumbs.db

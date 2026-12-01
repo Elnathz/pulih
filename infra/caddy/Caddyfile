@@ -1,0 +1,38 @@
+# Reverse proxy for @pulih/web (Next.js standalone) and @pulih/api (HTTPS + WSS Socket.IO).
+# WEB_DOMAIN and API_DOMAIN are supplied via Compose .env on the VPS (never hardcoded with secrets).
+# References: docs/SETUP.md 6.2, docs/TDD.md 10, docs/decisions.md D-027, infra/vps-and-dns-plan.md.
+
+{$WEB_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	reverse_proxy web:3000 {
+		health_uri /
+		health_interval 30s
+		health_timeout 5s
+	}
+}
+
+{$API_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# Caddy automatically proxies WebSocket upgrades (wss://) for /socket.io/*.
+	reverse_proxy api:3001 {
+		health_uri /api/v1/health
+		health_interval 30s
+		health_timeout 5s
+	}
+}

@@ -3,22 +3,29 @@
 Pemilik: Farros (Project Lead dan Backend Engineer). Branch kerja: `dev-eln`.
 Hanya Farros dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: 30 Nov 2026.
+Terakhir diperbarui: 1 Des 2026.
+
+## Serah terima Nyala WBS 2.3
+
+- WBS 2.3.1 dan 2.3.2 menambahkan API simpan check-in, kalender, ringkasan, dan milestone. Lihat tipe OpenAPI di `@pulih/contracts` dan [TDD 6.2](../TDD.md#62-katalog-endpoint).
+- Iqbal: gunakan `revision: 0` untuk entri pertama. Untuk koreksi kirim revision dari entri, isi lengkap, dan `Idempotency-Key` UUID. Retry memakai key dan isi yang sama. Saat 409, muat ulang data sebelum pengguna mencoba menyimpan lagi.
+- Gunakan `todayProvisional` saat hari ini belum diisi. Tanggal kosong di kalender berarti belum ada laporan. `SKIP` dihitung dalam streak check-in dan memutus streak bebas judi. Milestone didasarkan pada total check-in dan tetap tersimpan setelah koreksi.
+- Tes PostgreSQL 16 lokal memastikan dua koreksi serentak pada revision yang sama menghasilkan satu penyimpanan dan satu `409`, dengan satu audit koreksi. Pada 367.010 baris sintetis, `EXPLAIN ANALYZE` memakai indeks `(user_id, local_date)`. Eksekusi SQL kalender 93 hari tercatat 0,067 ms dan ringkasan akun dengan 2.000 entri tercatat 1,278 ms. Waktu ini hanya mengukur query lokal.
+- Migrasi `20261201001500_recovery_checkins` terpasang di Supabase dev. `db:status` menunjukkan semua tujuh migrasi sudah diterapkan. Enam milestone dan batas hak akses terverifikasi lewat login `pulih_runtime`.
+- Smoke API lokal terhubung ke Supabase dev. Ringkasan tanpa sesi mengembalikan `401`. Simpan, retry, kalender, dan ringkasan dengan identitas sintetis mengembalikan `200`. Pemakaian ulang key dengan isi berbeda mengembalikan `409`. Catatan tersimpan terenkripsi dan audit tercatat satu kali. Smoke HTTP memakai transaksi koneksi migrasi karena perpindahan role ditolak. Fixture di-rollback dan dipastikan tidak tersisa. JWT Supabase nyata dan integrasi web masih perlu diuji.
 
 ## Serah terima F01 dan F06
 
-- Farros (WBS 2.1.1) menyiapkan skema dan API editorial F01 sesuai D-023. Lingkup pertama adalah draft Pulih dan ringkasan eksternal, review admin terpisah, serta daftar dan detail publik. Migrasi dan perilaku editorial diuji di PostgreSQL lokal sementara. Migrasi belum diterapkan di Supabase.
+- Farros (WBS 2.1.1) menyelesaikan skema dan API editorial F01 sesuai D-023 lewat PR #11 (approved `norelac`, CI lulus, merged ke `develop`). Migrasi `20261130150000_education_editorial` sudah diterapkan di Supabase dev (`db:status` 7/7 up to date). WBS `2.1` dan `2.1.1` sudah ditandai `Selesai` di sheet WBS.
 - Iqbal (WBS 2.2) bisa memakai kontrak daftar dan detail publik di [TDD 6.2](../TDD.md#62-katalog-endpoint). Baca publik tanpa login. Kategori, pencarian judul, slug, sumber, dan kredit editorial tersedia dari API. Form kiriman pengguna menyusul di P1.
 - Satria: gunakan brief daftar dan detail edukasi saat serah terima. Status review dan alasannya hanya untuk alur editorial. Di F06, kebutuhan lomba tetap direktori publik dan rujukan krisis. Profil profesional dan alur perkenalan/booking adalah rancangan pilot P1 (D-024).
 - Booking dan unggahan kredensial nyata bergantung pada penyedia terverifikasi dan kesiapan operasional. Belum ada klaim bahwa penyedia, honor, atau slot gratis sudah tersedia.
 
 ## Serah terima onboarding WBS 1.9
 
-- PR #9 telah menghapus email dari URL verifikasi (`f3bd774`, CI lulus). Dua kontrak backend ada di D-025. Saat `GET /me` memberi `409 PROFILE_SETUP_REQUIRED`, arahkan pengguna ke form lengkapi profil dan panggil `POST /me/bootstrap` setelah pengguna mengisi username, zona waktu, dan konfirmasi usia.
-- Setelah profil siap, ambil `GET /me/consent-versions` dan `GET /me/consents`. Tampilkan tautan dokumen dan catat persetujuan Terms dan Privacy yang belum diberikan dengan kontrak D-020/D-021. Pada 503, tampilkan bahwa dokumen sementara belum tersedia. Jangan abaikan 403 akses terlarang atau arahkan pengguna ke dashboard sebelum onboarding siap.
-- Farros menyiapkan konfigurasi dokumen sah untuk dev. Iqbal menghubungkan UI setelah API tersedia di branch bersama. Uji browser membutuhkan akun baru, verifikasi email aktif, dan layanan email dev yang mengirim tautan.
-- SMTP dev: Custom SMTP Brevo dipasang pada proyek Supabase dev dengan pengirim `senyumbersamapulih@gmail.com` (kredensial SMTP hanya disimpan di dashboard Supabase, tidak di repo atau `.env`). Karena masih memakai alamat Gmail tanpa domain khusus, email uji dapat masuk ke folder Spam. Status pengiriman lewat Brevo (memastikan pengirim bukan lagi `mail.app.supabase.io` dan muncul di Brevo Logs) masih perlu dicek ulang pada header email uji.
-- Catatan teknis untuk lanjutan PR #9 (Iqbal): `apps/web` saat ini belum memiliki route handler `/auth/callback` atau `/auth/confirm` untuk menukar kode PKCE `@supabase/ssr`, dan `ResetPasswordForm` baru memanggil klien Supabase saat submit. Perlu diperiksa dan ditangani agar tautan verifikasi email serta reset password membentuk sesi dengan andal.
+- PR #9 (`dev-iqbal`), PR #11 (kontrak D-025), dan PR #12 (`docs/legal/terms-v1.md` dan `docs/legal/privacy-v1.md`, versi `2026-11-30-v1`) sudah di-merge ke `develop`.
+- SMTP dev: Custom SMTP Brevo dipasang pada proyek Supabase dev dengan pengirim `senyumbersamapulih@gmail.com` (kredensial SMTP hanya disimpan di dashboard Supabase, tidak di repo atau `.env`). Karena masih memakai alamat Gmail tanpa domain khusus, email uji dapat masuk ke folder Spam. Untuk kompetisi nanti akan memakai domain resmi dengan record DKIM dan DMARC di Cloudflare bersama Satria.
+- Lanjutan untuk uji live grant consent (Opsi A): Iqbal menampilkan `docs/legal/terms-v1.md` dan `docs/legal/privacy-v1.md` di rute publik `/ketentuan` dan `/privasi` pada `@pulih/web`. Setelah Vercel Preview/Production aktif (WBS 1.12), Farros mengisi `CONSENT_CURRENT_VERSIONS` dengan URL HTTPS publik kedua halaman tersebut.
 
 ## Riwayat fondasi
 
@@ -101,4 +108,4 @@ Status tidak berubah otomatis. Kolom G hanya menghitung deliverable yang Selesai
 
 - Iqbal dan Satria: di branch masing-masing jalankan `git fetch`, `git switch dev-<nama>`, `git pull`, `git merge origin/develop`, `pnpm install`, lalu baca handoff masing-masing.
 - Satria: periksa `.github/workflows/ci.yml`, lalu lanjutkan bagian deploy WBS 1.12 (D-012). Status 1.12 di WBS masih Belum mulai. Setelah domain final dan Cloudflare DNS (PR #10) ditetapkan, siapkan record DKIM dan DMARC Brevo untuk alamat pengirim resmi (misalnya `noreply@<domain>`) pada environment kompetisi agar email auth tidak masuk Spam (`*.vercel.app` tidak bisa diverifikasi di Brevo).
-- Iqbal: WBS 1.6, tenggat 1 Des. Untuk lanjutan PR #9 (WBS 1.9), periksa juga folder Spam saat uji email verifikasi di dev dan tangani callback PKCE (`/auth/callback` atau `/auth/confirm`) untuk alur verifikasi email serta reset password.
+- Iqbal: WBS 1.6 dan PR #9 (WBS 1.9) sudah masuk `develop`. Selanjutnya review PR WBS 2.3 (Nyala), buat halaman publik `/ketentuan` dan `/privasi` dari `docs/legal/` (PR #12), dan lanjut ke WBS 2.2 (Edukasi) serta WBS 2.4 (Nyala UI).

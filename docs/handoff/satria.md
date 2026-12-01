@@ -3,24 +3,60 @@
 Pemilik: Satria (UI/UX Designer dan DevOps). Branch kerja: `dev-satria`.
 Hanya Satria dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: belum diisi
+Terakhir diperbarui: 1 Des 2026
 
 ## Status terakhir
 
-Belum diisi.
+- Lingkungan lokal: branch `dev-satria` sudah disinkronkan dengan `origin/develop`, `pnpm install --frozen-lockfile` sudah berjalan, `.env` lokal (`apps/api/.env` dan `apps/web/.env.local`) sudah disiapkan, pasangan SSH key `ed25519` lokal untuk VPS DEPA sudah dibuat (private key hanya di laptop lokal), Docker Desktop lokal dan GitHub CLI (`gh`) sudah terpasang.
+- Figma (`PULIH-TECHOMFEST`, URL utama: https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST):
+  - WBS 1.2: 2 arah visual pembanding selesai di halaman `Scrapping Design` (Arah A Tenang & Taktil: https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=100-51, Arah B Terukur & Bersih: https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=101-51). Arah A + Logo Konsep 2 (Jeda & Napas) dipilih sementara untuk direview tim.
+  - WBS 1.3: Sitemap IA 6 route group, 3 user flow inti, dan wireframe fondasi Login + Consent 18+ (360px) serta App Shell (Desktop + MobileBottomBar 360px) selesai di `Scrapping Design` (https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=113-89).
+  - WBS 1.4: 41 variabel `Pulih Tokens` (dengan scope spesifik dan WEB code syntax `var(--...)`), 12 Text Styles (`Fraunces` + `Plus Jakarta Sans`), 2 Effect Styles (`Elevation/Card`, `Elevation/Soft`), papan panduan `Aturam dam Arah Design` (https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=106-2, termasuk 3 konsep logo), dan 11 kelompok Component Set di `Scrapping Design` (https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=109-51) sudah selesai. Ekspor file logo ke `apps/web/public/brand/` serta `docs/design/tokens.md` dan `docs/design/ASSETS.md` menunggu persetujuan tim atas Arah A dan Logo Konsep 2.
+  - WBS 2.11.1 dan 2.11.2 (Paket 1 Hi-Fi): 10 layar di halaman `04 Public dan Auth` (https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=88-11) selesai: Landing Desktop (`118-161`) dan Mobile (`118-364`), 5 layar Auth (`119-261` sampai `119-443`, mulai dari https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=119-261), Kenali Judol + Kalkulator (`120-356`), Detail Artikel (`120-435`), Direktori Bantuan Healing119 + FAQ (`120-490`).
+  - Prototype ALL-IN-1 (F00 sampai F14, 50 artboard mandiri terverifikasi screenshot — 1 layar = 1 halaman/kondisi tanpa campuran if-else, 0 tumpang tindih) di halaman `Designing (proto)` (https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=165-186):
+    - Zona A Web Desktop 1440px (https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=209-546, 37 layar urut W01 sampai W37):
+      - W1 Publik & Kesadaran: W01 Landing (`177-29`), W02 Edukasi & Kalkulator (`177-230`).
+      - W2 Jeda & Skrining Anonim: W03 Jeda 1 (`174-17`), W04 Jeda 2 (`202-92`), W05 Jeda 3 (`202-166`), W06 Jeda Selesai (`202-239`), W07 Skrining (`175-20`), W08 Hasil Skrining A Refleksi (`202-285`), W09 Hasil Skrining B Fallback Tanpa Skor (`202-355`).
+      - W3 Auth, Onboarding & Privasi: W10 Login & Sesi Kedaluwarsa (`202-427`), W11 Login Validasi & Galat (`202-475`), W12 Daftar 18+ (`202-522`), W13 Verifikasi Email (`202-581`), W14 `/atur-ulang-password` (`202-620`), W15 Onboarding (`202-666`), W16 Pengaturan & 6 Consent D-015..D-021 (`178-147`).
+      - W4 Pemulihan Harian: W17 Dashboard (`169-5`), W18 Nyala Aktif PR #13 (`170-13`), W19 Nyala Empty `totalCheckins=0` (`208-152`), W20 Nyala Relapse Tanpa Hukuman (`208-240`).
+      - W5 Karya & Portal Mitra: W21 Marketplace Sandbox (`181-47`), W22 Modal Klaim Snapshot (`208-344`), W23 Workspace Revisi v2 (`208-381`), W24 Workspace Konfirmasi Bayar Eksternal (`181-307`), W25 Portal Mitra (`182-56`).
+      - W6 Keuangan Privat: W26 Tab Kewajiban Pokok vs Bunga (`182-168`), W27 Tab Transaksi, Grafik + Teks Alternatif & Defisit (`208-476`), W28 Modal Tambah Transaksi (`208-594`).
+      - W7 Sosial, Rujukan & Moderasi/Admin: W29 Ruang Cerita Feed (`187-71`), W30 Thread Aktif (`208-637`), W31 Thread Mode Baca-Saja (`208-735`), W32 Bantuan Resmi Healing119 + Gate P1 `/professional` (`187-300`), W33 Pusat Moderasi & Admin (`191-80`).
+      - W8 Modul P1 & QA: W34 Lapor Judol `/lapor` (`209-188`), W35 Recovery Circles `/circles` (`209-285`), W36 Scoped Messaging F13 (`209-370`), W37 Matriks 8 Status UI Wajib (`191-296`).
+    - Zona B Mobile 360px, Tablet 768px & Aset Lomba (https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=209-574, 13 artboard):
+      - M1 Publik, Jeda & Skrining: M01 Landing (`177-159`), M02 Detail Artikel (`177-348`), M03 Jeda Luring (`174-158`), M04 Skrining (`175-129`).
+      - M2 Pemulihan Harian: M05 Dashboard (`169-290`), M06 Bottom Sheet Drawer "Lainnya" (`195-155`), M07 Nyala (`170-323`).
+      - M3 Ekonomi & Sosial: M08 Karya (`181-232`), M09 Keuangan (`182-322`), M10 Ruang Cerita (`187-228`).
+      - T1 & A1-A2 Mandiri: T01 Tablet 768px Dashboard (`209-457`), A01 OG Image 1200×630 (`209-503`), A02 Thumbnail Video Demo 1280×720 (`209-526`).
+  - Halaman bersih siap *wireframing* / *prototyping* (salinan dan layar lengkap langsung di kanvas gelap `#1E1E1E` tanpa Section/banner latar, 1 layar = 1 halaman/kondisi, urut Landing -> Publik -> Auth/Consent -> Dashboard/Nyala/Pemulihan -> Jeda -> Skrining -> Karya/Mitra -> Keuangan -> Ruang Cerita -> Konsultasi/Notifikasi/Pengaturan -> Moderasi/Admin -> P1, 0 tumpang tindih, telah diverifikasi terhadap TDD v1.2 dan `D-015`..`D-021`):
+    - `Design Web` (https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=221-206): 57 layar Desktop 1440px (`01` Landing sampai `57` P1 Portal Profesional, sudah mencakup perbaikan TDD 4.3/4.6/5.1/5.3/6.2: pemisahan Alokasi Tujuan Dana dari pengeluaran, tautan bantuan di banner defisit, intensitas dorongan opsional 0–10 di Jeda, *toggle* `hide_streak`, penanda *re-auth* ekspor/hapus akun, serta 21 layar P0 & P1 tambahan).
+    - `Design Mobile` (https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=221-207): 34 layar Mobile seragam ukuran iPhone 13 (`390×844` px, *body* mendukung *vertical scroll* dengan Top Bar dan Bottom Nav menempel rapi, `01` Landing sampai `34` Pengaturan Privasi & 6 Consent, 0 tumpang tindih).
+- PR #10 (`[1.10, 1.11, 1.12]` DEPA VPS, Docker API stack, GHCR, dan Vercel workflow) sudah disetujui Farros (`e543657`) dan di-merge ke `develop` (termasuk `publish-ghcr` hijau di `develop`). PR #13 (Nyala API milik Farros) juga sudah direview (`Approve`) dan di-merge ke `develop`.
+- Keputusan `D-027` (koordinasi offline Farros, Iqbal, Satria): hosting `@pulih/web` dipindah dari Vercel Hobby (`TEAM_ACCESS_REQUIRED`) ke VPS DEPA 4 GB menggunakan Docker Next.js standalone (`apps/web/Dockerfile`), workflow GHCR `.github/workflows/release-web.yml` (`ghcr.io/elnathz/pulih-web`) dengan GitHub Actions Environment terpisah (`staging` untuk `develop`, `production` untuk `main`) dan validasi fail-fast variabel `NEXT_PUBLIC_*`, serta reverse proxy Caddy bersama `@pulih/api` (`compose.prod.yml`, `infra/caddy/Caddyfile`). `.github/workflows/deploy-web.yml` dinonaktifkan ke `workflow_dispatch` saja.
 
 ## Langkah berikutnya
 
-Belum diisi.
+1. Commit dan push perbaikan kecil `bootstrap-vps.sh` serta pembaruan bukti WBS 1.10, lalu perbarui judul/deskripsi dan kirim komentar balasan di PR #10 untuk review akhir Farros.
+2. Koordinasikan setup proyek Vercel (`apps/web`, hanya env `NEXT_PUBLIC_*`, Build Command membangun `@pulih/contracts` lebih dulu, daftarkan URL Preview di Redirect URLs Supabase Auth dev) bersama Farros dan Iqbal untuk menutup WBS 1.12.
+3. Jalankan uji konektivitas TCP pooler Supabase dari VPS DEPA dan sepakati nama domain final bersama Farros dan Iqbal.
+4. Setelah PR #10 di-merge ke `develop`, verifikasi job `publish-ghcr` menghasilkan digest immutable di `ghcr.io/elnathz/pulih-api`, lalu uji `compose.prod.yml` di VPS DEPA bersama domain `api.<domain>` untuk menutup WBS 1.10 dan 1.11.
+5. Setelah Arah A dan Logo Konsep 2 disetujui Farros dan Iqbal, ekspor aset logo ke `apps/web/public/brand/`, tulis `docs/design/tokens.md` dan `docs/design/ASSETS.md`, lalu lanjut Paket 2 Figma (WBS 2.11.3 dan 2.11.4: Skrining dan Jeda).
+6. Perbarui status deliverable di tab Checklist WBS setelah review dan bukti nyata lengkap.
 
 ## Blocker
 
-Belum diisi.
+- Nama domain resmi belum ditetapkan sehingga DNS Cloudflare dan uji HTTPS/WSS nyata pada `api.<domain>` (WBS 1.10 dan 1.11) masih menunggu.
+- Koneksi proyek Vercel untuk preview web (WBS 1.12) membutuhkan konfirmasi kelayakan paket Hobby dan akses repo bersama Farros (`Elnathz/pulih`) serta env frontend dari Iqbal.
+- Ekspor final token (`docs/design/tokens.md`) dan aset logo untuk menutup WBS 1.4 menunggu persetujuan singkat Farros dan Iqbal atas Arah A dan Logo Konsep 2.
 
 ## Butuh dari anggota lain
 
-Belum diisi.
-
-## Catatan dari Farros (28 Nov 2026)
-
-Branch `dev-satria` sudah dibuat dari `develop`. Jalankan `git fetch`, `git switch dev-satria`, lalu `git merge origin/develop` supaya kerangka monorepo masuk. CI GitHub Actions (WBS 1.12) belum ada, dan itu dibutuhkan untuk menuntaskan verifikasi Linux di WBS 1.5.1. Hapus bagian catatan ini setelah dibaca.
+- Farros:
+  1. Review keamanan PR WBS 1.10, 1.11, dan 1.12 (`infra/vps-and-dns-plan.md`, `infra/scripts/bootstrap-vps.sh`, `apps/api/Dockerfile`, `compose.prod.yml`, `infra/caddy/Caddyfile`, `.github/workflows/release-api.yml`).
+  2. Kirim public key SSH `ed25519` (`.pub` saja) untuk dipasang sebagai maintainer kedua di VPS DEPA.
+  3. Koordinasi linking repo `Elnathz/pulih` ke Vercel (cek kelayakan paket Hobby) serta proyek Supabase kompetisi terpisah untuk `api.env` VPS.
+  4. Review Arah A, Logo Konsep 2, Sitemap/User Flow (`113-89`), dan Paket 1 Auth/Publik di Figma dari sisi aturan produk dan privasi.
+  5. Sepakati nama domain final serta pastikan jam layanan rujukan `Healing119` sebelum rilis.
+- Iqbal:
+  1. Konfirmasi konfigurasi Build Command dan variabel `NEXT_PUBLIC_*` preview Vercel di `infra/deploy-and-ci-guide.md`.
+  2. Review kelayakan komponen WBS 1.4 (`109-51`), pemetaan token `globals.css` (`106-2`), dan 5 layar Auth (`119-261` sampai `119-443`) sebagai bahan handoff WBS 1.9.

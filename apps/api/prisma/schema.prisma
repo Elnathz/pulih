@@ -41,6 +41,8 @@ model Profile {
   articles         Article[]      @relation("ArticleAuthor")
   reviewedArticles Article[]      @relation("ArticleReviewer")
   articleEdits     ArticleEditor[]
+  dailyCheckins    DailyCheckin[]
+  earnedMilestones UserMilestone[]
 
   @@map("profiles")
   @@schema("pulih_private")
@@ -195,5 +197,64 @@ model ArticleDecisionReason {
 
   @@id([articleId, revision])
   @@map("article_decision_reasons")
+  @@schema("pulih_private")
+}
+
+enum GamblingStatus {
+  NO
+  YES
+  SKIP
+
+  @@schema("pulih_private")
+}
+
+enum CheckinTrigger {
+  MONEY_STRESS
+  STRESS
+  BOREDOM
+  PEER_INVITATION
+  OTHER
+
+  @@schema("pulih_private")
+}
+
+model DailyCheckin {
+  id              String           @id @default(uuid()) @db.Uuid
+  userId          String           @map("user_id") @db.Uuid
+  localDate       DateTime         @map("local_date") @db.Date
+  timezoneAtEntry String           @map("timezone_at_entry") @db.VarChar(64)
+  gamblingStatus  GamblingStatus   @map("gambling_status")
+  urgeLevel       Int?             @map("urge_level") @db.SmallInt
+  triggers        CheckinTrigger[] @default([])
+  noteCiphertext  String?          @map("note_ciphertext")
+  revision        Int              @default(1)
+  user            Profile          @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, localDate])
+  @@map("daily_checkins")
+  @@schema("pulih_private")
+}
+
+model Milestone {
+  id        String          @id @default(uuid()) @db.Uuid
+  code      String          @unique @db.VarChar(48)
+  threshold Int
+  label     String          @db.VarChar(100)
+  enabled   Boolean         @default(true)
+  earned    UserMilestone[]
+
+  @@map("milestones")
+  @@schema("pulih_private")
+}
+
+model UserMilestone {
+  userId      String    @map("user_id") @db.Uuid
+  milestoneId String    @map("milestone_id") @db.Uuid
+  unlockedAt  DateTime  @map("unlocked_at") @db.Timestamptz(3)
+  user        Profile   @relation(fields: [userId], references: [id], onDelete: Restrict)
+  milestone   Milestone @relation(fields: [milestoneId], references: [id], onDelete: Restrict)
+
+  @@id([userId, milestoneId])
+  @@map("user_milestones")
   @@schema("pulih_private")
 }
