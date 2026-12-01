@@ -5,13 +5,13 @@ interface ArticleBodyProps {
 /**
  * Renders article prose as plain text with preserved line breaks.
  *
- * ponytail: plain text, no Markdown parser. TDD 5.6 allows "teks atau Markdown
- * aman"; adding a parser is a new dependency and needs Farros to confirm the
- * editorial format. Swap in a sanitized renderer if Markdown is chosen.
+ * Format note: plain text (`whitespace-pre-line`), no Markdown parser.
+ * Farros confirmed plain text for MVP to avoid extra parser dependencies
+ * and XSS surface (PR #14 review).
  */
 export function ArticleBody({ body }: ArticleBodyProps) {
   return (
-    <div className="whitespace-pre-line text-base leading-relaxed text-foreground">
+    <div className="max-w-prose whitespace-pre-line text-base leading-relaxed text-foreground">
       {body}
     </div>
   );

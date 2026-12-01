@@ -69,10 +69,17 @@ export function CalculatorPanel() {
               value={amountIdr}
               onChange={(event) => setAmountIdr(event.target.value)}
               aria-invalid={amountError ? true : undefined}
-              aria-describedby={amountError ? "kalkulator-nominal-error" : undefined}
+              aria-describedby={
+                amountError
+                  ? "kalkulator-nominal-hint kalkulator-nominal-error"
+                  : "kalkulator-nominal-hint"
+              }
               placeholder="50000"
               className="tabular-nums-idr"
             />
+            <p id="kalkulator-nominal-hint" className="text-xs text-muted-foreground">
+              Isi angka saja tanpa titik atau tanda, contoh: 50000.
+            </p>
             {amountError ? (
               <p id="kalkulator-nominal-error" role="alert" className="text-sm text-destructive">
                 {amountError}

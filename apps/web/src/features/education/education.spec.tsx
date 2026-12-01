@@ -10,11 +10,12 @@ afterEach(() => {
 });
 
 describe("ArticleBody", () => {
-  it("keeps line breaks from the plain text body", () => {
+  it("keeps line breaks and comfortable reading width for plain text body", () => {
     const { container } = render(<ArticleBody body={"Baris satu\nBaris dua"} />);
     const wrapper = container.firstElementChild as HTMLElement;
 
     expect(wrapper.className).toContain("whitespace-pre-line");
+    expect(wrapper.className).toContain("max-w-prose");
     expect(wrapper.textContent).toBe("Baris satu\nBaris dua");
   });
 });
@@ -44,7 +45,13 @@ describe("CalculatorPanel", () => {
   it("shows monthly and yearly estimates for 50.000 x 15", () => {
     render(<CalculatorPanel />);
 
-    fireEvent.change(screen.getByLabelText(/Nominal sekali/), {
+    const nominalInput = screen.getByLabelText(/Nominal sekali/);
+    expect(nominalInput.getAttribute("aria-describedby")).toBe(
+      "kalkulator-nominal-hint",
+    );
+    expect(screen.getByText(/contoh: 50000/i)).toBeTruthy();
+
+    fireEvent.change(nominalInput, {
       target: { value: "50000" },
     });
     fireEvent.change(screen.getByLabelText(/Frekuensi per bulan/), {
