@@ -28,11 +28,21 @@ export function UrgeLevelPicker({
   highThreshold = DEFAULT_HIGH_DISTRESS_THRESHOLD,
 }: UrgeLevelPickerProps) {
   const hintId = `${idPrefix}-hint`;
+  const legendId = `${idPrefix}-legend`;
 
   return (
-    <fieldset aria-describedby={hintId} className="flex flex-col gap-3">
+    <fieldset
+      aria-labelledby={legendId}
+      aria-describedby={hintId}
+      className="flex flex-col gap-3"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <legend className="text-sm font-medium text-foreground">{legend}</legend>
+        <legend
+          id={legendId}
+          className="text-sm font-medium text-foreground"
+        >
+          {legend}
+        </legend>
         <Button
           type="button"
           variant={value === null ? "secondary" : "ghost"}

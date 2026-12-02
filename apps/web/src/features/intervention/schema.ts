@@ -13,7 +13,7 @@ export const createInterventionSessionSchema = z.object({
   triggerCode: z.enum(triggerCodes),
   beforeLevel: urgeLevelSchema.optional(),
   afterLevel: urgeLevelSchema.optional(),
-  chosenActions: z.array(z.string().min(1).max(64)).max(20),
+  chosenActions: z.array(z.string().min(1).max(64)).max(10),
   skippedSteps: z.boolean().optional(),
   readyForKarya: z.boolean().optional(),
   completed: z.boolean().optional(),

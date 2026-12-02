@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   makeAuthDouble,
@@ -199,6 +199,19 @@ describe("JedaWorkspace guest & offline resilience", () => {
     expect(
       screen.getByText("Utamakan jeda dan bantuan saat dorongan berat"),
     ).toBeTruthy();
+
+    // Lowering afterLevel to 3 (< 8) calms distress state and re-enables optional Karya check.
+    const afterFieldset = screen.getByRole("group", {
+      name: /Intensitas dorongan setelah Jeda/i,
+    });
+    fireEvent.click(
+      within(afterFieldset).getByRole("button", { name: "Intensitas 3 dari 10" }),
+    );
+
+    expect(
+      screen.getByLabelText(/Saya merasa cukup tenang untuk melihat peluang Karya/i),
+    ).toBeTruthy();
+    expect(screen.queryAllByText("Prioritas dukungan")).toHaveLength(0);
   });
 });
 
@@ -397,5 +410,59 @@ describe("JedaWorkspace signed-in opt-in save flow", () => {
       expect(screen.getByText("Sesi akun kedaluwarsa")).toBeTruthy();
     });
     expect(assignSpy).not.toHaveBeenCalled();
+  });
+
+  it("does not query GET /interventions/sessions when required terms/privacy consents are missing", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "pk-test");
+    setSupabaseDouble(makeAuthDouble());
+
+    const requestedUrls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        requestedUrls.push(url);
+        if (url.endsWith("/me")) {
+          return jsonResponse({
+            data: {
+              id: "profile-1",
+              username: "uji_baru",
+              timezone: "Asia/Jakarta",
+              locale: "id-ID",
+              status: "ACTIVE",
+              adultConfirmed: true,
+              roles: ["USER"],
+            },
+          });
+        }
+        if (url.endsWith("/me/consents")) {
+          return jsonResponse({ data: [] });
+        }
+        if (url.endsWith("/me/optional-consent-versions")) {
+          return jsonResponse({ data: [] });
+        }
+        if (url.includes("/interventions/templates")) {
+          return jsonResponse({ data: [API_MONEY_TEMPLATE] });
+        }
+        throw new Error(`Unexpected GET/POST request: ${url}`);
+      }),
+    );
+
+    renderWithQueryClient(<JedaWorkspace />);
+    fireEvent.click(
+      screen.getByRole("button", { name: /Tekanan uang atau utang/i }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Lewati langkah & langsung lihat bantuan" }),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("Persetujuan dasar belum aktif")).toBeTruthy();
+    });
+    expect(
+      requestedUrls.some((url) => url.includes("/interventions/sessions")),
+    ).toBe(false);
+    expect(screen.queryByText("Riwayat Jeda terakhirmu")).toBeNull();
   });
 });

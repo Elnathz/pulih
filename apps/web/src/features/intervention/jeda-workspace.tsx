@@ -5,7 +5,6 @@ import Link from "next/link";
 import {
   ArrowRight,
   CheckCircle2,
-  ExternalLink,
   Info,
   WifiOff,
 } from "lucide-react";
@@ -99,7 +98,9 @@ export function JedaWorkspace() {
   });
   const effectiveHighDistress =
     savedSession?.highDistress ??
-    (activeTemplate?.highDistress || computedHighDistress);
+    (afterLevel !== null
+      ? computedHighDistress
+      : Boolean(activeTemplate?.highDistress || computedHighDistress));
   const effectiveReadyForKarya = effectiveHighDistress ? false : readyForKarya;
 
   const activeReferral = React.useMemo(() => {
@@ -130,9 +131,23 @@ export function JedaWorkspace() {
     session.userId,
     canQueryUserResources,
   );
+  const hasRequiredConsents = Boolean(
+    consentsQuery.data?.some(
+      (item) => item.purpose === "terms" && item.revokedAt === null,
+    ) &&
+      consentsQuery.data?.some(
+        (item) => item.purpose === "privacy" && item.revokedAt === null,
+      ),
+  );
+  const canQuerySessions = Boolean(
+    canQueryUserResources &&
+      profileQuery.data?.status === "ACTIVE" &&
+      profileQuery.data?.adultConfirmed &&
+      hasRequiredConsents,
+  );
   const sessionsQuery = useInterventionSessions(
     session.userId,
-    canQueryUserResources,
+    canQuerySessions,
   );
 
   const handleSelectTrigger = (trigger: InterventionTrigger) => {
@@ -386,9 +401,9 @@ export function JedaWorkspace() {
                         href={activeTemplate.sourceUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="font-medium text-foreground underline underline-offset-4"
+                        className="rounded-sm font-medium text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                       >
-                        Referensi WHO
+                        Sumber referensi resmi
                       </a>
                     </p>
                   </div>
@@ -445,7 +460,7 @@ export function JedaWorkspace() {
                               )}
                               <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
                                 <span>Buka</span>
-                                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                               </span>
                             </div>
                           </Link>
@@ -540,7 +555,7 @@ export function JedaWorkspace() {
             </Card>
           ) : null}
 
-          {canQueryUserResources ? (
+          {canQuerySessions ? (
             <JedaSessionHistory
               sessions={sessionsQuery.data ?? []}
               isLoading={sessionsQuery.isLoading}

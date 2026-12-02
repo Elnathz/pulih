@@ -70,7 +70,12 @@ Terakhir diperbarui: 2 Des 2026
   - Saat distres tinggi (`urgeLevel >= 8` atau `afterLevel >= 8`), rujukan krisis ditekankan dan opsi Karya disembunyikan.
   - Mode tamu tidak pernah mengirim request simpan; mode user login `USER` membaca `GET /me/optional-consent-versions` (`PR #18`) + `GET /me/consents` untuk opt-in izin `intervention` dan menyimpan sesi via `POST /interventions/sessions` dengan `Idempotency-Key` UUID. Menambahkan `redirectOnUnauthorized: false` pada `apiRequest` agar token kedaluwarsa di rute publik `/jeda` tidak mengarahkan pengguna keluar ke `/login`.
 - Verifikasi pasca-edit:
-  - `@pulih/web` `lint`, `typecheck`, `vitest` (`34` berkas / `173` tes lulus), serta browser live pada `1440x900`, `768x1024`, dan `360x800` (0 console errors, 0 horizontal overflow, API live `GET /interventions/templates` 200 OK).
+  - `@pulih/web` `lint`, `typecheck`, `vitest` (`34` berkas / `174` tes lulus), serta browser live pada `1440x900`, `768x1024`, dan `360x800` (0 console errors, 0 horizontal overflow, API live `GET /interventions/templates` 200 OK).
+- Revisi review PR #19 (2 Des malam, menindaklanjuti Farros & Satria):
+  - Menghapus klaim `"tersedia 24/7"` di `crisis-referral-card.tsx` (`AGENTS 9`, `FR-06.1`).
+  - Memperbaiki evaluasi `effectiveHighDistress` agar `afterLevel < 8` menurunkan status distres berat meski `beforeLevel >= 8`.
+  - Memisahkan guard `canQuerySessions` (wajib `ACTIVE`, `adultConfirmed`, dan consent `terms` + `privacy` aktif) sebelum memanggil `GET /interventions/sessions`.
+  - Menyesuaikan `chosenActions` ke `.max(10)`, mengganti ikon link internal ke `ArrowRight`, label sumber resmi generik, focus outline link inline, serta menyederhanakan copy teknis.
 - Tindak lanjut setelah merge `PR #18`:
   - Tarik `origin/develop` lalu ganti tipe lokal `OptionalConsentVersion` di `intervention-api.ts` agar memakai tipe tergenerate dari `@pulih/contracts` jika perlu, dan sinkronkan Bagian 5 `apps/web/src/features/legal/legal-documents.ts` (`VPS DEPA` & `Cloudflare`) dalam PR terpisah.
 - Review yang dibutuhkan dari Satria: kesesuaian alur & copy `/jeda` (terutama penempatan rujukan krisis `360px` dan `1440px`) serta kelayakan skinning dengan token final `WBS 1.4`.

@@ -226,7 +226,7 @@ export function JedaSavePanel({
       <Alert variant="muted">
         <AlertTitle>Simpan riwayat belum tersedia untuk akun ini</AlertTitle>
         <AlertDescription>
-          Simpan sesi Jeda hanya tersedia untuk akun pemulihan (`USER`) dengan
+          Simpan sesi Jeda hanya tersedia untuk akun pengguna pemulihan dengan
           status aktif. Seluruh panduan tetap bisa kamu gunakan.
         </AlertDescription>
       </Alert>
@@ -344,7 +344,7 @@ export function JedaSavePanel({
                   href={interventionConsentOption.documentUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-11 items-center text-xs font-medium underline underline-offset-4"
+                  className="inline-flex min-h-11 items-center rounded-sm text-xs font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   Baca ketentuan izin
                 </a>
@@ -358,12 +358,12 @@ export function JedaSavePanel({
           </>
         ) : (
           <p className="text-xs leading-relaxed text-muted-foreground">
-            Simpan sesi memerlukan konfigurasi versi izin{" "}
-            <code>intervention</code> di server yang saat ini belum disetel.
-            Kamu tetap bisa memakai seluruh panduan Jeda dan melihat{" "}
+            Simpan sesi memerlukan pengaktifan izin opsional riwayat Jeda di
+            konfigurasi server yang saat ini belum tersedia. Kamu tetap bisa
+            memakai seluruh panduan Jeda dan melihat{" "}
             <Link
               href="/pengaturan"
-              className="font-medium text-foreground underline underline-offset-4"
+              className="rounded-sm font-medium text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               Pengaturan persetujuan
             </Link>
@@ -425,7 +425,7 @@ export function JedaSavePanel({
             Hanya kamu yang dapat melihat riwayat ini. Bisa dicabut kapan saja di{" "}
             <Link
               href="/pengaturan"
-              className="underline underline-offset-4"
+              className="rounded-sm underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               Pengaturan
             </Link>

@@ -46,7 +46,7 @@ export function CrisisReferralCard({
             <span>{emphasized ? "Prioritas dukungan" : "Bantuan resmi"}</span>
           </Badge>
           <span className="text-xs text-muted-foreground">
-            Non-klinis · tersedia 24/7 via kanal resmi
+            Non-klinis · akses lewat kanal bantuan resmi
           </span>
         </div>
         <CardTitle className="text-base">{referral.title}</CardTitle>
