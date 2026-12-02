@@ -75,6 +75,13 @@ export class PutCheckinDto {
   revision!: number;
 }
 
+export class EarnedMilestoneDto {
+  @ApiProperty() code!: string;
+  @ApiProperty({ type: 'integer' }) threshold!: number;
+  @ApiProperty() label!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) unlockedAt!: string;
+}
+
 export class RecoverySummaryDto {
   @ApiProperty({ type: String, format: 'date' }) localToday!: string;
   @ApiProperty({ type: String, format: 'date' }) asOfDate!: string;
@@ -85,7 +92,7 @@ export class RecoverySummaryDto {
   @ApiProperty({ type: 'integer' }) confirmedNoDays!: number;
   @ApiProperty({ type: 'integer' }) skippedDays!: number;
   @ApiProperty({ type: 'integer' }) emptyDays!: number;
-  @ApiProperty({ type: [String] }) milestones!: string[];
+  @ApiProperty({ type: [EarnedMilestoneDto] }) milestones!: EarnedMilestoneDto[];
 }
 
 export class CheckinEntryDto {

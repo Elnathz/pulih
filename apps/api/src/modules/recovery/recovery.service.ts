@@ -88,7 +88,10 @@ async function withMilestones(
 ) {
   const milestones = await tx.userMilestone.findMany({
     where: { userId },
-    select: { milestone: { select: { code: true } } },
+    select: {
+      unlockedAt: true,
+      milestone: { select: { code: true, threshold: true, label: true } },
+    },
     orderBy: [{ milestone: { threshold: 'asc' } }, { milestoneId: 'asc' }],
   });
   const localToday = dateLabel(today);
@@ -96,7 +99,12 @@ async function withMilestones(
     ...summary,
     localToday,
     todayProvisional: summary.asOfDate !== localToday,
-    milestones: milestones.map((row) => row.milestone.code),
+    milestones: milestones.map((row) => ({
+      code: row.milestone.code,
+      threshold: row.milestone.threshold,
+      label: row.milestone.label,
+      unlockedAt: row.unlockedAt.toISOString(),
+    })),
   };
 }
 

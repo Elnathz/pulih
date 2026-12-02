@@ -11,6 +11,32 @@ import { PrismaService } from '../src/modules/database/prisma.service.js';
 const profileId = '11111111-1111-4111-8111-111111111111';
 const entries = vi.fn().mockResolvedValue([]);
 const savedKey = '22222222-2222-4222-8222-222222222222';
+const unlockedAt = new Date('2026-12-01T10:00:00.000Z');
+const summaryTx = {
+  $queryRaw: vi.fn().mockResolvedValue([
+    {
+      asOfDate: '2026-12-01',
+      checkinStreak: 1,
+      confirmedNoStreak: 1,
+      totalCheckins: 1,
+      confirmedNoDays: 1,
+      skippedDays: 0,
+      emptyDays: 0,
+    },
+  ]),
+  userMilestone: {
+    findMany: vi.fn().mockResolvedValue([
+      {
+        unlockedAt,
+        milestone: {
+          code: 'FIRST_CHECKIN',
+          threshold: 1,
+          label: 'Check-in pertama',
+        },
+      },
+    ]),
+  },
+};
 
 describe('Nyala HTTP boundaries', () => {
   let app: INestApplication<App>;
@@ -34,7 +60,14 @@ describe('Nyala HTTP boundaries', () => {
         assertRequiredConsents: vi.fn(),
       })
       .overrideProvider(PrismaService)
-      .useValue({ getClient: () => ({ dailyCheckin: { findMany: entries } }) })
+      .useValue({
+        getClient: () => ({
+          dailyCheckin: { findMany: entries },
+          $transaction: vi.fn((fn: (tx: typeof summaryTx) => unknown) =>
+            fn(summaryTx),
+          ),
+        }),
+      })
       .compile();
     app = moduleRef.createNestApplication();
     configureApp(app);
@@ -107,5 +140,21 @@ describe('Nyala HTTP boundaries', () => {
         .send(input)
         .expect(400);
     }
+  });
+
+  it('returns structured milestone metadata on recovery summary', async () => {
+    const result = await request(app.getHttpServer())
+      .get('/api/v1/recovery/summary')
+      .set('Authorization', 'Bearer member')
+      .expect(200);
+    expect(result.headers['cache-control']).toContain('no-store');
+    expect(result.body.data.milestones).toEqual([
+      {
+        code: 'FIRST_CHECKIN',
+        threshold: 1,
+        label: 'Check-in pertama',
+        unlockedAt: unlockedAt.toISOString(),
+      },
+    ]);
   });
 });
