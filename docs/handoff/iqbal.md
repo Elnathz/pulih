@@ -3,7 +3,7 @@
 Pemilik: Iqbal (Frontend Engineer). Branch kerja: `dev-iqbal`.
 Hanya Iqbal dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: 2 Des 2026
+Terakhir diperbarui: 3 Des 2026
 
 ## Status terakhir
 
@@ -47,7 +47,21 @@ Terakhir diperbarui: 2 Des 2026
 
 1. Isi `CONSENT_CURRENT_VERSIONS` (HTTPS) di env dev/staging oleh Farros mengarah ke `/ketentuan` dan `/privasi` untuk uji E2E penuh `/onboarding` (`POST /me/consents` -> `/dashboard`) dengan akun baru + verifikasi email Brevo + `/auth/callback`.
 2. Setelah token Satria disetujui (`docs/design/tokens.md`): ganti `globals.css` ke palet final, lalu cek ulang kontras di ketiga breakpoint.
-3. Lanjut WBS 2.4 (Nyala check-in UI & calendar di `/check-in`), WBS 2.6 (Jeda UI), dan WBS 2.2.1 (Landing, `/bantuan`, FAQ).
+3. Lanjut WBS 2.10 (Dashboard User `/dashboard` setelah PR #20 merge), WBS 2.2.1 (Landing, `/bantuan`, FAQ sesuai frame Satria), serta PR terpisah sinkronisasi `legal-documents.ts` Bagian 5 (`VPS DEPA` & `Cloudflare`) dan `focus-visible` footer.
+
+## WBS 2.4 Nyala UI (`/check-in`, Checklist 2.4.1 & 2.4.2) — 3 Des
+
+- Mengimplementasikan halaman terproteksi `/check-in` (`apps/web/src/app/(user)/check-in/page.tsx`) dan modul `apps/web/src/features/recovery/` (`constants.ts`, `schema.ts`, `recovery-api.ts`, `streak-summary.tsx`, `checkin-form.tsx`, `recovery-calendar.tsx`, `milestones-panel.tsx`, `nyala-workspace.tsx`) sesuai `PRD F03`, `TDD 5.1 / 6.2`, `PR #18`, dan `D-028`.
+- Mengekstrak pemilih intensitas dorongan `0–10` bersama ke `apps/web/src/components/shared/urge-level-picker.tsx` dan mere-export di `features/intervention/urge-level-picker.tsx` tanpa duplikasi komponen.
+- Perilaku kunci yang terimplementasi:
+  - `StreakSummary`: `EmptyState` saat `totalCheckins === 0`, dua streak terpisah (`checkinStreak` & `confirmedNoStreak`), lencana `todayProvisional`, serta `skippedDays` terpisah dari `emptyDays`; tidak ada toggle `hide_streak` di P0 (`D-028`, ditunda ke P1 WBS 5.1).
+  - `CheckinForm`: pilihan `NO`/`YES`/`SKIP`, intensitas dorongan `0–10` opsional, maks 5 pemicu terurut, catatan pribadi opsional (maks 1000 karakter, tanpa logging konten sensitif), `Idempotency-Key` UUID per payload, serta banner tenang dukungan ke `/jeda` & `/bantuan` saat `YES` atau `urgeLevel >= 8` tanpa mencabut milestone.
+  - `NyalaWorkspace` & `RecoveryCalendar`: menarik jendela koreksi 7 hari (`[localToday - 7, localToday]`) secara terpisah dari rentang bulan aktif (<= 31 hari, jauh di bawah batas 93 hari API) agar `revision` tetap akurat meski jendela 7 hari menyeberangi batas bulan, plus mode baca-saja di luar 7 hari dan pemulihan konflik `409` / `422` / `403`.
+  - `MilestonesPanel`: merender `EarnedMilestoneDto[]` (`code`, `threshold`, `label`, `unlockedAt`) langsung dari respons `GET /recovery/summary` beserta target kumulatif berikutnya.
+- Verifikasi pasca-edit:
+  - `@pulih/web` `lint`, `typecheck`, dan `vitest` (`37` berkas / `185` tes lulus, termasuk `constants.spec.ts`, `nyala-workspace.spec.tsx`, `check-in-route.spec.tsx`, dan pembaruan `query-keys.spec.ts`).
+  - Browser live (`http://localhost:3000/check-in` tanpa sesi): middleware mengarahkan ke `/login?sesi=kedaluwarsa&lanjut=%2Fcheck-in` dengan `0` console error dan `0px` horizontal overflow pada `1440x900`, `768x1024`, dan `360x800`; alur interaktif form `/check-in` terautentikasi terverifikasi via unit/integration test RTL + Vitest (akun uji terautentikasi live menunggu uji E2E bersama env sesi aktif).
+- Review yang dibutuhkan dari Satria: peninjauan tata letak, hierarki kartu, simbol non-warna kalender Nyala, dan kelayakan skinning dengan token final `WBS 1.4`.
 
 ## WBS 1.9 Lanjutan — Halaman Publik `/ketentuan` dan `/privasi` (1 Des)
 
@@ -90,10 +104,10 @@ Terakhir diperbarui: 2 Des 2026
 - Tes `@pulih/web`: **30 berkas / 159 tes lulus** (termasuk `calculator.spec.ts`, `article-card.spec.tsx`, `education.spec.tsx`, `lib/api/education.spec.ts`, dan `edukasi-routes.spec.tsx`).
 - Catatan: `apps/web/tsconfig.json` memakai `target: ES2017`, jadi literal `bigint` (`750_000n`) ditolak `tsc`. Pakai `BigInt(750000)` di tes.
 
-### Status data dev (diprobe 1 Des)
+### Status data dev (diperbarui 2 Des)
 
-- `GET /education/categories` → 200 dengan 3 kategori (`dukungan`, `kenali-judol`, `pemulihan`).
-- `GET /education/articles` → 200 `{"data":[],"meta":{}}`. Render kartu dan detail dengan data `PUBLISHED` nyata menunggu seed artikel terbit di Supabase dev oleh Farros.
+- PR #20 menambahkan seed artikel `PUBLISHED` (`INTERNAL` & `EXTERNAL`) di Supabase dev.
+- Verifikasi browser live pada `http://localhost:3000/edukasi` & `/edukasi/kanal-bantuan-resmi-dan-pelaporan-judi-online` (`360x800`): 3 artikel `PUBLISHED` tampil, filter kategori & pencarian berfungsi, kalkulator (`50.000 x 15` → `Rp 750.000/bln` & `Rp 9.000.000/thn`) akurat, halaman detail `max-w-prose` plain text + 3 tautan sumber resmi aktif, `0` console error, `0px` horizontal overflow (`2.2.2` siap ditandai Selesai).
 
 ### Butuh dari Farros untuk 2.2
 

@@ -15,6 +15,9 @@ describe("queryKeys and clearPrivateQueryCache", () => {
     queryClient.setQueryData(queryKeys.dashboard("user-1"), { streak: 2 });
     queryClient.setQueryData(queryKeys.optionalConsentVersions("user-1"), []);
     queryClient.setQueryData(queryKeys.interventionSessions("user-1"), []);
+    queryClient.setQueryData(queryKeys.recoverySummary("user-1"), {
+      totalCheckins: 1,
+    });
 
     clearPrivateQueryCache(queryClient);
 
@@ -33,6 +36,9 @@ describe("queryKeys and clearPrivateQueryCache", () => {
     ).toBeUndefined();
     expect(
       queryClient.getQueryData(queryKeys.interventionSessions("user-1")),
+    ).toBeUndefined();
+    expect(
+      queryClient.getQueryData(queryKeys.recoverySummary("user-1")),
     ).toBeUndefined();
   });
 });
