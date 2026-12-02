@@ -71,6 +71,38 @@ describe("apiRequest", () => {
     });
   });
 
+  it("skips 401 login redirect when redirectOnUnauthorized is false on public routes", async () => {
+    const assignMock = vi.fn();
+    vi.stubGlobal("window", {
+      location: { pathname: "/jeda", search: "", assign: assignMock },
+    });
+    const fetchMock = vi.fn(async () => {
+      return new Response(
+        JSON.stringify({
+          error: { code: "UNAUTHORIZED", message: "expired", requestId: "r-401" },
+        }),
+        { status: 401 },
+      );
+    });
+
+    try {
+      await expect(
+        apiRequest("/me", {
+          isPublic: false,
+          redirectOnUnauthorized: false,
+          accessToken: "expired-token",
+          fetchImpl: fetchMock as unknown as typeof fetch,
+        }),
+      ).rejects.toMatchObject({ status: 401 });
+
+      const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+      expect(init.cache).toBe("no-store");
+      expect(assignMock).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("throws NETWORK_UNAVAILABLE ApiClientError when fetch rejects", async () => {
     const fetchMock = vi.fn(async () => {
       throw new Error("ECONNREFUSED");

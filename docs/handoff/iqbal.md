@@ -3,7 +3,7 @@
 Pemilik: Iqbal (Frontend Engineer). Branch kerja: `dev-iqbal`.
 Hanya Iqbal dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: 1 Des 2026
+Terakhir diperbarui: 2 Des 2026
 
 ## Status terakhir
 
@@ -58,6 +58,27 @@ Terakhir diperbarui: 1 Des 2026
 
 - Uji E2E penuh jalur consent onboarding (`POST /me/consents` -> `/dashboard`) di browser masih menunggu pengisian `CONSENT_CURRENT_VERSIONS` ber-URL HTTPS di dev oleh Farros (tanpanya `GET /me/consent-versions` membalas `503` dan pengguna ditahan di `/onboarding`). Di laptop pengembang lain, salin `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` ke `apps/web/.env.local`.
 - Token dan frame auth menunggu Satria (WBS 1.4 dan 2.11.2).
+
+## WBS 2.6 Jeda UI (`/jeda`, Checklist 2.6.1) — 2 Des
+
+- Mengganti placeholder `/jeda` dengan alur interaktif lengkap di `apps/web/src/features/intervention/` (`constants.ts`, `schema.ts`, `intervention-api.ts`, `crisis-referral-card.tsx`, `urge-level-picker.tsx`, `jeda-save-panel.tsx`, `jeda-session-history.tsx`, dan `jeda-workspace.tsx`) sesuai `PRD F11 (FR-11.1, FR-11.2)`, `TDD 5.1 / 6.2 / 7 / T11`, dan `D-026`.
+- Perilaku kunci yang terimplementasi:
+  - Akses publik tanpa login dan tanpa hitung mundur wajib; 5 pilihan pemicu (`MONEY_STRESS`, `STRESS`, `BOREDOM`, `PEER_INVITATION`, `OTHER`) + intensitas `0–10` opsional.
+  - Membaca `GET /interventions/templates` dengan fallback luring statis 5 pemicu (`isFallback: true`) yang aktif seketika saat API tidak tersedia.
+  - Melewati langkah (`skippedSteps: true`) tetap membuka `supportOptions`, rujukan resmi (`Healing119`), dan evaluasi `afterLevel` opsional.
+  - Penanda `Perlu login` pada tautan `supportOptions` yang mengarah ke rute berproteksi (`/keuangan`, `/cerita`, `/karya`) memakai daftar bersama `PROTECTED_PREFIXES` di `apps/web/src/lib/protected-routes.ts`.
+  - Saat distres tinggi (`urgeLevel >= 8` atau `afterLevel >= 8`), rujukan krisis ditekankan dan opsi Karya disembunyikan.
+  - Mode tamu tidak pernah mengirim request simpan; mode user login `USER` membaca `GET /me/optional-consent-versions` (`PR #18`) + `GET /me/consents` untuk opt-in izin `intervention` dan menyimpan sesi via `POST /interventions/sessions` dengan `Idempotency-Key` UUID. Menambahkan `redirectOnUnauthorized: false` pada `apiRequest` agar token kedaluwarsa di rute publik `/jeda` tidak mengarahkan pengguna keluar ke `/login`.
+- Verifikasi pasca-edit:
+  - `@pulih/web` `lint`, `typecheck`, `vitest` (`34` berkas / `174` tes lulus), serta browser live pada `1440x900`, `768x1024`, dan `360x800` (0 console errors, 0 horizontal overflow, API live `GET /interventions/templates` 200 OK).
+- Revisi review PR #19 (2 Des malam, menindaklanjuti Farros & Satria):
+  - Menghapus klaim `"tersedia 24/7"` di `crisis-referral-card.tsx` (`AGENTS 9`, `FR-06.1`).
+  - Memperbaiki evaluasi `effectiveHighDistress` agar `afterLevel < 8` menurunkan status distres berat meski `beforeLevel >= 8`.
+  - Memisahkan guard `canQuerySessions` (wajib `ACTIVE`, `adultConfirmed`, dan consent `terms` + `privacy` aktif) sebelum memanggil `GET /interventions/sessions`.
+  - Menyesuaikan `chosenActions` ke `.max(10)`, mengganti ikon link internal ke `ArrowRight`, label sumber resmi generik, focus outline link inline, serta menyederhanakan copy teknis.
+- Tindak lanjut setelah merge `PR #18`:
+  - Tarik `origin/develop` lalu ganti tipe lokal `OptionalConsentVersion` di `intervention-api.ts` agar memakai tipe tergenerate dari `@pulih/contracts` jika perlu, dan sinkronkan Bagian 5 `apps/web/src/features/legal/legal-documents.ts` (`VPS DEPA` & `Cloudflare`) dalam PR terpisah.
+- Review yang dibutuhkan dari Satria: kesesuaian alur & copy `/jeda` (terutama penempatan rujukan krisis `360px` dan `1440px`) serta kelayakan skinning dengan token final `WBS 1.4`.
 
 ## WBS 2.2 Kenali Judol (F01) — PR #14 Merged (`9e41ef4`, 1 Des)
 

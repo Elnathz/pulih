@@ -28,7 +28,11 @@ async function accessToken(): Promise<string | undefined> {
 }
 
 /** Active consents from `GET /me/consents`, keyed per user. */
-export function useActiveConsents(userId: string | null, enabled = true) {
+export function useActiveConsents(
+  userId: string | null,
+  enabled = true,
+  options?: { redirectOnUnauthorized?: boolean },
+) {
   return useQuery({
     queryKey: queryKeys.consents(userId ?? "anonymous"),
     enabled: Boolean(userId) && enabled,
@@ -36,6 +40,7 @@ export function useActiveConsents(userId: string | null, enabled = true) {
     queryFn: async () => {
       const response = await apiRequest<ConsentRecord[]>("/me/consents", {
         accessToken: await accessToken(),
+        redirectOnUnauthorized: options?.redirectOnUnauthorized,
       });
       return response.data;
     },
