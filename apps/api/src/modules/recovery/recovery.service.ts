@@ -45,7 +45,7 @@ type SummaryNumbers = Pick<
   | 'emptyDays'
 >;
 
-async function readSummary(
+export async function readSummary(
   tx: Prisma.TransactionClient,
   userId: string,
   today: Date,
@@ -80,7 +80,7 @@ async function readSummary(
   return summary;
 }
 
-async function withMilestones(
+export async function withMilestones(
   tx: Prisma.TransactionClient,
   userId: string,
   today: Date,
