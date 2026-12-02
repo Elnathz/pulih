@@ -39,6 +39,8 @@ export interface ApiRequestOptions {
   accessToken?: string;
   idempotencyKey?: string;
   isPublic?: boolean;
+  /** Set false on public routes with optional auth so expired cookies do not redirect out of urgent support. */
+  redirectOnUnauthorized?: boolean;
   signal?: AbortSignal;
   fetchImpl?: typeof fetch;
 }
@@ -71,6 +73,7 @@ export async function apiRequest<T>(
     accessToken,
     idempotencyKey,
     isPublic = false,
+    redirectOnUnauthorized = !isPublic,
     signal,
     fetchImpl = fetch,
   } = options;
@@ -125,7 +128,7 @@ export async function apiRequest<T>(
     // A private call rejected with 401 means the session cookie died while the
     // tab was open; send the user to log in again with an explanation (WBS 1.9
     // Paket 4). The error is still thrown so callers keep their own handling.
-    if (!isPublic) redirectIfUnauthorized(response.status);
+    if (redirectOnUnauthorized) redirectIfUnauthorized(response.status);
 
     if (isApiErrorBody(parsed)) {
       throw new ApiClientError({

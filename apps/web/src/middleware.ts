@@ -1,33 +1,9 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isProtectedPath, PROTECTED_PREFIXES } from "@/lib/protected-routes";
 import { readSupabaseEnv } from "@/lib/supabase/env";
 
-/**
- * Route prefixes that require a session. Covers the `(user)`, `(admin)`,
- * `(partner)`, and `(professional)` groups.
- */
-export const PROTECTED_PREFIXES = [
-  "/dashboard",
-  "/cerita",
-  "/check-in",
-  "/karya",
-  "/keuangan",
-  "/konsultasi",
-  "/notifikasi",
-  "/onboarding",
-  "/pengaturan",
-  "/recovery",
-  "/admin",
-  "/moderation",
-  "/partner",
-  "/professional",
-] as const;
-
-export function isProtectedPath(pathname: string): boolean {
-  return PROTECTED_PREFIXES.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-  );
-}
+export { isProtectedPath, PROTECTED_PREFIXES };
 
 export function loginRedirectUrl(request: NextRequest): URL {
   const url = request.nextUrl.clone();
