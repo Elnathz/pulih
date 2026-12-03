@@ -1,6 +1,7 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
+import { resolveRequestOrigin } from "@/lib/request-origin";
 import { readSupabaseEnv } from "@/lib/supabase/env";
 import { resolveContinueTarget } from "@/lib/supabase/redirect";
 
@@ -55,7 +56,7 @@ export async function handleAuthCallback(
   clientFactory: CallbackClientFactory = defaultClientFactory,
 ): Promise<NextResponse> {
   const env = readSupabaseEnv();
-  const origin = request.nextUrl.origin;
+  const origin = resolveRequestOrigin(request);
 
   if (!env) {
     return NextResponse.redirect(new URL("/login", origin));

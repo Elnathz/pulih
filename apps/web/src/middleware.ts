@@ -1,14 +1,13 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isProtectedPath, PROTECTED_PREFIXES } from "@/lib/protected-routes";
+import { resolveRequestOrigin } from "@/lib/request-origin";
 import { readSupabaseEnv } from "@/lib/supabase/env";
 
 export { isProtectedPath, PROTECTED_PREFIXES };
 
 export function loginRedirectUrl(request: NextRequest): URL {
-  const url = request.nextUrl.clone();
-  url.pathname = "/login";
-  url.search = "";
+  const url = new URL("/login", resolveRequestOrigin(request));
   // Only the path and query, never a full URL: the `lanjut` value is echoed
   // back into a redirect by the login page, so an absolute URL would be an
   // open-redirect primitive.
