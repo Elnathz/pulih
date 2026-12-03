@@ -735,6 +735,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/karya/assignments/{id}/submissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["KaryaController_createSubmission"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/karya/submissions/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["KaryaController_reviewSubmission"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/karya/assignments/{id}/disputes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["KaryaController_openDispute"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/partner/profile": {
         parameters: {
             query?: never;
@@ -873,6 +921,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["AdminKaryaController_decideJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/disputes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdminKaryaController_listDisputes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/disputes/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AdminKaryaController_resolveDispute"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1843,6 +1923,75 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        JobSubmissionFileDto: {
+            /** Format: uuid */
+            id: string;
+            objectKey: string;
+            mime: string;
+            /** @example 102400 */
+            sizeBytes: string;
+        };
+        JobReviewDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            reviewerId: string;
+            /** @enum {string} */
+            decision: "APPROVE" | "REVISE" | "REJECT";
+            reason: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        JobSubmissionDto: {
+            /** Format: uuid */
+            id: string;
+            version: number;
+            textBody: string | null;
+            /** Format: date-time */
+            submittedAt: string;
+            files: components["schemas"]["JobSubmissionFileDto"][];
+            review: components["schemas"]["JobReviewDto"] | null;
+        };
+        JobPaymentSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example 20000 */
+            amountIdr: string;
+            /** @enum {string} */
+            status: "AWAITING" | "PROOF_SUBMITTED" | "CONFIRMED" | "DISPUTED";
+            proofObjectKey: string | null;
+            /** Format: date-time */
+            paidClaimedAt: string | null;
+            /** Format: date-time */
+            confirmedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        JobDisputeItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            assignmentId: string;
+            /** Format: uuid */
+            openedBy: string;
+            openedByUsername: string;
+            /** @enum {string} */
+            previousStatus: "ASSIGNED" | "IN_PROGRESS" | "SUBMITTED" | "UNDER_REVIEW" | "REVISION_REQUESTED" | "APPROVED" | "AWAITING_PAYMENT" | "PROOF_SUBMITTED" | "PAID" | "DISPUTED" | "EXPIRED" | "CANCELLED";
+            reason: string;
+            /** @enum {string} */
+            status: "OPEN" | "RESOLVED";
+            resolution: string | null;
+            /** Format: uuid */
+            resolvedBy: Record<string, never> | null;
+            /** Format: date-time */
+            resolvedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
         KaryaAssignmentItemDto: {
             /** Format: uuid */
             id: string;
@@ -1882,6 +2031,9 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
             events?: components["schemas"]["JobStatusEventDto"][];
+            submissions?: components["schemas"]["JobSubmissionDto"][];
+            payment?: components["schemas"]["JobPaymentSummaryDto"] | null;
+            disputes?: components["schemas"]["JobDisputeItemDto"][];
         };
         KaryaAssignmentEnvelopeDto: {
             data: components["schemas"]["KaryaAssignmentItemDto"];
@@ -1889,6 +2041,28 @@ export interface components {
         KaryaAssignmentListEnvelopeDto: {
             data: components["schemas"]["KaryaAssignmentItemDto"][];
             meta?: components["schemas"]["KaryaCursorMetaDto"];
+        };
+        SubmissionFileInputDto: {
+            /** @example karya/assignments/<assignmentId>/submissions/hasil-v1.pdf */
+            objectKey: string;
+            /** @example application/pdf */
+            mime: string;
+            sizeBytes: number;
+        };
+        CreateSubmissionDto: {
+            textBody?: string;
+            files?: components["schemas"]["SubmissionFileInputDto"][];
+        };
+        ReviewSubmissionDto: {
+            /** @enum {string} */
+            decision: "APPROVE" | "REVISE" | "REJECT";
+            reason?: string;
+        };
+        OpenDisputeDto: {
+            reason: string;
+        };
+        JobDisputeEnvelopeDto: {
+            data: components["schemas"]["JobDisputeItemDto"];
         };
         PartnerProfileDto: {
             /** Format: uuid */
@@ -1995,6 +2169,51 @@ export interface components {
              */
             reasonCode: "PARTNER_VERIFIED" | "PARTNER_SUSPENDED" | "FUNDING_VERIFIED" | "FUNDING_MISSING" | "TERMS_INCOMPLETE" | "DEADLINE_INVALID" | "POLICY_VIOLATION" | "PARTNER_CLOSED" | "OTHER";
             note?: string;
+        };
+        AdminDisputeItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            assignmentId: string;
+            /** Format: uuid */
+            openedBy: string;
+            openedByUsername: string;
+            /** @enum {string} */
+            previousStatus: "ASSIGNED" | "IN_PROGRESS" | "SUBMITTED" | "UNDER_REVIEW" | "REVISION_REQUESTED" | "APPROVED" | "AWAITING_PAYMENT" | "PROOF_SUBMITTED" | "PAID" | "DISPUTED" | "EXPIRED" | "CANCELLED";
+            reason: string;
+            /** @enum {string} */
+            status: "OPEN" | "RESOLVED";
+            resolution: string | null;
+            /** Format: uuid */
+            resolvedBy: Record<string, never> | null;
+            /** Format: date-time */
+            resolvedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: uuid */
+            jobId: string;
+            jobTitle: string;
+            /** @enum {string} */
+            assignmentStatus: "ASSIGNED" | "IN_PROGRESS" | "SUBMITTED" | "UNDER_REVIEW" | "REVISION_REQUESTED" | "APPROVED" | "AWAITING_PAYMENT" | "PROOF_SUBMITTED" | "PAID" | "DISPUTED" | "EXPIRED" | "CANCELLED";
+            workerUsername: string;
+            partnerDisplayName: string;
+            /** @example 20000 */
+            rewardSnapshot: string;
+            demoOnlySnapshot: boolean;
+        };
+        AdminDisputeListEnvelopeDto: {
+            data: components["schemas"]["AdminDisputeItemDto"][];
+            meta?: components["schemas"]["KaryaCursorMetaDto"];
+        };
+        ResolveDisputeDto: {
+            /** @enum {string} */
+            targetStatus: "PREVIOUS" | "AWAITING_PAYMENT" | "CANCELLED";
+            resolution: string;
+        };
+        AdminDisputeEnvelopeDto: {
+            data: components["schemas"]["AdminDisputeItemDto"];
         };
     };
     responses: never;
@@ -3384,6 +3603,90 @@ export interface operations {
             };
         };
     };
+    KaryaController_createSubmission: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID v4 */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSubmissionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KaryaAssignmentEnvelopeDto"];
+                };
+            };
+        };
+    };
+    KaryaController_reviewSubmission: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID v4 */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewSubmissionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KaryaAssignmentEnvelopeDto"];
+                };
+            };
+        };
+    };
+    KaryaController_openDispute: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID v4 */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenDisputeDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobDisputeEnvelopeDto"];
+                };
+            };
+        };
+    };
     PartnerController_getMyProfile: {
         parameters: {
             query?: never;
@@ -3673,6 +3976,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KaryaJobEnvelopeDto"];
+                };
+            };
+        };
+    };
+    AdminKaryaController_listDisputes: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+                status?: "OPEN" | "RESOLVED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminDisputeListEnvelopeDto"];
+                };
+            };
+        };
+    };
+    AdminKaryaController_resolveDispute: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID v4 */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveDisputeDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminDisputeEnvelopeDto"];
                 };
             };
         };
