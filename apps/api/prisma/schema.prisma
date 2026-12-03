@@ -51,7 +51,10 @@ model Profile {
   blocksGiven          UserBlock[]           @relation("UserBlockBlocker")
   blocksReceived       UserBlock[]           @relation("UserBlockBlocked")
   contentReports       ContentReport[]
-  sanctions            Sanction[]
+  sanctions            Sanction[]            @relation("SanctionSubject")
+  sanctionsIssued      Sanction[]            @relation("SanctionIssuer")
+  sanctionsRevoked     Sanction[]            @relation("SanctionRevoker")
+  moderationActions    ModerationAction[]
 
   @@map("profiles")
   @@schema("pulih_private")
@@ -368,6 +371,22 @@ enum SanctionAction {
   @@schema("pulih_private")
 }
 
+enum ModerationTargetType {
+  POST
+  COMMENT
+
+  @@schema("pulih_private")
+}
+
+enum ModerationDecision {
+  APPROVE
+  HOLD
+  REJECT
+  REMOVE
+
+  @@schema("pulih_private")
+}
+
 model FeatureFlag {
   id          String   @id @default(uuid()) @db.Uuid
   key         String   @db.VarChar(64)
@@ -475,25 +494,50 @@ model ContentReport {
   status         ReportStatus     @default(OPEN)
   createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
-  reporter       Profile          @relation(fields: [reporterId], references: [id], onDelete: Restrict)
-  post           Post?            @relation(fields: [postId], references: [id], onDelete: Restrict)
-  comment        Comment?         @relation(fields: [commentId], references: [id], onDelete: Restrict)
+  reporter          Profile            @relation(fields: [reporterId], references: [id], onDelete: Restrict)
+  post              Post?              @relation(fields: [postId], references: [id], onDelete: Restrict)
+  comment           Comment?           @relation(fields: [commentId], references: [id], onDelete: Restrict)
+  moderationActions ModerationAction[]
 
   @@index([status, createdAt(sort: Asc), id(sort: Asc)])
   @@map("content_reports")
   @@schema("pulih_private")
 }
 
+model ModerationAction {
+  id          String               @id @default(uuid()) @db.Uuid
+  moderatorId String               @map("moderator_id") @db.Uuid
+  reportId    String?              @map("report_id") @db.Uuid
+  targetType  ModerationTargetType @map("target_type")
+  targetId    String               @map("target_id") @db.Uuid
+  decision    ModerationDecision
+  reasonCode  String               @map("reason_code") @db.VarChar(64)
+  note        String?              @db.VarChar(500)
+  createdAt   DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  moderator   Profile              @relation(fields: [moderatorId], references: [id], onDelete: Restrict)
+  report      ContentReport?       @relation(fields: [reportId], references: [id], onDelete: Restrict)
+
+  @@index([targetType, targetId, createdAt(sort: Desc)])
+  @@index([moderatorId, createdAt(sort: Desc)])
+  @@index([reportId])
+  @@map("moderation_actions")
+  @@schema("pulih_private")
+}
+
 model Sanction {
   id         String         @id @default(uuid()) @db.Uuid
   userId     String         @map("user_id") @db.Uuid
+  issuedBy   String?        @map("issued_by") @db.Uuid
+  revokedBy  String?        @map("revoked_by") @db.Uuid
   action     SanctionAction
   reasonCode String         @map("reason_code") @db.VarChar(64)
   startsAt   DateTime       @default(now()) @map("starts_at") @db.Timestamptz(3)
   endsAt     DateTime?      @map("ends_at") @db.Timestamptz(3)
   revokedAt  DateTime?      @map("revoked_at") @db.Timestamptz(3)
   createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
-  user       Profile        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  user       Profile        @relation("SanctionSubject", fields: [userId], references: [id], onDelete: Restrict)
+  issuer     Profile?       @relation("SanctionIssuer", fields: [issuedBy], references: [id], onDelete: Restrict)
+  revoker    Profile?       @relation("SanctionRevoker", fields: [revokedBy], references: [id], onDelete: Restrict)
 
   @@index([userId, action, endsAt])
   @@map("sanctions")
