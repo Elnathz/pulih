@@ -1,13 +1,59 @@
-import { Controller, Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
-import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
-import { Roles } from '../auth/auth.decorators.js';
 import {
+  BadRequestException,
+  Controller,
+  ForbiddenException,
+  Get,
+  Headers,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiHeader,
+  ApiOkResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import { isUUID } from 'class-validator';
+import type { Request } from 'express';
+import { Roles } from '../auth/auth.decorators.js';
+import type { RequestIdentity } from '../auth/auth.service.js';
+import {
+  KaryaAssignmentEnvelopeDto,
+  KaryaAssignmentListEnvelopeDto,
+  KaryaAssignmentsQueryDto,
   KaryaJobEnvelopeDto,
   KaryaJobListEnvelopeDto,
   KaryaJobsQueryDto,
   SkillListEnvelopeDto,
 } from './karya.dto.js';
-import { KaryaService } from './karya.service.js';
+import { KaryaService, type KaryaActor } from './karya.service.js';
+
+type KaryaRequest = Request & {
+  identity?: RequestIdentity;
+  requestId?: string;
+};
+
+function actorOf(request: KaryaRequest): KaryaActor {
+  if (!request.identity?.profile || !request.requestId) {
+    throw new ForbiddenException();
+  }
+  return {
+    profileId: request.identity.profile.id,
+    roles: request.identity.profile.roles,
+    requestId: request.requestId,
+  };
+}
+
+function requireIdempotencyKey(value: string | undefined): string {
+  if (!value || !isUUID(value)) {
+    throw new BadRequestException();
+  }
+  return value.toLowerCase();
+}
 
 @ApiTags('karya')
 @ApiBearerAuth()
@@ -38,5 +84,59 @@ export class KaryaController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<KaryaJobEnvelopeDto> {
     return { data: await this.karya.getOpenJob(id) };
+  }
+
+  @Post('jobs/:id/claim')
+  @Roles('USER')
+  @ApiHeader({ name: 'Idempotency-Key', required: true, description: 'UUID v4' })
+  @ApiCreatedResponse({ type: KaryaAssignmentEnvelopeDto })
+  async claimJob(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Headers('idempotency-key') key: string | undefined,
+    @Req() request: KaryaRequest,
+  ): Promise<KaryaAssignmentEnvelopeDto> {
+    const data = await this.karya.claimJob(
+      id,
+      actorOf(request),
+      requireIdempotencyKey(key),
+    );
+    return { data };
+  }
+
+  @Get('assignments')
+  @Roles('USER', 'PARTNER')
+  @ApiOkResponse({ type: KaryaAssignmentListEnvelopeDto })
+  listAssignments(
+    @Req() request: KaryaRequest,
+    @Query() query: KaryaAssignmentsQueryDto,
+  ): Promise<KaryaAssignmentListEnvelopeDto> {
+    return this.karya.listAssignments(actorOf(request), query);
+  }
+
+  @Get('assignments/:id')
+  @Roles('USER', 'PARTNER')
+  @ApiOkResponse({ type: KaryaAssignmentEnvelopeDto })
+  async getAssignment(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() request: KaryaRequest,
+  ): Promise<KaryaAssignmentEnvelopeDto> {
+    return { data: await this.karya.getAssignment(id, actorOf(request)) };
+  }
+
+  @Post('assignments/:id/start')
+  @Roles('USER')
+  @ApiHeader({ name: 'Idempotency-Key', required: true, description: 'UUID v4' })
+  @ApiCreatedResponse({ type: KaryaAssignmentEnvelopeDto })
+  async startAssignment(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Headers('idempotency-key') key: string | undefined,
+    @Req() request: KaryaRequest,
+  ): Promise<KaryaAssignmentEnvelopeDto> {
+    const data = await this.karya.startAssignment(
+      id,
+      actorOf(request),
+      requireIdempotencyKey(key),
+    );
+    return { data };
   }
 }

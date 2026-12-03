@@ -16,6 +16,7 @@ const validationFields = new Set([
   'skillCode', 'demoOnly', 'displayName', 'description', 'instructions', 'deliverableType',
   'acceptanceCriteria', 'estimatedMinutes', 'rewardIdr', 'quota', 'deadlineAt', 'revisionLimit',
   'paymentCommitment', 'skillRequirements', 'minLevel', 'fundingStatus',
+  'q', 'roleView', 'jobId',
 ]);
 
 // Only origins listed explicitly are allowed. No wildcard, so a missing

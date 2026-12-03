@@ -28,6 +28,8 @@ export class ValidationException extends BadRequestException {
 
 export class ProfileSetupRequiredException extends ConflictException {}
 
+export class SlotUnavailableException extends ConflictException {}
+
 export class CommunityWriteDisabledException extends ServiceUnavailableException {}
 
 export class TooManyRequestsException extends HttpException {
@@ -45,9 +47,11 @@ export class ApiExceptionFilter implements ExceptionFilter {
     const status = exception instanceof HttpException ? exception.getStatus() : 500;
     const safe = exception instanceof ProfileSetupRequiredException
       ? { code: 'PROFILE_SETUP_REQUIRED', message: 'Lengkapi profil untuk melanjutkan.' }
-      : exception instanceof CommunityWriteDisabledException
-        ? { code: 'COMMUNITY_WRITE_DISABLED', message: 'Fitur tulis Ruang Cerita sedang ditutup sementara.' }
-        : messages[status] ?? { code: 'INTERNAL_ERROR', message: 'Terjadi kesalahan pada layanan.' };
+      : exception instanceof SlotUnavailableException
+        ? { code: 'SLOT_UNAVAILABLE', message: 'Kuota pekerjaan sudah penuh atau tidak lagi tersedia.' }
+        : exception instanceof CommunityWriteDisabledException
+          ? { code: 'COMMUNITY_WRITE_DISABLED', message: 'Fitur tulis Ruang Cerita sedang ditutup sementara.' }
+          : messages[status] ?? { code: 'INTERNAL_ERROR', message: 'Terjadi kesalahan pada layanan.' };
     response.status(status).json({ error: {
       ...safe, requestId: request.requestId ?? randomUUID(),
       ...(exception instanceof ValidationException ? { fields: exception.fields } : {}),

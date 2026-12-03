@@ -10,6 +10,7 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  IsUUID,
   Length,
   Matches,
   Max,
@@ -18,11 +19,15 @@ import {
   ValidateNested,
 } from 'class-validator';
 import {
+  JobAssignmentStatus,
   JobDeliverableType,
   JobFundingStatus,
   JobStatus,
   PartnerStatus,
 } from '../../generated/prisma/enums.js';
+
+export const assignmentRoleViews = ['WORKER', 'PARTNER'] as const;
+export type AssignmentRoleView = (typeof assignmentRoleViews)[number];
 
 export const partnerDecisions = ['APPROVE', 'SUSPEND'] as const;
 export type PartnerDecision = (typeof partnerDecisions)[number];
@@ -66,6 +71,12 @@ export class KaryaPageQueryDto {
 }
 
 export class KaryaJobsQueryDto extends KaryaPageQueryDto {
+  @ApiPropertyOptional({ type: String, maxLength: 80 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  q?: string;
+
   @ApiPropertyOptional({ type: String, maxLength: 48 })
   @IsOptional()
   @IsString()
@@ -79,6 +90,23 @@ export class KaryaJobsQueryDto extends KaryaPageQueryDto {
   )
   @IsBoolean()
   demoOnly?: boolean;
+}
+
+export class KaryaAssignmentsQueryDto extends KaryaPageQueryDto {
+  @ApiPropertyOptional({ enum: assignmentRoleViews })
+  @IsOptional()
+  @IsIn(assignmentRoleViews)
+  roleView?: AssignmentRoleView;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  jobId?: string;
+
+  @ApiPropertyOptional({ enum: JobAssignmentStatus })
+  @IsOptional()
+  @IsEnum(JobAssignmentStatus)
+  status?: JobAssignmentStatus;
 }
 
 export class AdminPartnersQueryDto extends KaryaPageQueryDto {
@@ -406,5 +434,51 @@ export class KaryaJobEnvelopeDto {
 
 export class KaryaJobListEnvelopeDto {
   @ApiProperty({ type: [KaryaJobItemDto] }) data!: KaryaJobItemDto[];
+  @ApiPropertyOptional({ type: KaryaCursorMetaDto }) meta?: KaryaCursorMetaDto;
+}
+
+export class JobStatusEventDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ format: 'uuid', nullable: true }) actorId!: string | null;
+  @ApiProperty({ enum: JobAssignmentStatus, nullable: true }) fromStatus!: JobAssignmentStatus | null;
+  @ApiProperty({ enum: JobAssignmentStatus }) toStatus!: JobAssignmentStatus;
+  @ApiProperty() reasonCode!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) createdAt!: string;
+}
+
+export class KaryaAssignmentItemDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ format: 'uuid' }) jobId!: string;
+  @ApiProperty({ format: 'uuid' }) partnerId!: string;
+  @ApiProperty({ type: PartnerSummaryDto }) partner!: PartnerSummaryDto;
+  @ApiProperty({ format: 'uuid' }) workerId!: string;
+  @ApiProperty() workerUsername!: string;
+  @ApiProperty({ enum: JobAssignmentStatus }) status!: JobAssignmentStatus;
+  @ApiProperty() titleSnapshot!: string;
+  @ApiProperty() instructionsSnapshot!: string;
+  @ApiProperty({ enum: JobDeliverableType }) deliverableTypeSnapshot!: JobDeliverableType;
+  @ApiProperty() criteriaSnapshot!: string;
+  @ApiProperty({ type: String, example: '20000' }) rewardSnapshot!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) deadlineSnapshot!: string;
+  @ApiProperty({ type: 'integer' }) revisionLimitSnapshot!: number;
+  @ApiProperty() paymentCommitmentSnapshot!: string;
+  @ApiProperty() demoOnlySnapshot!: boolean;
+  @ApiProperty({ enum: JobFundingStatus }) fundingStatusSnapshot!: JobFundingStatus;
+  @ApiProperty() fundingLabel!: string;
+  @ApiProperty() nonEscrowNotice!: string;
+  @ApiProperty({ type: 'integer' }) revisionsUsed!: number;
+  @ApiProperty({ type: String, format: 'date-time' }) assignedAt!: string;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true }) startedAt!: string | null;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true }) expiresAt!: string | null;
+  @ApiProperty({ type: String, format: 'date-time' }) updatedAt!: string;
+  @ApiPropertyOptional({ type: [JobStatusEventDto] }) events?: JobStatusEventDto[];
+}
+
+export class KaryaAssignmentEnvelopeDto {
+  @ApiProperty({ type: KaryaAssignmentItemDto }) data!: KaryaAssignmentItemDto;
+}
+
+export class KaryaAssignmentListEnvelopeDto {
+  @ApiProperty({ type: [KaryaAssignmentItemDto] }) data!: KaryaAssignmentItemDto[];
   @ApiPropertyOptional({ type: KaryaCursorMetaDto }) meta?: KaryaCursorMetaDto;
 }

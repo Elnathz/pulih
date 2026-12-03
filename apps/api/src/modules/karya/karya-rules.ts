@@ -8,7 +8,7 @@ import type { JobFundingStatus } from '../../generated/prisma/enums.js';
 const invisibleChars = /[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF\u00AD]/g;
 const rawHtmlPattern = /[<>]/;
 const prohibitedKaryaPattern =
-  /\b(?:wajib\s+deposit|deposit\s+dulu|biaya\s+pendaftaran|biaya\s+daftar|uang\s+jaminan|transfer\s+deposit|review\s+palsu|ulasan\s+palsu|manipulasi\s+ulasan|beli\s+bintang\s+5|slot\s+gacor|link\s+alternatif|bonus\s+deposit|joki\s+balik\s+modal|wajib\s+mengaku\s+pernah\s+berjudi|pengakuan\s+judi\s+wajib)\b/i;
+  /\b(?:wajib\s+deposit|deposit\s+dulu|biaya\s+pendaftaran|biaya\s+daftar|uang\s+jaminan|transfer\s+deposit|referral\s+berbayar|review\s+palsu|ulasan\s+palsu|manipulasi\s+ulasan|beli\s+bintang\s+5|slot\s+gacor|link\s+alternatif|bonus\s+deposit|joki\s+balik\s+modal|wajib\s+mengaku\s+pernah\s+berjudi|pengakuan\s+judi\s+wajib)\b/i;
 const idrIntegerPattern = /^\d{1,12}$/;
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
