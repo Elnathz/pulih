@@ -1,0 +1,44 @@
+# Optional Caddy drop-in for Pulih develop staging on the shared DEPA VPS.
+# Enable on VPS by copying this file to /opt/pulih/infra/caddy/sites/staging.caddy
+# and setting STAGING_WEB_DOMAIN & STAGING_API_DOMAIN in /opt/pulih/.env.
+#
+# Security:
+# - Adds X-Robots-Tag "noindex, nofollow" so staging is never indexed by search engines.
+# - Proxies over the dedicated pulih_edge network to pulih-web-staging:3000 and pulih-api-staging:3001.
+
+{$STAGING_WEB_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+	}
+
+	reverse_proxy pulih-web-staging:3000 {
+		health_uri /
+		health_interval 30s
+		health_timeout 5s
+	}
+}
+
+{$STAGING_API_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+	}
+
+	# Caddy automatically proxies WebSocket upgrades (wss://) for /socket.io/*.
+	reverse_proxy pulih-api-staging:3001 {
+		health_uri /api/v1/health
+		health_interval 30s
+		health_timeout 5s
+	}
+}
