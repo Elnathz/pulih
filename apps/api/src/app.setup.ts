@@ -13,6 +13,9 @@ const validationFields = new Set([
   'trigger', 'templateId', 'triggerCode', 'beforeLevel', 'afterLevel', 'chosenActions', 'skippedSteps', 'readyForKarya', 'completed',
   'bookmarkedOnly', 'parentId', 'targetType', 'targetId', 'reasonCode',
   'scope', 'reportId', 'userId', 'action', 'durationHours', 'activeOnly', 'enabled', 'entityType',
+  'skillCode', 'demoOnly', 'displayName', 'description', 'instructions', 'deliverableType',
+  'acceptanceCriteria', 'estimatedMinutes', 'rewardIdr', 'quota', 'deadlineAt', 'revisionLimit',
+  'paymentCommitment', 'skillRequirements', 'minLevel', 'fundingStatus',
 ]);
 
 // Only origins listed explicitly are allowed. No wildcard, so a missing
