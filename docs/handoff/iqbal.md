@@ -72,6 +72,14 @@ Terakhir diperbarui: 3 Des 2026
 - Menambahkan halaman publik statis `/ketentuan` (`apps/web/src/app/(public)/ketentuan/page.tsx`) dan `/privasi` (`apps/web/src/app/(public)/privasi/page.tsx`) plus komponen `apps/web/src/features/legal/` yang merender naskah v1 `2026-11-30-v1` (disinkronkan dari `docs/legal/terms-v1.md` dan `privacy-v1.md` ke dalam `apps/web/src` karena `.dockerignore` mengecualikan `docs/`), serta tautan di `PublicFooter`.
 - Verifikasi lokal (`@pulih/web`): `lint`, `typecheck`, `test` (`31` berkas / `162` tes lulus), serta `next build` kompilasi + TypeScript + generate `31/31` halaman statis berhasil; langkah akhir salin symlink `.next/standalone` terkena `EPERM` Windows di mesin lokal sehingga verifikasi build `standalone` mengandalkan Linux `CI` & `Release Web Image`.
 
+## WBS 2.2.1 Landing (`/`), Bantuan Resmi (`/bantuan`), dan FAQ — 3 Des
+
+- Melengkapi aksesibilitas layout publik dengan skip link `"Langsung ke konten utama"` (`href="#konten"`) di `apps/web/src/components/shell/public-header.tsx` dan `id="konten"` (`tabIndex={-1}`) pada `<main>` di `apps/web/src/app/(public)/layout.tsx`.
+- Mengimplementasikan direktori bantuan publik `/bantuan` di `apps/web/src/features/public/` (`official-help.ts`, `help-directory.tsx`) dan `apps/web/src/app/(public)/bantuan/page.tsx` memakai 4 kanal resmi terverifikasi (`Healing119`, `AduanKonten`, `CekRekening`, `Sikapi Uangmu`) dengan `rel="noopener noreferrer"`, CTA `/jeda` & `/skrining`, serta kartu jujur status Konsultasi Profesional P1 (tanpa klaim `24/7` maupun nama klinik palsu).
+- Memperbarui landing `/` (`apps/web/src/app/(public)/page.tsx`) dengan hero `lg:grid-cols-12` + ilustrasi SVG geometris bertoken semantik WBS 1.6, CTA `Butuh Jeda sekarang` (`/jeda` 1 klik), 3 langkah pemulihan, cuplikan artikel terbaru dalam `<Suspense fallback={null}>` + `connection()` (aman untuk Next.js 16 `cacheComponents`), cuplikan 2 kanal bantuan resmi, dan bagian FAQ (`#faq`) memakai `<details>`/`<summary>`.
+- Verifikasi: `@pulih/web` `lint`, `typecheck`, dan `vitest` (`42` berkas / `199` tes lulus termasuk `public-routes.spec.tsx`); browser live `/` (`1440/768/360px`) & `/bantuan` (`1440/360px`) dengan `0px` horizontal overflow.
+- Review yang dibutuhkan dari Satria (`Handoff ke`): tata letak hero, hierarki kartu, FAQ, ilustrasi SVG netral, dan kesiapan skinning token `WBS 1.4`.
+
 ## Blocker
 
 - Uji E2E penuh jalur consent onboarding (`POST /me/consents` -> `/dashboard`) di browser masih menunggu pengisian `CONSENT_CURRENT_VERSIONS` ber-URL HTTPS di dev oleh Farros (tanpanya `GET /me/consent-versions` membalas `503` dan pengguna ditahan di `/onboarding`). Di laptop pengembang lain, salin `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` ke `apps/web/.env.local`.
