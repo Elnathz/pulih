@@ -55,6 +55,9 @@ model Profile {
   sanctionsIssued      Sanction[]            @relation("SanctionIssuer")
   sanctionsRevoked     Sanction[]            @relation("SanctionRevoker")
   moderationActions    ModerationAction[]
+  partnerProfile       Partner?              @relation("PartnerOwner")
+  partnersVerified     Partner[]             @relation("PartnerVerifier")
+  jobsReviewed         Job[]                 @relation("JobReviewer")
 
   @@map("profiles")
   @@schema("pulih_private")
@@ -541,5 +544,118 @@ model Sanction {
 
   @@index([userId, action, endsAt])
   @@map("sanctions")
+  @@schema("pulih_private")
+}
+
+enum PartnerStatus {
+  PENDING
+  VERIFIED
+  SUSPENDED
+
+  @@schema("pulih_private")
+}
+
+enum JobDeliverableType {
+  TEXT
+  FILE
+  TEXT_AND_FILE
+
+  @@schema("pulih_private")
+}
+
+enum JobFundingStatus {
+  UNFUNDED
+  SANDBOX_FUNDED
+  CONFIRMED
+
+  @@schema("pulih_private")
+}
+
+enum JobStatus {
+  DRAFT
+  REVIEW
+  OPEN
+  CLOSED
+  CANCELLED
+
+  @@schema("pulih_private")
+}
+
+model Partner {
+  id               String        @id @default(uuid()) @db.Uuid
+  ownerId          String        @unique @map("owner_id") @db.Uuid
+  displayName      String        @map("display_name") @db.VarChar(120)
+  description      String
+  demoOnly         Boolean       @default(true) @map("demo_only")
+  status           PartnerStatus @default(PENDING)
+  verifiedBy       String?       @map("verified_by") @db.Uuid
+  verifiedAt       DateTime?     @map("verified_at") @db.Timestamptz(3)
+  reviewReasonCode String?       @map("review_reason_code") @db.VarChar(64)
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  owner            Profile       @relation("PartnerOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  verifier         Profile?      @relation("PartnerVerifier", fields: [verifiedBy], references: [id], onDelete: Restrict)
+  jobs             Job[]
+
+  @@index([status, createdAt(sort: Desc), id(sort: Desc)])
+  @@map("partners")
+  @@schema("pulih_private")
+}
+
+model Skill {
+  id       String                @id @default(uuid()) @db.Uuid
+  code     String                @unique @db.VarChar(48)
+  name     String                @db.VarChar(100)
+  active   Boolean               @default(true)
+  jobLinks JobSkillRequirement[]
+
+  @@map("skills")
+  @@schema("pulih_private")
+}
+
+model Job {
+  id                 String                @id @default(uuid()) @db.Uuid
+  partnerId          String                @map("partner_id") @db.Uuid
+  title              String                @db.VarChar(160)
+  description        String
+  instructions       String
+  deliverableType    JobDeliverableType    @map("deliverable_type")
+  acceptanceCriteria String                @map("acceptance_criteria")
+  estimatedMinutes   Int                   @map("estimated_minutes")
+  rewardIdr          BigInt                @map("reward_idr")
+  quota              Int
+  claimedCount       Int                   @default(0) @map("claimed_count")
+  deadlineAt         DateTime              @map("deadline_at") @db.Timestamptz(3)
+  revisionLimit      Int                   @default(2) @map("revision_limit")
+  paymentCommitment  String                @map("payment_commitment")
+  fundingStatus      JobFundingStatus      @default(UNFUNDED) @map("funding_status")
+  status             JobStatus             @default(DRAFT)
+  demoOnly           Boolean               @default(true) @map("demo_only")
+  revision           Int                   @default(1)
+  reviewedBy         String?               @map("reviewed_by") @db.Uuid
+  reviewedAt         DateTime?             @map("reviewed_at") @db.Timestamptz(3)
+  reviewReasonCode   String?               @map("review_reason_code") @db.VarChar(64)
+  reviewNote         String?               @map("review_note") @db.VarChar(500)
+  createdAt          DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+  partner            Partner               @relation(fields: [partnerId], references: [id], onDelete: Restrict)
+  reviewer           Profile?              @relation("JobReviewer", fields: [reviewedBy], references: [id], onDelete: Restrict)
+  skillRequirements  JobSkillRequirement[]
+
+  @@index([status, deadlineAt(sort: Asc), id(sort: Asc)])
+  @@index([partnerId, createdAt(sort: Desc), id(sort: Desc)])
+  @@map("jobs")
+  @@schema("pulih_private")
+}
+
+model JobSkillRequirement {
+  jobId    String @map("job_id") @db.Uuid
+  skillId  String @map("skill_id") @db.Uuid
+  minLevel Int    @default(1) @map("min_level") @db.SmallInt
+  job      Job    @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  skill    Skill  @relation(fields: [skillId], references: [id], onDelete: Restrict)
+
+  @@id([jobId, skillId])
+  @@map("job_skill_requirements")
   @@schema("pulih_private")
 }
