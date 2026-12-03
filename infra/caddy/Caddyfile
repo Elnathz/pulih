@@ -36,3 +36,6 @@
 		health_timeout 5s
 	}
 }
+
+# Optional drop-in sites (for example staging.caddy when hosting develop staging on the same VPS).
+import /etc/caddy/sites/*.caddy
