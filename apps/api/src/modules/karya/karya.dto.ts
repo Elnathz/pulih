@@ -21,7 +21,10 @@ import {
 import {
   JobAssignmentStatus,
   JobDeliverableType,
+  JobDisputeStatus,
   JobFundingStatus,
+  JobPaymentStatus,
+  JobReviewDecision,
   JobStatus,
   PartnerStatus,
 } from '../../generated/prisma/enums.js';
@@ -38,6 +41,13 @@ export const adminJobDecisions = [
   'CANCEL',
 ] as const;
 export type AdminJobDecision = (typeof adminJobDecisions)[number];
+
+export const adminDisputeTargets = [
+  'PREVIOUS',
+  'AWAITING_PAYMENT',
+  'CANCELLED',
+] as const;
+export type AdminDisputeTarget = (typeof adminDisputeTargets)[number];
 
 export const karyaReasonCodes = [
   'PARTNER_VERIFIED',
@@ -121,6 +131,81 @@ export class AdminJobsQueryDto extends KaryaPageQueryDto {
   @IsOptional()
   @IsEnum(JobStatus)
   status?: JobStatus;
+}
+
+export class AdminDisputesQueryDto extends KaryaPageQueryDto {
+  @ApiPropertyOptional({ enum: JobDisputeStatus, default: 'OPEN' })
+  @IsOptional()
+  @IsEnum(JobDisputeStatus)
+  status?: JobDisputeStatus;
+}
+
+export class SubmissionFileInputDto {
+  @ApiProperty({
+    type: String,
+    maxLength: 512,
+    example: 'karya/assignments/<assignmentId>/submissions/hasil-v1.pdf',
+  })
+  @IsString()
+  @Length(1, 512)
+  objectKey!: string;
+
+  @ApiProperty({ type: String, maxLength: 120, example: 'application/pdf' })
+  @IsString()
+  @Length(3, 120)
+  mime!: string;
+
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: 26214400 })
+  @IsInt()
+  @Min(1)
+  @Max(26_214_400)
+  sizeBytes!: number;
+}
+
+export class CreateSubmissionDto {
+  @ApiPropertyOptional({ type: String, maxLength: 10000 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(10000)
+  textBody?: string;
+
+  @ApiPropertyOptional({ type: [SubmissionFileInputDto], maxItems: 5 })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(5)
+  @ValidateNested({ each: true })
+  @Type(() => SubmissionFileInputDto)
+  files?: SubmissionFileInputDto[];
+}
+
+export class ReviewSubmissionDto {
+  @ApiProperty({ enum: JobReviewDecision })
+  @IsEnum(JobReviewDecision)
+  decision!: JobReviewDecision;
+
+  @ApiPropertyOptional({ type: String, maxLength: 1000 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  reason?: string;
+}
+
+export class OpenDisputeDto {
+  @ApiProperty({ type: String, minLength: 10, maxLength: 2000 })
+  @IsString()
+  @Length(10, 2000)
+  reason!: string;
+}
+
+export class ResolveDisputeDto {
+  @ApiProperty({ enum: adminDisputeTargets })
+  @IsIn(adminDisputeTargets)
+  targetStatus!: AdminDisputeTarget;
+
+  @ApiProperty({ type: String, minLength: 10, maxLength: 2000 })
+  @IsString()
+  @Length(10, 2000)
+  resolution!: string;
 }
 
 export class ApplyPartnerProfileDto {
@@ -446,6 +531,79 @@ export class JobStatusEventDto {
   @ApiProperty({ type: String, format: 'date-time' }) createdAt!: string;
 }
 
+export class JobSubmissionFileDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() objectKey!: string;
+  @ApiProperty() mime!: string;
+  @ApiProperty({ type: String, example: '102400' }) sizeBytes!: string;
+}
+
+export class JobReviewDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ format: 'uuid' }) reviewerId!: string;
+  @ApiProperty({ enum: JobReviewDecision }) decision!: JobReviewDecision;
+  @ApiProperty({ type: String, nullable: true }) reason!: string | null;
+  @ApiProperty({ type: String, format: 'date-time' }) createdAt!: string;
+}
+
+export class JobSubmissionDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ type: 'integer' }) version!: number;
+  @ApiProperty({ type: String, nullable: true }) textBody!: string | null;
+  @ApiProperty({ type: String, format: 'date-time' }) submittedAt!: string;
+  @ApiProperty({ type: [JobSubmissionFileDto] }) files!: JobSubmissionFileDto[];
+  @ApiProperty({ type: JobReviewDto, nullable: true }) review!: JobReviewDto | null;
+}
+
+export class JobPaymentSummaryDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ type: String, example: '20000' }) amountIdr!: string;
+  @ApiProperty({ enum: JobPaymentStatus }) status!: JobPaymentStatus;
+  @ApiProperty({ type: String, nullable: true }) proofObjectKey!: string | null;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true }) paidClaimedAt!: string | null;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true }) confirmedAt!: string | null;
+  @ApiProperty({ type: String, format: 'date-time' }) createdAt!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) updatedAt!: string;
+}
+
+export class JobDisputeItemDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ format: 'uuid' }) assignmentId!: string;
+  @ApiProperty({ format: 'uuid' }) openedBy!: string;
+  @ApiProperty() openedByUsername!: string;
+  @ApiProperty({ enum: JobAssignmentStatus }) previousStatus!: JobAssignmentStatus;
+  @ApiProperty() reason!: string;
+  @ApiProperty({ enum: JobDisputeStatus }) status!: JobDisputeStatus;
+  @ApiProperty({ type: String, nullable: true }) resolution!: string | null;
+  @ApiProperty({ format: 'uuid', nullable: true }) resolvedBy!: string | null;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true }) resolvedAt!: string | null;
+  @ApiProperty({ type: String, format: 'date-time' }) createdAt!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) updatedAt!: string;
+}
+
+export class AdminDisputeItemDto extends JobDisputeItemDto {
+  @ApiProperty({ format: 'uuid' }) jobId!: string;
+  @ApiProperty() jobTitle!: string;
+  @ApiProperty({ enum: JobAssignmentStatus }) assignmentStatus!: JobAssignmentStatus;
+  @ApiProperty() workerUsername!: string;
+  @ApiProperty() partnerDisplayName!: string;
+  @ApiProperty({ type: String, example: '20000' }) rewardSnapshot!: string;
+  @ApiProperty() demoOnlySnapshot!: boolean;
+}
+
+export class JobDisputeEnvelopeDto {
+  @ApiProperty({ type: JobDisputeItemDto }) data!: JobDisputeItemDto;
+}
+
+export class AdminDisputeEnvelopeDto {
+  @ApiProperty({ type: AdminDisputeItemDto }) data!: AdminDisputeItemDto;
+}
+
+export class AdminDisputeListEnvelopeDto {
+  @ApiProperty({ type: [AdminDisputeItemDto] }) data!: AdminDisputeItemDto[];
+  @ApiPropertyOptional({ type: KaryaCursorMetaDto }) meta?: KaryaCursorMetaDto;
+}
+
 export class KaryaAssignmentItemDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ format: 'uuid' }) jobId!: string;
@@ -472,6 +630,9 @@ export class KaryaAssignmentItemDto {
   @ApiProperty({ type: String, format: 'date-time', nullable: true }) expiresAt!: string | null;
   @ApiProperty({ type: String, format: 'date-time' }) updatedAt!: string;
   @ApiPropertyOptional({ type: [JobStatusEventDto] }) events?: JobStatusEventDto[];
+  @ApiPropertyOptional({ type: [JobSubmissionDto] }) submissions?: JobSubmissionDto[];
+  @ApiPropertyOptional({ type: JobPaymentSummaryDto, nullable: true }) payment?: JobPaymentSummaryDto | null;
+  @ApiPropertyOptional({ type: [JobDisputeItemDto] }) disputes?: JobDisputeItemDto[];
 }
 
 export class KaryaAssignmentEnvelopeDto {

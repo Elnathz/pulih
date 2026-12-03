@@ -12,13 +12,17 @@ import type { Prisma } from '../../generated/prisma/client.js';
 import type {
   JobAssignmentStatus,
   JobDeliverableType,
+  JobDisputeStatus,
   JobFundingStatus,
+  JobPaymentStatus,
+  JobReviewDecision,
   JobStatus,
   PartnerStatus,
 } from '../../generated/prisma/enums.js';
 import { SlotUnavailableException } from '../../common/api-exception.filter.js';
 import { PrismaService } from '../database/prisma.service.js';
 import {
+  assertDeliverableRequirements,
   assertFundingPublishInvariant,
   decodeKaryaCursor,
   encodeKaryaCursor,
@@ -28,8 +32,13 @@ import {
   karyaRequestHash,
   parseRewardIdr,
   sanitizeKaryaText,
+  sanitizePlainText,
+  validateSubmissionFiles,
 } from './karya-rules.js';
 import type {
+  AdminDisputeItemDto,
+  AdminDisputeListEnvelopeDto,
+  AdminDisputesQueryDto,
   AdminJobDecisionDto,
   AdminJobsQueryDto,
   AdminPartnerDecisionDto,
@@ -37,6 +46,8 @@ import type {
   ApplyPartnerProfileDto,
   ClosePartnerJobDto,
   CreatePartnerJobDto,
+  CreateSubmissionDto,
+  JobDisputeItemDto,
   KaryaAssignmentItemDto,
   KaryaAssignmentListEnvelopeDto,
   KaryaAssignmentsQueryDto,
@@ -44,8 +55,11 @@ import type {
   KaryaJobListEnvelopeDto,
   KaryaJobsQueryDto,
   KaryaPageQueryDto,
+  OpenDisputeDto,
   PartnerListEnvelopeDto,
   PartnerProfileDto,
+  ResolveDisputeDto,
+  ReviewSubmissionDto,
   SkillItemDto,
   SkillRequirementInputDto,
   UpdatePartnerJobDto,
@@ -155,6 +169,69 @@ interface LockedAssignmentRow {
   deadline_snapshot: Date;
 }
 
+interface LockedAssignmentFullRow {
+  id: string;
+  job_id: string;
+  worker_id: string;
+  partner_id: string;
+  partner_owner_id: string;
+  status: JobAssignmentStatus;
+  deliverable_type_snapshot: JobDeliverableType;
+  reward_snapshot: bigint;
+  deadline_snapshot: Date;
+  revision_limit_snapshot: number;
+  revisions_used: number;
+  started_at: Date | null;
+}
+
+interface LockedDisputeRow {
+  id: string;
+  assignment_id: string;
+  opened_by: string;
+  previous_status: JobAssignmentStatus;
+  status: JobDisputeStatus;
+  assignment_status: JobAssignmentStatus;
+  worker_id: string;
+  partner_owner_id: string;
+  reward_snapshot: bigint;
+}
+
+interface DisputeRow {
+  id: string;
+  assignmentId: string;
+  openedBy: string;
+  previousStatus: JobAssignmentStatus;
+  reason: string;
+  status: JobDisputeStatus;
+  resolution: string | null;
+  resolvedBy: string | null;
+  resolvedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+  opener: { username: string };
+}
+
+interface AdminDisputeRow extends DisputeRow {
+  assignment: {
+    id: string;
+    jobId: string;
+    titleSnapshot: string;
+    status: JobAssignmentStatus;
+    workerId: string;
+    rewardSnapshot: bigint;
+    demoOnlySnapshot: boolean;
+    worker: { username: string };
+    job: {
+      partnerId: string;
+      partner: {
+        id: string;
+        ownerId: string;
+        displayName: string;
+      };
+    };
+  };
+}
+
 interface AssignmentRow {
   id: string;
   jobId: string;
@@ -196,6 +273,36 @@ interface AssignmentRow {
     reasonCode: string;
     createdAt: Date;
   }>;
+  submissions?: Array<{
+    id: string;
+    version: number;
+    textBody: string | null;
+    submittedAt: Date;
+    files: Array<{
+      id: string;
+      objectKey: string;
+      mime: string;
+      sizeBytes: bigint;
+    }>;
+    review: {
+      id: string;
+      reviewerId: string;
+      decision: JobReviewDecision;
+      reason: string | null;
+      createdAt: Date;
+    } | null;
+  }>;
+  payment?: {
+    id: string;
+    amountIdr: bigint;
+    status: JobPaymentStatus;
+    proofObjectKey: string | null;
+    paidClaimedAt: Date | null;
+    confirmedAt: Date | null;
+    createdAt: Date;
+    updatedAt: Date;
+  } | null;
+  disputes?: DisputeRow[];
 }
 
 const assignmentInclude = {
@@ -218,16 +325,110 @@ const assignmentInclude = {
   },
 } as const;
 
+const disputeBaseInclude = {
+  opener: { select: { username: true } },
+} satisfies Prisma.JobDisputeInclude;
+
+const adminDisputeInclude = {
+  opener: { select: { username: true } },
+  assignment: {
+    select: {
+      id: true,
+      jobId: true,
+      titleSnapshot: true,
+      status: true,
+      workerId: true,
+      rewardSnapshot: true,
+      demoOnlySnapshot: true,
+      worker: { select: { username: true } },
+      job: {
+        select: {
+          partnerId: true,
+          partner: {
+            select: {
+              id: true,
+              ownerId: true,
+              displayName: true,
+            },
+          },
+        },
+      },
+    },
+  },
+} satisfies Prisma.JobDisputeInclude;
+
 const assignmentDetailInclude = {
   ...assignmentInclude,
   statusEvents: {
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
   },
+  submissions: {
+    orderBy: [{ version: 'desc' }],
+    include: {
+      files: { orderBy: [{ id: 'asc' }] },
+      review: true,
+    },
+  },
+  payment: true,
+  disputes: {
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    include: disputeBaseInclude,
+  },
 } satisfies Prisma.JobAssignmentInclude;
+
+const disputableStatuses = new Set<JobAssignmentStatus>([
+  'SUBMITTED',
+  'UNDER_REVIEW',
+  'REVISION_REQUESTED',
+  'AWAITING_PAYMENT',
+  'PROOF_SUBMITTED',
+]);
+
+function toDisputeDto(row: DisputeRow): JobDisputeItemDto {
+  return {
+    id: row.id,
+    assignmentId: row.assignmentId,
+    openedBy: row.openedBy,
+    openedByUsername: row.opener.username,
+    previousStatus: row.previousStatus,
+    reason: row.reason,
+    status: row.status,
+    resolution: row.resolution,
+    resolvedBy: row.resolvedBy,
+    resolvedAt: row.resolvedAt ? row.resolvedAt.toISOString() : null,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+function toAdminDisputeDto(row: AdminDisputeRow): AdminDisputeItemDto {
+  const base = toDisputeDto(row);
+  return {
+    id: base.id,
+    assignmentId: base.assignmentId,
+    openedBy: base.openedBy,
+    openedByUsername: base.openedByUsername,
+    previousStatus: base.previousStatus,
+    reason: base.reason,
+    status: base.status,
+    resolution: base.resolution,
+    resolvedBy: base.resolvedBy,
+    resolvedAt: base.resolvedAt,
+    createdAt: base.createdAt,
+    updatedAt: base.updatedAt,
+    jobId: row.assignment.jobId,
+    jobTitle: row.assignment.titleSnapshot,
+    assignmentStatus: row.assignment.status,
+    workerUsername: row.assignment.worker.username,
+    partnerDisplayName: row.assignment.job.partner.displayName,
+    rewardSnapshot: row.assignment.rewardSnapshot.toString(),
+    demoOnlySnapshot: row.assignment.demoOnlySnapshot,
+  };
+}
 
 function toAssignmentDto(
   row: AssignmentRow,
-  includeEvents: boolean,
+  includeDetails: boolean,
 ): KaryaAssignmentItemDto {
   return {
     id: row.id,
@@ -267,7 +468,7 @@ function toAssignmentDto(
     startedAt: row.startedAt ? row.startedAt.toISOString() : null,
     expiresAt: row.expiresAt ? row.expiresAt.toISOString() : null,
     updatedAt: row.updatedAt.toISOString(),
-    ...(includeEvents && row.statusEvents
+    ...(includeDetails && row.statusEvents
       ? {
           events: row.statusEvents.map((ev) => ({
             id: ev.id,
@@ -277,6 +478,56 @@ function toAssignmentDto(
             reasonCode: ev.reasonCode,
             createdAt: ev.createdAt.toISOString(),
           })),
+        }
+      : {}),
+    ...(includeDetails && row.submissions !== undefined
+      ? {
+          submissions: row.submissions.map((sub) => ({
+            id: sub.id,
+            version: sub.version,
+            textBody: sub.textBody,
+            submittedAt: sub.submittedAt.toISOString(),
+            files: sub.files.map((f) => ({
+              id: f.id,
+              objectKey: f.objectKey,
+              mime: f.mime,
+              sizeBytes: f.sizeBytes.toString(),
+            })),
+            review: sub.review
+              ? {
+                  id: sub.review.id,
+                  reviewerId: sub.review.reviewerId,
+                  decision: sub.review.decision,
+                  reason: sub.review.reason,
+                  createdAt: sub.review.createdAt.toISOString(),
+                }
+              : null,
+          })),
+        }
+      : {}),
+    ...(includeDetails && row.payment !== undefined
+      ? {
+          payment: row.payment
+            ? {
+                id: row.payment.id,
+                amountIdr: row.payment.amountIdr.toString(),
+                status: row.payment.status,
+                proofObjectKey: row.payment.proofObjectKey,
+                paidClaimedAt: row.payment.paidClaimedAt
+                  ? row.payment.paidClaimedAt.toISOString()
+                  : null,
+                confirmedAt: row.payment.confirmedAt
+                  ? row.payment.confirmedAt.toISOString()
+                  : null,
+                createdAt: row.payment.createdAt.toISOString(),
+                updatedAt: row.payment.updatedAt.toISOString(),
+              }
+            : null,
+        }
+      : {}),
+    ...(includeDetails && row.disputes !== undefined
+      ? {
+          disputes: row.disputes.map(toDisputeDto),
         }
       : {}),
   };
@@ -1408,12 +1659,21 @@ export class KaryaService {
             select: {
               id: true,
               status: true,
+              fundingStatus: true,
               partner: { select: { ownerId: true, status: true } },
             },
           });
           if (!job) throw new NotFoundException();
           if (job.partner.ownerId === actor.profileId) {
             throw new ForbiddenException();
+          }
+          if (
+            job.status === 'DRAFT' ||
+            job.status === 'REVIEW' ||
+            job.fundingStatus === 'UNFUNDED' ||
+            job.partner.status !== 'VERIFIED'
+          ) {
+            throw new NotFoundException();
           }
           throw new SlotUnavailableException();
         }
@@ -1663,6 +1923,730 @@ export class KaryaService {
         return toAssignmentDto(updated, true);
       }),
     );
+  }
+
+  async createSubmission(
+    assignmentId: string,
+    input: CreateSubmissionDto,
+    actor: KaryaActor,
+    key: string,
+  ): Promise<KaryaAssignmentItemDto> {
+    const textBody =
+      input.textBody !== undefined && input.textBody.trim().length > 0
+        ? sanitizePlainText(input.textBody, 1, 10000)
+        : null;
+    const files = validateSubmissionFiles(assignmentId, input.files ?? []);
+    const operation = 'karya_submission_create';
+    const requestHash = karyaRequestHash(operation, {
+      assignmentId,
+      textBody,
+      files: files.map((f) => ({
+        objectKey: f.objectKey,
+        mime: f.mime,
+        sizeBytes: f.sizeBytes.toString(),
+      })),
+    });
+
+    return this.withDatabase(() =>
+      this.database.getClient().$transaction(async (tx) => {
+        const now = new Date();
+        const replay = await this.findIdempotentReplay(
+          tx,
+          actor.profileId,
+          key,
+          operation,
+          requestHash,
+          now,
+        );
+        if (replay) {
+          const existing = await tx.jobAssignment.findUnique({
+            where: { id: assignmentId },
+            include: assignmentDetailInclude,
+          });
+          if (!existing) throw new ConflictException();
+          return toAssignmentDto(existing, true);
+        }
+
+        const locked = await this.lockAssignmentFull(tx, assignmentId);
+        if (!locked || locked.worker_id !== actor.profileId) {
+          throw new NotFoundException();
+        }
+        if (
+          locked.status !== 'ASSIGNED' &&
+          locked.status !== 'IN_PROGRESS' &&
+          locked.status !== 'REVISION_REQUESTED'
+        ) {
+          throw new ConflictException();
+        }
+        if (locked.deadline_snapshot.getTime() <= now.getTime()) {
+          throw new UnprocessableEntityException();
+        }
+
+        assertDeliverableRequirements(
+          locked.deliverable_type_snapshot,
+          textBody,
+          files.length,
+        );
+
+        const latest = await tx.jobSubmission.findFirst({
+          where: { assignmentId },
+          orderBy: [{ version: 'desc' }],
+          select: { version: true },
+        });
+        const nextVersion = (latest?.version ?? 0) + 1;
+        const submissionId = randomUUID();
+
+        await tx.jobSubmission.create({
+          data: {
+            id: submissionId,
+            assignmentId,
+            version: nextVersion,
+            textBody,
+            ...(files.length > 0
+              ? {
+                  files: {
+                    create: files.map((f) => ({
+                      id: randomUUID(),
+                      objectKey: f.objectKey,
+                      mime: f.mime,
+                      sizeBytes: f.sizeBytes,
+                    })),
+                  },
+                }
+              : {}),
+          },
+        });
+
+        await tx.jobStatusEvent.create({
+          data: {
+            id: randomUUID(),
+            assignmentId,
+            actorId: actor.profileId,
+            fromStatus: locked.status,
+            toStatus: 'SUBMITTED',
+            reasonCode:
+              nextVersion === 1 ? 'SUBMISSION_CREATED' : 'REVISION_SUBMITTED',
+          },
+        });
+
+        const updated = await tx.jobAssignment.update({
+          where: { id: assignmentId },
+          data: {
+            status: 'SUBMITTED',
+            ...(!locked.started_at ? { startedAt: now } : {}),
+          },
+          include: assignmentDetailInclude,
+        });
+
+        await tx.idempotencyKey.create({
+          data: {
+            userId: actor.profileId,
+            key,
+            operation,
+            requestHash,
+            resourceId: submissionId,
+            resultStatus: 201,
+            expiresAt: new Date(now.getTime() + idempotencyLifetime),
+          },
+        });
+
+        await tx.auditLog.create({
+          data: {
+            actorId: actor.profileId,
+            action: 'KARYA_SUBMISSION_CREATED',
+            entityType: 'job_submission',
+            entityId: submissionId,
+            requestId: actor.requestId,
+            metadata: {
+              assignmentId,
+              jobId: locked.job_id,
+              version: nextVersion,
+              fileCount: files.length,
+              oldStatus: locked.status,
+              newStatus: 'SUBMITTED',
+            },
+            occurredAt: now,
+          },
+        });
+
+        return toAssignmentDto(updated, true);
+      }),
+    );
+  }
+
+  async reviewSubmission(
+    submissionId: string,
+    input: ReviewSubmissionDto,
+    actor: KaryaActor,
+    key: string,
+  ): Promise<KaryaAssignmentItemDto> {
+    const rawReason = input.reason?.trim() ?? '';
+    let sanitizedReason: string | null = null;
+    if (input.decision === 'REVISE' || input.decision === 'REJECT') {
+      if (rawReason.length < 5) {
+        throw new UnprocessableEntityException();
+      }
+      sanitizedReason = sanitizePlainText(rawReason, 5, 1000);
+    } else if (rawReason.length > 0) {
+      sanitizedReason = sanitizePlainText(rawReason, 1, 1000);
+    }
+
+    const operation = 'karya_submission_review';
+    const requestHash = karyaRequestHash(operation, {
+      submissionId,
+      decision: input.decision,
+      reason: sanitizedReason,
+    });
+
+    return this.withDatabase(() =>
+      this.database.getClient().$transaction(async (tx) => {
+        const now = new Date();
+        const replay = await this.findIdempotentReplay(
+          tx,
+          actor.profileId,
+          key,
+          operation,
+          requestHash,
+          now,
+        );
+        if (replay) {
+          const existing = await tx.jobAssignment.findUnique({
+            where: { id: replay.resourceId },
+            include: assignmentDetailInclude,
+          });
+          if (!existing) throw new ConflictException();
+          return toAssignmentDto(existing, true);
+        }
+
+        const submission = await tx.jobSubmission.findUnique({
+          where: { id: submissionId },
+          select: { id: true, assignmentId: true, version: true },
+        });
+        if (!submission) throw new NotFoundException();
+
+        const locked = await this.lockAssignmentFull(tx, submission.assignmentId);
+        if (!locked || locked.partner_owner_id !== actor.profileId) {
+          throw new NotFoundException();
+        }
+        if (locked.worker_id === actor.profileId) {
+          throw new ForbiddenException();
+        }
+        if (locked.status !== 'SUBMITTED' && locked.status !== 'UNDER_REVIEW') {
+          throw new ConflictException();
+        }
+
+        const latest = await tx.jobSubmission.findFirst({
+          where: { assignmentId: locked.id },
+          orderBy: [{ version: 'desc' }],
+          include: { review: { select: { id: true } } },
+        });
+        if (!latest || latest.id !== submissionId || latest.review) {
+          throw new ConflictException();
+        }
+
+        const reviewId = randomUUID();
+        let nextStatus: JobAssignmentStatus;
+
+        if (input.decision === 'REVISE') {
+          if (
+            locked.revisions_used >= locked.revision_limit_snapshot ||
+            locked.deadline_snapshot.getTime() <= now.getTime()
+          ) {
+            throw new UnprocessableEntityException();
+          }
+          nextStatus = 'REVISION_REQUESTED';
+
+          await tx.jobReview.create({
+            data: {
+              id: reviewId,
+              submissionId,
+              reviewerId: actor.profileId,
+              decision: 'REVISE',
+              reason: sanitizedReason,
+            },
+          });
+
+          await tx.jobStatusEvent.create({
+            data: {
+              id: randomUUID(),
+              assignmentId: locked.id,
+              actorId: actor.profileId,
+              fromStatus: locked.status,
+              toStatus: 'REVISION_REQUESTED',
+              reasonCode: 'PARTNER_REQUESTED_REVISION',
+            },
+          });
+
+          await tx.jobAssignment.update({
+            where: { id: locked.id },
+            data: {
+              status: 'REVISION_REQUESTED',
+              revisionsUsed: { increment: 1 },
+            },
+          });
+        } else if (input.decision === 'REJECT') {
+          nextStatus = 'CANCELLED';
+
+          await tx.jobReview.create({
+            data: {
+              id: reviewId,
+              submissionId,
+              reviewerId: actor.profileId,
+              decision: 'REJECT',
+              reason: sanitizedReason,
+            },
+          });
+
+          await tx.jobStatusEvent.create({
+            data: {
+              id: randomUUID(),
+              assignmentId: locked.id,
+              actorId: actor.profileId,
+              fromStatus: locked.status,
+              toStatus: 'CANCELLED',
+              reasonCode: 'PARTNER_REJECTED_SUBMISSION',
+            },
+          });
+
+          await tx.jobAssignment.update({
+            where: { id: locked.id },
+            data: { status: 'CANCELLED' },
+          });
+        } else {
+          nextStatus = 'AWAITING_PAYMENT';
+
+          await tx.jobReview.create({
+            data: {
+              id: reviewId,
+              submissionId,
+              reviewerId: actor.profileId,
+              decision: 'APPROVE',
+              reason: sanitizedReason,
+            },
+          });
+
+          await tx.jobStatusEvent.createMany({
+            data: [
+              {
+                id: randomUUID(),
+                assignmentId: locked.id,
+                actorId: actor.profileId,
+                fromStatus: locked.status,
+                toStatus: 'APPROVED',
+                reasonCode: 'PARTNER_APPROVED_SUBMISSION',
+              },
+              {
+                id: randomUUID(),
+                assignmentId: locked.id,
+                actorId: actor.profileId,
+                fromStatus: 'APPROVED',
+                toStatus: 'AWAITING_PAYMENT',
+                reasonCode: 'PAYMENT_RECORD_CREATED',
+              },
+            ],
+          });
+
+          await tx.jobPayment.upsert({
+            where: { assignmentId: locked.id },
+            create: {
+              id: randomUUID(),
+              assignmentId: locked.id,
+              amountIdr: locked.reward_snapshot,
+              status: 'AWAITING',
+              payerId: locked.partner_owner_id,
+              receiverId: locked.worker_id,
+            },
+            update: {
+              status: 'AWAITING',
+            },
+          });
+
+          await tx.jobAssignment.update({
+            where: { id: locked.id },
+            data: { status: 'AWAITING_PAYMENT' },
+          });
+        }
+
+        const refreshed = await tx.jobAssignment.findUnique({
+          where: { id: locked.id },
+          include: assignmentDetailInclude,
+        });
+        if (!refreshed) throw new ConflictException();
+
+        await tx.idempotencyKey.create({
+          data: {
+            userId: actor.profileId,
+            key,
+            operation,
+            requestHash,
+            resourceId: locked.id,
+            resultStatus: 201,
+            expiresAt: new Date(now.getTime() + idempotencyLifetime),
+          },
+        });
+
+        await tx.auditLog.create({
+          data: {
+            actorId: actor.profileId,
+            action: `KARYA_SUBMISSION_${input.decision}`,
+            entityType: 'job_review',
+            entityId: reviewId,
+            requestId: actor.requestId,
+            metadata: {
+              assignmentId: locked.id,
+              submissionId,
+              version: submission.version,
+              decision: input.decision,
+              oldStatus: locked.status,
+              newStatus: nextStatus,
+            },
+            occurredAt: now,
+          },
+        });
+
+        return toAssignmentDto(refreshed, true);
+      }),
+    );
+  }
+
+  async openDispute(
+    assignmentId: string,
+    input: OpenDisputeDto,
+    actor: KaryaActor,
+    key: string,
+  ): Promise<JobDisputeItemDto> {
+    const reason = sanitizePlainText(input.reason, 10, 2000);
+    const operation = 'karya_dispute_open';
+    const requestHash = karyaRequestHash(operation, {
+      assignmentId,
+      reason,
+    });
+
+    return this.withDatabase(() =>
+      this.database.getClient().$transaction(async (tx) => {
+        const now = new Date();
+        const replay = await this.findIdempotentReplay(
+          tx,
+          actor.profileId,
+          key,
+          operation,
+          requestHash,
+          now,
+        );
+        if (replay) {
+          const existing = await tx.jobDispute.findUnique({
+            where: { id: replay.resourceId },
+            include: disputeBaseInclude,
+          });
+          if (!existing) throw new ConflictException();
+          return toDisputeDto(existing);
+        }
+
+        const locked = await this.lockAssignmentFull(tx, assignmentId);
+        if (!locked) throw new NotFoundException();
+        const isParticipant =
+          locked.worker_id === actor.profileId ||
+          locked.partner_owner_id === actor.profileId;
+        if (!isParticipant) {
+          throw new NotFoundException();
+        }
+        if (!disputableStatuses.has(locked.status)) {
+          throw new ConflictException();
+        }
+
+        const existingOpen = await tx.jobDispute.findFirst({
+          where: { assignmentId, status: 'OPEN' },
+          select: { id: true },
+        });
+        if (existingOpen) {
+          throw new ConflictException();
+        }
+
+        const disputeId = randomUUID();
+        const created = await tx.jobDispute.create({
+          data: {
+            id: disputeId,
+            assignmentId,
+            openedBy: actor.profileId,
+            previousStatus: locked.status,
+            reason,
+            status: 'OPEN',
+          },
+          include: disputeBaseInclude,
+        });
+
+        await tx.jobAssignment.update({
+          where: { id: assignmentId },
+          data: { status: 'DISPUTED' },
+        });
+
+        await tx.jobPayment.updateMany({
+          where: { assignmentId },
+          data: { status: 'DISPUTED' },
+        });
+
+        await tx.jobStatusEvent.create({
+          data: {
+            id: randomUUID(),
+            assignmentId,
+            actorId: actor.profileId,
+            fromStatus: locked.status,
+            toStatus: 'DISPUTED',
+            reasonCode: 'DISPUTE_OPENED',
+          },
+        });
+
+        await tx.idempotencyKey.create({
+          data: {
+            userId: actor.profileId,
+            key,
+            operation,
+            requestHash,
+            resourceId: disputeId,
+            resultStatus: 201,
+            expiresAt: new Date(now.getTime() + idempotencyLifetime),
+          },
+        });
+
+        await tx.auditLog.create({
+          data: {
+            actorId: actor.profileId,
+            action: 'KARYA_DISPUTE_OPENED',
+            entityType: 'job_dispute',
+            entityId: disputeId,
+            requestId: actor.requestId,
+            metadata: {
+              assignmentId,
+              jobId: locked.job_id,
+              previousStatus: locked.status,
+              newStatus: 'DISPUTED',
+            },
+            occurredAt: now,
+          },
+        });
+
+        return toDisputeDto(created);
+      }),
+    );
+  }
+
+  async listAdminDisputes(
+    query: AdminDisputesQueryDto,
+  ): Promise<AdminDisputeListEnvelopeDto> {
+    const cursor = query.cursor ? decodeKaryaCursor(query.cursor) : null;
+    const status = query.status ?? 'OPEN';
+    return this.withDatabase(async () => {
+      const rows = await this.database.getClient().jobDispute.findMany({
+        where: {
+          status,
+          ...(cursor
+            ? {
+                OR: [
+                  { createdAt: { gt: cursor.ts } },
+                  { createdAt: cursor.ts, id: { gt: cursor.id } },
+                ],
+              }
+            : {}),
+        },
+        include: adminDisputeInclude,
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        take: query.limit + 1,
+      });
+
+      const hasMore = rows.length > query.limit;
+      const page = hasMore ? rows.slice(0, query.limit) : rows;
+      const last = page[page.length - 1];
+      return {
+        data: page.map(toAdminDisputeDto),
+        ...(hasMore && last
+          ? {
+              meta: {
+                nextCursor: encodeKaryaCursor({
+                  ts: last.createdAt,
+                  id: last.id,
+                }),
+              },
+            }
+          : {}),
+      };
+    });
+  }
+
+  async resolveDispute(
+    disputeId: string,
+    input: ResolveDisputeDto,
+    actor: KaryaActor,
+    key: string,
+  ): Promise<AdminDisputeItemDto> {
+    const resolution = sanitizePlainText(input.resolution, 10, 2000);
+    const operation = 'karya_admin_dispute_resolve';
+    const requestHash = karyaRequestHash(operation, {
+      disputeId,
+      targetStatus: input.targetStatus,
+      resolution,
+    });
+
+    return this.withDatabase(() =>
+      this.database.getClient().$transaction(async (tx) => {
+        const now = new Date();
+        const replay = await this.findIdempotentReplay(
+          tx,
+          actor.profileId,
+          key,
+          operation,
+          requestHash,
+          now,
+        );
+        if (replay) {
+          const existing = await tx.jobDispute.findUnique({
+            where: { id: replay.resourceId },
+            include: adminDisputeInclude,
+          });
+          if (!existing) throw new ConflictException();
+          return toAdminDisputeDto(existing);
+        }
+
+        const rows = await tx.$queryRaw<LockedDisputeRow[]>`
+          SELECT
+            d.id,
+            d.assignment_id,
+            d.opened_by,
+            d.previous_status,
+            d.status,
+            a.status AS assignment_status,
+            a.worker_id,
+            p.owner_id AS partner_owner_id,
+            a.reward_snapshot
+          FROM pulih_private.job_disputes d
+          INNER JOIN pulih_private.job_assignments a ON a.id = d.assignment_id
+          INNER JOIN pulih_private.jobs j ON j.id = a.job_id
+          INNER JOIN pulih_private.partners p ON p.id = j.partner_id
+          WHERE d.id = ${disputeId}::uuid
+          FOR UPDATE OF d, a
+        `;
+        const locked = rows[0];
+        if (!locked) throw new NotFoundException();
+        if (
+          locked.worker_id === actor.profileId ||
+          locked.partner_owner_id === actor.profileId
+        ) {
+          throw new ForbiddenException();
+        }
+        if (locked.status !== 'OPEN' || locked.assignment_status !== 'DISPUTED') {
+          throw new ConflictException();
+        }
+
+        const nextStatus: JobAssignmentStatus =
+          input.targetStatus === 'PREVIOUS'
+            ? locked.previous_status
+            : input.targetStatus;
+
+        if (nextStatus === 'AWAITING_PAYMENT') {
+          await tx.jobPayment.upsert({
+            where: { assignmentId: locked.assignment_id },
+            create: {
+              id: randomUUID(),
+              assignmentId: locked.assignment_id,
+              amountIdr: locked.reward_snapshot,
+              status: 'AWAITING',
+              payerId: locked.partner_owner_id,
+              receiverId: locked.worker_id,
+            },
+            update: { status: 'AWAITING' },
+          });
+        } else if (nextStatus === 'PROOF_SUBMITTED') {
+          await tx.jobPayment.updateMany({
+            where: { assignmentId: locked.assignment_id },
+            data: { status: 'PROOF_SUBMITTED' },
+          });
+        }
+
+        await tx.jobAssignment.update({
+          where: { id: locked.assignment_id },
+          data: { status: nextStatus },
+        });
+
+        await tx.jobStatusEvent.create({
+          data: {
+            id: randomUUID(),
+            assignmentId: locked.assignment_id,
+            actorId: actor.profileId,
+            fromStatus: 'DISPUTED',
+            toStatus: nextStatus,
+            reasonCode: 'DISPUTE_RESOLVED',
+          },
+        });
+
+        const updated = await tx.jobDispute.update({
+          where: { id: disputeId },
+          data: {
+            status: 'RESOLVED',
+            resolution,
+            resolvedBy: actor.profileId,
+            resolvedAt: now,
+          },
+          include: adminDisputeInclude,
+        });
+
+        await tx.idempotencyKey.create({
+          data: {
+            userId: actor.profileId,
+            key,
+            operation,
+            requestHash,
+            resourceId: disputeId,
+            resultStatus: 201,
+            expiresAt: new Date(now.getTime() + idempotencyLifetime),
+          },
+        });
+
+        await tx.auditLog.create({
+          data: {
+            actorId: actor.profileId,
+            action: 'KARYA_DISPUTE_RESOLVED',
+            entityType: 'job_dispute',
+            entityId: disputeId,
+            requestId: actor.requestId,
+            metadata: {
+              assignmentId: locked.assignment_id,
+              targetStatus: input.targetStatus,
+              oldStatus: 'DISPUTED',
+              newStatus: nextStatus,
+            },
+            occurredAt: now,
+          },
+        });
+
+        return toAdminDisputeDto(updated);
+      }),
+    );
+  }
+
+  private async lockAssignmentFull(
+    tx: Prisma.TransactionClient,
+    assignmentId: string,
+  ): Promise<LockedAssignmentFullRow | null> {
+    const rows = await tx.$queryRaw<LockedAssignmentFullRow[]>`
+      SELECT
+        a.id,
+        a.job_id,
+        a.worker_id,
+        j.partner_id,
+        p.owner_id AS partner_owner_id,
+        a.status,
+        a.deliverable_type_snapshot,
+        a.reward_snapshot,
+        a.deadline_snapshot,
+        a.revision_limit_snapshot,
+        a.revisions_used,
+        a.started_at
+      FROM pulih_private.job_assignments a
+      INNER JOIN pulih_private.jobs j ON j.id = a.job_id
+      INNER JOIN pulih_private.partners p ON p.id = j.partner_id
+      WHERE a.id = ${assignmentId}::uuid
+      FOR UPDATE OF a
+    `;
+    return rows[0] ?? null;
   }
 
   private parseFutureDeadline(raw: string): Date {
