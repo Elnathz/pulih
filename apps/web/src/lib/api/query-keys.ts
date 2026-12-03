@@ -17,6 +17,7 @@ export const queryKeys = {
       "templates",
       { trigger: trigger ?? "all", urgeLevel: urgeLevel ?? null },
     ] as const,
+  screeningInstrument: () => ["public", "screening", "instrument"] as const,
   userScope: (userId: string): QueryScope => `user:${userId}`,
   me: (userId: string) => ["user", userId, "me"] as const,
   consents: (userId: string) => ["user", userId, "consents"] as const,
