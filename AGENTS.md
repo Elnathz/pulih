@@ -464,7 +464,9 @@ Alurnya satu arah: branch kerja pribadi, lalu `develop`, lalu `main`.
 | `dev-satria` | Branch kerja Satria | Sama |
 
 Aturan:
-- Kerjakan semua tugas di branch kerja milik orang yang bekerja. Jangan push ke branch kerja orang lain.
+- Hanya 5 branch yang diizinkan hidup di repository ini: `main`, `develop`, `dev-eln`, `dev-iqbal`, dan `dev-satria`. Dilarang membuat branch fitur atau branch sementara baru (seperti `feat/...`, `fix/...`, `dev-eln-...`, `review/...`) tanpa persetujuan eksplisit Farros.
+- Kerjakan semua tugas di branch kerja pribadi milik orang yang bekerja (`dev-eln` untuk Farros, `dev-iqbal` untuk Iqbal, `dev-satria` untuk Satria). Jika masih ada PR terbuka dari branch kerja sendiri, selesaikan dan merge PR itu ke `develop` terlebih dahulu sebelum mulai mengerjakan WBS berikutnya di branch yang sama agar tidak memicu branch baru. Jangan push ke branch kerja orang lain.
+- Jika ada branch di luar 5 branch standar yang sudah terlanjur terbuat untuk PR terbuka, selesaikan dulu PR yang bersangkutan lalu segera hapus branch tersebut di lokal maupun remote setelah PR di-merge.
 - Sebelum mulai bekerja dan sebelum membuka PR, ambil perubahan terbaru: `git pull` lalu `git merge origin/develop`. Selesaikan konflik di branch kerja sendiri, bukan di `develop`.
 - Jangan rebase atau force push branch yang sudah di-push, karena riwayatnya dipakai bersama lewat PR.
 - Judul PR memuat ID WBS, misalnya `[1.5] Bootstrap monorepo`. PR ke `develop` butuh minimal satu reviewer selain penulis (lihat matriks bagian 1.4) dan CI hijau bila CI sudah ada.

@@ -5,6 +5,15 @@ Hanya Farros dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian
 
 Terakhir diperbarui: 3 Des 2026.
 
+## Serah terima Moderation Center WBS 3.2 (F14)
+
+- WBS 3.2.1 dan 3.2.2 (F14 Moderation Center) selesai diimplementasikan di branch `dev-eln-3-2` (dipisah dari `dev-eln` agar PR #23 WBS 3.1 tetap bersih) sesuai [rancangan 2026-12-03](../superpowers/specs/2026-12-03-wbs-3-2-moderation-design.md) dan TDD 4.4, 5.4, 6.2:
+  - Migrasi `20261203090000_moderation_actions` menambahkan tabel `pulih_private.moderation_actions` (`SELECT, INSERT` append-only untuk `pulih_runtime`) dan kolom `issued_by`/`revoked_by` pada `pulih_private.sanctions`.
+  - Filter teks komunitas diperkuat terhadap tautan tersamarkan (`hxxps://`, spasi di `bit . ly /`, `wa . me /`, `domain . bet`) tanpa false positive angka desimal, tanda baca kalimat, atau `119`.
+  - Kontrak API baru di `@pulih/contracts` (`@Roles('MODERATOR', 'ADMIN')`, `no-store`): `GET /moderation/queue`, `POST /moderation/cases/:targetId/decision`, `POST /moderation/reports/:id/dismiss`, `GET/POST /moderation/sanctions`, `POST /moderation/sanctions/:id/revoke`, `GET/PUT /moderation/feature-flags/community-write`, dan `GET /moderation/audit-logs`.
+  - `PostItemDto` menambahkan `latestModerationReasonCode: string | null` (diisi hanya untuk pemilik pada `/community/posts/mine` dan detail milik sendiri saat `REJECTED`/`REMOVED`, tanpa membuka identitas moderator).
+  - Iqbal (WBS 3.4 Moderation workspace UI): pakai `scope=POST|COMMENT|REPORT` untuk tab antrean (`scope=COMMENT` sudah menyertakan `targetBody`/`targetStatus` post induk dan `parentBody` jika balasan), kirim `Idempotency-Key` UUID dan `reasonCode` dari union enum resmi di `@pulih/contracts` (`APPROVED_SAFE`, `PROMO_GAMBLING`, `EXTERNAL_LINK_OR_CONTACT`, `HARASSMENT`, `SELF_HARM_CONCERN`, `SPAM`, `NEEDS_MORE_CONTEXT`, `POLICY_VIOLATION`, `NO_VIOLATION`, `APPEAL_ACCEPTED`, `MODERATOR_ON_DUTY`, `NO_MODERATOR_AVAILABLE`, `OTHER`) pada seluruh mutasi moderasi/sanksi/kill switch, tampilkan `reporterNote` di tab laporan tanpa mencari nama pelapor (sengaja tidak dikirim), dan pakai `GET/PUT /moderation/feature-flags/community-write` untuk tombol darurat mode baca-saja.
+
 ## Serah terima Ruang Cerita WBS 3.1 (F02)
 
 - WBS 3.1.1 (F02 Ruang Cerita) selesai diimplementasikan di `dev-eln` sesuai [rancangan 2026-12-03](../superpowers/specs/2026-12-03-wbs-3-1-community-design.md) dan TDD 4.4, 5.4, 6.2:

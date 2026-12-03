@@ -19,6 +19,7 @@ import {
   ReportReasonCode,
   ReportStatus,
 } from '../../generated/prisma/enums.js';
+import { moderationReasonCodes } from '../moderation/moderation.dto.js';
 
 export const reportTargetTypes = ['POST', 'COMMENT'] as const;
 export type ReportTargetType = (typeof reportTargetTypes)[number];
@@ -143,6 +144,7 @@ export class PostItemDto {
   @ApiProperty() supportedByMe!: boolean;
   @ApiProperty() bookmarkedByMe!: boolean;
   @ApiProperty() isOwner!: boolean;
+  @ApiProperty({ enum: moderationReasonCodes, nullable: true }) latestModerationReasonCode!: string | null;
   @ApiProperty({ type: String, format: 'date-time', nullable: true }) editedAt!: string | null;
   @ApiProperty({ type: String, format: 'date-time' }) createdAt!: string;
   @ApiProperty({ type: String, format: 'date-time' }) updatedAt!: string;
