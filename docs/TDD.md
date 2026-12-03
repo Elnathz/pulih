@@ -498,7 +498,7 @@ Aturan setelah update:
 - Tidak ada preview tautan dan tidak ada gambar di konten.
 - Akun yang disuspend tidak bisa menulis, tetapi tetap bisa membaca pemulihan dan bantuan miliknya.
 - Laporan penyalahgunaan dari chat pekerjaan hanya menampilkan konteks minimal kepada reviewer yang ditugaskan. Tidak ada review chat klinis secara umum.
-- Kill switch mematikan posting bila tidak ada moderator yang bertugas.
+- Kill switch mematikan posting dan komentar baru bila tidak ada moderator yang bertugas (`pulih_private.feature_flags` key `community_write_enabled`, environment `default`, nilai awal `false` fail-closed). Saat mati, `POST/PATCH /community/posts` dan `POST /community/posts/:id/comments` mengembalikan `503 COMMUNITY_WRITE_DISABLED`, sedangkan baca feed, kiriman sendiri, hapus kiriman sendiri, dukungan, bookmark, block, dan laporan tetap aktif. Frontend membaca statusnya lewat `GET /community/status`.
 
 ### 5.5 Booking dan komunikasi (F06, F13)
 
@@ -607,14 +607,18 @@ Path relatif terhadap `/api/v1`.
 | POST /interventions/sessions | User aktif, pemilik | Header `Idempotency-Key` UUID; mensyaratkan consent `intervention` aktif di database. Body `templateId`, `triggerCode`, `beforeLevel?`, `afterLevel?`, `chosenActions`, `skippedSteps?`, `readyForKarya?`, `completed?` |
 | GET /interventions/sessions | User, pemilik | Riwayat sesi Jeda milik sendiri dengan paginasi cursor `(createdAt, id)` maksimal 50 dan `no-store` |
 | GET /dashboard | User aktif, pemilik | Query opsional `windowDays` (`7`, `30`, `60`, `90`, default `30`). Agregasi `recovery` (sama dengan `/recovery/summary` plus `todayStatus` dan `recentRelapseDate`), `triggerPattern` (min 7 check-in berpemicu dalam `windowDays`), `jeda`, modul `karya`/`finance`/`consultation` bertanda `available: false` sampai siap, `crisisReferral`, dan `actions` deterministik dengan `reasonCode`/`source`/`updatedAt` (`D-028`, `no-store`) |
-| GET /community/posts | User | cursor, circle, hasilnya feed yang disetujui dan terlihat |
-| POST /community/posts | User | body, category, hasilnya pending |
-| PATCH dan DELETE /community/posts/:id | Pemilik | Edit lalu review ulang, atau hapus |
-| POST /community/posts/:id/comments | User | body, parentId?, hasilnya pending |
-| PUT dan DELETE /community/posts/:id/support | User | Toggle dukungan yang idempotent |
-| PUT dan DELETE /community/posts/:id/bookmark | User | Bookmark milik sendiri |
-| PUT dan DELETE /community/blocks/:userId | User | Block atau unblock |
-| POST /community/reports | User | target type dan id, reason, masuk antrean |
+| GET /community/status | User | Status kill switch (`writeEnabled`) dan pembatasan tulis (`suspendedUntil`) untuk banner mode baca-saja di UI (`no-store`) |
+| GET /community/posts | User | Query `category?`, `bookmarkedOnly?`, `cursor?`, `limit` (1–50, default 20). Hanya post `APPROVED` yang tidak terblokir dua arah, urutan kronologis `(createdAt DESC, id DESC)` |
+| GET /community/posts/mine | User | Daftar kiriman milik sendiri (`PENDING`, `APPROVED`, `REJECTED`, `REMOVED`) dengan paginasi cursor agar penulis bisa memantau status moderasi |
+| GET /community/posts/:id | User | Detail post `APPROVED` (atau milik sendiri) yang tidak terblokir dua arah; selain itu `404` |
+| POST /community/posts | User aktif | Header `Idempotency-Key` UUID, body `category`, `body` (1–1000). Cek kill switch (`503 COMMUNITY_WRITE_DISABLED`), suspend (`403`), rate limit 5/10 menit (`429`), filter NFKC/URL/kontak/promo (`422`), hasilnya `PENDING` |
+| PATCH dan DELETE /community/posts/:id | Pemilik | Edit membawa `revision` + `body` (+ `category?`), cek kill switch/suspend/filter, mengembalikan ke `PENDING`. Delete mengubah status menjadi `REMOVED` (soft-remove) |
+| GET /community/posts/:id/comments | User | Daftar komentar `APPROVED` (tidak terblokir dua arah) berurutan kronologis `(createdAt ASC, id ASC)` dengan paginasi cursor |
+| POST /community/posts/:id/comments | User aktif | Header `Idempotency-Key` UUID, body `body` (1–500), `parentId?` (maks 1 level balasan). Cek kill switch (`503`), suspend (`403`), rate limit 15/10 menit (`429`), filter (`422`), hasilnya `PENDING` |
+| PUT dan DELETE /community/posts/:id/support | User | Toggle dukungan (`SUPPORT`) yang idempotent pada post `APPROVED` |
+| PUT dan DELETE /community/posts/:id/bookmark | User | Toggle bookmark milik sendiri pada post `APPROVED` |
+| GET, PUT, dan DELETE /community/blocks/:userId | User | Daftar blokir (`GET /community/blocks`), block atau unblock dua arah (`422` bila blokir diri sendiri) |
+| POST /community/reports | User aktif | Header `Idempotency-Key` UUID, body `targetType` (`POST`/`COMMENT`), `targetId`, `reasonCode`, `note?` (dienkripsi AES-256-GCM). Cegah laporan `OPEN` ganda (`409`) |
 | GET /community/circles | User | Circle aktif, P1 |
 | POST /community/circles/:id/join | User | Join idempotent, P1 |
 | GET /moderation/queue | Moderator | scope, status, cursor |

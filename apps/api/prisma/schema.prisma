@@ -44,6 +44,14 @@ model Profile {
   dailyCheckins        DailyCheckin[]
   earnedMilestones     UserMilestone[]
   interventionSessions InterventionSession[]
+  posts                Post[]
+  comments             Comment[]
+  reactions            Reaction[]
+  bookmarks            Bookmark[]
+  blocksGiven          UserBlock[]           @relation("UserBlockBlocker")
+  blocksReceived       UserBlock[]           @relation("UserBlockBlocked")
+  contentReports       ContentReport[]
+  sanctions            Sanction[]
 
   @@map("profiles")
   @@schema("pulih_private")
@@ -307,5 +315,187 @@ model InterventionSession {
 
   @@index([userId, createdAt, id])
   @@map("intervention_sessions")
+  @@schema("pulih_private")
+}
+
+enum PostCategory {
+  JOURNEY
+  SUPPORT
+  MILESTONE
+  PRODUCTIVITY
+
+  @@schema("pulih_private")
+}
+
+enum ContentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  REMOVED
+
+  @@schema("pulih_private")
+}
+
+enum ReactionKind {
+  SUPPORT
+
+  @@schema("pulih_private")
+}
+
+enum ReportReasonCode {
+  PROMO_GAMBLING
+  EXTERNAL_LINK_OR_CONTACT
+  HARASSMENT
+  SELF_HARM_CONCERN
+  SPAM
+  OTHER
+
+  @@schema("pulih_private")
+}
+
+enum ReportStatus {
+  OPEN
+  RESOLVED
+  DISMISSED
+
+  @@schema("pulih_private")
+}
+
+enum SanctionAction {
+  WARN
+  SUSPEND
+
+  @@schema("pulih_private")
+}
+
+model FeatureFlag {
+  id          String   @id @default(uuid()) @db.Uuid
+  key         String   @db.VarChar(64)
+  environment String   @default("default") @db.VarChar(32)
+  enabled     Boolean  @default(false)
+  config      Json     @default("{}") @db.JsonB
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([key, environment])
+  @@map("feature_flags")
+  @@schema("pulih_private")
+}
+
+model Post {
+  id        String          @id @default(uuid()) @db.Uuid
+  authorId  String          @map("author_id") @db.Uuid
+  category  PostCategory
+  body      String
+  status    ContentStatus   @default(PENDING)
+  revision  Int             @default(1)
+  editedAt  DateTime?       @map("edited_at") @db.Timestamptz(3)
+  createdAt DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  author    Profile         @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  comments  Comment[]
+  reactions Reaction[]
+  bookmarks Bookmark[]
+  reports   ContentReport[]
+
+  @@index([status, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([authorId, createdAt(sort: Desc), id(sort: Desc)])
+  @@map("posts")
+  @@schema("pulih_private")
+}
+
+model Comment {
+  id        String          @id @default(uuid()) @db.Uuid
+  postId    String          @map("post_id") @db.Uuid
+  authorId  String          @map("author_id") @db.Uuid
+  parentId  String?         @map("parent_id") @db.Uuid
+  body      String
+  status    ContentStatus   @default(PENDING)
+  editedAt  DateTime?       @map("edited_at") @db.Timestamptz(3)
+  createdAt DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  post      Post            @relation(fields: [postId], references: [id], onDelete: Restrict)
+  author    Profile         @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  parent    Comment?        @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Restrict)
+  replies   Comment[]       @relation("CommentReplies")
+  reports   ContentReport[]
+
+  @@index([postId, status, createdAt(sort: Asc), id(sort: Asc)])
+  @@index([authorId, createdAt(sort: Desc)])
+  @@map("comments")
+  @@schema("pulih_private")
+}
+
+model Reaction {
+  userId    String       @map("user_id") @db.Uuid
+  postId    String       @map("post_id") @db.Uuid
+  kind      ReactionKind @default(SUPPORT)
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      Profile      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  post      Post         @relation(fields: [postId], references: [id], onDelete: Restrict)
+
+  @@id([userId, postId])
+  @@index([postId])
+  @@map("reactions")
+  @@schema("pulih_private")
+}
+
+model Bookmark {
+  userId    String   @map("user_id") @db.Uuid
+  postId    String   @map("post_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      Profile  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Restrict)
+
+  @@id([userId, postId])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("bookmarks")
+  @@schema("pulih_private")
+}
+
+model UserBlock {
+  blockerId String   @map("blocker_id") @db.Uuid
+  blockedId String   @map("blocked_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  blocker   Profile  @relation("UserBlockBlocker", fields: [blockerId], references: [id], onDelete: Restrict)
+  blocked   Profile  @relation("UserBlockBlocked", fields: [blockedId], references: [id], onDelete: Restrict)
+
+  @@id([blockerId, blockedId])
+  @@index([blockedId])
+  @@map("user_blocks")
+  @@schema("pulih_private")
+}
+
+model ContentReport {
+  id             String           @id @default(uuid()) @db.Uuid
+  reporterId     String           @map("reporter_id") @db.Uuid
+  postId         String?          @map("post_id") @db.Uuid
+  commentId      String?          @map("comment_id") @db.Uuid
+  reasonCode     ReportReasonCode @map("reason_code")
+  noteCiphertext String?          @map("note_ciphertext")
+  status         ReportStatus     @default(OPEN)
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  reporter       Profile          @relation(fields: [reporterId], references: [id], onDelete: Restrict)
+  post           Post?            @relation(fields: [postId], references: [id], onDelete: Restrict)
+  comment        Comment?         @relation(fields: [commentId], references: [id], onDelete: Restrict)
+
+  @@index([status, createdAt(sort: Asc), id(sort: Asc)])
+  @@map("content_reports")
+  @@schema("pulih_private")
+}
+
+model Sanction {
+  id         String         @id @default(uuid()) @db.Uuid
+  userId     String         @map("user_id") @db.Uuid
+  action     SanctionAction
+  reasonCode String         @map("reason_code") @db.VarChar(64)
+  startsAt   DateTime       @default(now()) @map("starts_at") @db.Timestamptz(3)
+  endsAt     DateTime?      @map("ends_at") @db.Timestamptz(3)
+  revokedAt  DateTime?      @map("revoked_at") @db.Timestamptz(3)
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  user       Profile        @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, action, endsAt])
+  @@map("sanctions")
   @@schema("pulih_private")
 }
