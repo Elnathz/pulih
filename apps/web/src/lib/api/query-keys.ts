@@ -30,6 +30,8 @@ export const queryKeys = {
   dashboard: (userId: string) => ["user", userId, "dashboard"] as const,
   dashboardWindow: (userId: string, windowDays: number) =>
     ["user", userId, "dashboard", { windowDays }] as const,
+  recoverySummary: (userId: string) =>
+    ["user", userId, "recovery", "summary"] as const,
   checkins: (userId: string, monthKey: string) =>
     ["user", userId, "checkins", monthKey] as const,
   karyaJobs: (userId: string, filterKey?: string) =>

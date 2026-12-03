@@ -484,7 +484,10 @@ Aturan:
 
 Isi deskripsi PR: ID WBS dan FR, ringkasan perubahan, cara mengujinya, hasil tes yang benar-benar dijalankan, dampak migrasi atau konfigurasi, dampak keamanan, tangkapan layar (data sintetis) untuk perubahan UI, dan hal yang belum teruji. Jangan menambahkan atribusi AI.
 
-- Saat diminta mereview PR anggota lain, tulis komentar review yang menyebut area review, hal yang terverifikasi, temuan beserta prioritas dan lokasi, tes yang dijalankan atau belum dijalankan, serta kesimpulan atau keputusan review. Jangan mengarang temuan atau hasil. Komentar untuk temuan spesifik ditempatkan pada thread yang relevan bila tersedia.
+- Gaya bahasa deskripsi PR dan komentar review: tetap detail, jujur, dan berbasis bukti kode, tetapi gunakan Bahasa Indonesia yang santai, natural, dan tidak kaku seperti laporan otomatis. Tetap bebas atribusi AI.
+- Saat membuka PR dari `dev-eln`, selalu pasang reviewer tim (`--reviewer norelac,Jo9looo`) dan tag `@norelac` serta `@Jo9looo` di deskripsi PR disertai catatan spesifik untuk area masing-masing.
+- Saat diminta mereview PR anggota lain, baca diff secara penuh (jangan hanya ringkasan), lalu tulis komentar review yang menyebut area review, hal yang terverifikasi, temuan beserta prioritas (`P0`/`P1`/minor) dan lokasi berkas/baris yang tepat, tes yang dijalankan atau belum dijalankan, serta kesimpulan yang jelas. Jangan mengarang temuan atau hasil. Komentar untuk temuan spesifik ditempatkan pada thread yang relevan bila tersedia.
+- Setiap selesai mereview PR, langsung ubah status review GitHub sesuai keputusan (`Approve` jika aman untuk di-merge, atau `Request changes` jika ada temuan P0/P1 yang wajib dibereskan dulu), bukan hanya meninggalkan komentar biasa.
 - Setelah pembaruan pada PR yang dikerjakan dikirim, tulis komentar yang menjelaskan perubahan baru dan hasil tes yang benar-benar dijalankan. Sebutkan tindak lanjut review yang sudah atau belum ditangani. Jangan mengirim komentar hanya untuk perubahan lokal yang belum di-push.
 
 ## 12. Alur kerja untuk setiap tugas
