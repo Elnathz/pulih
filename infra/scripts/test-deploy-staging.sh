@@ -74,6 +74,7 @@ make_mock_docker "$MOCK1" "ok" "$LOG1"
 
 out1="$(PULIH_STAGING_DIR="$CASE1" PULIH_DOCKER_BIN="$MOCK1" PULIH_HEALTH_TIMEOUT_SECONDS=4 PULIH_HEALTH_POLL_INTERVAL=1 bash "$DEPLOY_SCRIPT" web "$VALID_WEB_NEW")"
 assert_eq "web deploy stdout confirms ok" "true" "$([[ "$out1" == *"STAGING_DEPLOY_OK service=web"* ]] && echo true || echo false)"
+assert_eq "web deploy targets web-staging service" "true" "$(grep -q 'pull web-staging' "$LOG1" && grep -q 'up -d --no-deps web-staging' "$LOG1" && echo true || echo false)"
 assert_eq "web digest updated in .env" "WEB_IMAGE=${VALID_WEB_NEW}" "$(grep '^WEB_IMAGE=' "${CASE1}/.env")"
 assert_eq "api digest preserved in .env" "API_IMAGE=${VALID_API_OLD}" "$(grep '^API_IMAGE=' "${CASE1}/.env")"
 assert_eq "backup .env.prev kept old web digest" "WEB_IMAGE=${VALID_WEB_OLD}" "$(grep '^WEB_IMAGE=' "${CASE1}/.env.prev")"
@@ -81,6 +82,7 @@ assert_eq "backup .env.prev kept old web digest" "WEB_IMAGE=${VALID_WEB_OLD}" "$
 # 2. Valid api digest update
 out2="$(PULIH_STAGING_DIR="$CASE1" PULIH_DOCKER_BIN="$MOCK1" PULIH_HEALTH_TIMEOUT_SECONDS=4 PULIH_HEALTH_POLL_INTERVAL=1 bash "$DEPLOY_SCRIPT" api "$VALID_API_NEW")"
 assert_eq "api deploy stdout confirms ok" "true" "$([[ "$out2" == *"STAGING_DEPLOY_OK service=api"* ]] && echo true || echo false)"
+assert_eq "api deploy targets api-staging service" "true" "$(grep -q 'pull api-staging' "$LOG1" && grep -q 'up -d --no-deps api-staging' "$LOG1" && echo true || echo false)"
 assert_eq "api digest updated in .env" "API_IMAGE=${VALID_API_NEW}" "$(grep '^API_IMAGE=' "${CASE1}/.env")"
 assert_eq "web digest preserved on api deploy" "WEB_IMAGE=${VALID_WEB_NEW}" "$(grep '^WEB_IMAGE=' "${CASE1}/.env")"
 

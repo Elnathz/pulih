@@ -11,7 +11,7 @@
 #   ONLY Supabase dev credentials + CORS_ORIGINS=https://dev.<domain>.
 
 services:
-  api:
+  api-staging:
     image: ${API_IMAGE:?Set API_IMAGE to an immutable GHCR digest in .env}
     container_name: pulih-api-staging
     env_file:
@@ -37,7 +37,7 @@ services:
         aliases:
           - pulih-api-staging
 
-  web:
+  web-staging:
     image: ${WEB_IMAGE:?Set WEB_IMAGE to an immutable GHCR digest in .env}
     container_name: pulih-web-staging
     environment:

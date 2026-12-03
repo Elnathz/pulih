@@ -49,9 +49,11 @@ if [ "$service" != "$repo_service" ]; then
 fi
 
 if [ "$service" = "web" ]; then
+  compose_service="web-staging"
   env_key="WEB_IMAGE"
   container_name="pulih-web-staging"
 else
+  compose_service="api-staging"
   env_key="API_IMAGE"
   container_name="pulih-api-staging"
 fi
@@ -125,7 +127,7 @@ rollback() {
   chmod 600 "$env_file"
   (
     cd "$STAGING_DIR"
-    "$DOCKER_BIN" compose -f compose.staging.yml --env-file .env up -d --no-deps "$service"
+    "$DOCKER_BIN" compose -f compose.staging.yml --env-file .env up -d --no-deps "$compose_service"
   ) || echo "Warning: rollback command reported an error; inspect staging manually." >&2
 }
 
@@ -153,8 +155,8 @@ update_env_image "$env_file" "$env_key" "$image_ref"
 
 if ! (
   cd "$STAGING_DIR" \
-    && "$DOCKER_BIN" compose -f compose.staging.yml --env-file .env pull "$service" \
-    && "$DOCKER_BIN" compose -f compose.staging.yml --env-file .env up -d --no-deps "$service"
+    && "$DOCKER_BIN" compose -f compose.staging.yml --env-file .env pull "$compose_service" \
+    && "$DOCKER_BIN" compose -f compose.staging.yml --env-file .env up -d --no-deps "$compose_service"
 ); then
   rollback
   exit 1
