@@ -34,6 +34,7 @@ import {
   OpenDisputeDto,
   ReviewSubmissionDto,
   SkillListEnvelopeDto,
+  SubmitPaymentProofDto,
 } from './karya.dto.js';
 import { KaryaService, type KaryaActor } from './karya.service.js';
 
@@ -196,6 +197,42 @@ export class KaryaController {
     const data = await this.karya.openDispute(
       id,
       body,
+      actorOf(request),
+      requireIdempotencyKey(key),
+    );
+    return { data };
+  }
+
+  @Post('assignments/:id/payment-proof')
+  @Roles('PARTNER')
+  @ApiHeader({ name: 'Idempotency-Key', required: true, description: 'UUID v4' })
+  @ApiCreatedResponse({ type: KaryaAssignmentEnvelopeDto })
+  async submitPaymentProof(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: SubmitPaymentProofDto,
+    @Headers('idempotency-key') key: string | undefined,
+    @Req() request: KaryaRequest,
+  ): Promise<KaryaAssignmentEnvelopeDto> {
+    const data = await this.karya.submitPaymentProof(
+      id,
+      body,
+      actorOf(request),
+      requireIdempotencyKey(key),
+    );
+    return { data };
+  }
+
+  @Post('assignments/:id/confirm-payment')
+  @Roles('USER')
+  @ApiHeader({ name: 'Idempotency-Key', required: true, description: 'UUID v4' })
+  @ApiCreatedResponse({ type: KaryaAssignmentEnvelopeDto })
+  async confirmPayment(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Headers('idempotency-key') key: string | undefined,
+    @Req() request: KaryaRequest,
+  ): Promise<KaryaAssignmentEnvelopeDto> {
+    const data = await this.karya.confirmPayment(
+      id,
       actorOf(request),
       requireIdempotencyKey(key),
     );

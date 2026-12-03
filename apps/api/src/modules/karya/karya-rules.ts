@@ -30,7 +30,9 @@ export function parseRewardIdr(raw: string): bigint {
   return BigInt(trimmed);
 }
 
-export const MAX_SUBMISSION_FILE_BYTES = 26_214_400; // 25 MiB
+export const MAX_SUBMISSION_FILE_BYTES = 26_214_400; // 25 MiB (DB ceiling)
+export const MAX_SIGNED_SUBMISSION_BYTES = 10_485_760; // 10 MiB (TDD 8)
+export const MAX_PAYMENT_PROOF_BYTES = 5_242_880; // 5 MiB (TDD 8)
 
 export const ALLOWED_SUBMISSION_MIMES = new Set<string>([
   'application/pdf',
@@ -44,7 +46,122 @@ export const ALLOWED_SUBMISSION_MIMES = new Set<string>([
   'application/zip',
 ]);
 
+export const ALLOWED_PAYMENT_PROOF_MIMES = new Set<string>([
+  'application/pdf',
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+]);
+
+const ALLOWED_SAFE_EXTENSIONS = new Set<string>([
+  'pdf',
+  'png',
+  'jpg',
+  'jpeg',
+  'webp',
+  'txt',
+  'csv',
+  'docx',
+  'xlsx',
+  'zip',
+]);
+
 const submissionFileNamePattern = /^[a-zA-Z0-9._-]{1,128}$/;
+
+export type KaryaUploadPurpose = 'KARYA_SUBMISSION' | 'KARYA_PAYMENT_PROOF';
+
+export function sanitizeUploadFileName(raw: string): string {
+  const trimmed = raw.normalize('NFKC').trim();
+  if (
+    trimmed.length === 0 ||
+    trimmed.length > 120 ||
+    trimmed.includes('/') ||
+    trimmed.includes('\\') ||
+    trimmed.includes('..') ||
+    trimmed.includes('\u0000')
+  ) {
+    throw new UnprocessableEntityException();
+  }
+
+  const lastDot = trimmed.lastIndexOf('.');
+  if (lastDot <= 0 || lastDot === trimmed.length - 1) {
+    throw new UnprocessableEntityException();
+  }
+
+  const ext = trimmed.slice(lastDot + 1).toLowerCase();
+  if (!ALLOWED_SAFE_EXTENSIONS.has(ext)) {
+    throw new UnprocessableEntityException();
+  }
+
+  const baseRaw = trimmed
+    .slice(0, lastDot)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 56);
+
+  if (baseRaw.length === 0) {
+    throw new UnprocessableEntityException();
+  }
+
+  return `${baseRaw}.${ext}`;
+}
+
+export function buildPrivateObjectKey(
+  purpose: KaryaUploadPurpose,
+  assignmentId: string,
+  safeFileName: string,
+  uniqueId: string,
+): string {
+  const folder =
+    purpose === 'KARYA_SUBMISSION' ? 'submissions' : 'payment-proof';
+  return `karya/assignments/${assignmentId}/${folder}/${uniqueId}-${safeFileName}`;
+}
+
+export function validateUploadRequest(
+  purpose: KaryaUploadPurpose,
+  rawMime: string,
+  sizeBytes: number,
+): { mime: string; maxBytes: number } {
+  const mime = rawMime.trim().toLowerCase();
+  const allowedMimes =
+    purpose === 'KARYA_SUBMISSION'
+      ? ALLOWED_SUBMISSION_MIMES
+      : ALLOWED_PAYMENT_PROOF_MIMES;
+  const maxBytes =
+    purpose === 'KARYA_SUBMISSION'
+      ? MAX_SIGNED_SUBMISSION_BYTES
+      : MAX_PAYMENT_PROOF_BYTES;
+
+  if (!allowedMimes.has(mime)) {
+    throw new UnprocessableEntityException();
+  }
+  if (!Number.isInteger(sizeBytes) || sizeBytes < 1 || sizeBytes > maxBytes) {
+    throw new UnprocessableEntityException();
+  }
+  return { mime, maxBytes };
+}
+
+export function validatePaymentProofObjectKey(
+  assignmentId: string,
+  rawKey: string,
+): string {
+  const key = rawKey.trim();
+  const expectedPrefix = `karya/assignments/${assignmentId}/payment-proof/`;
+  if (
+    key.length > 512 ||
+    !key.startsWith(expectedPrefix) ||
+    key.includes('..') ||
+    key.includes('\\')
+  ) {
+    throw new UnprocessableEntityException();
+  }
+  const leaf = key.slice(expectedPrefix.length);
+  if (!submissionFileNamePattern.test(leaf) || leaf === '.' || leaf === '..') {
+    throw new UnprocessableEntityException();
+  }
+  return key;
+}
 
 export function sanitizePlainText(
   raw: string,
