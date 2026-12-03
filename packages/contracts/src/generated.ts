@@ -351,6 +351,166 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/community/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CommunityController_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/community/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CommunityController_listPosts"];
+        put?: never;
+        post: operations["CommunityController_createPost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/community/posts/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CommunityController_listMyPosts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/community/posts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CommunityController_getPost"];
+        put?: never;
+        post?: never;
+        delete: operations["CommunityController_deletePost"];
+        options?: never;
+        head?: never;
+        patch: operations["CommunityController_updatePost"];
+        trace?: never;
+    };
+    "/api/v1/community/posts/{id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CommunityController_listComments"];
+        put?: never;
+        post: operations["CommunityController_createComment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/community/posts/{id}/support": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["CommunityController_addSupport"];
+        post?: never;
+        delete: operations["CommunityController_removeSupport"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/community/posts/{id}/bookmark": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["CommunityController_addBookmark"];
+        post?: never;
+        delete: operations["CommunityController_removeBookmark"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/community/blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CommunityController_listBlocks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/community/blocks/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["CommunityController_blockUser"];
+        post?: never;
+        delete: operations["CommunityController_unblockUser"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/community/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CommunityController_createReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -897,6 +1057,149 @@ export interface components {
         };
         CurrentScreeningInstrumentEnvelopeDto: {
             data: components["schemas"]["CurrentScreeningInstrumentDto"];
+        };
+        CommunityStatusDto: {
+            writeEnabled: boolean;
+            /** Format: date-time */
+            suspendedUntil: string | null;
+        };
+        CommunityStatusEnvelopeDto: {
+            data: components["schemas"]["CommunityStatusDto"];
+        };
+        PostItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            authorId: string;
+            authorUsername: string;
+            /** @enum {string} */
+            category: "JOURNEY" | "SUPPORT" | "MILESTONE" | "PRODUCTIVITY";
+            body: string;
+            /** @enum {string} */
+            status: "PENDING" | "APPROVED" | "REJECTED" | "REMOVED";
+            revision: number;
+            supportCount: number;
+            commentCount: number;
+            supportedByMe: boolean;
+            bookmarkedByMe: boolean;
+            isOwner: boolean;
+            /** Format: date-time */
+            editedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        CommunityCursorMetaDto: {
+            nextCursor?: string;
+        };
+        PostListEnvelopeDto: {
+            data: components["schemas"]["PostItemDto"][];
+            meta?: components["schemas"]["CommunityCursorMetaDto"];
+        };
+        PostEnvelopeDto: {
+            data: components["schemas"]["PostItemDto"];
+        };
+        CreatePostDto: {
+            /** @enum {string} */
+            category: "JOURNEY" | "SUPPORT" | "MILESTONE" | "PRODUCTIVITY";
+            body: string;
+        };
+        UpdatePostDto: {
+            /** @enum {string} */
+            category?: "JOURNEY" | "SUPPORT" | "MILESTONE" | "PRODUCTIVITY";
+            body: string;
+            revision: number;
+        };
+        CommentItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            postId: string;
+            /** Format: uuid */
+            authorId: string;
+            authorUsername: string;
+            /** Format: uuid */
+            parentId: string | null;
+            body: string;
+            /** @enum {string} */
+            status: "PENDING" | "APPROVED" | "REJECTED" | "REMOVED";
+            isOwner: boolean;
+            /** Format: date-time */
+            editedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        CommentListEnvelopeDto: {
+            data: components["schemas"]["CommentItemDto"][];
+            meta?: components["schemas"]["CommunityCursorMetaDto"];
+        };
+        CreateCommentDto: {
+            body: string;
+            /** Format: uuid */
+            parentId?: string;
+        };
+        CommentEnvelopeDto: {
+            data: components["schemas"]["CommentItemDto"];
+        };
+        SupportStateDto: {
+            /** Format: uuid */
+            postId: string;
+            supported: boolean;
+            supportCount: number;
+        };
+        SupportStateEnvelopeDto: {
+            data: components["schemas"]["SupportStateDto"];
+        };
+        BookmarkStateDto: {
+            /** Format: uuid */
+            postId: string;
+            bookmarked: boolean;
+        };
+        BookmarkStateEnvelopeDto: {
+            data: components["schemas"]["BookmarkStateDto"];
+        };
+        BlockItemDto: {
+            /** Format: uuid */
+            blockedUserId: string;
+            blockedUsername: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        BlockListEnvelopeDto: {
+            data: components["schemas"]["BlockItemDto"][];
+        };
+        BlockStateDto: {
+            /** Format: uuid */
+            blockedUserId: string;
+            blocked: boolean;
+        };
+        BlockStateEnvelopeDto: {
+            data: components["schemas"]["BlockStateDto"];
+        };
+        CreateReportDto: {
+            /** @enum {string} */
+            targetType: "POST" | "COMMENT";
+            /** Format: uuid */
+            targetId: string;
+            /** @enum {string} */
+            reasonCode: "PROMO_GAMBLING" | "EXTERNAL_LINK_OR_CONTACT" | "HARASSMENT" | "SELF_HARM_CONCERN" | "SPAM" | "OTHER";
+            note?: string;
+        };
+        ReportResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "OPEN" | "RESOLVED" | "DISMISSED";
+            /** @enum {string} */
+            reasonCode: "PROMO_GAMBLING" | "EXTERNAL_LINK_OR_CONTACT" | "HARASSMENT" | "SELF_HARM_CONCERN" | "SPAM" | "OTHER";
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ReportEnvelopeDto: {
+            data: components["schemas"]["ReportResponseDto"];
         };
     };
     responses: never;
@@ -1519,6 +1822,384 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CurrentScreeningInstrumentEnvelopeDto"];
+                };
+            };
+        };
+    };
+    CommunityController_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommunityStatusEnvelopeDto"];
+                };
+            };
+        };
+    };
+    CommunityController_listPosts: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+                category?: "JOURNEY" | "SUPPORT" | "MILESTONE" | "PRODUCTIVITY";
+                bookmarkedOnly?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostListEnvelopeDto"];
+                };
+            };
+        };
+    };
+    CommunityController_createPost: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePostDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostEnvelopeDto"];
+                };
+            };
+        };
+    };
+    CommunityController_listMyPosts: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostListEnvelopeDto"];
+                };
+            };
+        };
+    };
+    CommunityController_getPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostEnvelopeDto"];
+                };
+            };
+        };
+    };
+    CommunityController_deletePost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostEnvelopeDto"];
+                };
+            };
+        };
+    };
+    CommunityController_updatePost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePostDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostEnvelopeDto"];
+                };
+            };
+        };
+    };
+    CommunityController_listComments: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentListEnvelopeDto"];
+                };
+            };
+        };
+    };
+    CommunityController_createComment: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCommentDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentEnvelopeDto"];
+                };
+            };
+        };
+    };
+    CommunityController_addSupport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportStateEnvelopeDto"];
+                };
+            };
+        };
+    };
+    CommunityController_removeSupport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportStateEnvelopeDto"];
+                };
+            };
+        };
+    };
+    CommunityController_addBookmark: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookmarkStateEnvelopeDto"];
+                };
+            };
+        };
+    };
+    CommunityController_removeBookmark: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookmarkStateEnvelopeDto"];
+                };
+            };
+        };
+    };
+    CommunityController_listBlocks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlockListEnvelopeDto"];
+                };
+            };
+        };
+    };
+    CommunityController_blockUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlockStateEnvelopeDto"];
+                };
+            };
+        };
+    };
+    CommunityController_unblockUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlockStateEnvelopeDto"];
+                };
+            };
+        };
+    };
+    CommunityController_createReport: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateReportDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportEnvelopeDto"];
                 };
             };
         };
