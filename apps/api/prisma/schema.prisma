@@ -58,6 +58,8 @@ model Profile {
   partnerProfile       Partner?              @relation("PartnerOwner")
   partnersVerified     Partner[]             @relation("PartnerVerifier")
   jobsReviewed         Job[]                 @relation("JobReviewer")
+  jobAssignments       JobAssignment[]       @relation("AssignmentWorker")
+  jobStatusEvents      JobStatusEvent[]      @relation("JobStatusEventActor")
 
   @@map("profiles")
   @@schema("pulih_private")
@@ -641,6 +643,7 @@ model Job {
   partner            Partner               @relation(fields: [partnerId], references: [id], onDelete: Restrict)
   reviewer           Profile?              @relation("JobReviewer", fields: [reviewedBy], references: [id], onDelete: Restrict)
   skillRequirements  JobSkillRequirement[]
+  assignments        JobAssignment[]
 
   @@index([status, deadlineAt(sort: Asc), id(sort: Asc)])
   @@index([partnerId, createdAt(sort: Desc), id(sort: Desc)])
@@ -657,5 +660,69 @@ model JobSkillRequirement {
 
   @@id([jobId, skillId])
   @@map("job_skill_requirements")
+  @@schema("pulih_private")
+}
+
+enum JobAssignmentStatus {
+  ASSIGNED
+  IN_PROGRESS
+  SUBMITTED
+  UNDER_REVIEW
+  REVISION_REQUESTED
+  APPROVED
+  AWAITING_PAYMENT
+  PROOF_SUBMITTED
+  PAID
+  DISPUTED
+  EXPIRED
+  CANCELLED
+
+  @@schema("pulih_private")
+}
+
+model JobAssignment {
+  id                        String              @id @default(uuid()) @db.Uuid
+  jobId                     String              @map("job_id") @db.Uuid
+  workerId                  String              @map("worker_id") @db.Uuid
+  status                    JobAssignmentStatus @default(ASSIGNED)
+  titleSnapshot             String              @map("title_snapshot") @db.VarChar(160)
+  instructionsSnapshot      String              @map("instructions_snapshot")
+  deliverableTypeSnapshot   JobDeliverableType  @map("deliverable_type_snapshot")
+  criteriaSnapshot          String              @map("criteria_snapshot")
+  rewardSnapshot            BigInt              @map("reward_snapshot")
+  deadlineSnapshot          DateTime            @map("deadline_snapshot") @db.Timestamptz(3)
+  revisionLimitSnapshot     Int                 @map("revision_limit_snapshot")
+  paymentCommitmentSnapshot String              @map("payment_commitment_snapshot")
+  demoOnlySnapshot          Boolean             @map("demo_only_snapshot")
+  fundingStatusSnapshot     JobFundingStatus    @map("funding_status_snapshot")
+  revisionsUsed             Int                 @default(0) @map("revisions_used")
+  assignedAt                DateTime            @default(now()) @map("assigned_at") @db.Timestamptz(3)
+  startedAt                 DateTime?           @map("started_at") @db.Timestamptz(3)
+  expiresAt                 DateTime?           @map("expires_at") @db.Timestamptz(3)
+  updatedAt                 DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  job                       Job                 @relation(fields: [jobId], references: [id], onDelete: Restrict)
+  worker                    Profile             @relation("AssignmentWorker", fields: [workerId], references: [id], onDelete: Restrict)
+  statusEvents              JobStatusEvent[]
+
+  @@unique([jobId, workerId])
+  @@index([workerId, status, assignedAt(sort: Desc), id(sort: Desc)])
+  @@index([jobId, status, assignedAt(sort: Desc), id(sort: Desc)])
+  @@map("job_assignments")
+  @@schema("pulih_private")
+}
+
+model JobStatusEvent {
+  id           String               @id @default(uuid()) @db.Uuid
+  assignmentId String               @map("assignment_id") @db.Uuid
+  actorId      String?              @map("actor_id") @db.Uuid
+  fromStatus   JobAssignmentStatus? @map("from_status")
+  toStatus     JobAssignmentStatus  @map("to_status")
+  reasonCode   String               @map("reason_code") @db.VarChar(64)
+  createdAt    DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  assignment   JobAssignment        @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+  actor        Profile?             @relation("JobStatusEventActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([assignmentId, createdAt(sort: Asc), id(sort: Asc)])
+  @@map("job_status_events")
   @@schema("pulih_private")
 }

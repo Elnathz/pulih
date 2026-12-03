@@ -5,6 +5,22 @@ Hanya Farros dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian
 
 Terakhir diperbarui: 3 Des 2026.
 
+## Koordinasi Gate G02 dan WBS 2.12 (Skrining Kenali Diri — F09)
+
+- Untuk Satria (`WBS 2.12` / Gate G02, tenggat keputusan keras **6 Des 2026**):
+  - Jika berkonsultasi ke psikolog berizin untuk meninjau skrining, gunakan instrumen baku **PGSI** (Problem Gambling Severity Index, 9 pertanyaan, skala 0–3, rentang 0 / 1–2 / 3–7 / 8+, sitasi Ferris & Wynne 2001) dalam terjemahan Bahasa Indonesia — jangan meminta skor numerik untuk 6 pertanyaan refleksi buatan sendiri.
+  - Minta 3 hal tertulis dari psikolog: (1) ketepatan terjemahan Bahasa Indonesia 9 item PGSI agar tidak menghakimi, (2) keamanan teks interpretasi 4 rentang skor agar murni non-diagnostik dan mengarah ke bantuan resmi (Healing119 / profesional), serta (3) sekalian cek cepat 6 pertanyaan refleksi fallback `/skrining` dan 5 panduan bantu diri `/jeda`.
+  - Batas waktu keputusan: bila catatan persetujuan tertulis masuk paling lambat **6 Des 2026**, Farros lanjutkan WBS `2.7` Tahap B (`APPROVED_INSTRUMENT` + `POST/GET /screening/attempts`) setelah jalur kritis Karya P0 selesai. Jika lewat 6 Des belum ada persetujuan tertulis, submission lomba 18 Des resmi dikunci pada mode aman `REFLECTION_ONLY` tanpa skor klinis (akan dicatat sebagai keputusan di `docs/decisions.md`).
+
+## Serah terima Karya Atomic Claim & Assignment Workspace WBS 4.2 (F04)
+
+- WBS 4.2.1 (F04 Karya — atomic claim, kuota slot terakhir, dan immutable assignment snapshot) selesai diimplementasikan di `dev-eln` sesuai [rancangan 2026-12-03](../superpowers/specs/2026-12-03-wbs-4-2-karya-claim-design.md) dan TDD 4.5, 5.2, 6.2:
+  - Migrasi `20261203163000_karya_assignments` menambahkan enum `JobAssignmentStatus` (12 status penuh TDD 5.2), tabel `pulih_private.job_assignments` (seluruh kolom snapshot immutable + `UNIQUE (job_id, worker_id)`), dan tabel append-only `pulih_private.job_status_events` (`SELECT, INSERT` saja untuk `pulih_runtime`).
+  - Kontrak API baru di `@pulih/contracts` (`no-store`): `POST /karya/jobs/:id/claim` (`Idempotency-Key`, error `409 SLOT_UNAVAILABLE` saat kursi penuh/kedaluwarsa, tolak self-claim `403`), `GET /karya/assignments` (`roleView?`, `jobId?`, `status?`, cursor), `GET /karya/assignments/:id` (peserta saja, beserta `events`), dan `POST /karya/assignments/:id/start` (`ASSIGNED -> IN_PROGRESS`).
+  - Poles minor PR #27 ikut masuk: filter `referral berbayar`, tolak `\u0000` pada `note` admin, row lock `FOR UPDATE OF j, p`, dan query pencarian `q?` pada `GET /karya/jobs`.
+  - Iqbal (WBS 4.5 & 4.6 Karya UI): tangani error `409` dengan `error.code === "SLOT_UNAVAILABLE"` pada tombol klaim untuk menampilkan info kuota penuh dan muat ulang detail job; selalu baca `rewardSnapshot`, `deadlineSnapshot`, `criteriaSnapshot`, `demoOnlySnapshot`, dan `nonEscrowNotice` di workspace `/karya/saya` dan `/partner` (bukan dari objek job aktif).
+- Lanjutan berikutnya: WBS 4.3 (submission versi, review, revisi terbatas, dan dispute) dan WBS 4.4 (bukti bayar privat, konfirmasi pekerja, signed upload).
+
 ## Serah terima Karya Foundation WBS 4.1 (F04)
 
 - WBS 4.1.1 (F04 Karya — partner verification, funding review, job draft & publish) selesai diimplementasikan di `dev-eln` sesuai [rancangan 2026-12-03](../superpowers/specs/2026-12-03-wbs-4-1-karya-design.md), `PRD FR-04.1`, `TDD 4.5 / 5.2 / 6.2`, dan Gate G03:

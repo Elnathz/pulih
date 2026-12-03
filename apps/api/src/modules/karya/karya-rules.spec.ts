@@ -25,6 +25,7 @@ describe('Karya domain rules (WBS 4.1 / F04)', () => {
     const prohibited = [
       'Pekerja wajib deposit dulu Rp50.000 sebelum mulai tugas.',
       'Ada biaya pendaftaran untuk aktivasi akun mitra.',
+      'Program referral berbayar ajak teman daftar.',
       'Tugas membuat review palsu bintang 5 di marketplace.',
       'Promosi link alternatif slot gacor untuk media sosial.',
       'Video wajib mengaku pernah berjudi secara terbuka dengan wajah jelas.',
