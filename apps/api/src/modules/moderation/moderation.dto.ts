@@ -8,7 +8,6 @@ import {
   IsOptional,
   IsString,
   IsUUID,
-  Matches,
   Max,
   MaxLength,
   Min,
@@ -36,7 +35,22 @@ export const moderationAuditEntityTypes = [
 export type ModerationAuditEntityType =
   (typeof moderationAuditEntityTypes)[number];
 
-const reasonCodePattern = /^[A-Z][A-Z0-9_]{2,63}$/;
+export const moderationReasonCodes = [
+  'APPROVED_SAFE',
+  'PROMO_GAMBLING',
+  'EXTERNAL_LINK_OR_CONTACT',
+  'HARASSMENT',
+  'SELF_HARM_CONCERN',
+  'SPAM',
+  'NEEDS_MORE_CONTEXT',
+  'POLICY_VIOLATION',
+  'NO_VIOLATION',
+  'APPEAL_ACCEPTED',
+  'MODERATOR_ON_DUTY',
+  'NO_MODERATOR_AVAILABLE',
+  'OTHER',
+] as const;
+export type ModerationReasonCode = (typeof moderationReasonCodes)[number];
 
 export class ModerationPageQueryDto {
   @ApiPropertyOptional({ type: 'integer', minimum: 1, maximum: 50, default: 20 })
@@ -79,14 +93,9 @@ export class ModerationDecisionDto {
   @IsEnum(ModerationDecision)
   decision!: ModerationDecision;
 
-  @ApiProperty({
-    type: String,
-    example: 'APPROVED_SAFE',
-    pattern: '^[A-Z][A-Z0-9_]{2,63}$',
-  })
-  @IsString()
-  @Matches(reasonCodePattern)
-  reasonCode!: string;
+  @ApiProperty({ enum: moderationReasonCodes, example: 'APPROVED_SAFE' })
+  @IsIn(moderationReasonCodes)
+  reasonCode!: ModerationReasonCode;
 
   @ApiPropertyOptional({ type: String, maxLength: 500 })
   @IsOptional()
@@ -101,14 +110,9 @@ export class ModerationDecisionDto {
 }
 
 export class DismissReportDto {
-  @ApiProperty({
-    type: String,
-    example: 'NO_VIOLATION',
-    pattern: '^[A-Z][A-Z0-9_]{2,63}$',
-  })
-  @IsString()
-  @Matches(reasonCodePattern)
-  reasonCode!: string;
+  @ApiProperty({ enum: moderationReasonCodes, example: 'NO_VIOLATION' })
+  @IsIn(moderationReasonCodes)
+  reasonCode!: ModerationReasonCode;
 
   @ApiPropertyOptional({ type: String, maxLength: 500 })
   @IsOptional()
@@ -141,14 +145,9 @@ export class CreateSanctionDto {
   @IsEnum(SanctionAction)
   action!: SanctionAction;
 
-  @ApiProperty({
-    type: String,
-    example: 'PROMO_GAMBLING',
-    pattern: '^[A-Z][A-Z0-9_]{2,63}$',
-  })
-  @IsString()
-  @Matches(reasonCodePattern)
-  reasonCode!: string;
+  @ApiProperty({ enum: moderationReasonCodes, example: 'PROMO_GAMBLING' })
+  @IsIn(moderationReasonCodes)
+  reasonCode!: ModerationReasonCode;
 
   @ApiPropertyOptional({
     type: 'integer',
@@ -164,14 +163,9 @@ export class CreateSanctionDto {
 }
 
 export class RevokeSanctionDto {
-  @ApiProperty({
-    type: String,
-    example: 'APPEAL_ACCEPTED',
-    pattern: '^[A-Z][A-Z0-9_]{2,63}$',
-  })
-  @IsString()
-  @Matches(reasonCodePattern)
-  reasonCode!: string;
+  @ApiProperty({ enum: moderationReasonCodes, example: 'APPEAL_ACCEPTED' })
+  @IsIn(moderationReasonCodes)
+  reasonCode!: ModerationReasonCode;
 }
 
 export class UpdateCommunityWriteFlagDto {
@@ -179,14 +173,9 @@ export class UpdateCommunityWriteFlagDto {
   @IsBoolean()
   enabled!: boolean;
 
-  @ApiProperty({
-    type: String,
-    example: 'MODERATOR_ON_DUTY',
-    pattern: '^[A-Z][A-Z0-9_]{2,63}$',
-  })
-  @IsString()
-  @Matches(reasonCodePattern)
-  reasonCode!: string;
+  @ApiProperty({ enum: moderationReasonCodes, example: 'MODERATOR_ON_DUTY' })
+  @IsIn(moderationReasonCodes)
+  reasonCode!: ModerationReasonCode;
 }
 
 export class ModerationAuditQueryDto extends ModerationPageQueryDto {
@@ -225,6 +214,8 @@ export class ModerationQueueItemDto {
   @ApiPropertyOptional({ type: String, nullable: true }) targetBody?: string | null;
   @ApiPropertyOptional({ format: 'uuid', nullable: true }) targetAuthorId?: string | null;
   @ApiPropertyOptional({ type: String, nullable: true }) targetAuthorUsername?: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) parentBody?: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) parentAuthorUsername?: string | null;
 }
 
 export class ModerationQueueEnvelopeDto {

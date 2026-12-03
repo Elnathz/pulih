@@ -18,7 +18,9 @@ const pendingPostId = '20000000-2000-4000-8000-000000000001';
 const approvedPostId = '20000000-2000-4000-8000-000000000002';
 const ownPostId = '20000000-2000-4000-8000-000000000003';
 const pendingCommentId = '30000000-3000-4000-8000-000000000001';
+const parentCommentId = '30000000-3000-4000-8000-000000000002';
 const reportId = '40000000-4000-4000-8000-000000000001';
+const selfReportId = '40000000-4000-4000-8000-000000000002';
 const sanctionId = '50000000-5000-4000-8000-000000000001';
 const flagId = '7b801f20-41aa-4d62-9b10-000000000001';
 const now = new Date('2026-12-03T06:00:00.000Z');
@@ -96,6 +98,16 @@ describe('Moderation Center HTTP boundaries (WBS 3.2 / F14)', () => {
             post_id: approvedPostId,
             comment_id: null,
             status: reportStatus,
+            target_author_id: authorId,
+          }]);
+        }
+        if (id === selfReportId) {
+          return Promise.resolve([{
+            id,
+            post_id: ownPostId,
+            comment_id: null,
+            status: 'OPEN',
+            target_author_id: moderatorId,
           }]);
         }
         return Promise.resolve([]);
@@ -175,12 +187,24 @@ describe('Moderation Center HTTP boundaries (WBS 3.2 / F14)', () => {
             id: pendingCommentId,
             postId: approvedPostId,
             authorId,
-            parentId: null,
+            parentId: parentCommentId,
             body: 'Semangat menjalani hari ini.',
             status: commentStatuses[pendingCommentId],
             createdAt: now,
             updatedAt: now,
             author: { username: 'penulis_satu' },
+            post: {
+              id: approvedPostId,
+              authorId,
+              body: 'Kiriman induk yang sudah disetujui.',
+              status: postStatuses[approvedPostId],
+              author: { username: 'penulis_induk' },
+            },
+            parent: {
+              id: parentCommentId,
+              body: 'Komentar induk yang dibalas.',
+              author: { username: 'komentator_induk' },
+            },
           },
         ]),
       ),
@@ -381,6 +405,14 @@ describe('Moderation Center HTTP boundaries (WBS 3.2 / F14)', () => {
         return Promise.resolve(entry);
       }),
       findMany: vi.fn().mockImplementation(() => Promise.resolve(auditEntries)),
+      findFirst: vi.fn().mockImplementation(({ where }: { where: { entityId?: string; action?: string } }) => {
+        const match = auditEntries.find(
+          (entry) =>
+            (!where.entityId || entry.entityId === where.entityId) &&
+            (!where.action || entry.action === where.action),
+        );
+        return Promise.resolve(match ?? null);
+      }),
     },
   };
 
@@ -487,6 +519,11 @@ describe('Moderation Center HTTP boundaries (WBS 3.2 / F14)', () => {
       .set('Authorization', 'Bearer token')
       .expect(200);
     expect(commentRes.body.data[0].id).toBe(pendingCommentId);
+    expect(commentRes.body.data[0].targetType).toBe('POST');
+    expect(commentRes.body.data[0].targetBody).toBe('Kiriman induk yang sudah disetujui.');
+    expect(commentRes.body.data[0].targetAuthorUsername).toBe('penulis_induk');
+    expect(commentRes.body.data[0].parentBody).toBe('Komentar induk yang dibalas.');
+    expect(commentRes.body.data[0].parentAuthorUsername).toBe('komentator_induk');
 
     const reportRes = await request(app.getHttpServer())
       .get('/api/v1/moderation/queue?scope=REPORT')
@@ -535,13 +572,15 @@ describe('Moderation Center HTTP boundaries (WBS 3.2 / F14)', () => {
     expect(JSON.stringify(auditEntries)).not.toContain('Cerita pemulihan');
     expect(JSON.stringify(auditEntries)).not.toContain('Catatan pelapor');
 
-    // Same key + same payload replays safely
-    await request(app.getHttpServer())
+    // Same key + same payload replays safely with accurate previousStatus/newStatus
+    const replayRes = await request(app.getHttpServer())
       .post(`/api/v1/moderation/cases/${pendingPostId}/decision`)
       .set('Authorization', 'Bearer token')
       .set('Idempotency-Key', approveKey)
       .send({ targetType: 'POST', decision: 'APPROVE', reasonCode: 'APPROVED_SAFE' })
       .expect(201);
+    expect(replayRes.body.data.previousStatus).toBe('PENDING');
+    expect(replayRes.body.data.newStatus).toBe('APPROVED');
 
     // New key trying to APPROVE already-APPROVED post conflicts with 409
     await request(app.getHttpServer())
@@ -567,7 +606,15 @@ describe('Moderation Center HTTP boundaries (WBS 3.2 / F14)', () => {
     expect(reportStatus).toBe('RESOLVED');
   });
 
-  it('dismisses an open report and rejects duplicate dismiss with 409', async () => {
+  it('dismisses an open report, blocks self-report dismissal with 403, and rejects duplicate dismiss with 409', async () => {
+    // Moderator cannot dismiss a report against their own post
+    await request(app.getHttpServer())
+      .post(`/api/v1/moderation/reports/${selfReportId}/dismiss`)
+      .set('Authorization', 'Bearer token')
+      .set('Idempotency-Key', '70000000-7000-4000-8000-000000000099')
+      .send({ reasonCode: 'NO_VIOLATION' })
+      .expect(403);
+
     const res = await request(app.getHttpServer())
       .post(`/api/v1/moderation/reports/${reportId}/dismiss`)
       .set('Authorization', 'Bearer token')

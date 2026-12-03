@@ -66,6 +66,7 @@ interface LockedReportRow {
   post_id: string | null;
   comment_id: string | null;
   status: ReportStatus;
+  target_author_id?: string | null;
 }
 
 interface LockedSanctionRow {
@@ -211,6 +212,22 @@ export class ModerationService {
             createdAt: true,
             updatedAt: true,
             author: { select: { username: true } },
+            post: {
+              select: {
+                id: true,
+                authorId: true,
+                body: true,
+                status: true,
+                author: { select: { username: true } },
+              },
+            },
+            parent: {
+              select: {
+                id: true,
+                body: true,
+                author: { select: { username: true } },
+              },
+            },
           },
           orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
           take: query.limit + 1,
@@ -229,6 +246,14 @@ export class ModerationService {
             body: row.body,
             authorId: row.authorId,
             authorUsername: row.author.username,
+            targetType: 'POST',
+            targetId: row.post.id,
+            targetStatus: row.post.status,
+            targetBody: row.post.body,
+            targetAuthorId: row.post.authorId,
+            targetAuthorUsername: row.post.author.username,
+            parentBody: row.parent?.body ?? null,
+            parentAuthorUsername: row.parent?.author.username ?? null,
             createdAt: row.createdAt.toISOString(),
             updatedAt: row.updatedAt.toISOString(),
           })),
@@ -354,20 +379,49 @@ export class ModerationService {
             where: { id: replay.resourceId },
           });
           if (!existing) throw new ConflictException();
+          const replayAudit = await tx.auditLog.findFirst({
+            where: {
+              entityType: input.targetType === 'POST' ? 'post' : 'comment',
+              entityId: targetId,
+              action: `MODERATION_${existing.decision}`,
+            },
+            orderBy: [{ occurredAt: 'desc' }],
+          });
+          const auditMeta =
+            replayAudit?.metadata &&
+            typeof replayAudit.metadata === 'object' &&
+            !Array.isArray(replayAudit.metadata)
+              ? (replayAudit.metadata as Record<string, unknown>)
+              : {};
           const currentTarget = await this.readTargetStatus(
             tx,
             input.targetType,
             targetId,
           );
+          const fallbackNew =
+            nextContentStatus('PENDING', existing.decision) ??
+            currentTarget ??
+            'PENDING';
           return {
             actionId: existing.id,
             targetType: existing.targetType,
             targetId: existing.targetId,
             decision: existing.decision,
-            previousStatus: currentTarget ?? 'PENDING',
-            newStatus: currentTarget ?? 'PENDING',
+            previousStatus:
+              typeof auditMeta.oldStatus === 'string' &&
+              contentStatuses.has(auditMeta.oldStatus)
+                ? (auditMeta.oldStatus as ContentStatus)
+                : 'PENDING',
+            newStatus:
+              typeof auditMeta.newStatus === 'string' &&
+              contentStatuses.has(auditMeta.newStatus)
+                ? (auditMeta.newStatus as ContentStatus)
+                : fallbackNew,
             reasonCode: existing.reasonCode,
-            resolvedReportsCount: 0,
+            resolvedReportsCount:
+              typeof auditMeta.resolvedReportsCount === 'number'
+                ? auditMeta.resolvedReportsCount
+                : 0,
             createdAt: existing.createdAt.toISOString(),
           };
         }
@@ -527,13 +581,23 @@ export class ModerationService {
         }
 
         const rows = await tx.$queryRaw<LockedReportRow[]>`
-          SELECT id, post_id, comment_id, status
-          FROM pulih_private.content_reports
-          WHERE id = ${reportId}::uuid
-          FOR UPDATE
+          SELECT
+            r.id,
+            r.post_id,
+            r.comment_id,
+            r.status,
+            COALESCE(p.author_id, c.author_id) AS target_author_id
+          FROM pulih_private.content_reports r
+          LEFT JOIN pulih_private.posts p ON p.id = r.post_id
+          LEFT JOIN pulih_private.comments c ON c.id = r.comment_id
+          WHERE r.id = ${reportId}::uuid
+          FOR UPDATE OF r
         `;
         const locked = rows[0];
         if (!locked) throw new NotFoundException();
+        if (locked.target_author_id === actor.profileId) {
+          throw new ForbiddenException();
+        }
         if (locked.status !== 'OPEN') throw new ConflictException();
 
         const updated = await tx.contentReport.update({

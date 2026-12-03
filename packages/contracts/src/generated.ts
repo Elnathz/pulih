@@ -1195,7 +1195,8 @@ export interface components {
             supportedByMe: boolean;
             bookmarkedByMe: boolean;
             isOwner: boolean;
-            latestModerationReasonCode: string | null;
+            /** @enum {string|null} */
+            latestModerationReasonCode: "APPROVED_SAFE" | "PROMO_GAMBLING" | "EXTERNAL_LINK_OR_CONTACT" | "HARASSMENT" | "SELF_HARM_CONCERN" | "SPAM" | "NEEDS_MORE_CONTEXT" | "POLICY_VIOLATION" | "NO_VIOLATION" | "APPEAL_ACCEPTED" | "MODERATOR_ON_DUTY" | "NO_MODERATOR_AVAILABLE" | "OTHER" | null;
             /** Format: date-time */
             editedAt: string | null;
             /** Format: date-time */
@@ -1350,6 +1351,8 @@ export interface components {
             /** Format: uuid */
             targetAuthorId?: Record<string, never> | null;
             targetAuthorUsername?: string | null;
+            parentBody?: string | null;
+            parentAuthorUsername?: string | null;
         };
         ModerationCursorMetaDto: {
             nextCursor?: string;
@@ -1363,8 +1366,11 @@ export interface components {
             targetType: "POST" | "COMMENT";
             /** @enum {string} */
             decision: "APPROVE" | "HOLD" | "REJECT" | "REMOVE";
-            /** @example APPROVED_SAFE */
-            reasonCode: string;
+            /**
+             * @example APPROVED_SAFE
+             * @enum {string}
+             */
+            reasonCode: "APPROVED_SAFE" | "PROMO_GAMBLING" | "EXTERNAL_LINK_OR_CONTACT" | "HARASSMENT" | "SELF_HARM_CONCERN" | "SPAM" | "NEEDS_MORE_CONTEXT" | "POLICY_VIOLATION" | "NO_VIOLATION" | "APPEAL_ACCEPTED" | "MODERATOR_ON_DUTY" | "NO_MODERATOR_AVAILABLE" | "OTHER";
             note?: string;
             /** Format: uuid */
             reportId?: string;
@@ -1391,8 +1397,11 @@ export interface components {
             data: components["schemas"]["ModerationDecisionResultDto"];
         };
         DismissReportDto: {
-            /** @example NO_VIOLATION */
-            reasonCode: string;
+            /**
+             * @example NO_VIOLATION
+             * @enum {string}
+             */
+            reasonCode: "APPROVED_SAFE" | "PROMO_GAMBLING" | "EXTERNAL_LINK_OR_CONTACT" | "HARASSMENT" | "SELF_HARM_CONCERN" | "SPAM" | "NEEDS_MORE_CONTEXT" | "POLICY_VIOLATION" | "NO_VIOLATION" | "APPEAL_ACCEPTED" | "MODERATOR_ON_DUTY" | "NO_MODERATOR_AVAILABLE" | "OTHER";
             note?: string;
         };
         ReportDismissResultDto: {
@@ -1437,8 +1446,11 @@ export interface components {
             userId: string;
             /** @enum {string} */
             action: "WARN" | "SUSPEND";
-            /** @example PROMO_GAMBLING */
-            reasonCode: string;
+            /**
+             * @example PROMO_GAMBLING
+             * @enum {string}
+             */
+            reasonCode: "APPROVED_SAFE" | "PROMO_GAMBLING" | "EXTERNAL_LINK_OR_CONTACT" | "HARASSMENT" | "SELF_HARM_CONCERN" | "SPAM" | "NEEDS_MORE_CONTEXT" | "POLICY_VIOLATION" | "NO_VIOLATION" | "APPEAL_ACCEPTED" | "MODERATOR_ON_DUTY" | "NO_MODERATOR_AVAILABLE" | "OTHER";
             /** @description Wajib diisi untuk action SUSPEND (1 sampai 720 jam / maks 30 hari). */
             durationHours?: number;
         };
@@ -1446,8 +1458,11 @@ export interface components {
             data: components["schemas"]["SanctionItemDto"];
         };
         RevokeSanctionDto: {
-            /** @example APPEAL_ACCEPTED */
-            reasonCode: string;
+            /**
+             * @example APPEAL_ACCEPTED
+             * @enum {string}
+             */
+            reasonCode: "APPROVED_SAFE" | "PROMO_GAMBLING" | "EXTERNAL_LINK_OR_CONTACT" | "HARASSMENT" | "SELF_HARM_CONCERN" | "SPAM" | "NEEDS_MORE_CONTEXT" | "POLICY_VIOLATION" | "NO_VIOLATION" | "APPEAL_ACCEPTED" | "MODERATOR_ON_DUTY" | "NO_MODERATOR_AVAILABLE" | "OTHER";
         };
         CommunityWriteFlagDto: {
             key: string;
@@ -1461,8 +1476,11 @@ export interface components {
         };
         UpdateCommunityWriteFlagDto: {
             enabled: boolean;
-            /** @example MODERATOR_ON_DUTY */
-            reasonCode: string;
+            /**
+             * @example MODERATOR_ON_DUTY
+             * @enum {string}
+             */
+            reasonCode: "APPROVED_SAFE" | "PROMO_GAMBLING" | "EXTERNAL_LINK_OR_CONTACT" | "HARASSMENT" | "SELF_HARM_CONCERN" | "SPAM" | "NEEDS_MORE_CONTEXT" | "POLICY_VIOLATION" | "NO_VIOLATION" | "APPEAL_ACCEPTED" | "MODERATOR_ON_DUTY" | "NO_MODERATOR_AVAILABLE" | "OTHER";
         };
         ModerationAuditItemDto: {
             /** Format: uuid */
