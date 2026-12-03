@@ -119,4 +119,41 @@ describe("GET /auth/callback", () => {
       "http://localhost:3000/atur-ulang-password?tautan=kedaluwarsa",
     );
   });
+
+  it("uses forwarded public origin instead of 0.0.0.0:3000 behind Caddy proxy on success and error", async () => {
+    const factory: CallbackClientFactory = () => ({
+      auth: {
+        exchangeCodeForSession: vi.fn().mockResolvedValue({ error: null }),
+        verifyOtp: vi.fn(),
+      },
+    });
+
+    const successReq = new NextRequest(
+      "https://0.0.0.0:3000/auth/callback?code=pkce-staging",
+      {
+        headers: {
+          "x-forwarded-host": "dev.mulaipulih.my.id",
+          "x-forwarded-proto": "https",
+        },
+      },
+    );
+    const successRes = await handleAuthCallback(successReq, factory);
+    expect(successRes.headers.get("location")).toBe(
+      "https://dev.mulaipulih.my.id/dashboard",
+    );
+
+    const expiredReq = new NextRequest(
+      "https://0.0.0.0:3000/auth/callback?error=access_denied",
+      {
+        headers: {
+          "x-forwarded-host": "dev.mulaipulih.my.id",
+          "x-forwarded-proto": "https",
+        },
+      },
+    );
+    const expiredRes = await handleAuthCallback(expiredReq, factory);
+    expect(expiredRes.headers.get("location")).toBe(
+      "https://dev.mulaipulih.my.id/verifikasi-email?tautan=kedaluwarsa",
+    );
+  });
 });

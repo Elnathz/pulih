@@ -50,4 +50,17 @@ describe("loginRedirectUrl", () => {
     expect(lanjut.startsWith("//")).toBe(false);
     expect(lanjut).not.toContain("://");
   });
+
+  it("uses forwarded public origin instead of 0.0.0.0:3000 behind Caddy proxy", () => {
+    const req = new NextRequest(new URL("https://0.0.0.0:3000/dashboard"), {
+      headers: {
+        "x-forwarded-host": "dev.mulaipulih.my.id",
+        "x-forwarded-proto": "https",
+      },
+    });
+    const url = loginRedirectUrl(req);
+    expect(url.toString()).toBe(
+      "https://dev.mulaipulih.my.id/login?sesi=kedaluwarsa&lanjut=%2Fdashboard",
+    );
+  });
 });
