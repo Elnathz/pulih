@@ -20,12 +20,14 @@ if [ -n "${SSH_ORIGINAL_COMMAND+x}" ]; then
   DOCKER_BIN="docker"
   HEALTH_TIMEOUT_SECONDS=60
   HEALTH_POLL_INTERVAL=2
+  LOCK_TIMEOUT_SECONDS=120
   raw_cmd="${SSH_ORIGINAL_COMMAND}"
 else
   STAGING_DIR="${PULIH_STAGING_DIR:-/opt/pulih/staging}"
   DOCKER_BIN="${PULIH_DOCKER_BIN:-docker}"
   HEALTH_TIMEOUT_SECONDS="${PULIH_HEALTH_TIMEOUT_SECONDS:-60}"
   HEALTH_POLL_INTERVAL="${PULIH_HEALTH_POLL_INTERVAL:-2}"
+  LOCK_TIMEOUT_SECONDS="${PULIH_LOCK_TIMEOUT_SECONDS:-120}"
   if [ "$#" -ne 2 ]; then
     echo "Usage: deploy-staging.sh <web|api> <ghcr.io/elnathz/pulih-<service>@sha256:<64hex>>" >&2
     exit 2
@@ -33,8 +35,8 @@ else
   raw_cmd="$1 $2"
 fi
 
-# Strictly parse exactly two space-separated tokens without shell expansion or whitespace tricks.
-if [[ ! "$raw_cmd" =~ ^(web|api)[[:space:]](ghcr\.io/elnathz/pulih-(web|api)@sha256:[0-9a-f]{64})$ ]]; then
+# Strictly parse exactly two single-space-separated tokens without shell expansion or tabs/newlines.
+if [[ ! "$raw_cmd" =~ ^(web|api)\ (ghcr\.io/elnathz/pulih-(web|api)@sha256:[0-9a-f]{64})$ ]]; then
   echo "Error: invalid staging deploy command or non-immutable image digest." >&2
   exit 2
 fi
@@ -61,7 +63,8 @@ fi
 compose_file="${STAGING_DIR}/compose.staging.yml"
 env_file="${STAGING_DIR}/.env"
 backup_file="${STAGING_DIR}/.env.prev"
-lock_dir="${STAGING_DIR}/.deploy.lock"
+lock_file="${STAGING_DIR}/.deploy.lock"
+lock_timeout="$LOCK_TIMEOUT_SECONDS"
 
 if [ ! -f "$compose_file" ]; then
   echo "Error: missing ${compose_file}." >&2
@@ -73,24 +76,27 @@ if [ ! -f "$env_file" ]; then
   exit 1
 fi
 
-acquire_lock() {
-  local waited=0
+# Use kernel-managed flock (auto-released by OS on SIGKILL/crash/reboot) on Linux VPS.
+# Fallback to atomic mkdir only on minimal test shells without flock (e.g. Git Bash on Windows).
+if command -v flock >/dev/null 2>&1; then
+  exec 9>"$lock_file"
+  if ! flock -w "$lock_timeout" 9; then
+    echo "Error: timed out waiting ${lock_timeout}s for staging deploy flock." >&2
+    exit 1
+  fi
+else
+  lock_dir="${STAGING_DIR}/.deploy.lock.d"
+  waited=0
   while ! mkdir "$lock_dir" 2>/dev/null; do
     waited=$((waited + 1))
-    if [ "$waited" -ge 30 ]; then
-      echo "Error: timed out waiting for staging deploy lock." >&2
+    if [ "$waited" -ge "$lock_timeout" ]; then
+      echo "Error: timed out waiting ${lock_timeout}s for staging deploy lock." >&2
       exit 1
     fi
     sleep 1
   done
-}
-
-cleanup_lock() {
-  rmdir "$lock_dir" 2>/dev/null || true
-}
-
-acquire_lock
-trap cleanup_lock EXIT
+  trap 'rmdir "$lock_dir" 2>/dev/null || true' EXIT
+fi
 
 cp "$env_file" "$backup_file"
 chmod 600 "$backup_file"

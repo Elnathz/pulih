@@ -106,6 +106,13 @@ for bad_case in \
   fi
 done
 
+# 3b. Reject tab separator via SSH_ORIGINAL_COMMAND (only literal single space allowed)
+if SSH_ORIGINAL_COMMAND="$(printf 'web\t%s' "$VALID_WEB_NEW")" bash "$DEPLOY_SCRIPT" >/dev/null 2>&1; then
+  assert_eq "reject tab separator in SSH_ORIGINAL_COMMAND" "rejected" "accepted"
+else
+  assert_eq "reject tab separator in SSH_ORIGINAL_COMMAND" "rejected" "rejected"
+fi
+
 # 4. Automatic rollback on unhealthy container
 CASE4="${TMP_ROOT}/case4"
 setup_env "$CASE4"

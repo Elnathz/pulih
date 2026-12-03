@@ -31,7 +31,7 @@ jobs:
     timeout-minutes: 10
     environment: staging
     concurrency:
-      group: deploy-staging-${{ inputs.service }}
+      group: deploy-staging-vps
       cancel-in-progress: false
     steps:
       - name: Validate staging target, immutable digest, and required secrets
@@ -44,6 +44,7 @@ jobs:
           SSH_KNOWN_HOSTS: ${{ secrets.STAGING_SSH_KNOWN_HOSTS }}
           STAGING_WEB_URL: ${{ vars.STAGING_WEB_URL }}
           STAGING_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
+          STAGING_SOCKET_URL: ${{ vars.NEXT_PUBLIC_SOCKET_URL }}
         run: |
           set -euo pipefail
           errors=0
@@ -78,6 +79,11 @@ jobs:
 
           if [ "$SERVICE" = "api" ] && [ -z "$STAGING_API_URL" ]; then
             echo "::error::Missing required GitHub Environment 'staging' variable NEXT_PUBLIC_API_URL."
+            errors=1
+          fi
+
+          if [ "$SERVICE" = "api" ] && [ -z "$STAGING_SOCKET_URL" ]; then
+            echo "::error::Missing required GitHub Environment 'staging' variable NEXT_PUBLIC_SOCKET_URL."
             errors=1
           fi
 
