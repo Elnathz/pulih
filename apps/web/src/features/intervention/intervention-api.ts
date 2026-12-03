@@ -178,9 +178,14 @@ export function useCreateInterventionSession(userId: string | null) {
     },
     onSuccess: async () => {
       if (!userId) return;
-      await queryClient.invalidateQueries({
-        queryKey: queryKeys.interventionSessions(userId),
-      });
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.interventionSessions(userId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.dashboard(userId),
+        }),
+      ]);
     },
   });
 }
@@ -212,9 +217,14 @@ export function useGrantInterventionConsent(userId: string | null) {
     },
     onSuccess: async () => {
       if (!userId) return;
-      await queryClient.invalidateQueries({
-        queryKey: queryKeys.consents(userId),
-      });
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.consents(userId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.dashboard(userId),
+        }),
+      ]);
     },
   });
 }

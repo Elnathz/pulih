@@ -16,6 +16,9 @@ describe("queryKeys and clearPrivateQueryCache", () => {
     });
     queryClient.setQueryData(queryKeys.me("user-1"), { pseudonym: "Budi" });
     queryClient.setQueryData(queryKeys.dashboard("user-1"), { streak: 2 });
+    queryClient.setQueryData(queryKeys.dashboardWindow("user-1", 30), {
+      windowDays: 30,
+    });
     queryClient.setQueryData(queryKeys.optionalConsentVersions("user-1"), []);
     queryClient.setQueryData(queryKeys.interventionSessions("user-1"), []);
     queryClient.setQueryData(queryKeys.recoverySummary("user-1"), {
@@ -36,6 +39,9 @@ describe("queryKeys and clearPrivateQueryCache", () => {
     expect(queryClient.getQueryData(queryKeys.me("user-1"))).toBeUndefined();
     expect(
       queryClient.getQueryData(queryKeys.dashboard("user-1")),
+    ).toBeUndefined();
+    expect(
+      queryClient.getQueryData(queryKeys.dashboardWindow("user-1", 30)),
     ).toBeUndefined();
     expect(
       queryClient.getQueryData(queryKeys.optionalConsentVersions("user-1")),

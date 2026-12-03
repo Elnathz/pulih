@@ -77,6 +77,21 @@ Terakhir diperbarui: 3 Des 2026
 - Uji E2E penuh jalur consent onboarding (`POST /me/consents` -> `/dashboard`) di browser masih menunggu pengisian `CONSENT_CURRENT_VERSIONS` ber-URL HTTPS di dev oleh Farros (tanpanya `GET /me/consent-versions` membalas `503` dan pengguna ditahan di `/onboarding`). Di laptop pengembang lain, salin `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` ke `apps/web/.env.local`.
 - Token dan frame auth menunggu Satria (WBS 1.4 dan 2.11.2).
 
+## WBS 2.10 Dashboard Pemulihan (`/dashboard`, Checklist 2.10.1) — 3 Des
+
+- Mengganti placeholder `MOCK_DASHBOARD_PREVIEW` di `apps/web/src/app/(user)/dashboard/page.tsx` dengan implementasi nyata di `apps/web/src/features/dashboard/` (`constants.ts`, `dashboard-api.ts`, `dashboard-actions-card.tsx`, `trigger-pattern-card.tsx`, `dashboard-workspace.tsx`, `dashboard-workspace.spec.tsx`) dan utilitas label bersama `apps/web/src/lib/recovery-labels.ts`, selaras dengan `PRD F10`, `TDD 5.1 / 6.2`, `PR #20`, dan `D-028`.
+- Menambahkan `queryKeys.dashboardWindow(userId, windowDays)` di `apps/web/src/lib/api/query-keys.ts` serta invalidasi `queryKeys.dashboard(userId)` saat simpan sesi dan pemberian consent Jeda di `apps/web/src/features/intervention/intervention-api.ts` agar dashboard langsung segar saat user berpindah dari Nyala maupun Jeda (`PRD FR-10.1`).
+- Perilaku kunci yang terimplementasi:
+  - Pemilih periode `windowDays` (`7`, `30`, `60`, `90` hari) memanggil `GET /api/v1/dashboard?windowDays=...` dengan `Cache-Control: no-store`.
+  - Menampilkan dua streak otoritatif Nyala (`checkinStreak`, `confirmedNoStreak`), status hari ini, badge `todayProvisional`, serta ringkasan Jeda (`sessionsInWindow`, status opt-in) tanpa toggle `hide_streak` di P0 (`D-028`).
+  - `DashboardActionsCard`: menampilkan urutan aksi harian deterministik dengan alasan (`reasonLabel`), sumber (`source`), dan tombol sembunyikan/pulihkan sementara (`dismissible`), sementara `CrisisReferralCard` bersama tetap selalu tersedia.
+  - `TriggerPatternCard`: menampilkan keadaan kosong/progres jujur (`sampleSize` dari minimal `7`) saat `sufficientData === false`, dan grafik batang + angka teks `"Laporan mandiri"` saat `true`.
+  - Modul Sprint 3/4 belum aktif (`karya`, `finance`, `consultation` dengan `available: false`) menampilkan status `"Belum tersedia"` tanpa angka `Rp 0` palsu, serta memformat IDR via `formatIdr` saat `available: true`.
+- Verifikasi pasca-edit:
+  - `@pulih/web` `lint`, `typecheck`, dan `vitest` (`38` berkas / `183` tes lulus).
+  - Browser live (`http://localhost:3000/dashboard` tanpa sesi): redirect middleware ke `/login?sesi=kedaluwarsa&lanjut=%2Fdashboard` dengan `0` console error, `0` request gagal, dan `0px` horizontal overflow pada `1440x900`, `768x1024`, dan `360x800`; render terautentikasi lengkap terverifikasi lewat double RTL/Vitest.
+- Review yang dibutuhkan dari Satria (`Handoff ke`): tata letak, hierarki kartu mobile/desktop terhadap `W17`/`M05`/`T01`, label `"Laporan mandiri"`, serta kesiapan token `WBS 1.4`.
+
 ## WBS 2.8 Kenali Diri UI (`/skrining`, Checklist 2.8.1) — 3 Des
 
 - Mengganti placeholder `/skrining` dengan alur refleksi anonim Tahap A (`REFLECTION_ONLY`, sebelum Gate G02) di `apps/web/src/features/screening/` (`constants.ts`, `screening-api.ts`, `screening-workspace.tsx`, `screening-workspace.spec.tsx`) dan `apps/web/src/app/(public)/skrining/page.tsx` sesuai `PRD F09`, `TDD 3.3 / 4.3 / 5.1 / 6.2 / T09`, `2.7.1` Tahap A (`PR #18`), serta acuan Figma `W07–W09` & `M04` memakai token netral WBS 1.6.
