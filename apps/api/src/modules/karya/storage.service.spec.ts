@@ -59,6 +59,9 @@ describe('StorageService config and fail-closed boundary (WBS 4.4)', () => {
       await expect(
         storage.createSignedDownloadUrl('karya/assignments/x/submissions/a.pdf'),
       ).rejects.toThrow(ServiceUnavailableException);
+      await expect(
+        storage.assertObjectExists('karya/assignments/x/submissions/a.pdf'),
+      ).rejects.toThrow(ServiceUnavailableException);
     } finally {
       if (prevUrl !== undefined) process.env.SUPABASE_URL = prevUrl;
       if (prevKey !== undefined) process.env.SUPABASE_SERVICE_ROLE_KEY = prevKey;

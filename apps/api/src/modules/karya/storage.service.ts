@@ -135,9 +135,6 @@ export class StorageService {
   }
 
   async assertObjectExists(objectKey: string): Promise<void> {
-    if (!this.isConfigured()) {
-      return;
-    }
     const { client, bucket } = this.getBucketClient();
     const { data, error } = await client.storage.from(bucket).exists(objectKey);
     if (error) {

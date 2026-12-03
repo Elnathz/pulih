@@ -172,7 +172,9 @@ describe('Karya signed private upload, payment proof, and worker confirmation (W
       });
     }),
     assertObjectExists: vi.fn((objectKey: string) => {
-      if (!storageConfigured) return Promise.resolve();
+      if (!storageConfigured) {
+        return Promise.reject(new ServiceUnavailableException());
+      }
       if (!existingObjects.has(objectKey)) {
         return Promise.reject(new UnprocessableEntityException());
       }
@@ -429,8 +431,21 @@ describe('Karya signed private upload, payment proof, and worker confirmation (W
       .set('Idempotency-Key', 'b0000000-b000-4000-8000-000000000003')
       .expect(409);
 
-    // Partner signs payment proof upload URL
+    // Partner rejected 422 when extension does not match declared MIME (spoofing prevention)
     activeActor = 'PARTNER';
+    await request(app.getHttpServer())
+      .post('/api/v1/uploads/sign')
+      .set('Authorization', 'Bearer token')
+      .send({
+        purpose: 'KARYA_PAYMENT_PROOF',
+        assignmentId,
+        fileName: 'bukti.zip',
+        mime: 'image/png',
+        sizeBytes: 256000,
+      })
+      .expect(422);
+
+    // Partner signs payment proof upload URL
     const proofSignRes = await request(app.getHttpServer())
       .post('/api/v1/uploads/sign')
       .set('Authorization', 'Bearer token')
@@ -466,8 +481,10 @@ describe('Karya signed private upload, payment proof, and worker confirmation (W
       .send({ proofObjectKey: issuedProofKey, amountIdr: '25000' })
       .expect(422);
 
-    // Valid payment proof -> PROOF_SUBMITTED (NOT PAID!)
+    // Valid payment proof -> PROOF_SUBMITTED (NOT PAID!) and checks Storage before DB lock
     existingObjects.add(issuedProofKey);
+    mockStorage.assertObjectExists.mockClear();
+    mockTx.$queryRaw.mockClear();
     const proofKey = 'b0000000-b000-4000-8000-000000000006';
     const proofRes = await request(app.getHttpServer())
       .post(`/api/v1/karya/assignments/${assignmentId}/payment-proof`)
@@ -478,6 +495,9 @@ describe('Karya signed private upload, payment proof, and worker confirmation (W
     expect(proofRes.body.data.status).toBe('PROOF_SUBMITTED');
     expect(proofRes.body.data.payment.status).toBe('PROOF_SUBMITTED');
     expect(proofRes.body.data.payment.proofObjectKey).toBe(issuedProofKey);
+    expect(mockStorage.assertObjectExists.mock.invocationCallOrder[0]).toBeLessThan(
+      mockTx.$queryRaw.mock.invocationCallOrder[0] ?? Number.POSITIVE_INFINITY,
+    );
 
     // Partner cannot call confirm-payment (403)
     await request(app.getHttpServer())

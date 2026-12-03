@@ -161,10 +161,10 @@ export class SubmissionFileInputDto {
   @Length(3, 120)
   mime!: string;
 
-  @ApiProperty({ type: 'integer', minimum: 1, maximum: 26214400 })
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: 10485760 })
   @IsInt()
   @Min(1)
-  @Max(26_214_400)
+  @Max(10_485_760)
   sizeBytes!: number;
 }
 
@@ -669,10 +669,10 @@ export class SignUploadDto {
   @Length(3, 120)
   mime!: string;
 
-  @ApiProperty({ type: 'integer', minimum: 1, maximum: 26214400 })
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: 10485760 })
   @IsInt()
   @Min(1)
-  @Max(26_214_400)
+  @Max(10_485_760)
   sizeBytes!: number;
 }
 

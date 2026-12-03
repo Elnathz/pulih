@@ -30,21 +30,27 @@ export function parseRewardIdr(raw: string): bigint {
   return BigInt(trimmed);
 }
 
-export const MAX_SUBMISSION_FILE_BYTES = 26_214_400; // 25 MiB (DB ceiling)
-export const MAX_SIGNED_SUBMISSION_BYTES = 10_485_760; // 10 MiB (TDD 8)
+export const MAX_SUBMISSION_FILE_BYTES = 10_485_760; // 10 MiB (TDD 8)
+export const MAX_SIGNED_SUBMISSION_BYTES = MAX_SUBMISSION_FILE_BYTES;
 export const MAX_PAYMENT_PROOF_BYTES = 5_242_880; // 5 MiB (TDD 8)
 
-export const ALLOWED_SUBMISSION_MIMES = new Set<string>([
-  'application/pdf',
-  'image/png',
-  'image/jpeg',
-  'image/webp',
-  'text/plain',
-  'text/csv',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  'application/zip',
-]);
+const MIME_TO_EXTENSIONS: Record<string, readonly string[]> = {
+  'application/pdf': ['pdf'],
+  'image/png': ['png'],
+  'image/jpeg': ['jpg', 'jpeg'],
+  'image/webp': ['webp'],
+  'text/plain': ['txt'],
+  'text/csv': ['csv'],
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': [
+    'docx',
+  ],
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['xlsx'],
+  'application/zip': ['zip'],
+};
+
+export const ALLOWED_SUBMISSION_MIMES = new Set<string>(
+  Object.keys(MIME_TO_EXTENSIONS),
+);
 
 export const ALLOWED_PAYMENT_PROOF_MIMES = new Set<string>([
   'application/pdf',
@@ -53,24 +59,18 @@ export const ALLOWED_PAYMENT_PROOF_MIMES = new Set<string>([
   'image/webp',
 ]);
 
-const ALLOWED_SAFE_EXTENSIONS = new Set<string>([
-  'pdf',
-  'png',
-  'jpg',
-  'jpeg',
-  'webp',
-  'txt',
-  'csv',
-  'docx',
-  'xlsx',
-  'zip',
-]);
+const ALLOWED_SAFE_EXTENSIONS = new Set<string>(
+  Object.values(MIME_TO_EXTENSIONS).flat(),
+);
 
 const submissionFileNamePattern = /^[a-zA-Z0-9._-]{1,128}$/;
 
 export type KaryaUploadPurpose = 'KARYA_SUBMISSION' | 'KARYA_PAYMENT_PROOF';
 
-export function sanitizeUploadFileName(raw: string): string {
+export function sanitizeUploadFileName(
+  raw: string,
+  validatedMime?: string,
+): string {
   const trimmed = raw.normalize('NFKC').trim();
   if (
     trimmed.length === 0 ||
@@ -91,6 +91,12 @@ export function sanitizeUploadFileName(raw: string): string {
   const ext = trimmed.slice(lastDot + 1).toLowerCase();
   if (!ALLOWED_SAFE_EXTENSIONS.has(ext)) {
     throw new UnprocessableEntityException();
+  }
+  if (validatedMime !== undefined) {
+    const allowedForMime = MIME_TO_EXTENSIONS[validatedMime];
+    if (!allowedForMime || !allowedForMime.includes(ext)) {
+      throw new UnprocessableEntityException();
+    }
   }
 
   const baseRaw = trimmed
@@ -242,6 +248,12 @@ export function validateSubmissionFiles(
     seen.add(key);
 
     if (!ALLOWED_SUBMISSION_MIMES.has(mime)) {
+      throw new UnprocessableEntityException();
+    }
+    const lastDot = leaf.lastIndexOf('.');
+    const ext = lastDot > 0 ? leaf.slice(lastDot + 1).toLowerCase() : '';
+    const allowedExts = MIME_TO_EXTENSIONS[mime];
+    if (!allowedExts || !allowedExts.includes(ext)) {
       throw new UnprocessableEntityException();
     }
     if (

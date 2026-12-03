@@ -104,7 +104,8 @@ describe('Karya domain rules (WBS 4.1 / F04)', () => {
       [{ objectKey: `karya/assignments/${assignmentId}/submissions/../secret.pdf`, mime: 'application/pdf', sizeBytes: 100 }],
       [{ objectKey: 'karya/assignments/99999999-9999-4000-8000-000000000009/submissions/a.pdf', mime: 'application/pdf', sizeBytes: 100 }],
       [{ objectKey: `karya/assignments/${assignmentId}/submissions/payload.exe`, mime: 'application/x-msdownload', sizeBytes: 100 }],
-      [{ objectKey: `karya/assignments/${assignmentId}/submissions/huge.pdf`, mime: 'application/pdf', sizeBytes: 26_214_401 }],
+      [{ objectKey: `karya/assignments/${assignmentId}/submissions/huge.pdf`, mime: 'application/pdf', sizeBytes: 10_485_761 }],
+      [{ objectKey: `karya/assignments/${assignmentId}/submissions/spoofed.zip`, mime: 'image/png', sizeBytes: 100 }],
       [
         { objectKey: `karya/assignments/${assignmentId}/submissions/dup.pdf`, mime: 'application/pdf', sizeBytes: 100 },
         { objectKey: `karya/assignments/${assignmentId}/submissions/dup.pdf`, mime: 'application/pdf', sizeBytes: 100 },
@@ -135,9 +136,15 @@ describe('Karya domain rules (WBS 4.1 / F04)', () => {
     const assignmentId = '45000000-4500-4000-8000-000000000001';
     const uuid = '11111111-2222-4333-8444-555555555555';
 
-    expect(sanitizeUploadFileName('Bukti Transfer #1.PDF')).toBe(
+    expect(sanitizeUploadFileName('Bukti Transfer #1.PDF', 'application/pdf')).toBe(
       'bukti-transfer-1.pdf',
     );
+    expect(() =>
+      sanitizeUploadFileName('bukti.zip', 'image/png'),
+    ).toThrow(UnprocessableEntityException);
+    expect(() =>
+      sanitizeUploadFileName('dokumen.docx', 'application/pdf'),
+    ).toThrow(UnprocessableEntityException);
     for (const badName of [
       '',
       '../secret.pdf',
