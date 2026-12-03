@@ -11,6 +11,9 @@ describe("queryKeys and clearPrivateQueryCache", () => {
       queryKeys.interventionTemplates("STRESS", 4),
       { data: [] },
     );
+    queryClient.setQueryData(queryKeys.screeningInstrument(), {
+      mode: "REFLECTION_ONLY",
+    });
     queryClient.setQueryData(queryKeys.me("user-1"), { pseudonym: "Budi" });
     queryClient.setQueryData(queryKeys.dashboard("user-1"), { streak: 2 });
     queryClient.setQueryData(queryKeys.optionalConsentVersions("user-1"), []);
@@ -24,6 +27,9 @@ describe("queryKeys and clearPrivateQueryCache", () => {
     expect(
       queryClient.getQueryData(queryKeys.interventionTemplates("STRESS", 4)),
     ).toEqual({ data: [] });
+    expect(
+      queryClient.getQueryData(queryKeys.screeningInstrument()),
+    ).toEqual({ mode: "REFLECTION_ONLY" });
     expect(queryClient.getQueryData(queryKeys.me("user-1"))).toBeUndefined();
     expect(
       queryClient.getQueryData(queryKeys.dashboard("user-1")),

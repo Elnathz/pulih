@@ -59,6 +59,19 @@ Terakhir diperbarui: 2 Des 2026
 - Uji E2E penuh jalur consent onboarding (`POST /me/consents` -> `/dashboard`) di browser masih menunggu pengisian `CONSENT_CURRENT_VERSIONS` ber-URL HTTPS di dev oleh Farros (tanpanya `GET /me/consent-versions` membalas `503` dan pengguna ditahan di `/onboarding`). Di laptop pengembang lain, salin `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` ke `apps/web/.env.local`.
 - Token dan frame auth menunggu Satria (WBS 1.4 dan 2.11.2).
 
+## WBS 2.8 Kenali Diri UI (`/skrining`, Checklist 2.8.1) — 3 Des
+
+- Mengganti placeholder `/skrining` dengan alur refleksi anonim Tahap A (`REFLECTION_ONLY`, sebelum Gate G02) di `apps/web/src/features/screening/` (`constants.ts`, `screening-api.ts`, `screening-workspace.tsx`, `screening-workspace.spec.tsx`) dan `apps/web/src/app/(public)/skrining/page.tsx` sesuai `PRD F09`, `TDD 3.3 / 4.3 / 5.1 / 6.2 / T09`, `2.7.1` Tahap A (`PR #18`), serta acuan Figma `W07–W09` & `M04` memakai token netral WBS 1.6.
+- Mengekstrak `CrisisReferralCard` ke komponen bersama `apps/web/src/components/shared/crisis-referral-card.tsx` dan mere-export ulang di `apps/web/src/features/intervention/crisis-referral-card.tsx` tanpa duplikasi komponen rujukan krisis, serta menambahkan `queryKeys.screeningInstrument` di `apps/web/src/lib/api/query-keys.ts`.
+- Perilaku kunci & jaminan privasi `T09`:
+  - Membaca `GET /api/v1/screening/instruments/current` (`isPublic: true`, `redirectOnUnauthorized: false`) dengan mode `REFLECTION_ONLY` dan fallback luring statis lokal seketika bila API tidak tersedia.
+  - Mode simpan hasil personal & instrumen terverifikasi sengaja belum dipanggil (`POST/GET /screening/attempts` masih `404` menunggu Gate G02) serta dijelaskan secara transparan tanpa mengarang skor klinis, bobot SOGS/PGSI, atau diagnosis.
+  - Wizard 6 pertanyaan refleksi netral (progres, *Kembali*, *Lewati pertanyaan ini*, *Lanjut*, reset memori) menjaga semua pilihan hanya di React state `useState` — `0` request jaringan saat menjawab hingga ringkasan, `0` penulisan `localStorage`/`sessionStorage`, `0` query string, dan rujukan `Healing119` + `/jeda` + `/edukasi` selalu tersedia.
+- Verifikasi pasca-edit:
+  - `@pulih/web` `lint`, `typecheck`, dan `vitest` (`36` berkas / `179` tes lulus).
+  - Browser live (`http://localhost:3000/skrining`): uji luring fallback saat API mati dan uji live `GET /api/v1/screening/instruments/current` (`200 OK`, `"Refleksi tanpa skor"`), `0` request tambahan selama Q1–Q6 hingga ringkasan & reset, `0` console error, dan `0px` horizontal overflow pada `1440x900`, `768x1024`, dan `360x800`.
+- Review yang dibutuhkan dari Farros (`Handoff ke`): verifikasi privasi jaringan `T09`, kesesuaian dengan `PR #18` Tahap A (`REFLECTION_ONLY`), dan kejelasan batas non-klinis sebelum Gate G02; dari Satria: peninjauan tata letak terhadap `W07–W09`/`M04` dan kesiapan skinning token `WBS 1.4`.
+
 ## WBS 2.6 Jeda UI (`/jeda`, Checklist 2.6.1) — 2 Des
 
 - Mengganti placeholder `/jeda` dengan alur interaktif lengkap di `apps/web/src/features/intervention/` (`constants.ts`, `schema.ts`, `intervention-api.ts`, `crisis-referral-card.tsx`, `urge-level-picker.tsx`, `jeda-save-panel.tsx`, `jeda-session-history.tsx`, dan `jeda-workspace.tsx`) sesuai `PRD F11 (FR-11.1, FR-11.2)`, `TDD 5.1 / 6.2 / 7 / T11`, dan `D-026`.
