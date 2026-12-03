@@ -511,6 +511,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/moderation/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ModerationController_queue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/moderation/cases/{targetId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ModerationController_decideCase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/moderation/reports/{id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ModerationController_dismissReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/moderation/sanctions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ModerationController_listSanctions"];
+        put?: never;
+        post: operations["ModerationController_createSanction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/moderation/sanctions/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ModerationController_revokeSanction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/moderation/feature-flags/community-write": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ModerationController_getCommunityWriteFlag"];
+        put: operations["ModerationController_updateCommunityWriteFlag"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/moderation/audit-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ModerationController_listAuditLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1083,6 +1195,7 @@ export interface components {
             supportedByMe: boolean;
             bookmarkedByMe: boolean;
             isOwner: boolean;
+            latestModerationReasonCode: string | null;
             /** Format: date-time */
             editedAt: string | null;
             /** Format: date-time */
@@ -1200,6 +1313,175 @@ export interface components {
         };
         ReportEnvelopeDto: {
             data: components["schemas"]["ReportResponseDto"];
+        };
+        ModerationQueueItemDto: {
+            /** @enum {string} */
+            scope: "POST" | "COMMENT" | "REPORT";
+            /** Format: uuid */
+            id: string;
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: uuid */
+            postId?: Record<string, never> | null;
+            /** Format: uuid */
+            commentId?: Record<string, never> | null;
+            /** Format: uuid */
+            parentId?: Record<string, never> | null;
+            /** @enum {string|null} */
+            category?: "JOURNEY" | "SUPPORT" | "MILESTONE" | "PRODUCTIVITY" | null;
+            body?: string | null;
+            revision?: number | null;
+            /** Format: uuid */
+            authorId?: Record<string, never> | null;
+            authorUsername?: string | null;
+            /** @enum {string|null} */
+            reasonCode?: "PROMO_GAMBLING" | "EXTERNAL_LINK_OR_CONTACT" | "HARASSMENT" | "SELF_HARM_CONCERN" | "SPAM" | "OTHER" | null;
+            reporterNote?: string | null;
+            /** @enum {string|null} */
+            targetType?: "POST" | "COMMENT" | null;
+            /** Format: uuid */
+            targetId?: Record<string, never> | null;
+            /** @enum {string|null} */
+            targetStatus?: "PENDING" | "APPROVED" | "REJECTED" | "REMOVED" | null;
+            targetBody?: string | null;
+            /** Format: uuid */
+            targetAuthorId?: Record<string, never> | null;
+            targetAuthorUsername?: string | null;
+        };
+        ModerationCursorMetaDto: {
+            nextCursor?: string;
+        };
+        ModerationQueueEnvelopeDto: {
+            data: components["schemas"]["ModerationQueueItemDto"][];
+            meta?: components["schemas"]["ModerationCursorMetaDto"];
+        };
+        ModerationDecisionDto: {
+            /** @enum {string} */
+            targetType: "POST" | "COMMENT";
+            /** @enum {string} */
+            decision: "APPROVE" | "HOLD" | "REJECT" | "REMOVE";
+            /** @example APPROVED_SAFE */
+            reasonCode: string;
+            note?: string;
+            /** Format: uuid */
+            reportId?: string;
+        };
+        ModerationDecisionResultDto: {
+            /** Format: uuid */
+            actionId: string;
+            /** @enum {string} */
+            targetType: "POST" | "COMMENT";
+            /** Format: uuid */
+            targetId: string;
+            /** @enum {string} */
+            decision: "APPROVE" | "HOLD" | "REJECT" | "REMOVE";
+            /** @enum {string} */
+            previousStatus: "PENDING" | "APPROVED" | "REJECTED" | "REMOVED";
+            /** @enum {string} */
+            newStatus: "PENDING" | "APPROVED" | "REJECTED" | "REMOVED";
+            reasonCode: string;
+            resolvedReportsCount: number;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ModerationDecisionEnvelopeDto: {
+            data: components["schemas"]["ModerationDecisionResultDto"];
+        };
+        DismissReportDto: {
+            /** @example NO_VIOLATION */
+            reasonCode: string;
+            note?: string;
+        };
+        ReportDismissResultDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "OPEN" | "RESOLVED" | "DISMISSED";
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        ReportDismissEnvelopeDto: {
+            data: components["schemas"]["ReportDismissResultDto"];
+        };
+        SanctionItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            userId: string;
+            username: string;
+            /** @enum {string} */
+            action: "WARN" | "SUSPEND";
+            reasonCode: string;
+            /** Format: uuid */
+            issuedBy: string | null;
+            /** Format: uuid */
+            revokedBy: string | null;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string | null;
+            /** Format: date-time */
+            revokedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        SanctionListEnvelopeDto: {
+            data: components["schemas"]["SanctionItemDto"][];
+            meta?: components["schemas"]["ModerationCursorMetaDto"];
+        };
+        CreateSanctionDto: {
+            /** Format: uuid */
+            userId: string;
+            /** @enum {string} */
+            action: "WARN" | "SUSPEND";
+            /** @example PROMO_GAMBLING */
+            reasonCode: string;
+            /** @description Wajib diisi untuk action SUSPEND (1 sampai 720 jam / maks 30 hari). */
+            durationHours?: number;
+        };
+        SanctionEnvelopeDto: {
+            data: components["schemas"]["SanctionItemDto"];
+        };
+        RevokeSanctionDto: {
+            /** @example APPEAL_ACCEPTED */
+            reasonCode: string;
+        };
+        CommunityWriteFlagDto: {
+            key: string;
+            environment: string;
+            enabled: boolean;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        CommunityWriteFlagEnvelopeDto: {
+            data: components["schemas"]["CommunityWriteFlagDto"];
+        };
+        UpdateCommunityWriteFlagDto: {
+            enabled: boolean;
+            /** @example MODERATOR_ON_DUTY */
+            reasonCode: string;
+        };
+        ModerationAuditItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            actorId: string | null;
+            action: string;
+            entityType: string;
+            /** Format: uuid */
+            entityId: string | null;
+            /** Format: uuid */
+            requestId: string;
+            metadata: Record<string, never>;
+            /** Format: date-time */
+            occurredAt: string;
+        };
+        ModerationAuditListEnvelopeDto: {
+            data: components["schemas"]["ModerationAuditItemDto"][];
+            meta?: components["schemas"]["ModerationCursorMetaDto"];
         };
     };
     responses: never;
@@ -2200,6 +2482,232 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReportEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ModerationController_queue: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+                scope?: "POST" | "COMMENT" | "REPORT";
+                status?: "PENDING" | "APPROVED" | "REJECTED" | "REMOVED" | "OPEN" | "RESOLVED" | "DISMISSED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModerationQueueEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ModerationController_decideCase: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID v4 */
+                "Idempotency-Key": string;
+            };
+            path: {
+                targetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModerationDecisionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModerationDecisionEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ModerationController_dismissReport: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID v4 */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DismissReportDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDismissEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ModerationController_listSanctions: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+                userId?: string;
+                activeOnly?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SanctionListEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ModerationController_createSanction: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID v4 */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSanctionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SanctionEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ModerationController_revokeSanction: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID v4 */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevokeSanctionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SanctionEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ModerationController_getCommunityWriteFlag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommunityWriteFlagEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ModerationController_updateCommunityWriteFlag: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID v4 */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCommunityWriteFlagDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommunityWriteFlagEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ModerationController_listAuditLogs: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+                entityType?: "post" | "comment" | "content_report" | "sanction" | "feature_flag";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModerationAuditListEnvelopeDto"];
                 };
             };
         };
