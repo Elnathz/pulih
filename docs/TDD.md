@@ -329,11 +329,11 @@ Ketentuan feed:
 | jobs | partner_id FK, title, description, instructions, deliverable_type enum, acceptance_criteria, estimated_minutes int, reward_idr bigint, quota int, claimed_count int default 0, deadline_at timestamp, revision_limit int, payment_commitment text, funding_status enum UNFUNDED/SANDBOX_FUNDED/CONFIRMED, status DRAFT/REVIEW/OPEN/CLOSED/CANCELLED, demo_only bool, revision int, reviewed_by FK?, reviewed_at?, review_reason_code?, review_note? | CHECK reward >= 0, quota 1–1000, 0 <= claimed <= quota, revision_limit 0–5. Indeks `(status, deadline_at, id)` dan `(partner_id, created_at DESC, id DESC)` |
 | job_skill_requirements | job_id FK, skill_id FK, min_level int | PK job_id+skill_id |
 | job_assignments | job_id FK, worker_id FK, status JobAssignmentStatus, title_snapshot, instructions_snapshot, deliverable_type_snapshot, criteria_snapshot, reward_snapshot bigint, deadline_snapshot timestamp, revision_limit_snapshot int, payment_commitment_snapshot, demo_only_snapshot bool, funding_status_snapshot, revisions_used int, assigned_at timestamp, started_at timestamp?, expires_at timestamp? | UQ `(job_id, worker_id)`, indeks `(worker_id, status, assigned_at DESC, id DESC)` dan `(job_id, status, assigned_at DESC, id DESC)`, tanpa `DELETE` runtime |
-| job_submissions | assignment_id FK, version int, text_body text?, submitted_at timestamp | UQ assignment_id+version, append-only |
-| job_submission_files | submission_id FK, object_key text, mime varchar, size_bytes bigint | UQ object_key, privat |
-| job_reviews | submission_id FK, reviewer_id FK, decision APPROVE/REVISE/REJECT, reason text?, created_at | UQ submission_id, alasan wajib jika revise atau reject |
-| job_payments | assignment_id FK, amount_idr bigint, status AWAITING/PROOF_SUBMITTED/CONFIRMED/DISPUTED, proof_object_key text?, paid_claimed_at?, confirmed_at?, payer_id FK?, receiver_id FK | UQ assignment_id, snapshot nominal dicek di service |
-| job_disputes | assignment_id FK, opened_by FK, reason text, status OPEN/RESOLVED, resolution text?, resolved_by FK? | Partial UQ assignment_id WHERE status = 'OPEN' |
+| job_submissions | assignment_id FK, version int, text_body text?, submitted_at timestamp | UQ `(assignment_id, version)`, CHECK `version > 0`, append-only (`SELECT, INSERT` runtime) |
+| job_submission_files | submission_id FK, object_key text, mime varchar(120), size_bytes bigint | UQ `object_key`, CHECK `size_bytes` 1–25 MiB, prefix privat `karya/assignments/<id>/submissions/`, append-only |
+| job_reviews | submission_id FK, reviewer_id FK, decision APPROVE/REVISE/REJECT, reason text?, created_at | UQ `submission_id`, CHECK alasan wajib 5–1000 karakter jika `REVISE`/`REJECT`, append-only |
+| job_payments | assignment_id FK, amount_idr bigint, status AWAITING/PROOF_SUBMITTED/CONFIRMED/DISPUTED, proof_object_key text?, paid_claimed_at?, confirmed_at?, payer_id FK?, receiver_id FK, created_at, updated_at | UQ `assignment_id`, CHECK `amount_idr >= 0`, dibuat atomik saat `APPROVE -> AWAITING_PAYMENT`, tanpa `DELETE` runtime |
+| job_disputes | assignment_id FK, opened_by FK, previous_status JobAssignmentStatus, reason text, status OPEN/RESOLVED, resolution text?, resolved_by FK?, resolved_at?, created_at, updated_at | Partial UQ `assignment_id WHERE status = 'OPEN'`, CHECK konsistensi resolusi `OPEN`/`RESOLVED`, indeks antrean FIFO `(status, created_at, id)`, tanpa `DELETE` runtime |
 | job_status_events | assignment_id FK, actor_id FK?, from_status, to_status, reason_code, created_at | Append-only, indeks assignment_id dan created_at |
 
 Aturan kuota dan pendanaan:
@@ -638,16 +638,16 @@ Path relatif terhadap `/api/v1`.
 | POST /partner/jobs/:id/close | Partner pemilik | Header `Idempotency-Key` UUID; tutup `OPEN -> CLOSED` atau batalkan `DRAFT`/`REVIEW -> CANCELLED` dengan `reasonCode` |
 | GET /admin/partners dan POST /admin/partners/:id/decision | Admin | Daftar mitra & keputusan `APPROVE` (`VERIFIED` + beri role `PARTNER` di `user_roles` secara atomik) atau `SUSPEND` (tutup seluruh job `OPEN` miliknya ke `CLOSED`). Tolak self-verification (`403`) |
 | GET /admin/jobs dan POST /admin/jobs/:id/decision | Admin | Daftar antrean job (default `REVIEW`) & keputusan `APPROVE` (wajib mitra `VERIFIED`, `deadlineAt > now`, dan kecocokan `SANDBOX_FUNDED`/`CONFIRMED`, tolak self-approval `403`), `REQUEST_CHANGES` (`REVIEW -> DRAFT`), atau `CANCEL` |
-| POST /karya/jobs/:id/claim | User aktif | Header `Idempotency-Key` UUID; atomic conditional update kuota (`409 SLOT_UNAVAILABLE` bila penuh/tutup/kedaluwarsa, `403` bila self-claim), menghasilkan assignment dengan snapshot immutable dan event `JOB_CLAIMED` |
+| POST /karya/jobs/:id/claim | User aktif | Header `Idempotency-Key` UUID; atomic conditional update kuota (`409 SLOT_UNAVAILABLE` bila penuh/tutup/kedaluwarsa, `404` bila `DRAFT`/`REVIEW`/`UNFUNDED`/mitra belum `VERIFIED`, `403` bila self-claim), menghasilkan assignment dengan snapshot immutable dan event `JOB_CLAIMED` |
 | GET /karya/assignments | User atau partner | Query `roleView?` (`WORKER`/`PARTNER`), `jobId?`, `status?`, `cursor?`, `limit` (1–50). Daftar assignment sesuai cakupan sendiri tanpa data kesehatan/keuangan pekerja |
-| GET /karya/assignments/:id | Peserta | Detail workspace snapshot immutable + riwayat `events` (`job_status_events`); peserta asing -> `404` |
+| GET /karya/assignments/:id | Peserta | Detail workspace snapshot immutable + riwayat `events`, `submissions` (termasuk `files` dan `review`), ringkasan `payment`, dan `disputes`; peserta asing -> `404` |
 | POST /karya/assignments/:id/start | Worker pemilik | Header `Idempotency-Key` UUID; transisi `ASSIGNED -> IN_PROGRESS` dengan row lock (`422` bila lewat tenggat, `409` bila status bukan `ASSIGNED`) |
-| POST /karya/assignments/:id/submissions | Worker | text, fileKeys, hasilnya versi |
-| POST /karya/submissions/:id/review | Partner | decision, reason, hasilnya status |
-| POST /karya/assignments/:id/payment-proof | Partner | file key, nominal, menunggu konfirmasi |
-| POST /karya/assignments/:id/confirm-payment | Worker | Penerimaan dikonfirmasi, hasilnya PAID |
-| POST /karya/assignments/:id/disputes | Peserta | reason, hasilnya disputed |
-| POST /admin/disputes/:id/resolve | Admin yang ditugaskan | reason dan keputusan, diaudit |
+| POST /karya/assignments/:id/submissions | Worker pemilik | Header `Idempotency-Key` UUID; body `textBody?`, `files?` (kunci privat `karya/assignments/:id/submissions/...`, allowlist MIME, maks 25 MiB). Validasi `deliverableTypeSnapshot` & tenggat (`422`), membuat versi append-only baru, berpindah ke `SUBMITTED` |
+| POST /karya/submissions/:id/review | Partner pemilik | Header `Idempotency-Key` UUID; body `decision` (`APPROVE`/`REVISE`/`REJECT`), `reason?` (wajib 5–1000 karakter untuk `REVISE`/`REJECT`). Hanya versi terbaru yang belum direview, tolak self-review (`403`), cek `revisionsUsed < revisionLimitSnapshot` & tenggat (`422`), `APPROVE` membuat baris `job_payments` (`AWAITING`) secara atomik |
+| POST /karya/assignments/:id/payment-proof | Partner | file key, nominal, menunggu konfirmasi (WBS 4.4) |
+| POST /karya/assignments/:id/confirm-payment | Worker | Penerimaan dikonfirmasi, hasilnya PAID (WBS 4.4) |
+| POST /karya/assignments/:id/disputes | Peserta | Header `Idempotency-Key` UUID; body `reason` (10–2000 karakter). Hanya status `SUBMITTED`/`UNDER_REVIEW`/`REVISION_REQUESTED`/`AWAITING_PAYMENT`/`PROOF_SUBMITTED`, cegah sengketa `OPEN` ganda (`409`), simpan `previousStatus`, bekukan assignment & pembayaran ke `DISPUTED` |
+| GET /admin/disputes dan POST /admin/disputes/:id/resolve | Admin | Antrean sengketa FIFO (`status` default `OPEN`) & penyelesaian dengan `Idempotency-Key`, `targetStatus` (`PREVIOUS`/`AWAITING_PAYMENT`/`CANCELLED`, tanpa `PAID` otomatis), `resolution` (10–2000 karakter). Tolak self-resolution (`403`), sinkronkan `job_payments`, dan catat audit |
 | GET /finance/transactions | User | date, category, cursor |
 | POST /finance/transactions | User | direction, amountIdr, occurredOn |
 | POST /finance/transactions/:id/void | Pemilik | reason, ada batasan untuk sumber yang terhubung |

@@ -3,7 +3,16 @@
 Pemilik: Farros (Project Lead dan Backend Engineer). Branch kerja: `dev-eln`.
 Hanya Farros dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: 3 Des 2026.
+Terakhir diperbarui: 4 Des 2026.
+
+## Serah terima Karya Submission, Review, Revisi Terbatas, dan Dispute WBS 4.3 (F04)
+
+- WBS 4.3.1 (F04 Karya — submission berversi, review mitra, batas revisi, dan alur sengketa) selesai diimplementasikan di `dev-eln` sesuai [rancangan 2026-12-03](../superpowers/specs/2026-12-03-wbs-4-3-karya-submissions-disputes-design.md), `PRD FR-04.3`, dan `TDD 4.5 / 5.2 / 6.2`:
+  - Migrasi `20261203173000_karya_submissions_disputes` menambahkan 3 enum (`JobReviewDecision`, `JobPaymentStatus`, `JobDisputeStatus`) dan 5 tabel di `pulih_private` (`job_submissions`, `job_submission_files`, `job_reviews` append-only; `job_payments`, `job_disputes` tanpa `DELETE` runtime + partial unique index `job_disputes_open_assignment_uidx`).
+  - Kontrak API baru di `@pulih/contracts` (`no-store`, `Idempotency-Key` UUID pada semua mutasi `POST`): `POST /karya/assignments/:id/submissions`, `POST /karya/submissions/:id/review`, `POST /karya/assignments/:id/disputes`, `GET /admin/disputes`, dan `POST /admin/disputes/:id/resolve`. `GET /karya/assignments/:id` kini juga mengembalikan `submissions` (beserta `files` dan `review`), ringkasan `payment`, dan `disputes`.
+  - Poles minor PR #29 (catatan Satria): `POST /karya/jobs/:id/claim` sekarang mengembalikan `404` untuk pekerjaan `DRAFT`/`REVIEW`/`UNFUNDED` atau mitra non-`VERIFIED` agar konsisten dengan `GET /karya/jobs/:id`.
+  - Iqbal (WBS 4.5 & 4.6 Karya UI): tampilkan seluruh riwayat versi submission di workspace assignment (`/karya/saya` dan `/partner`), cek `revisionsUsed < revisionLimitSnapshot` untuk menonaktifkan opsi `REVISE` saat jatah revisi habis (backend tetap menolak `422`), wajibkan input `reason` minimal 5 karakter saat mitra memilih `REVISE`/`REJECT`, dan tampilkan status `payment` (`AWAITING`/`DISPUTED`) serta panel sengketa bila assignment sedang `DISPUTED`. Untuk file lampiran, format `objectKey` privat adalah `karya/assignments/<assignmentId>/submissions/<nama-file>` (endpoint signed upload menyusul di WBS 4.4).
+- Lanjutan berikutnya: WBS 4.4 (signed upload privat, upload bukti bayar mitra `POST /karya/assignments/:id/payment-proof`, dan konfirmasi pembayaran pekerja `POST /karya/assignments/:id/confirm-payment`).
 
 ## Koordinasi Gate G02 dan WBS 2.12 (Skrining Kenali Diri — F09)
 
