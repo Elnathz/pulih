@@ -1,12 +1,12 @@
-import { ModuleShellPage } from "@/components/shell/module-shell-page";
+import type { Metadata } from "next";
+import { HelpDirectory } from "@/features/public/help-directory";
+
+export const metadata: Metadata = {
+  title: "Bantuan Resmi · Pulih",
+  description:
+    "Direktori kanal dukungan resmi, pelaporan konten judi online, keamanan rekening, dan literasi keuangan tanpa perlu masuk akun.",
+};
 
 export default function BantuanPage() {
-  return (
-    <ModuleShellPage
-      title="Bantuan dan Rujukan Resmi"
-      description="Direktori layanan dukungan dan rujukan terverifikasi tanpa harus masuk akun."
-      wbsRef="WBS 2.2"
-      frRef="F06"
-    />
-  );
+  return <HelpDirectory />;
 }
