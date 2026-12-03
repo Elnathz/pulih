@@ -644,8 +644,8 @@ Path relatif terhadap `/api/v1`.
 | POST /karya/assignments/:id/start | Worker pemilik | Header `Idempotency-Key` UUID; transisi `ASSIGNED -> IN_PROGRESS` dengan row lock (`422` bila lewat tenggat, `409` bila status bukan `ASSIGNED`) |
 | POST /karya/assignments/:id/submissions | Worker pemilik | Header `Idempotency-Key` UUID; body `textBody?`, `files?` (kunci privat `karya/assignments/:id/submissions/...`, allowlist MIME, maks 25 MiB). Validasi `deliverableTypeSnapshot` & tenggat (`422`), membuat versi append-only baru, berpindah ke `SUBMITTED` |
 | POST /karya/submissions/:id/review | Partner pemilik | Header `Idempotency-Key` UUID; body `decision` (`APPROVE`/`REVISE`/`REJECT`), `reason?` (wajib 5–1000 karakter untuk `REVISE`/`REJECT`). Hanya versi terbaru yang belum direview, tolak self-review (`403`), cek `revisionsUsed < revisionLimitSnapshot` & tenggat (`422`), `APPROVE` membuat baris `job_payments` (`AWAITING`) secara atomik |
-| POST /karya/assignments/:id/payment-proof | Partner | file key, nominal, menunggu konfirmasi (WBS 4.4) |
-| POST /karya/assignments/:id/confirm-payment | Worker | Penerimaan dikonfirmasi, hasilnya PAID (WBS 4.4) |
+| POST /karya/assignments/:id/payment-proof | Partner pemilik | Header `Idempotency-Key` UUID; body `proofObjectKey` (`karya/assignments/:id/payment-proof/...`) dan `amountIdr` (wajib persis sama dengan `rewardSnapshot`, `422` bila beda). Cek objek di bucket privat bila Storage aktif, tolak self-payment (`403`), transisi atomik `AWAITING_PAYMENT -> PROOF_SUBMITTED` (tidak pernah otomatis `PAID`) |
+| POST /karya/assignments/:id/confirm-payment | Worker pemilik | Header `Idempotency-Key` UUID; wajib status `PROOF_SUBMITTED` (`409` selain itu), transisi atomik `job_payments.status -> CONFIRMED` (`confirmedAt`) dan `job_assignments.status -> PAID` tanpa saldo/escrow |
 | POST /karya/assignments/:id/disputes | Peserta | Header `Idempotency-Key` UUID; body `reason` (10–2000 karakter). Hanya status `SUBMITTED`/`UNDER_REVIEW`/`REVISION_REQUESTED`/`AWAITING_PAYMENT`/`PROOF_SUBMITTED`, cegah sengketa `OPEN` ganda (`409`), simpan `previousStatus`, bekukan assignment & pembayaran ke `DISPUTED` |
 | GET /admin/disputes dan POST /admin/disputes/:id/resolve | Admin | Antrean sengketa FIFO (`status` default `OPEN`) & penyelesaian dengan `Idempotency-Key`, `targetStatus` (`PREVIOUS`/`AWAITING_PAYMENT`/`CANCELLED`, tanpa `PAID` otomatis), `resolution` (10–2000 karakter). Tolak self-resolution (`403`), sinkronkan `job_payments`, dan catat audit |
 | GET /finance/transactions | User | date, category, cursor |
@@ -674,7 +674,8 @@ Path relatif terhadap `/api/v1`.
 | GET /conversations/:id/messages | Anggota | Riwayat cursor |
 | POST /conversations/:id/messages | Anggota | clientMessageId, text |
 | POST /conversations/:id/read | Anggota | lastReadMessageId |
-| POST /uploads/sign | Auth | purpose, mime, bytes, entity, hasilnya signed key |
+| POST /uploads/sign | User atau Partner | Body `purpose` (`KARYA_SUBMISSION` maks 10 MiB / `KARYA_PAYMENT_PROOF` maks 5 MiB), `assignmentId`, `fileName`, `mime`, `sizeBytes`. Validasi kepemilikan & status assignment (`404`/`409`/`422`), kembalikan `{ objectKey, uploadUrl, token, expiresInSeconds, maxBytes }` ke bucket privat (`503` bila Storage belum dikonfigurasi, tanpa log URL) |
+| POST /uploads/sign-download | Peserta atau Admin (dispute) | Body `assignmentId` dan `objectKey` terdaftar pada `job_submission_files` atau `job_payments.proof_object_key` (`404` bila asing/tidak terdaftar). Kembalikan `{ objectKey, downloadUrl, expiresInSeconds: 300 }` (TTL maks 5 menit, tanpa query string) |
 | POST /reports | Guest atau user | category, target, evidence key?, hasilnya tanda terima |
 | GET /reports/:id | Pemilik atau token guest | Status sesuai cakupan |
 | POST /moderation/reports/:id/transition | Moderator | reason, bukti eksternal bila berlaku |
