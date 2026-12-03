@@ -130,26 +130,47 @@ jobs:
           STAGING_SOCKET_URL: ${{ vars.NEXT_PUBLIC_SOCKET_URL }}
         run: |
           set -euo pipefail
-          sleep 3
+          # Allow up to 45s (15 x 3s) for Caddy active health checks to re-mark recreated upstreams healthy.
+          max_attempts=15
+          retry_delay=3
           if [ "$SERVICE" = "web" ]; then
-            web_headers="$(curl -fsSI --retry 3 --retry-delay 2 "${STAGING_WEB_URL}/")"
+            web_headers=""
+            for attempt in $(seq 1 "$max_attempts"); do
+              if web_headers="$(curl -fsSI --max-time 8 "${STAGING_WEB_URL}/" 2>/dev/null)"; then
+                break
+              fi
+              echo "Waiting for ${STAGING_WEB_URL}/ (attempt ${attempt}/${max_attempts})..."
+              if [ "$attempt" -eq "$max_attempts" ]; then
+                echo "::error::Timed out waiting for HTTP 200 on ${STAGING_WEB_URL}/"
+                exit 1
+              fi
+              sleep "$retry_delay"
+            done
             echo "$web_headers" | grep -iq '^x-robots-tag:.*noindex' || {
               echo "::error::Expected X-Robots-Tag noindex header on ${STAGING_WEB_URL}/"
               exit 1
             }
-            jeda_code="$(curl -s -o /dev/null -w '%{http_code}' "${STAGING_WEB_URL}/jeda")"
+            jeda_code="$(curl -s --max-time 8 -o /dev/null -w '%{http_code}' "${STAGING_WEB_URL}/jeda")"
             if [ "$jeda_code" != "200" ]; then
               echo "::error::Expected HTTP 200 on ${STAGING_WEB_URL}/jeda (got ${jeda_code})"
               exit 1
             fi
             echo "Staging web smoke check passed (${STAGING_WEB_URL}/ and /jeda)."
           else
-            health_body="$(curl -fsS --retry 3 --retry-delay 2 "${STAGING_API_URL}/health")"
-            echo "$health_body" | grep -q '"status":"ok"' || {
-              echo "::error::Unexpected health payload from ${STAGING_API_URL}/health"
-              exit 1
-            }
-            docs_code="$(curl -s -o /dev/null -w '%{http_code}' "${STAGING_SOCKET_URL}/docs")"
+            health_body=""
+            for attempt in $(seq 1 "$max_attempts"); do
+              if health_body="$(curl -fsS --max-time 8 "${STAGING_API_URL}/health" 2>/dev/null)" && echo "$health_body" | grep -q '"status":"ok"'; then
+                break
+              fi
+              last_code="$(curl -s --max-time 8 -o /dev/null -w '%{http_code}' "${STAGING_API_URL}/health" || echo '000')"
+              echo "Waiting for ${STAGING_API_URL}/health (attempt ${attempt}/${max_attempts}, http=${last_code})..."
+              if [ "$attempt" -eq "$max_attempts" ]; then
+                echo "::error::Timed out waiting for healthy payload from ${STAGING_API_URL}/health (last http=${last_code})"
+                exit 1
+              fi
+              sleep "$retry_delay"
+            done
+            docs_code="$(curl -s --max-time 8 -o /dev/null -w '%{http_code}' "${STAGING_SOCKET_URL}/docs")"
             if [ "$docs_code" != "404" ]; then
               echo "::error::Expected HTTP 404 on ${STAGING_SOCKET_URL}/docs (got ${docs_code})"
               exit 1

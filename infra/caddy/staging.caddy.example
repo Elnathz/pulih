@@ -19,7 +19,7 @@
 
 	reverse_proxy pulih-web-staging:3000 {
 		health_uri /
-		health_interval 30s
+		health_interval 5s
 		health_timeout 5s
 	}
 }
@@ -38,7 +38,7 @@
 	# Caddy automatically proxies WebSocket upgrades (wss://) for /socket.io/*.
 	reverse_proxy pulih-api-staging:3001 {
 		health_uri /api/v1/health
-		health_interval 30s
+		health_interval 5s
 		health_timeout 5s
 	}
 }
