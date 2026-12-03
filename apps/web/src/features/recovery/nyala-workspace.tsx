@@ -141,6 +141,10 @@ export function NyalaWorkspace() {
     localDate: string;
     revision: number;
   } | null>(null);
+  const [conflictNotice, setConflictNotice] = React.useState<{
+    localDate: string;
+    message: string;
+  } | null>(null);
 
   const selectedDate = selectedDateOverride ?? localToday;
   const activeMonthKey =
@@ -207,7 +211,7 @@ export function NyalaWorkspace() {
           }
           description={
             forbidden
-              ? "Pastikan profil pemulihan (`USER`) sudah aktif dan persetujuan Ketentuan serta Privasi sudah diberikan."
+              ? "Pastikan akun pemulihanmu sudah aktif dan persetujuan Ketentuan serta Privasi sudah diberikan."
               : summaryQuery.error instanceof Error
                 ? summaryQuery.error.message
                 : "Terjadi kendala saat mengambil data Nyala dari server."
@@ -233,12 +237,15 @@ export function NyalaWorkspace() {
     setSelectedDateOverride(isoDate);
     setMonthKeyOverride(getMonthKey(isoDate));
     setLastSavedNotice(null);
+    setConflictNotice(null);
   };
 
   const savedNoticeRevision =
     lastSavedNotice?.localDate === selectedDate
       ? lastSavedNotice.revision
       : null;
+  const activeConflictNotice =
+    conflictNotice?.localDate === selectedDate ? conflictNotice.message : null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -257,20 +264,39 @@ export function NyalaWorkspace() {
       <div className="grid min-w-0 gap-6 lg:grid-cols-12 lg:items-start">
         <div className="flex min-w-0 flex-col gap-6 lg:col-span-7">
           {canEditSelected ? (
-            <CheckinForm
-              key={`${selectedDate}:${selectedEntry?.revision ?? 0}`}
-              userId={session.userId}
-              selectedDate={selectedDate}
-              localToday={localToday}
-              existingEntry={selectedEntry}
-              savedNoticeRevision={savedNoticeRevision}
-              onSaved={(saved) =>
-                setLastSavedNotice({
-                  localDate: selectedDate,
-                  revision: saved.revision,
-                })
-              }
-            />
+            editWindowQuery.isLoading ? (
+              <LoadingState label="Memuat catatan 7 hari terakhir..." />
+            ) : editWindowQuery.isError ? (
+              <ErrorState
+                title="Gagal memuat catatan 7 hari terakhir"
+                description={
+                  editWindowQuery.error instanceof Error
+                    ? editWindowQuery.error.message
+                    : "Terjadi kendala saat mengambil riwayat check-in terbaru."
+                }
+                onRetry={() => void editWindowQuery.refetch()}
+              />
+            ) : (
+              <CheckinForm
+                key={`${selectedDate}:${selectedEntry?.revision ?? 0}`}
+                userId={session.userId}
+                selectedDate={selectedDate}
+                localToday={localToday}
+                existingEntry={selectedEntry}
+                savedNoticeRevision={savedNoticeRevision}
+                conflictNotice={activeConflictNotice}
+                onConflict={(message) =>
+                  setConflictNotice({ localDate: selectedDate, message })
+                }
+                onSaved={(saved) => {
+                  setConflictNotice(null);
+                  setLastSavedNotice({
+                    localDate: selectedDate,
+                    revision: saved.revision,
+                  });
+                }}
+              />
+            )
           ) : (
             <ReadOnlyCheckinCard
               localDate={selectedDate}
@@ -288,6 +314,12 @@ export function NyalaWorkspace() {
             selectedDate={selectedDate}
             entriesByDate={entriesByDate}
             isLoading={monthCheckinsQuery.isLoading || editWindowQuery.isLoading}
+            errorMessage={
+              monthCheckinsQuery.isError
+                ? "Riwayat bulan ini gagal dimuat dari server."
+                : null
+            }
+            onRetry={() => void monthCheckinsQuery.refetch()}
             onSelectDate={handleSelectDate}
             onChangeMonth={setMonthKeyOverride}
           />

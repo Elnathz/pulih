@@ -94,6 +94,9 @@ export function useSaveCheckinMutation(userId: string | null) {
       queryClient.invalidateQueries({
         queryKey: ["user", userId, "checkins"],
       }),
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.dashboard(userId),
+      }),
     ]);
   };
 

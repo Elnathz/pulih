@@ -36,6 +36,8 @@ interface RecoveryCalendarProps {
   selectedDate: string;
   entriesByDate: ReadonlyMap<string, CheckinEntry>;
   isLoading: boolean;
+  errorMessage?: string | null;
+  onRetry?: () => void;
   onSelectDate: (isoDate: string) => void;
   onChangeMonth: (nextMonthKey: string) => void;
 }
@@ -68,6 +70,8 @@ export function RecoveryCalendar({
   selectedDate,
   entriesByDate,
   isLoading,
+  errorMessage = null,
+  onRetry,
   onSelectDate,
   onChangeMonth,
 }: RecoveryCalendarProps) {
@@ -115,6 +119,25 @@ export function RecoveryCalendar({
       <CardContent className="flex flex-col gap-4">
         {isLoading ? (
           <p className="text-xs text-muted-foreground">Memuat riwayat bulan ini...</p>
+        ) : null}
+        {errorMessage ? (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-destructive/50 bg-background px-3 py-2 text-xs text-destructive"
+          >
+            <span>{errorMessage}</span>
+            {onRetry ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="min-h-8 text-xs text-foreground"
+                onClick={onRetry}
+              >
+                Coba lagi
+              </Button>
+            ) : null}
+          </div>
         ) : null}
 
         <div

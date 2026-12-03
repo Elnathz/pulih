@@ -39,7 +39,9 @@ interface CheckinFormProps {
   localToday: string;
   existingEntry: CheckinEntry | null;
   savedNoticeRevision?: number | null;
+  conflictNotice?: string | null;
   onSaved?: (saved: CheckinSaveResponse) => void;
+  onConflict?: (message: string) => void;
 }
 
 function describeSaveError(error: unknown): string {
@@ -72,7 +74,9 @@ export function CheckinForm({
   localToday,
   existingEntry,
   savedNoticeRevision = null,
+  conflictNotice = null,
   onSaved,
+  onConflict,
 }: CheckinFormProps) {
   const revision = existingEntry?.revision ?? 0;
   const saveMutation = useSaveCheckinMutation(userId);
@@ -162,6 +166,7 @@ export function CheckinForm({
         onError: (error) => {
           if (error instanceof ApiClientError && error.status === 409) {
             setPendingIdempotency(null);
+            onConflict?.(describeSaveError(error));
           }
         },
       },
@@ -349,14 +354,18 @@ export function CheckinForm({
             ) : null}
           </div>
 
-          {saveMutation.isError ? (
-            <Alert variant="destructive">
-              <AlertTitle>Gagal menyimpan check-in</AlertTitle>
-              <AlertDescription>
-                {describeSaveError(saveMutation.error)}
-              </AlertDescription>
-            </Alert>
-          ) : null}
+          {(() => {
+            const shownError = saveMutation.isError
+              ? describeSaveError(saveMutation.error)
+              : conflictNotice;
+            if (!shownError) return null;
+            return (
+              <Alert variant="destructive">
+                <AlertTitle>Gagal menyimpan check-in</AlertTitle>
+                <AlertDescription>{shownError}</AlertDescription>
+              </Alert>
+            );
+          })()}
 
           {(() => {
             const shownSavedRevision = localSavedRevision ?? savedNoticeRevision;

@@ -59,8 +59,12 @@ Terakhir diperbarui: 3 Des 2026
   - `NyalaWorkspace` & `RecoveryCalendar`: menarik jendela koreksi 7 hari (`[localToday - 7, localToday]`) secara terpisah dari rentang bulan aktif (<= 31 hari, jauh di bawah batas 93 hari API) agar `revision` tetap akurat meski jendela 7 hari menyeberangi batas bulan, plus mode baca-saja di luar 7 hari dan pemulihan konflik `409` / `422` / `403`.
   - `MilestonesPanel`: merender `EarnedMilestoneDto[]` (`code`, `threshold`, `label`, `unlockedAt`) langsung dari respons `GET /recovery/summary` beserta target kumulatif berikutnya.
 - Verifikasi pasca-edit:
-  - `@pulih/web` `lint`, `typecheck`, dan `vitest` (`37` berkas / `185` tes lulus, termasuk `constants.spec.ts`, `nyala-workspace.spec.tsx`, `check-in-route.spec.tsx`, dan pembaruan `query-keys.spec.ts`).
+  - `@pulih/web` `lint`, `typecheck`, dan `vitest` (`37` berkas / `186` tes lulus, termasuk `constants.spec.ts`, `nyala-workspace.spec.tsx`, `check-in-route.spec.tsx`, dan pembaruan `query-keys.spec.ts`).
   - Browser live (`http://localhost:3000/check-in` tanpa sesi): middleware mengarahkan ke `/login?sesi=kedaluwarsa&lanjut=%2Fcheck-in` dengan `0` console error dan `0px` horizontal overflow pada `1440x900`, `768x1024`, dan `360x800`; alur interaktif form `/check-in` terautentikasi terverifikasi via unit/integration test RTL + Vitest (akun uji terautentikasi live menunggu uji E2E bersama env sesi aktif).
+- Revisi review Farros di PR #21 (3 Des):
+  - Menahan mount `<CheckinForm>` saat `editWindowQuery.isLoading` dan menampilkan `<ErrorState onRetry>` saat `editWindowQuery.isError` (serta info error ringan + retry di `RecoveryCalendar` saat `monthCheckinsQuery.isError`) agar tidak jatuh diam-diam ke `revision: 0`.
+  - Mengangkat `conflictNotice` ke `NyalaWorkspace` (`onConflict`) sehingga pesan konflik `409` tetap terbaca meski `<CheckinForm>` me-remount saat `revision` server naik.
+  - Menambahkan invalidasi `queryKeys.dashboard(userId)` ke `invalidateRecovery()`, menyamakan fixture `CheckinSaveDto` (`FIRST_CHECKIN` / `CHECKIN_7`, RFC3339 `unlockedAt`), dan menghapus backtick teknis `` (`USER`) `` dari teks error UI.
 - Review yang dibutuhkan dari Satria: peninjauan tata letak, hierarki kartu, simbol non-warna kalender Nyala, dan kelayakan skinning dengan token final `WBS 1.4`.
 
 ## WBS 1.9 Lanjutan — Halaman Publik `/ketentuan` dan `/privasi` (1 Des)

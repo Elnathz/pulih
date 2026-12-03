@@ -7,6 +7,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithQueryClient } from "@/test/render";
+import { queryKeys } from "@/lib/api/query-keys";
 import {
   makeAuthDouble,
   setSupabaseDouble,
@@ -57,16 +58,16 @@ const ACTIVE_SUMMARY: RecoverySummary = {
   totalCheckins: 11,
   milestones: [
     {
-      code: "CHECKIN_DAYS_1",
+      code: "FIRST_CHECKIN",
       threshold: 1,
       label: "1 hari check-in",
-      unlockedAt: "2026-11-10",
+      unlockedAt: "2026-11-10T04:00:00.000Z",
     },
     {
-      code: "CHECKIN_DAYS_7",
+      code: "CHECKIN_7",
       threshold: 7,
       label: "7 hari check-in",
-      unlockedAt: "2026-11-28",
+      unlockedAt: "2026-11-28T05:00:00.000Z",
     },
   ],
 };
@@ -103,7 +104,7 @@ describe("NyalaWorkspace", () => {
     expect(
       await screen.findByText("Belum ada catatan check-in"),
     ).toBeTruthy();
-    expect(screen.getByText(/Check-in hari ini/i)).toBeTruthy();
+    expect(await screen.findByText(/Check-in hari ini/i)).toBeTruthy();
     expect(
       screen.getByText(/Belum ada milestone yang terbuka/i),
     ).toBeTruthy();
@@ -199,9 +200,10 @@ describe("NyalaWorkspace", () => {
         currentEntries = [saved];
         return jsonResponse({
           data: {
-            checkin: saved,
+            ...ACTIVE_SUMMARY,
+            localDate: "2026-12-03",
             revision: 1,
-            newlyUnlockedMilestones: ["CHECKIN_DAYS_14"],
+            totalCheckins: ACTIVE_SUMMARY.totalCheckins + 1,
           },
         });
       }
@@ -212,7 +214,8 @@ describe("NyalaWorkspace", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
 
-    renderWithQueryClient(<NyalaWorkspace />);
+    const { queryClient } = renderWithQueryClient(<NyalaWorkspace />);
+    const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
 
     await screen.findByText(/Check-in hari ini/i);
 
@@ -257,11 +260,15 @@ describe("NyalaWorkspace", () => {
     expect(
       await screen.findByText(/berhasil disimpan \(revisi 1\)/i),
     ).toBeTruthy();
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: queryKeys.dashboard("u1"),
+    });
   });
 
-  it("handles 409 conflict by refreshing cache and surfacing retry guidance, and surfaces 422 errors clearly", async () => {
+  it("preserves 409 conflict guidance across revision remount and surfaces 422 errors cleanly", async () => {
     stubAuthenticatedUser();
     let mode: "conflict" | "domain_error" = "conflict";
+    let entries: CheckinEntry[] = [];
 
     vi.stubGlobal(
       "fetch",
@@ -272,6 +279,17 @@ describe("NyalaWorkspace", () => {
         }
         if (url.includes("/recovery/checkins/") && init?.method === "PUT") {
           if (mode === "conflict") {
+            entries = [
+              {
+                localDate: "2026-12-03",
+                timezoneAtEntry: "Asia/Jakarta",
+                gamblingStatus: "NO",
+                urgeLevel: 3,
+                triggers: ["STRESS"],
+                note: "Isian dari perangkat lain",
+                revision: 1,
+              },
+            ];
             return jsonResponse(
               {
                 error: {
@@ -295,7 +313,7 @@ describe("NyalaWorkspace", () => {
           );
         }
         if (url.includes("/recovery/checkins")) {
-          return jsonResponse({ data: [] });
+          return jsonResponse({ data: entries });
         }
         throw new Error(`Unexpected request: ${url}`);
       }),
@@ -305,14 +323,57 @@ describe("NyalaWorkspace", () => {
     await screen.findByText(/Check-in hari ini/i);
 
     fireEvent.click(screen.getByRole("button", { name: "Simpan check-in" }));
-    expect(
-      await screen.findByText(/Data terbaru sudah dimuat/i),
-    ).toBeTruthy();
+    expect(await screen.findByText(/Koreksi · revisi 1/i)).toBeTruthy();
+    expect(screen.getByText(/Data terbaru sudah dimuat/i)).toBeTruthy();
+    expect(screen.getByDisplayValue("Isian dari perangkat lain")).toBeTruthy();
 
     mode = "domain_error";
-    fireEvent.click(screen.getByRole("button", { name: "Simpan check-in" }));
+    fireEvent.click(screen.getByRole("button", { name: "Simpan koreksi" }));
     expect(
       await screen.findByText(/Hanya tanggal hari ini sampai 7 hari terakhir/i),
     ).toBeTruthy();
+  });
+
+  it("blocks premature form mount on editWindow error/loading and retries cleanly", async () => {
+    stubAuthenticatedUser();
+    let failEditWindow = true;
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/recovery/summary")) {
+          return jsonResponse({ data: ACTIVE_SUMMARY });
+        }
+        if (url.includes("/recovery/checkins")) {
+          if (failEditWindow) {
+            return jsonResponse(
+              {
+                error: {
+                  code: "SERVICE_UNAVAILABLE",
+                  message: "Gagal membaca riwayat",
+                  requestId: "req-503",
+                },
+              },
+              503,
+            );
+          }
+          return jsonResponse({ data: [] });
+        }
+        throw new Error(`Unexpected request: ${url}`);
+      }),
+    );
+
+    renderWithQueryClient(<NyalaWorkspace />);
+
+    expect(
+      await screen.findByText("Gagal memuat catatan 7 hari terakhir"),
+    ).toBeTruthy();
+    expect(screen.getByText("Riwayat bulan ini gagal dimuat dari server.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Simpan check-in" })).toBeNull();
+
+    failEditWindow = false;
+    fireEvent.click(screen.getAllByRole("button", { name: "Coba lagi" })[0]!);
+    expect(await screen.findByText(/Check-in hari ini/i)).toBeTruthy();
   });
 });
