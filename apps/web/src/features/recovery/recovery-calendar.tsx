@@ -131,7 +131,7 @@ export function RecoveryCalendar({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="min-h-8 text-xs text-foreground"
+                className="min-h-11 text-xs text-foreground"
                 onClick={onRetry}
               >
                 Coba lagi
@@ -141,7 +141,7 @@ export function RecoveryCalendar({
         ) : null}
 
         <div
-          role="grid"
+          role="group"
           aria-label={`Kalender check-in ${label}`}
           className="grid grid-cols-7 gap-1 sm:gap-1.5"
         >

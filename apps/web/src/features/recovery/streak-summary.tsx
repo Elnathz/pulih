@@ -1,4 +1,4 @@
-import { CalendarCheck2, Flame, ShieldCheck } from "lucide-react";
+import { CalendarCheck2, CircleDashed, ShieldCheck } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -99,7 +99,7 @@ export function StreakSummary({ summary }: StreakSummaryProps) {
           </div>
           <div className="flex items-center justify-between rounded-md border border-border px-3 py-2 sm:flex-col sm:items-start sm:gap-1">
             <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-              <Flame className="h-3.5 w-3.5" aria-hidden="true" />
+              <CircleDashed className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Kosong / belum diisi</span>
             </span>
             <span className="tabular-nums-idr font-semibold">
