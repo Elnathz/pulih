@@ -1,0 +1,410 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform, Type } from 'class-transformer';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
+  IsDateString,
+  IsEnum,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Length,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+  ValidateNested,
+} from 'class-validator';
+import {
+  JobDeliverableType,
+  JobFundingStatus,
+  JobStatus,
+  PartnerStatus,
+} from '../../generated/prisma/enums.js';
+
+export const partnerDecisions = ['APPROVE', 'SUSPEND'] as const;
+export type PartnerDecision = (typeof partnerDecisions)[number];
+
+export const adminJobDecisions = [
+  'APPROVE',
+  'REQUEST_CHANGES',
+  'CANCEL',
+] as const;
+export type AdminJobDecision = (typeof adminJobDecisions)[number];
+
+export const karyaReasonCodes = [
+  'PARTNER_VERIFIED',
+  'PARTNER_SUSPENDED',
+  'FUNDING_VERIFIED',
+  'FUNDING_MISSING',
+  'TERMS_INCOMPLETE',
+  'DEADLINE_INVALID',
+  'POLICY_VIOLATION',
+  'PARTNER_CLOSED',
+  'OTHER',
+] as const;
+export type KaryaReasonCode = (typeof karyaReasonCodes)[number];
+
+export class KaryaPageQueryDto {
+  @ApiPropertyOptional({ type: 'integer', minimum: 1, maximum: 50, default: 20 })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' && /^\d{1,2}$/.test(value) ? Number(value) : value,
+  )
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  limit: number = 20;
+
+  @ApiPropertyOptional({ type: String, maxLength: 200 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  cursor?: string;
+}
+
+export class KaryaJobsQueryDto extends KaryaPageQueryDto {
+  @ApiPropertyOptional({ type: String, maxLength: 48 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(48)
+  skillCode?: string;
+
+  @ApiPropertyOptional({ type: Boolean })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    value === 'true' ? true : value === 'false' ? false : value,
+  )
+  @IsBoolean()
+  demoOnly?: boolean;
+}
+
+export class AdminPartnersQueryDto extends KaryaPageQueryDto {
+  @ApiPropertyOptional({ enum: PartnerStatus })
+  @IsOptional()
+  @IsEnum(PartnerStatus)
+  status?: PartnerStatus;
+}
+
+export class AdminJobsQueryDto extends KaryaPageQueryDto {
+  @ApiPropertyOptional({ enum: JobStatus, default: 'REVIEW' })
+  @IsOptional()
+  @IsEnum(JobStatus)
+  status?: JobStatus;
+}
+
+export class ApplyPartnerProfileDto {
+  @ApiProperty({ type: String, minLength: 2, maxLength: 120 })
+  @IsString()
+  @Length(2, 120)
+  displayName!: string;
+
+  @ApiProperty({ type: String, minLength: 10, maxLength: 1000 })
+  @IsString()
+  @Length(10, 1000)
+  description!: string;
+
+  @ApiPropertyOptional({ type: Boolean, default: true })
+  @IsOptional()
+  @IsBoolean()
+  demoOnly?: boolean;
+}
+
+export class SkillRequirementInputDto {
+  @ApiProperty({ type: String, maxLength: 48 })
+  @IsString()
+  @Length(2, 48)
+  skillCode!: string;
+
+  @ApiPropertyOptional({ type: 'integer', minimum: 1, maximum: 4, default: 1 })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(4)
+  minLevel?: number;
+}
+
+export class CreatePartnerJobDto {
+  @ApiProperty({ type: String, minLength: 5, maxLength: 160 })
+  @IsString()
+  @Length(5, 160)
+  title!: string;
+
+  @ApiProperty({ type: String, minLength: 10, maxLength: 2000 })
+  @IsString()
+  @Length(10, 2000)
+  description!: string;
+
+  @ApiProperty({ type: String, minLength: 10, maxLength: 4000 })
+  @IsString()
+  @Length(10, 4000)
+  instructions!: string;
+
+  @ApiProperty({ enum: JobDeliverableType })
+  @IsEnum(JobDeliverableType)
+  deliverableType!: JobDeliverableType;
+
+  @ApiProperty({ type: String, minLength: 10, maxLength: 2000 })
+  @IsString()
+  @Length(10, 2000)
+  acceptanceCriteria!: string;
+
+  @ApiProperty({ type: 'integer', minimum: 5, maximum: 10080 })
+  @IsInt()
+  @Min(5)
+  @Max(10080)
+  estimatedMinutes!: number;
+
+  @ApiProperty({
+    type: String,
+    example: '20000',
+    description: 'Tarif IDR bulat dalam bentuk string desimal tanpa float.',
+  })
+  @IsString()
+  @Matches(/^\d{1,12}$/)
+  rewardIdr!: string;
+
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: 1000 })
+  @IsInt()
+  @Min(1)
+  @Max(1000)
+  quota!: number;
+
+  @ApiProperty({ type: String, format: 'date-time' })
+  @IsDateString()
+  deadlineAt!: string;
+
+  @ApiPropertyOptional({ type: 'integer', minimum: 0, maximum: 5, default: 2 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(5)
+  revisionLimit?: number;
+
+  @ApiProperty({ type: String, minLength: 5, maxLength: 1000 })
+  @IsString()
+  @Length(5, 1000)
+  paymentCommitment!: string;
+
+  @ApiPropertyOptional({ type: Boolean, default: true })
+  @IsOptional()
+  @IsBoolean()
+  demoOnly?: boolean;
+
+  @ApiPropertyOptional({ type: [SkillRequirementInputDto], maxItems: 5 })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(5)
+  @ValidateNested({ each: true })
+  @Type(() => SkillRequirementInputDto)
+  skillRequirements?: SkillRequirementInputDto[];
+}
+
+export class UpdatePartnerJobDto {
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: 2147483647 })
+  @IsInt()
+  @Min(1)
+  @Max(2147483647)
+  revision!: number;
+
+  @ApiPropertyOptional({ type: String, minLength: 5, maxLength: 160 })
+  @IsOptional()
+  @IsString()
+  @Length(5, 160)
+  title?: string;
+
+  @ApiPropertyOptional({ type: String, minLength: 10, maxLength: 2000 })
+  @IsOptional()
+  @IsString()
+  @Length(10, 2000)
+  description?: string;
+
+  @ApiPropertyOptional({ type: String, minLength: 10, maxLength: 4000 })
+  @IsOptional()
+  @IsString()
+  @Length(10, 4000)
+  instructions?: string;
+
+  @ApiPropertyOptional({ enum: JobDeliverableType })
+  @IsOptional()
+  @IsEnum(JobDeliverableType)
+  deliverableType?: JobDeliverableType;
+
+  @ApiPropertyOptional({ type: String, minLength: 10, maxLength: 2000 })
+  @IsOptional()
+  @IsString()
+  @Length(10, 2000)
+  acceptanceCriteria?: string;
+
+  @ApiPropertyOptional({ type: 'integer', minimum: 5, maximum: 10080 })
+  @IsOptional()
+  @IsInt()
+  @Min(5)
+  @Max(10080)
+  estimatedMinutes?: number;
+
+  @ApiPropertyOptional({ type: String, example: '20000' })
+  @IsOptional()
+  @IsString()
+  @Matches(/^\d{1,12}$/)
+  rewardIdr?: string;
+
+  @ApiPropertyOptional({ type: 'integer', minimum: 1, maximum: 1000 })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(1000)
+  quota?: number;
+
+  @ApiPropertyOptional({ type: String, format: 'date-time' })
+  @IsOptional()
+  @IsDateString()
+  deadlineAt?: string;
+
+  @ApiPropertyOptional({ type: 'integer', minimum: 0, maximum: 5 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(5)
+  revisionLimit?: number;
+
+  @ApiPropertyOptional({ type: String, minLength: 5, maxLength: 1000 })
+  @IsOptional()
+  @IsString()
+  @Length(5, 1000)
+  paymentCommitment?: string;
+
+  @ApiPropertyOptional({ type: [SkillRequirementInputDto], maxItems: 5 })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(5)
+  @ValidateNested({ each: true })
+  @Type(() => SkillRequirementInputDto)
+  skillRequirements?: SkillRequirementInputDto[];
+}
+
+export class ClosePartnerJobDto {
+  @ApiProperty({ enum: karyaReasonCodes, example: 'PARTNER_CLOSED' })
+  @IsIn(karyaReasonCodes)
+  reasonCode!: KaryaReasonCode;
+}
+
+export class AdminPartnerDecisionDto {
+  @ApiProperty({ enum: partnerDecisions })
+  @IsIn(partnerDecisions)
+  decision!: PartnerDecision;
+
+  @ApiProperty({ enum: karyaReasonCodes, example: 'PARTNER_VERIFIED' })
+  @IsIn(karyaReasonCodes)
+  reasonCode!: KaryaReasonCode;
+}
+
+export class AdminJobDecisionDto {
+  @ApiProperty({ enum: adminJobDecisions })
+  @IsIn(adminJobDecisions)
+  decision!: AdminJobDecision;
+
+  @ApiPropertyOptional({ enum: JobFundingStatus })
+  @IsOptional()
+  @IsEnum(JobFundingStatus)
+  fundingStatus?: JobFundingStatus;
+
+  @ApiProperty({ enum: karyaReasonCodes, example: 'FUNDING_VERIFIED' })
+  @IsIn(karyaReasonCodes)
+  reasonCode!: KaryaReasonCode;
+
+  @ApiPropertyOptional({ type: String, maxLength: 500 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  note?: string;
+}
+
+export class SkillItemDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() code!: string;
+  @ApiProperty() name!: string;
+}
+
+export class SkillListEnvelopeDto {
+  @ApiProperty({ type: [SkillItemDto] }) data!: SkillItemDto[];
+}
+
+export class JobSkillRequirementDto {
+  @ApiProperty() skillCode!: string;
+  @ApiProperty() skillName!: string;
+  @ApiProperty({ type: 'integer' }) minLevel!: number;
+}
+
+export class PartnerSummaryDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() displayName!: string;
+  @ApiProperty() demoOnly!: boolean;
+  @ApiProperty({ enum: PartnerStatus }) status!: PartnerStatus;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true }) verifiedAt!: string | null;
+}
+
+export class PartnerProfileDto extends PartnerSummaryDto {
+  @ApiProperty({ format: 'uuid' }) ownerId!: string;
+  @ApiProperty() ownerUsername!: string;
+  @ApiProperty() description!: string;
+  @ApiProperty({ type: String, nullable: true }) reviewReasonCode!: string | null;
+  @ApiProperty({ type: String, format: 'date-time' }) createdAt!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) updatedAt!: string;
+}
+
+export class PartnerProfileEnvelopeDto {
+  @ApiProperty({ type: PartnerProfileDto }) data!: PartnerProfileDto;
+}
+
+export class KaryaCursorMetaDto {
+  @ApiPropertyOptional()
+  nextCursor?: string;
+}
+
+export class PartnerListEnvelopeDto {
+  @ApiProperty({ type: [PartnerProfileDto] }) data!: PartnerProfileDto[];
+  @ApiPropertyOptional({ type: KaryaCursorMetaDto }) meta?: KaryaCursorMetaDto;
+}
+
+export class KaryaJobItemDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ format: 'uuid' }) partnerId!: string;
+  @ApiProperty({ type: PartnerSummaryDto }) partner!: PartnerSummaryDto;
+  @ApiProperty() title!: string;
+  @ApiProperty() description!: string;
+  @ApiProperty() instructions!: string;
+  @ApiProperty({ enum: JobDeliverableType }) deliverableType!: JobDeliverableType;
+  @ApiProperty() acceptanceCriteria!: string;
+  @ApiProperty({ type: 'integer' }) estimatedMinutes!: number;
+  @ApiProperty({ type: String, example: '20000' }) rewardIdr!: string;
+  @ApiProperty({ type: 'integer' }) quota!: number;
+  @ApiProperty({ type: 'integer' }) claimedCount!: number;
+  @ApiProperty({ type: 'integer' }) remainingSlots!: number;
+  @ApiProperty({ type: String, format: 'date-time' }) deadlineAt!: string;
+  @ApiProperty({ type: 'integer' }) revisionLimit!: number;
+  @ApiProperty() paymentCommitment!: string;
+  @ApiProperty({ enum: JobFundingStatus }) fundingStatus!: JobFundingStatus;
+  @ApiProperty() fundingLabel!: string;
+  @ApiProperty({ enum: JobStatus }) status!: JobStatus;
+  @ApiProperty() demoOnly!: boolean;
+  @ApiProperty() isClaimable!: boolean;
+  @ApiProperty() nonEscrowNotice!: string;
+  @ApiProperty({ type: 'integer' }) revision!: number;
+  @ApiProperty({ type: String, nullable: true }) reviewReasonCode!: string | null;
+  @ApiProperty({ type: String, nullable: true }) reviewNote!: string | null;
+  @ApiProperty({ type: [JobSkillRequirementDto] }) skills!: JobSkillRequirementDto[];
+  @ApiProperty({ type: String, format: 'date-time' }) createdAt!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) updatedAt!: string;
+}
+
+export class KaryaJobEnvelopeDto {
+  @ApiProperty({ type: KaryaJobItemDto }) data!: KaryaJobItemDto;
+}
+
+export class KaryaJobListEnvelopeDto {
+  @ApiProperty({ type: [KaryaJobItemDto] }) data!: KaryaJobItemDto[];
+  @ApiPropertyOptional({ type: KaryaCursorMetaDto }) meta?: KaryaCursorMetaDto;
+}

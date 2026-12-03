@@ -623,6 +623,198 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/karya/skills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["KaryaController_listSkills"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/karya/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["KaryaController_listOpenJobs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/karya/jobs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["KaryaController_getOpenJob"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partner/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PartnerController_getMyProfile"];
+        put?: never;
+        post: operations["PartnerController_applyProfile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partner/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PartnerController_listPartnerJobs"];
+        put?: never;
+        post: operations["PartnerController_createJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partner/jobs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PartnerController_getPartnerJob"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["PartnerController_updateJob"];
+        trace?: never;
+    };
+    "/api/v1/partner/jobs/{id}/submit-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PartnerController_submitForReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partner/jobs/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PartnerController_closeJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/partners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdminKaryaController_listPartners"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/partners/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AdminKaryaController_decidePartner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdminKaryaController_listJobs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/jobs/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AdminKaryaController_decideJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1500,6 +1692,185 @@ export interface components {
         ModerationAuditListEnvelopeDto: {
             data: components["schemas"]["ModerationAuditItemDto"][];
             meta?: components["schemas"]["ModerationCursorMetaDto"];
+        };
+        SkillItemDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+        };
+        SkillListEnvelopeDto: {
+            data: components["schemas"]["SkillItemDto"][];
+        };
+        PartnerSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            displayName: string;
+            demoOnly: boolean;
+            /** @enum {string} */
+            status: "PENDING" | "VERIFIED" | "SUSPENDED";
+            /** Format: date-time */
+            verifiedAt: string | null;
+        };
+        JobSkillRequirementDto: {
+            skillCode: string;
+            skillName: string;
+            minLevel: number;
+        };
+        KaryaJobItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            partnerId: string;
+            partner: components["schemas"]["PartnerSummaryDto"];
+            title: string;
+            description: string;
+            instructions: string;
+            /** @enum {string} */
+            deliverableType: "TEXT" | "FILE" | "TEXT_AND_FILE";
+            acceptanceCriteria: string;
+            estimatedMinutes: number;
+            /** @example 20000 */
+            rewardIdr: string;
+            quota: number;
+            claimedCount: number;
+            remainingSlots: number;
+            /** Format: date-time */
+            deadlineAt: string;
+            revisionLimit: number;
+            paymentCommitment: string;
+            /** @enum {string} */
+            fundingStatus: "UNFUNDED" | "SANDBOX_FUNDED" | "CONFIRMED";
+            fundingLabel: string;
+            /** @enum {string} */
+            status: "DRAFT" | "REVIEW" | "OPEN" | "CLOSED" | "CANCELLED";
+            demoOnly: boolean;
+            isClaimable: boolean;
+            nonEscrowNotice: string;
+            revision: number;
+            reviewReasonCode: string | null;
+            reviewNote: string | null;
+            skills: components["schemas"]["JobSkillRequirementDto"][];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        KaryaCursorMetaDto: {
+            nextCursor?: string;
+        };
+        KaryaJobListEnvelopeDto: {
+            data: components["schemas"]["KaryaJobItemDto"][];
+            meta?: components["schemas"]["KaryaCursorMetaDto"];
+        };
+        KaryaJobEnvelopeDto: {
+            data: components["schemas"]["KaryaJobItemDto"];
+        };
+        PartnerProfileDto: {
+            /** Format: uuid */
+            id: string;
+            displayName: string;
+            demoOnly: boolean;
+            /** @enum {string} */
+            status: "PENDING" | "VERIFIED" | "SUSPENDED";
+            /** Format: date-time */
+            verifiedAt: string | null;
+            /** Format: uuid */
+            ownerId: string;
+            ownerUsername: string;
+            description: string;
+            reviewReasonCode: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        PartnerProfileEnvelopeDto: {
+            data: components["schemas"]["PartnerProfileDto"];
+        };
+        ApplyPartnerProfileDto: {
+            displayName: string;
+            description: string;
+            /** @default true */
+            demoOnly: boolean;
+        };
+        SkillRequirementInputDto: {
+            skillCode: string;
+            /** @default 1 */
+            minLevel: number;
+        };
+        CreatePartnerJobDto: {
+            title: string;
+            description: string;
+            instructions: string;
+            /** @enum {string} */
+            deliverableType: "TEXT" | "FILE" | "TEXT_AND_FILE";
+            acceptanceCriteria: string;
+            estimatedMinutes: number;
+            /**
+             * @description Tarif IDR bulat dalam bentuk string desimal tanpa float.
+             * @example 20000
+             */
+            rewardIdr: string;
+            quota: number;
+            /** Format: date-time */
+            deadlineAt: string;
+            /** @default 2 */
+            revisionLimit: number;
+            paymentCommitment: string;
+            /** @default true */
+            demoOnly: boolean;
+            skillRequirements?: components["schemas"]["SkillRequirementInputDto"][];
+        };
+        UpdatePartnerJobDto: {
+            revision: number;
+            title?: string;
+            description?: string;
+            instructions?: string;
+            /** @enum {string} */
+            deliverableType?: "TEXT" | "FILE" | "TEXT_AND_FILE";
+            acceptanceCriteria?: string;
+            estimatedMinutes?: number;
+            /** @example 20000 */
+            rewardIdr?: string;
+            quota?: number;
+            /** Format: date-time */
+            deadlineAt?: string;
+            revisionLimit?: number;
+            paymentCommitment?: string;
+            skillRequirements?: components["schemas"]["SkillRequirementInputDto"][];
+        };
+        ClosePartnerJobDto: {
+            /**
+             * @example PARTNER_CLOSED
+             * @enum {string}
+             */
+            reasonCode: "PARTNER_VERIFIED" | "PARTNER_SUSPENDED" | "FUNDING_VERIFIED" | "FUNDING_MISSING" | "TERMS_INCOMPLETE" | "DEADLINE_INVALID" | "POLICY_VIOLATION" | "PARTNER_CLOSED" | "OTHER";
+        };
+        PartnerListEnvelopeDto: {
+            data: components["schemas"]["PartnerProfileDto"][];
+            meta?: components["schemas"]["KaryaCursorMetaDto"];
+        };
+        AdminPartnerDecisionDto: {
+            /** @enum {string} */
+            decision: "APPROVE" | "SUSPEND";
+            /**
+             * @example PARTNER_VERIFIED
+             * @enum {string}
+             */
+            reasonCode: "PARTNER_VERIFIED" | "PARTNER_SUSPENDED" | "FUNDING_VERIFIED" | "FUNDING_MISSING" | "TERMS_INCOMPLETE" | "DEADLINE_INVALID" | "POLICY_VIOLATION" | "PARTNER_CLOSED" | "OTHER";
+        };
+        AdminJobDecisionDto: {
+            /** @enum {string} */
+            decision: "APPROVE" | "REQUEST_CHANGES" | "CANCEL";
+            /** @enum {string} */
+            fundingStatus?: "UNFUNDED" | "SANDBOX_FUNDED" | "CONFIRMED";
+            /**
+             * @example FUNDING_VERIFIED
+             * @enum {string}
+             */
+            reasonCode: "PARTNER_VERIFIED" | "PARTNER_SUSPENDED" | "FUNDING_VERIFIED" | "FUNDING_MISSING" | "TERMS_INCOMPLETE" | "DEADLINE_INVALID" | "POLICY_VIOLATION" | "PARTNER_CLOSED" | "OTHER";
+            note?: string;
         };
     };
     responses: never;
@@ -2726,6 +3097,363 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ModerationAuditListEnvelopeDto"];
+                };
+            };
+        };
+    };
+    KaryaController_listSkills: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillListEnvelopeDto"];
+                };
+            };
+        };
+    };
+    KaryaController_listOpenJobs: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+                skillCode?: string;
+                demoOnly?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KaryaJobListEnvelopeDto"];
+                };
+            };
+        };
+    };
+    KaryaController_getOpenJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KaryaJobEnvelopeDto"];
+                };
+            };
+        };
+    };
+    PartnerController_getMyProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerProfileEnvelopeDto"];
+                };
+            };
+        };
+    };
+    PartnerController_applyProfile: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID v4 */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyPartnerProfileDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerProfileEnvelopeDto"];
+                };
+            };
+        };
+    };
+    PartnerController_listPartnerJobs: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KaryaJobListEnvelopeDto"];
+                };
+            };
+        };
+    };
+    PartnerController_createJob: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID v4 */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePartnerJobDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KaryaJobEnvelopeDto"];
+                };
+            };
+        };
+    };
+    PartnerController_getPartnerJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KaryaJobEnvelopeDto"];
+                };
+            };
+        };
+    };
+    PartnerController_updateJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePartnerJobDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KaryaJobEnvelopeDto"];
+                };
+            };
+        };
+    };
+    PartnerController_submitForReview: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID v4 */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KaryaJobEnvelopeDto"];
+                };
+            };
+        };
+    };
+    PartnerController_closeJob: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID v4 */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClosePartnerJobDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KaryaJobEnvelopeDto"];
+                };
+            };
+        };
+    };
+    AdminKaryaController_listPartners: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+                status?: "PENDING" | "VERIFIED" | "SUSPENDED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerListEnvelopeDto"];
+                };
+            };
+        };
+    };
+    AdminKaryaController_decidePartner: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID v4 */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminPartnerDecisionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerProfileEnvelopeDto"];
+                };
+            };
+        };
+    };
+    AdminKaryaController_listJobs: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+                status?: "DRAFT" | "REVIEW" | "OPEN" | "CLOSED" | "CANCELLED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KaryaJobListEnvelopeDto"];
+                };
+            };
+        };
+    };
+    AdminKaryaController_decideJob: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID v4 */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminJobDecisionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KaryaJobEnvelopeDto"];
                 };
             };
         };
