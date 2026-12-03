@@ -323,10 +323,10 @@ Ketentuan feed:
 
 | Tabel | Kolom | Constraint dan indeks |
 |---|---|---|
-| partners | owner_id FK profiles, display_name, status PENDING/VERIFIED/SUSPENDED, verified_by FK?, verified_at? | Indeks owner_id dan status |
-| skills | code varchar, name varchar | UQ code |
-| user_skills | user_id FK, skill_id FK, level smallint, verified_at?, verifier_id FK? | PK user_id+skill_id, level 1 sampai 4 |
-| jobs | partner_id FK, title, description, instructions, deliverable_type, acceptance_criteria, reward_idr bigint, quota int, claimed_count int default 0, deadline_at timestamp, revision_limit int, funding_status enum, status DRAFT/REVIEW/OPEN/CLOSED/CANCELLED, demo_only bool | CHECK reward >= 0, quota > 0, 0 <= claimed <= quota. Indeks status dan deadline_at |
+| partners | owner_id FK profiles (UQ), display_name, description, demo_only bool, status PENDING/VERIFIED/SUSPENDED, verified_by FK?, verified_at?, review_reason_code? | Indeks `(status, created_at DESC, id DESC)` |
+| skills | code varchar, name varchar, active bool | UQ code, seed 6 kompetensi dasar |
+| user_skills | user_id FK, skill_id FK, level smallint, verified_at?, verifier_id FK? | PK user_id+skill_id, level 1 sampai 4 (P1) |
+| jobs | partner_id FK, title, description, instructions, deliverable_type enum, acceptance_criteria, estimated_minutes int, reward_idr bigint, quota int, claimed_count int default 0, deadline_at timestamp, revision_limit int, payment_commitment text, funding_status enum UNFUNDED/SANDBOX_FUNDED/CONFIRMED, status DRAFT/REVIEW/OPEN/CLOSED/CANCELLED, demo_only bool, revision int, reviewed_by FK?, reviewed_at?, review_reason_code?, review_note? | CHECK reward >= 0, quota 1–1000, 0 <= claimed <= quota, revision_limit 0–5. Indeks `(status, deadline_at, id)` dan `(partner_id, created_at DESC, id DESC)` |
 | job_skill_requirements | job_id FK, skill_id FK, min_level int | PK job_id+skill_id |
 | job_assignments | job_id FK, worker_id FK, status enum, reward_snapshot bigint, deadline_snapshot timestamp, criteria_snapshot text, revision_limit_snapshot int, revisions_used int, assigned_at timestamp, expires_at timestamp? | UQ job_id+worker_id, indeks worker_id dan status, tidak ada klaim ulang di MVP |
 | job_submissions | assignment_id FK, version int, text_body text?, submitted_at timestamp | UQ assignment_id+version, append-only |
@@ -627,12 +627,17 @@ Path relatif terhadap `/api/v1`.
 | GET, POST /moderation/sanctions dan POST /moderation/sanctions/:id/revoke | Moderator atau Admin | Daftar sanksi (`userId?`, `activeOnly?`), terbitkan `WARN` atau `SUSPEND` (wajib `durationHours` 1–720, tolak self-sanction `422` dan moderator pada admin `403`), serta cabut sanksi aktif (`Idempotency-Key` + audit) |
 | GET dan PUT /moderation/feature-flags/community-write | Moderator atau Admin | Membaca dan mengubah kill switch `community_write_enabled` (`enabled`, `reasonCode`, `Idempotency-Key`) dengan audit `oldEnabled`/`newEnabled` |
 | GET /moderation/audit-logs | Moderator atau Admin | Paginasi cursor `(occurredAt DESC, id DESC)` khusus entitas moderasi (`post`, `comment`, `content_report`, `sanction`, `feature_flag`), metadata minimal tanpa teks sensitif |
-| GET /karya/jobs | User | Daftar tersedia, tanpa profil sensitif |
-| GET /karya/jobs/:id | User | Ketentuan, persyaratan, label pendanaan |
-| POST /partner/jobs | Partner | Buat draft |
-| PATCH /partner/jobs/:id | Partner pemilik | Hanya field draft, snapshot aktif tidak berubah |
-| POST /partner/jobs/:id/submit-review | Partner | Ketentuan tervalidasi |
-| POST /admin/jobs/:id/decision | Admin | Verifikasi pendanaan, setuju atau tolak |
+| GET /karya/skills | User, Partner, Admin | Daftar kompetensi aktif untuk filter Karya dan form editor mitra |
+| GET /karya/jobs | User | Query `skillCode?`, `demoOnly?`, `cursor?`, `limit` (1–50). Hanya job `OPEN`, mitra `VERIFIED`, `fundingStatus` `CONFIRMED`/`SANDBOX_FUNDED`, `deadlineAt > now`, beserta `remainingSlots`, `fundingLabel`, `nonEscrowNotice` (`no-store`) |
+| GET /karya/jobs/:id | User | Ketentuan, persyaratan, label pendanaan, `demoOnly`, `rewardIdr` string integer; selain job tayang -> `404` |
+| GET dan POST /partner/profile | User / Partner | Lihat profil mitra sendiri atau ajukan profil mitra baru (`Idempotency-Key`, status awal `PENDING`, tidak bisa self-verify) |
+| GET /partner/jobs dan GET /partner/jobs/:id | Partner pemilik | Daftar dan detail semua job milik mitra sendiri (termasuk `reviewReasonCode`/`reviewNote`) |
+| POST /partner/jobs | Partner terverifikasi | Header `Idempotency-Key` UUID; buat `DRAFT` dengan validasi `rewardIdr` string integer dan filter anti-deposit/promosi judi (`422`). Mitra `demoOnly` dipaksa job `demoOnly` |
+| PATCH /partner/jobs/:id | Partner pemilik | Hanya field saat `status === DRAFT` dengan `revision` cocok (`409` jika sudah `REVIEW`/`OPEN` atau revisi usang) |
+| POST /partner/jobs/:id/submit-review | Partner pemilik | Header `Idempotency-Key` UUID; validasi tenggat & mitra `VERIFIED`, transisi `DRAFT -> REVIEW` |
+| POST /partner/jobs/:id/close | Partner pemilik | Header `Idempotency-Key` UUID; tutup `OPEN -> CLOSED` atau batalkan `DRAFT`/`REVIEW -> CANCELLED` dengan `reasonCode` |
+| GET /admin/partners dan POST /admin/partners/:id/decision | Admin | Daftar mitra & keputusan `APPROVE` (`VERIFIED` + beri role `PARTNER` di `user_roles` secara atomik) atau `SUSPEND` (tutup seluruh job `OPEN` miliknya ke `CLOSED`). Tolak self-verification (`403`) |
+| GET /admin/jobs dan POST /admin/jobs/:id/decision | Admin | Daftar antrean job (default `REVIEW`) & keputusan `APPROVE` (wajib mitra `VERIFIED`, `deadlineAt > now`, dan kecocokan `SANDBOX_FUNDED`/`CONFIRMED`, tolak self-approval `403`), `REQUEST_CHANGES` (`REVIEW -> DRAFT`), atau `CANCEL` |
 | POST /karya/jobs/:id/claim | User | Idempotency key, hasilnya snapshot assignment |
 | GET /karya/assignments | User atau partner | Assignment sesuai cakupan sendiri |
 | GET /karya/assignments/:id | Peserta | Workspace |

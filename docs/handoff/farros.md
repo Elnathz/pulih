@@ -5,6 +5,16 @@ Hanya Farros dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian
 
 Terakhir diperbarui: 3 Des 2026.
 
+## Serah terima Karya Foundation WBS 4.1 (F04)
+
+- WBS 4.1.1 (F04 Karya — partner verification, funding review, job draft & publish) selesai diimplementasikan di `dev-eln` sesuai [rancangan 2026-12-03](../superpowers/specs/2026-12-03-wbs-4-1-karya-design.md), `PRD FR-04.1`, `TDD 4.5 / 5.2 / 6.2`, dan Gate G03:
+  - Migrasi `20261203150000_karya_foundation` menambahkan 4 tabel di `pulih_private` (`partners`, `skills` dengan 6 seed kompetensi awal, `jobs`, `job_skill_requirements`) beserta hak minimal `pulih_runtime`.
+  - Kontrak API baru di `@pulih/contracts` (`no-store`, `rewardIdr` string integer tanpa float): `GET /karya/skills`, `GET /karya/jobs`, `GET /karya/jobs/:id`, `GET/POST /partner/profile`, `GET/POST /partner/jobs`, `GET/PATCH /partner/jobs/:id`, `POST /partner/jobs/:id/submit-review`, `POST /partner/jobs/:id/close`, `GET /admin/partners`, `POST /admin/partners/:id/decision`, `GET /admin/jobs`, dan `POST /admin/jobs/:id/decision`.
+  - Pengajuan mitra melalui `POST /partner/profile` (`@Roles('USER')`, status `PENDING`) otomatis memberikan role `PARTNER` saat disetujui Admin (`APPROVE`), menolak self-verification/self-approval (`403`), dan otomatis menutup semua job `OPEN` ke `CLOSED` saat mitra di-`SUSPEND`.
+  - Publikasi job (`APPROVE`) mewajibkan konsistensi `demoOnly` vs `fundingStatus` (`SANDBOX_FUNDED` untuk sandbox, `CONFIRMED` untuk live), melarang job `UNFUNDED` tayang, dan menyertakan `fundingLabel` + `nonEscrowNotice` eksplisit.
+  - Iqbal (WBS 4.5 Karya UI): tampilkan badge `demoOnly` / `fundingLabel` dan `nonEscrowNotice` di daftar dan detail `/karya`, kirim `rewardIdr` sebagai string integer (`"20000"`), kirim `revision` saat `PATCH /partner/jobs/:id` (hanya status `DRAFT`), dan kirim `Idempotency-Key` UUID untuk seluruh aksi `POST`.
+- Lanjutan berikutnya: WBS 4.2 (atomic claim, kuota slot terakhir, dan immutable assignment snapshot).
+
 ## Serah terima Moderation Center WBS 3.2 (F14)
 
 - WBS 3.2.1 dan 3.2.2 (F14 Moderation Center) selesai diimplementasikan di branch `dev-eln-3-2` (dipisah dari `dev-eln` agar PR #23 WBS 3.1 tetap bersih) sesuai [rancangan 2026-12-03](../superpowers/specs/2026-12-03-wbs-3-2-moderation-design.md) dan TDD 4.4, 5.4, 6.2:
