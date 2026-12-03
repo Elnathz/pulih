@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Hardened SSH forced-command deployer for Pulih develop staging (/opt/pulih-staging).
+# Hardened SSH forced-command deployer for Pulih develop staging (/opt/pulih/staging).
 #
 # Security design:
 # - Intended for authorized_keys entry:
-#     restrict,command="/opt/pulih-staging/deploy-staging.sh" ssh-ed25519 <KEY> pulih-staging-ci
+#     restrict,command="/opt/pulih/staging/deploy-staging.sh" ssh-ed25519 <KEY> pulih-staging-ci
 # - When invoked via SSH (SSH_ORIGINAL_COMMAND set), STAGING_DIR and DOCKER_BIN are locked to
-#   /opt/pulih-staging and docker, ignoring any environment overrides.
+#   /opt/pulih/staging and docker, ignoring any environment overrides.
 # - Accepts ONLY two exact arguments: "<web|api> <ghcr.io/elnathz/pulih-<web|api>@sha256:<64hex>>".
 # - Rejects mutable tags (:latest, :develop), wrong repositories, extra args, or shell metacharacters.
 # - Never reads or prints api.env or .env secrets.
@@ -16,13 +16,13 @@ set -f
 umask 077
 
 if [ -n "${SSH_ORIGINAL_COMMAND+x}" ]; then
-  STAGING_DIR="/opt/pulih-staging"
+  STAGING_DIR="/opt/pulih/staging"
   DOCKER_BIN="docker"
   HEALTH_TIMEOUT_SECONDS=60
   HEALTH_POLL_INTERVAL=2
   raw_cmd="${SSH_ORIGINAL_COMMAND}"
 else
-  STAGING_DIR="${PULIH_STAGING_DIR:-/opt/pulih-staging}"
+  STAGING_DIR="${PULIH_STAGING_DIR:-/opt/pulih/staging}"
   DOCKER_BIN="${PULIH_DOCKER_BIN:-docker}"
   HEALTH_TIMEOUT_SECONDS="${PULIH_HEALTH_TIMEOUT_SECONDS:-60}"
   HEALTH_POLL_INTERVAL="${PULIH_HEALTH_POLL_INTERVAL:-2}"

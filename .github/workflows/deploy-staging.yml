@@ -2,7 +2,7 @@
 # Security rules (docs/SETUP.md 6.4, AGENTS.md 1.4 & 10):
 # - Bound strictly to GitHub Actions environment 'staging' (never runs on main/production).
 # - Connects via a dedicated staging-only SSH key paired with a forced-command wrapper
-#   (/opt/pulih-staging/deploy-staging.sh) that only accepts immutable @sha256 digests and
+#   (/opt/pulih/staging/deploy-staging.sh) that only accepts immutable @sha256 digests and
 #   cannot access /opt/pulih production files.
 # - StrictHostKeyChecking=yes with pinned STAGING_SSH_KNOWN_HOSTS (no TOFU / no blind trust).
 # - Zero third-party SSH actions; uses native OpenSSH client on ubuntu-latest.

@@ -1,5 +1,5 @@
 # Staging Docker Compose stack for the Pulih develop branch on DEPA VPS (WBS 1.11 / 1.12, D-027).
-# Usage on VPS (/opt/pulih-staging):
+# Usage on VPS (/opt/pulih/staging):
 #   docker compose -f compose.staging.yml --env-file .env pull
 #   docker compose -f compose.staging.yml --env-file .env up -d
 #
@@ -7,7 +7,7 @@
 # - Uses the shared Caddy edge network (pulih_edge, created by /opt/pulih/compose.prod.yml) so
 #   staging containers can NEVER reach production api/web containers on pulih_internal.
 # - No host ports are published directly; only the shared Caddy reverse proxy terminates 80/443.
-# - api.env and .env in /opt/pulih-staging must be chmod 600 owned by deploy:deploy and use
+# - api.env and .env in /opt/pulih/staging must be chmod 600 owned by deploy:deploy and use
 #   ONLY Supabase dev credentials + CORS_ORIGINS=https://dev.<domain>.
 
 services:
