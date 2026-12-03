@@ -60,6 +60,11 @@ model Profile {
   jobsReviewed         Job[]                 @relation("JobReviewer")
   jobAssignments       JobAssignment[]       @relation("AssignmentWorker")
   jobStatusEvents      JobStatusEvent[]      @relation("JobStatusEventActor")
+  jobReviews           JobReview[]           @relation("JobReviewerActor")
+  jobPaymentsMade      JobPayment[]          @relation("JobPaymentPayer")
+  jobPaymentsReceived  JobPayment[]          @relation("JobPaymentReceiver")
+  jobDisputesOpened    JobDispute[]          @relation("JobDisputeOpener")
+  jobDisputesResolved  JobDispute[]          @relation("JobDisputeResolver")
 
   @@map("profiles")
   @@schema("pulih_private")
@@ -703,6 +708,9 @@ model JobAssignment {
   job                       Job                 @relation(fields: [jobId], references: [id], onDelete: Restrict)
   worker                    Profile             @relation("AssignmentWorker", fields: [workerId], references: [id], onDelete: Restrict)
   statusEvents              JobStatusEvent[]
+  submissions               JobSubmission[]
+  payment                   JobPayment?
+  disputes                  JobDispute[]
 
   @@unique([jobId, workerId])
   @@index([workerId, status, assignedAt(sort: Desc), id(sort: Desc)])
@@ -724,5 +732,115 @@ model JobStatusEvent {
 
   @@index([assignmentId, createdAt(sort: Asc), id(sort: Asc)])
   @@map("job_status_events")
+  @@schema("pulih_private")
+}
+
+enum JobReviewDecision {
+  APPROVE
+  REVISE
+  REJECT
+
+  @@schema("pulih_private")
+}
+
+enum JobPaymentStatus {
+  AWAITING
+  PROOF_SUBMITTED
+  CONFIRMED
+  DISPUTED
+
+  @@schema("pulih_private")
+}
+
+enum JobDisputeStatus {
+  OPEN
+  RESOLVED
+
+  @@schema("pulih_private")
+}
+
+model JobSubmission {
+  id           String              @id @default(uuid()) @db.Uuid
+  assignmentId String              @map("assignment_id") @db.Uuid
+  version      Int
+  textBody     String?             @map("text_body")
+  submittedAt  DateTime            @default(now()) @map("submitted_at") @db.Timestamptz(3)
+  assignment   JobAssignment       @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+  files        JobSubmissionFile[]
+  review       JobReview?
+
+  @@unique([assignmentId, version])
+  @@map("job_submissions")
+  @@schema("pulih_private")
+}
+
+model JobSubmissionFile {
+  id           String        @id @default(uuid()) @db.Uuid
+  submissionId String        @map("submission_id") @db.Uuid
+  objectKey    String        @unique @map("object_key")
+  mime         String        @db.VarChar(120)
+  sizeBytes    BigInt        @map("size_bytes")
+  submission   JobSubmission @relation(fields: [submissionId], references: [id], onDelete: Restrict)
+
+  @@index([submissionId, id])
+  @@map("job_submission_files")
+  @@schema("pulih_private")
+}
+
+model JobReview {
+  id           String            @id @default(uuid()) @db.Uuid
+  submissionId String            @unique @map("submission_id") @db.Uuid
+  reviewerId   String            @map("reviewer_id") @db.Uuid
+  decision     JobReviewDecision
+  reason       String?
+  createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  submission   JobSubmission     @relation(fields: [submissionId], references: [id], onDelete: Restrict)
+  reviewer     Profile           @relation("JobReviewerActor", fields: [reviewerId], references: [id], onDelete: Restrict)
+
+  @@index([reviewerId, createdAt(sort: Desc)])
+  @@map("job_reviews")
+  @@schema("pulih_private")
+}
+
+model JobPayment {
+  id             String           @id @default(uuid()) @db.Uuid
+  assignmentId   String           @unique @map("assignment_id") @db.Uuid
+  amountIdr      BigInt           @map("amount_idr")
+  status         JobPaymentStatus @default(AWAITING)
+  proofObjectKey String?          @map("proof_object_key")
+  paidClaimedAt  DateTime?        @map("paid_claimed_at") @db.Timestamptz(3)
+  confirmedAt    DateTime?        @map("confirmed_at") @db.Timestamptz(3)
+  payerId        String?          @map("payer_id") @db.Uuid
+  receiverId     String           @map("receiver_id") @db.Uuid
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  assignment     JobAssignment    @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+  payer          Profile?         @relation("JobPaymentPayer", fields: [payerId], references: [id], onDelete: Restrict)
+  receiver       Profile          @relation("JobPaymentReceiver", fields: [receiverId], references: [id], onDelete: Restrict)
+
+  @@index([receiverId, status, createdAt(sort: Desc)])
+  @@map("job_payments")
+  @@schema("pulih_private")
+}
+
+model JobDispute {
+  id             String              @id @default(uuid()) @db.Uuid
+  assignmentId   String              @map("assignment_id") @db.Uuid
+  openedBy       String              @map("opened_by") @db.Uuid
+  previousStatus JobAssignmentStatus @map("previous_status")
+  reason         String
+  status         JobDisputeStatus    @default(OPEN)
+  resolution     String?
+  resolvedBy     String?             @map("resolved_by") @db.Uuid
+  resolvedAt     DateTime?           @map("resolved_at") @db.Timestamptz(3)
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  assignment     JobAssignment       @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+  opener         Profile             @relation("JobDisputeOpener", fields: [openedBy], references: [id], onDelete: Restrict)
+  resolver       Profile?            @relation("JobDisputeResolver", fields: [resolvedBy], references: [id], onDelete: Restrict)
+
+  @@index([status, createdAt(sort: Asc), id(sort: Asc)])
+  @@index([assignmentId, createdAt(sort: Desc)])
+  @@map("job_disputes")
   @@schema("pulih_private")
 }

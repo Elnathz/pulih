@@ -3,7 +3,10 @@ import {
   BadRequestException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import type { JobFundingStatus } from '../../generated/prisma/enums.js';
+import type {
+  JobDeliverableType,
+  JobFundingStatus,
+} from '../../generated/prisma/enums.js';
 
 const invisibleChars = /[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF\u00AD]/g;
 const rawHtmlPattern = /[<>]/;
@@ -27,7 +30,23 @@ export function parseRewardIdr(raw: string): bigint {
   return BigInt(trimmed);
 }
 
-export function sanitizeKaryaText(
+export const MAX_SUBMISSION_FILE_BYTES = 26_214_400; // 25 MiB
+
+export const ALLOWED_SUBMISSION_MIMES = new Set<string>([
+  'application/pdf',
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'text/plain',
+  'text/csv',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/zip',
+]);
+
+const submissionFileNamePattern = /^[a-zA-Z0-9._-]{1,128}$/;
+
+export function sanitizePlainText(
   raw: string,
   minLength: number,
   maxLength: number,
@@ -41,19 +60,111 @@ export function sanitizeKaryaText(
   if (
     normalized.length < minLength ||
     normalized.length > maxLength ||
-    normalized.includes('\u0000')
-  ) {
-    throw new UnprocessableEntityException();
-  }
-
-  if (
-    rawHtmlPattern.test(normalized) ||
-    prohibitedKaryaPattern.test(normalized)
+    normalized.includes('\u0000') ||
+    rawHtmlPattern.test(normalized)
   ) {
     throw new UnprocessableEntityException();
   }
 
   return normalized;
+}
+
+export function sanitizeKaryaText(
+  raw: string,
+  minLength: number,
+  maxLength: number,
+): string {
+  const normalized = sanitizePlainText(raw, minLength, maxLength);
+  if (prohibitedKaryaPattern.test(normalized)) {
+    throw new UnprocessableEntityException();
+  }
+  return normalized;
+}
+
+export interface SubmissionFileInput {
+  objectKey: string;
+  mime: string;
+  sizeBytes: number;
+}
+
+export interface ValidatedSubmissionFile {
+  objectKey: string;
+  mime: string;
+  sizeBytes: bigint;
+}
+
+export function validateSubmissionFiles(
+  assignmentId: string,
+  files: SubmissionFileInput[],
+): ValidatedSubmissionFile[] {
+  if (files.length > 5) {
+    throw new UnprocessableEntityException();
+  }
+  const expectedPrefix = `karya/assignments/${assignmentId}/submissions/`;
+  const seen = new Set<string>();
+  const validated: ValidatedSubmissionFile[] = [];
+
+  for (const file of files) {
+    const key = file.objectKey.trim();
+    const mime = file.mime.trim().toLowerCase();
+    if (
+      key.length > 512 ||
+      !key.startsWith(expectedPrefix) ||
+      key.includes('..') ||
+      key.includes('\\')
+    ) {
+      throw new UnprocessableEntityException();
+    }
+    const leaf = key.slice(expectedPrefix.length);
+    if (!submissionFileNamePattern.test(leaf) || leaf === '.' || leaf === '..') {
+      throw new UnprocessableEntityException();
+    }
+    if (seen.has(key)) {
+      throw new UnprocessableEntityException();
+    }
+    seen.add(key);
+
+    if (!ALLOWED_SUBMISSION_MIMES.has(mime)) {
+      throw new UnprocessableEntityException();
+    }
+    if (
+      !Number.isInteger(file.sizeBytes) ||
+      file.sizeBytes < 1 ||
+      file.sizeBytes > MAX_SUBMISSION_FILE_BYTES
+    ) {
+      throw new UnprocessableEntityException();
+    }
+
+    validated.push({
+      objectKey: key,
+      mime,
+      sizeBytes: BigInt(file.sizeBytes),
+    });
+  }
+
+  return validated;
+}
+
+export function assertDeliverableRequirements(
+  deliverableType: JobDeliverableType,
+  textBody: string | null,
+  fileCount: number,
+): void {
+  if (deliverableType === 'TEXT') {
+    if (!textBody || fileCount > 0) {
+      throw new UnprocessableEntityException();
+    }
+    return;
+  }
+  if (deliverableType === 'FILE') {
+    if (fileCount < 1) {
+      throw new UnprocessableEntityException();
+    }
+    return;
+  }
+  if (!textBody || fileCount < 1) {
+    throw new UnprocessableEntityException();
+  }
 }
 
 export function assertFundingPublishInvariant(

@@ -1,9 +1,12 @@
 import { UnprocessableEntityException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
 import {
+  assertDeliverableRequirements,
   assertFundingPublishInvariant,
   parseRewardIdr,
   sanitizeKaryaText,
+  sanitizePlainText,
+  validateSubmissionFiles,
 } from './karya-rules.js';
 
 describe('Karya domain rules (WBS 4.1 / F04)', () => {
@@ -61,5 +64,66 @@ describe('Karya domain rules (WBS 4.1 / F04)', () => {
     expect(() =>
       assertFundingPublishInvariant(false, true, 'CONFIRMED'),
     ).toThrow(UnprocessableEntityException);
+  });
+
+  it('sanitizes plain submission/dispute text without blocking scam-report keywords, while rejecting HTML and null bytes', () => {
+    const disputeText =
+      'Mitra meminta pekerja wajib deposit dulu sebelum pembayaran dikirim.';
+    expect(sanitizePlainText(disputeText, 10, 2000)).toBe(disputeText);
+
+    expect(() => sanitizePlainText('<b>bad</b> text', 5, 100)).toThrow(
+      UnprocessableEntityException,
+    );
+    expect(() => sanitizePlainText('teks\u0000rusak', 5, 100)).toThrow(
+      UnprocessableEntityException,
+    );
+    expect(() => sanitizePlainText('   pendek   ', 10, 100)).toThrow(
+      UnprocessableEntityException,
+    );
+  });
+
+  it('validates private submission object keys, MIME allowlist, duplicate keys, and file size cap', () => {
+    const assignmentId = '45000000-4500-4000-8000-000000000001';
+    const valid = validateSubmissionFiles(assignmentId, [
+      {
+        objectKey: `karya/assignments/${assignmentId}/submissions/hasil-v1.pdf`,
+        mime: 'application/pdf',
+        sizeBytes: 102400,
+      },
+    ]);
+    expect(valid).toHaveLength(1);
+    expect(valid[0]?.sizeBytes).toBe(102400n);
+
+    // Reject public URL, traversal, foreign assignment key, disallowed MIME, oversized file, duplicate key
+    const invalidCases = [
+      [{ objectKey: 'https://evil.example/file.pdf', mime: 'application/pdf', sizeBytes: 100 }],
+      [{ objectKey: `karya/assignments/${assignmentId}/submissions/../secret.pdf`, mime: 'application/pdf', sizeBytes: 100 }],
+      [{ objectKey: 'karya/assignments/99999999-9999-4000-8000-000000000009/submissions/a.pdf', mime: 'application/pdf', sizeBytes: 100 }],
+      [{ objectKey: `karya/assignments/${assignmentId}/submissions/payload.exe`, mime: 'application/x-msdownload', sizeBytes: 100 }],
+      [{ objectKey: `karya/assignments/${assignmentId}/submissions/huge.pdf`, mime: 'application/pdf', sizeBytes: 26_214_401 }],
+      [
+        { objectKey: `karya/assignments/${assignmentId}/submissions/dup.pdf`, mime: 'application/pdf', sizeBytes: 100 },
+        { objectKey: `karya/assignments/${assignmentId}/submissions/dup.pdf`, mime: 'application/pdf', sizeBytes: 100 },
+      ],
+    ];
+    for (const files of invalidCases) {
+      expect(() => validateSubmissionFiles(assignmentId, files)).toThrow(
+        UnprocessableEntityException,
+      );
+    }
+  });
+
+  it('enforces deliverableTypeSnapshot requirements for TEXT, FILE, and TEXT_AND_FILE', () => {
+    expect(() => assertDeliverableRequirements('TEXT', 'Hasil teks', 0)).not.toThrow();
+    expect(() => assertDeliverableRequirements('TEXT', null, 0)).toThrow(UnprocessableEntityException);
+    expect(() => assertDeliverableRequirements('TEXT', 'Hasil teks', 1)).toThrow(UnprocessableEntityException);
+
+    expect(() => assertDeliverableRequirements('FILE', null, 1)).not.toThrow();
+    expect(() => assertDeliverableRequirements('FILE', 'Catatan opsional', 1)).not.toThrow();
+    expect(() => assertDeliverableRequirements('FILE', 'Tanpa file', 0)).toThrow(UnprocessableEntityException);
+
+    expect(() => assertDeliverableRequirements('TEXT_AND_FILE', 'Hasil teks', 1)).not.toThrow();
+    expect(() => assertDeliverableRequirements('TEXT_AND_FILE', 'Tanpa file', 0)).toThrow(UnprocessableEntityException);
+    expect(() => assertDeliverableRequirements('TEXT_AND_FILE', null, 1)).toThrow(UnprocessableEntityException);
   });
 });

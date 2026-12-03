@@ -17,6 +17,7 @@ const validationFields = new Set([
   'acceptanceCriteria', 'estimatedMinutes', 'rewardIdr', 'quota', 'deadlineAt', 'revisionLimit',
   'paymentCommitment', 'skillRequirements', 'minLevel', 'fundingStatus',
   'q', 'roleView', 'jobId',
+  'textBody', 'files', 'objectKey', 'mime', 'sizeBytes', 'targetStatus', 'resolution',
 ]);
 
 // Only origins listed explicitly are allowed. No wildcard, so a missing
