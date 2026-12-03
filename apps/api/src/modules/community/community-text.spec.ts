@@ -37,12 +37,23 @@ describe('community text sanitizer and filter (WBS 3.1 / F02)', () => {
     'DM telegram @admin_gacor sekarang',
     'Klaim bonus deposit new member hari ini',
     'Ada link alternatif anti blokir',
+    'Cek hxxps://promo.example.test sekarang',
+    'Klik bit . ly / promo123 sekarang',
+    'Hubungi wa . me / 6281234567890',
+    'Main di situsgacor . bet hari ini',
+    'Akses h t t p s : // contoh.com',
     '<b>Teks HTML mentah</b>',
     'Lihat [tautan ini](https://example.test)',
   ])('rejects prohibited URL, contact, HTML, or promo text: %s', (input) => {
     expect(() => sanitizeCommunityText(input, 1000)).toThrow(
       UnprocessableEntityException,
     );
+  });
+
+  it('does not false-positive on normal decimal numbers or sentence punctuation', () => {
+    const safe =
+      'Hari ini selesai bab 1.2 dan 3.5 jam kerja. Target tabungan bulan ini Rp1.500.000, kalau butuh bantuan ada 119.';
+    expect(sanitizeCommunityText(safe, 1000)).toBe(safe);
   });
 
   it('enforces non-empty text and max length bounds', () => {

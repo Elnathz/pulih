@@ -87,6 +87,7 @@ function toPostDto(
   row: PostQueryRow,
   viewerId: string,
   commentCount: number,
+  latestModerationReasonCode: string | null = null,
 ): PostItemDto {
   return {
     id: row.id,
@@ -101,6 +102,7 @@ function toPostDto(
     supportedByMe: row.reactions.length > 0,
     bookmarkedByMe: row.bookmarks.length > 0,
     isOwner: row.authorId === viewerId,
+    latestModerationReasonCode,
     editedAt: row.editedAt ? row.editedAt.toISOString() : null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -271,11 +273,22 @@ export class CommunityService {
         pageRows.map((row) => row.id),
         blockedIds,
       );
+      const reasonMap = await this.latestPostModerationReasons(
+        client,
+        pageRows
+          .filter((row) => row.status === 'REJECTED' || row.status === 'REMOVED')
+          .map((row) => row.id),
+      );
 
       const last = pageRows[pageRows.length - 1];
       return {
         data: pageRows.map((row) =>
-          toPostDto(row, userId, commentCounts.get(row.id) ?? 0),
+          toPostDto(
+            row,
+            userId,
+            commentCounts.get(row.id) ?? 0,
+            reasonMap.get(row.id) ?? null,
+          ),
         ),
         ...(hasMore && last
           ? { meta: { nextCursor: encodeCommunityCursor(last) } }
@@ -300,8 +313,40 @@ export class CommunityService {
         }
       }
       const counts = await this.approvedCommentCounts(client, [row.id], blockedIds);
-      return toPostDto(row, userId, counts.get(row.id) ?? 0);
+      const reasonMap =
+        isOwner && (row.status === 'REJECTED' || row.status === 'REMOVED')
+          ? await this.latestPostModerationReasons(client, [row.id])
+          : new Map<string, string>();
+      return toPostDto(
+        row,
+        userId,
+        counts.get(row.id) ?? 0,
+        reasonMap.get(row.id) ?? null,
+      );
     });
+  }
+
+  private async latestPostModerationReasons(
+    client: ReturnType<PrismaService['getClient']>,
+    postIds: string[],
+  ): Promise<Map<string, string>> {
+    const map = new Map<string, string>();
+    if (postIds.length === 0) return map;
+    const rows = await client.moderationAction.findMany({
+      where: {
+        targetType: 'POST',
+        targetId: { in: postIds },
+        decision: { in: ['REJECT', 'REMOVE'] },
+      },
+      select: { targetId: true, reasonCode: true },
+      orderBy: [{ createdAt: 'desc' }],
+    });
+    for (const row of rows) {
+      if (!map.has(row.targetId)) {
+        map.set(row.targetId, row.reasonCode);
+      }
+    }
+    return map;
   }
 
   async createPost(

@@ -143,6 +143,7 @@ export class PostItemDto {
   @ApiProperty() supportedByMe!: boolean;
   @ApiProperty() bookmarkedByMe!: boolean;
   @ApiProperty() isOwner!: boolean;
+  @ApiProperty({ type: String, nullable: true }) latestModerationReasonCode!: string | null;
   @ApiProperty({ type: String, format: 'date-time', nullable: true }) editedAt!: string | null;
   @ApiProperty({ type: String, format: 'date-time' }) createdAt!: string;
   @ApiProperty({ type: String, format: 'date-time' }) updatedAt!: string;

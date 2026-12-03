@@ -13,7 +13,7 @@ import {
 const invisibleChars = /[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF\u00AD]/g;
 const rawMarkupPattern = /[<>]|\]\s*\(|\]\s*:\s*/;
 const urlPattern =
-  /(?:https?:\/\/|www\.|wa\.me\/|t\.me\/|bit\.ly\/|tinyurl\.com\/|\b[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.(?:com|id|net|org|co|io|xyz|vip|bet|site|online|info|me|gg|link|app|click|shop|top)(?:\/|\b))/i;
+  /(?:(?:https?|hxxps?)\s*:\s*\/\/|h\s*t\s*t\s*p\s*s?\s*:\s*\/\/|www\s*\.\s*[a-z0-9]|(?:wa|t)\s*\.\s*me\s*\/|bit\s*\.\s*ly\s*\/|tinyurl\s*\.\s*com\s*\/|\b[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.|\s+\.\s+)(?:com|id|net|org|co|io|xyz|vip|bet|site|online|info|me|gg|link|app|click|shop|top)(?:\/|\b))/i;
 const phonePattern =
   /(?:(?<!\d)(?:\+62|62|0)\s*8[\d\s.-]{7,13}(?!\d)|(?<!\d)(?:\+?\d[\s.-]*){9,15}(?!\d))/;
 const contactHandlePattern =
