@@ -3,7 +3,16 @@
 Pemilik: Farros (Project Lead dan Backend Engineer). Branch kerja: `dev-eln`.
 Hanya Farros dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: 2 Des 2026.
+Terakhir diperbarui: 3 Des 2026.
+
+## Serah terima Ruang Cerita WBS 3.1 (F02)
+
+- WBS 3.1.1 (F02 Ruang Cerita) selesai diimplementasikan di `dev-eln` sesuai [rancangan 2026-12-03](../superpowers/specs/2026-12-03-wbs-3-1-community-design.md) dan TDD 4.4, 5.4, 6.2:
+  - Migrasi `20261203050000_community_foundation` menambahkan 8 tabel di `pulih_private` (`feature_flags`, `posts`, `comments`, `reactions`, `bookmarks`, `user_blocks`, `content_reports`, `sanctions`) dengan hak minimal `pulih_runtime` (tanpa `DELETE` pada `posts`, `comments`, `content_reports`, `sanctions`).
+  - Kill switch `community_write_enabled` di `pulih_private.feature_flags` bernilai awal `false` (*fail-closed*). Saat mati, `POST/PATCH /community/posts` dan `POST /community/posts/:id/comments` mengembalikan `503 COMMUNITY_WRITE_DISABLED`, sementara baca feed, kiriman sendiri, hapus kiriman sendiri, support, bookmark, block, dan report tetap aktif.
+  - Kontrak API baru di `@pulih/contracts`: `GET /community/status`, `GET /community/posts`, `GET /community/posts/mine`, `GET /community/posts/:id`, `POST /community/posts`, `PATCH/DELETE /community/posts/:id`, `GET/POST /community/posts/:id/comments`, `PUT/DELETE /community/posts/:id/support`, `PUT/DELETE /community/posts/:id/bookmark`, `GET /community/blocks`, `PUT/DELETE /community/blocks/:userId`, dan `POST /community/reports`.
+  - Iqbal (WBS 3.3 Ruang Cerita UI): baca `GET /community/status` untuk menampilkan banner mode baca-saja (`writeEnabled === false`) atau status suspend, pakai `GET /community/posts/mine` untuk tab/bagian "Kiriman saya" (status `PENDING`/`APPROVED`/`REJECTED`), kirim `Idempotency-Key` UUID pada buat post, komentar, dan laporan, serta tampilkan pesan jelas saat `422` (tautan eksternal/nomor kontak/promosi tidak diizinkan) atau `503 COMMUNITY_WRITE_DISABLED`.
+- Lanjutan berikutnya: WBS 3.2 (F14 Moderation Center: antrean `/moderation/queue`, keputusan moderator, sanksi, dan endpoint toggle kill switch).
 
 ## Serah terima Dashboard WBS 2.9, seed edukasi dev, dan catatan PR #17
 
