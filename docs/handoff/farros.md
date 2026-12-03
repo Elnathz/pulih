@@ -5,6 +5,19 @@ Hanya Farros dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian
 
 Terakhir diperbarui: 2 Des 2026.
 
+## Serah terima Dashboard WBS 2.9, seed edukasi dev, dan catatan PR #17
+
+- WBS 2.9.1 (F10 Dashboard pemulihan) selesai diimplementasikan lokal sesuai [rancangan 2026-12-02](../superpowers/specs/2026-12-02-wbs-2-9-dashboard-design.md) dan `D-028` (tanpa migrasi baru):
+  - `GET /api/v1/dashboard` (`@Roles('USER')`, `Cache-Control: no-store`, query opsional `windowDays` dengan allowlist `7`, `30`, `60`, `90`, default `30`) membaca snapshot tunggal `RepeatableRead` milik sendiri tanpa pernah mendekripsi atau mengirim `noteCiphertext`.
+  - Mengembalikan `recovery` (memakai ulang query otoritatif `/recovery/summary` plus `todayStatus` dan `recentRelapseDate`), `triggerPattern` (`sufficientData` true bila minimal 7 check-in berpemicu dalam `windowDays`), `jeda` (`consentActive`, `totalSessions`, `sessionsInWindow`, `lastSessionAt`, `lastTrigger`), penanda eksplisit `available: false` dengan nilai `null` untuk `karya`/`finance`/`consultation`, `crisisReferral`, `actions` deterministik terurut sesuai `FR-10.2` (`reasonCode`, `reasonLabel`, `source`, `updatedAt`, `dismissible: true`), dan `disclaimer` self-report.
+  - Iqbal (WBS 2.10): pakai `windowDays` (`7`, `30`, `60`, `90`) untuk filter periode, tampilkan keadaan kosong jujur saat `triggerPattern.sufficientData === false` (`sampleSize` dari `7`) serta label modul belum aktif saat `available === false` (bukan Rp0). Toggle `hide_streak` ditunda ke P1 (`FR-12.1`, `D-028`), jangan ditampilkan dulu di P0.
+- Seed edukasi Supabase dev untuk membuka blocker WBS 2.2 Iqbal:
+  - Skrip `apps/api/prisma/seed-dev-education.mjs` (`pnpm --filter @pulih/api db:seed:dev-education`, wajib `ALLOW_DEV_SEED=1` dan `DEV_ADMIN_INITIAL_PASSWORD`, ditolak saat `NODE_ENV=production`) sudah dijalankan ke Supabase dev: 3 akun admin terverifikasi (`admineln`, `adminiqbal`, `adminsatria`, role `USER` + `ADMIN`) dan 3 artikel `PUBLISHED` orisinal (satu per kategori: `kenali-judol`, `pemulihan`, `dukungan`) sudah tersedia.
+- Catatan tindak lanjut review PR #17 (halaman `/ketentuan` dan `/privasi`, sudah merged di `a241299`) sebelum aktivasi `CONSENT_CURRENT_VERSIONS`:
+  - Bagian 5 `docs/legal/privacy-v1.md` sudah diperbarui untuk VPS DEPA dan Cloudflare (`D-027`, di PR #18). Bila tahap 2 proxy Cloudflare nanti diaktifkan (catatan review Satria PR #18), tambahkan frasa proxy/proteksi lalu lintas saat finalisasi.
+  - Finalisasi sebelum aktivasi consent (area Farros bersama Iqbal): tetapkan ketentuan retensi dan prosedur permintaan data di `docs/legal/privacy-v1.md` bagian 6 dan 7, sinkronkan dua salinan (`docs/legal/*.md` dan `apps/web/src/features/legal/legal-documents.ts`) dalam satu PR yang sama, tambahkan tes kesesuaian isi/versi agar versi sama tidak pernah menampilkan teks berbeda, lalu uji akses publik HTTPS `/ketentuan` dan `/privasi` di staging sebelum mengisi `CONSENT_CURRENT_VERSIONS`.
+  - Catatan minor area Iqbal dari review Satria PR #17: tambahkan `focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring` pada dua tautan legal baru di `apps/web/src/components/shell/public-footer.tsx`.
+
 ## Serah terima Kenali Diri WBS 2.7 Tahap A dan perbaikan kontrak
 
 - WBS 2.7.1 Tahap A (F09 Kenali Diri) selesai di `dev-eln` sesuai [rancangan 2026-12-01](../superpowers/specs/2026-12-01-wbs-2-7-screening-design.md):

@@ -606,7 +606,7 @@ Path relatif terhadap `/api/v1`.
 | GET /interventions/templates | Guest | Query opsional `trigger` dan `urgeLevel` (0–10). Template `APPROVED` berversi dengan penanda `NON_CLINICAL_SELF_HELP`, `clinicalReviewed`, dan rujukan krisis selalu tersedia (D-026); ada fallback statis di web |
 | POST /interventions/sessions | User aktif, pemilik | Header `Idempotency-Key` UUID; mensyaratkan consent `intervention` aktif di database. Body `templateId`, `triggerCode`, `beforeLevel?`, `afterLevel?`, `chosenActions`, `skippedSteps?`, `readyForKarya?`, `completed?` |
 | GET /interventions/sessions | User, pemilik | Riwayat sesi Jeda milik sendiri dengan paginasi cursor `(createdAt, id)` maksimal 50 dan `no-store` |
-| GET /dashboard | User | Metrik agregat dan tindakan |
+| GET /dashboard | User aktif, pemilik | Query opsional `windowDays` (`7`, `30`, `60`, `90`, default `30`). Agregasi `recovery` (sama dengan `/recovery/summary` plus `todayStatus` dan `recentRelapseDate`), `triggerPattern` (min 7 check-in berpemicu dalam `windowDays`), `jeda`, modul `karya`/`finance`/`consultation` bertanda `available: false` sampai siap, `crisisReferral`, dan `actions` deterministik dengan `reasonCode`/`source`/`updatedAt` (`D-028`, `no-store`) |
 | GET /community/posts | User | cursor, circle, hasilnya feed yang disetujui dan terlihat |
 | POST /community/posts | User | body, category, hasilnya pending |
 | PATCH dan DELETE /community/posts/:id | Pemilik | Edit lalu review ulang, atau hapus |

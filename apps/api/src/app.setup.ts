@@ -9,7 +9,7 @@ const validationFields = new Set([
   'username', 'timezone', 'adultConsent', 'purpose', 'version', 'granted', 'consentId',
   'slug', 'kind', 'category', 'title', 'summary', 'body', 'sources', 'requiresClinicalReview',
   'revision', 'reason', 'decision', 'status', 'limit', 'cursor', 'search', 'confirmNoClinicalGuidance',
-  'from', 'to', 'gamblingStatus', 'urgeLevel', 'triggers', 'note',
+  'from', 'to', 'gamblingStatus', 'urgeLevel', 'triggers', 'note', 'windowDays',
   'trigger', 'templateId', 'triggerCode', 'beforeLevel', 'afterLevel', 'chosenActions', 'skippedSteps', 'readyForKarya', 'completed',
 ]);
 

@@ -287,6 +287,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DashboardController_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/interventions/templates": {
         parameters: {
             query?: never;
@@ -685,6 +701,118 @@ export interface components {
         CheckinSaveEnvelopeDto: {
             data: components["schemas"]["CheckinSaveDto"];
         };
+        DashboardRecoveryDto: {
+            /** Format: date */
+            localToday: string;
+            /** Format: date */
+            asOfDate: string;
+            todayProvisional: boolean;
+            checkinStreak: number;
+            confirmedNoStreak: number;
+            totalCheckins: number;
+            confirmedNoDays: number;
+            skippedDays: number;
+            emptyDays: number;
+            milestones: components["schemas"]["EarnedMilestoneDto"][];
+            /** @enum {string|null} */
+            todayStatus: "NO" | "YES" | "SKIP" | null;
+            /** Format: date */
+            recentRelapseDate: string | null;
+        };
+        TriggerCountDto: {
+            /** @enum {string} */
+            trigger: "MONEY_STRESS" | "STRESS" | "BOREDOM" | "PEER_INVITATION" | "OTHER";
+            count: number;
+        };
+        DashboardTriggerPatternDto: {
+            sufficientData: boolean;
+            minRequired: number;
+            sampleSize: number;
+            /** @enum {integer} */
+            windowDays: 7 | 30 | 60 | 90;
+            topTriggers: components["schemas"]["TriggerCountDto"][];
+            /** @enum {string} */
+            source: "SELF_REPORT_CHECKINS";
+            /** Format: date-time */
+            updatedAt: string | null;
+        };
+        DashboardJedaDto: {
+            consentActive: boolean;
+            totalSessions: number;
+            sessionsInWindow: number;
+            /** Format: date-time */
+            lastSessionAt: string | null;
+            /** @enum {string|null} */
+            lastTrigger: "MONEY_STRESS" | "STRESS" | "BOREDOM" | "PEER_INVITATION" | "OTHER" | null;
+        };
+        DashboardKaryaDto: {
+            available: boolean;
+            activeAssignmentsCount: number | null;
+            confirmedIncomeIdr: string | null;
+            /** Format: date-time */
+            updatedAt: string | null;
+        };
+        DashboardFinanceDto: {
+            available: boolean;
+            goalsCount: number | null;
+            actualGoalsTotalIdr: string | null;
+            /** Format: date-time */
+            updatedAt: string | null;
+        };
+        DashboardConsultationDto: {
+            available: boolean;
+            /** Format: date-time */
+            nextAppointmentAt: string | null;
+            /** Format: date-time */
+            updatedAt: string | null;
+        };
+        CrisisReferralDto: {
+            title: string;
+            guidance: string;
+            helpRoute: string;
+            officialChannelLabel: string;
+            officialChannelUrl: string;
+            emphasized: boolean;
+        };
+        DashboardActionDto: {
+            /** @enum {string} */
+            code: "IMMEDIATE_HELP" | "DAILY_CHECKIN" | "RELAPSE_REFLECTION" | "FINANCE_PLAN" | "ACTIVE_KARYA" | "SCHEDULED_HELP";
+            priority: number;
+            title: string;
+            description: string;
+            route: string;
+            dismissible: boolean;
+            /** @enum {string} */
+            reasonCode: "ALWAYS_AVAILABLE_SUPPORT" | "TODAY_CHECKIN_EMPTY" | "RECENT_GAMBLING_REPORTED";
+            reasonLabel: string;
+            /** @enum {string} */
+            source: "SYSTEM_SUPPORT" | "RECOVERY_CHECKINS" | "FINANCE" | "KARYA" | "CONSULTATION";
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        DashboardDto: {
+            /** Format: date */
+            localToday: string;
+            /** Format: date */
+            asOfDate: string;
+            timezone: string;
+            /** @enum {integer} */
+            windowDays: 7 | 30 | 60 | 90;
+            /** Format: date-time */
+            generatedAt: string;
+            recovery: components["schemas"]["DashboardRecoveryDto"];
+            triggerPattern: components["schemas"]["DashboardTriggerPatternDto"];
+            jeda: components["schemas"]["DashboardJedaDto"];
+            karya: components["schemas"]["DashboardKaryaDto"];
+            finance: components["schemas"]["DashboardFinanceDto"];
+            consultation: components["schemas"]["DashboardConsultationDto"];
+            crisisReferral: components["schemas"]["CrisisReferralDto"];
+            actions: components["schemas"]["DashboardActionDto"][];
+            disclaimer: string;
+        };
+        DashboardEnvelopeDto: {
+            data: components["schemas"]["DashboardDto"];
+        };
         InterventionStepDto: {
             stepId: string;
             title: string;
@@ -695,14 +823,6 @@ export interface components {
             code: string;
             label: string;
             route: string;
-        };
-        CrisisReferralDto: {
-            title: string;
-            guidance: string;
-            helpRoute: string;
-            officialChannelLabel: string;
-            officialChannelUrl: string;
-            emphasized: boolean;
         };
         InterventionTemplateDto: {
             /** Format: uuid */
@@ -1290,6 +1410,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CheckinSaveEnvelopeDto"];
+                };
+            };
+        };
+    };
+    DashboardController_summary: {
+        parameters: {
+            query?: {
+                windowDays?: 7 | 30 | 60 | 90;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardEnvelopeDto"];
                 };
             };
         };
