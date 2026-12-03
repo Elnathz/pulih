@@ -671,6 +671,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/karya/jobs/{id}/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["KaryaController_claimJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/karya/assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["KaryaController_listAssignments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/karya/assignments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["KaryaController_getAssignment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/karya/assignments/{id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["KaryaController_startAssignment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/partner/profile": {
         parameters: {
             query?: never;
@@ -1765,6 +1829,66 @@ export interface components {
         };
         KaryaJobEnvelopeDto: {
             data: components["schemas"]["KaryaJobItemDto"];
+        };
+        JobStatusEventDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            actorId: Record<string, never> | null;
+            /** @enum {string|null} */
+            fromStatus: "ASSIGNED" | "IN_PROGRESS" | "SUBMITTED" | "UNDER_REVIEW" | "REVISION_REQUESTED" | "APPROVED" | "AWAITING_PAYMENT" | "PROOF_SUBMITTED" | "PAID" | "DISPUTED" | "EXPIRED" | "CANCELLED" | null;
+            /** @enum {string} */
+            toStatus: "ASSIGNED" | "IN_PROGRESS" | "SUBMITTED" | "UNDER_REVIEW" | "REVISION_REQUESTED" | "APPROVED" | "AWAITING_PAYMENT" | "PROOF_SUBMITTED" | "PAID" | "DISPUTED" | "EXPIRED" | "CANCELLED";
+            reasonCode: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        KaryaAssignmentItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            jobId: string;
+            /** Format: uuid */
+            partnerId: string;
+            partner: components["schemas"]["PartnerSummaryDto"];
+            /** Format: uuid */
+            workerId: string;
+            workerUsername: string;
+            /** @enum {string} */
+            status: "ASSIGNED" | "IN_PROGRESS" | "SUBMITTED" | "UNDER_REVIEW" | "REVISION_REQUESTED" | "APPROVED" | "AWAITING_PAYMENT" | "PROOF_SUBMITTED" | "PAID" | "DISPUTED" | "EXPIRED" | "CANCELLED";
+            titleSnapshot: string;
+            instructionsSnapshot: string;
+            /** @enum {string} */
+            deliverableTypeSnapshot: "TEXT" | "FILE" | "TEXT_AND_FILE";
+            criteriaSnapshot: string;
+            /** @example 20000 */
+            rewardSnapshot: string;
+            /** Format: date-time */
+            deadlineSnapshot: string;
+            revisionLimitSnapshot: number;
+            paymentCommitmentSnapshot: string;
+            demoOnlySnapshot: boolean;
+            /** @enum {string} */
+            fundingStatusSnapshot: "UNFUNDED" | "SANDBOX_FUNDED" | "CONFIRMED";
+            fundingLabel: string;
+            nonEscrowNotice: string;
+            revisionsUsed: number;
+            /** Format: date-time */
+            assignedAt: string;
+            /** Format: date-time */
+            startedAt: string | null;
+            /** Format: date-time */
+            expiresAt: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+            events?: components["schemas"]["JobStatusEventDto"][];
+        };
+        KaryaAssignmentEnvelopeDto: {
+            data: components["schemas"]["KaryaAssignmentItemDto"];
+        };
+        KaryaAssignmentListEnvelopeDto: {
+            data: components["schemas"]["KaryaAssignmentItemDto"][];
+            meta?: components["schemas"]["KaryaCursorMetaDto"];
         };
         PartnerProfileDto: {
             /** Format: uuid */
@@ -3125,6 +3249,7 @@ export interface operations {
             query?: {
                 limit?: number;
                 cursor?: string;
+                q?: string;
                 skillCode?: string;
                 demoOnly?: boolean;
             };
@@ -3161,6 +3286,100 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KaryaJobEnvelopeDto"];
+                };
+            };
+        };
+    };
+    KaryaController_claimJob: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID v4 */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KaryaAssignmentEnvelopeDto"];
+                };
+            };
+        };
+    };
+    KaryaController_listAssignments: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+                roleView?: "WORKER" | "PARTNER";
+                jobId?: string;
+                status?: "ASSIGNED" | "IN_PROGRESS" | "SUBMITTED" | "UNDER_REVIEW" | "REVISION_REQUESTED" | "APPROVED" | "AWAITING_PAYMENT" | "PROOF_SUBMITTED" | "PAID" | "DISPUTED" | "EXPIRED" | "CANCELLED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KaryaAssignmentListEnvelopeDto"];
+                };
+            };
+        };
+    };
+    KaryaController_getAssignment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KaryaAssignmentEnvelopeDto"];
+                };
+            };
+        };
+    };
+    KaryaController_startAssignment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID v4 */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KaryaAssignmentEnvelopeDto"];
                 };
             };
         };
