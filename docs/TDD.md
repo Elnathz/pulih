@@ -328,7 +328,7 @@ Ketentuan feed:
 | user_skills | user_id FK, skill_id FK, level smallint, verified_at?, verifier_id FK? | PK user_id+skill_id, level 1 sampai 4 (P1) |
 | jobs | partner_id FK, title, description, instructions, deliverable_type enum, acceptance_criteria, estimated_minutes int, reward_idr bigint, quota int, claimed_count int default 0, deadline_at timestamp, revision_limit int, payment_commitment text, funding_status enum UNFUNDED/SANDBOX_FUNDED/CONFIRMED, status DRAFT/REVIEW/OPEN/CLOSED/CANCELLED, demo_only bool, revision int, reviewed_by FK?, reviewed_at?, review_reason_code?, review_note? | CHECK reward >= 0, quota 1–1000, 0 <= claimed <= quota, revision_limit 0–5. Indeks `(status, deadline_at, id)` dan `(partner_id, created_at DESC, id DESC)` |
 | job_skill_requirements | job_id FK, skill_id FK, min_level int | PK job_id+skill_id |
-| job_assignments | job_id FK, worker_id FK, status enum, reward_snapshot bigint, deadline_snapshot timestamp, criteria_snapshot text, revision_limit_snapshot int, revisions_used int, assigned_at timestamp, expires_at timestamp? | UQ job_id+worker_id, indeks worker_id dan status, tidak ada klaim ulang di MVP |
+| job_assignments | job_id FK, worker_id FK, status JobAssignmentStatus, title_snapshot, instructions_snapshot, deliverable_type_snapshot, criteria_snapshot, reward_snapshot bigint, deadline_snapshot timestamp, revision_limit_snapshot int, payment_commitment_snapshot, demo_only_snapshot bool, funding_status_snapshot, revisions_used int, assigned_at timestamp, started_at timestamp?, expires_at timestamp? | UQ `(job_id, worker_id)`, indeks `(worker_id, status, assigned_at DESC, id DESC)` dan `(job_id, status, assigned_at DESC, id DESC)`, tanpa `DELETE` runtime |
 | job_submissions | assignment_id FK, version int, text_body text?, submitted_at timestamp | UQ assignment_id+version, append-only |
 | job_submission_files | submission_id FK, object_key text, mime varchar, size_bytes bigint | UQ object_key, privat |
 | job_reviews | submission_id FK, reviewer_id FK, decision APPROVE/REVISE/REJECT, reason text?, created_at | UQ submission_id, alasan wajib jika revise atau reject |
@@ -628,7 +628,7 @@ Path relatif terhadap `/api/v1`.
 | GET dan PUT /moderation/feature-flags/community-write | Moderator atau Admin | Membaca dan mengubah kill switch `community_write_enabled` (`enabled`, `reasonCode`, `Idempotency-Key`) dengan audit `oldEnabled`/`newEnabled` |
 | GET /moderation/audit-logs | Moderator atau Admin | Paginasi cursor `(occurredAt DESC, id DESC)` khusus entitas moderasi (`post`, `comment`, `content_report`, `sanction`, `feature_flag`), metadata minimal tanpa teks sensitif |
 | GET /karya/skills | User, Partner, Admin | Daftar kompetensi aktif untuk filter Karya dan form editor mitra |
-| GET /karya/jobs | User | Query `skillCode?`, `demoOnly?`, `cursor?`, `limit` (1–50). Hanya job `OPEN`, mitra `VERIFIED`, `fundingStatus` `CONFIRMED`/`SANDBOX_FUNDED`, `deadlineAt > now`, beserta `remainingSlots`, `fundingLabel`, `nonEscrowNotice` (`no-store`) |
+| GET /karya/jobs | User | Query `q?`, `skillCode?`, `demoOnly?`, `cursor?`, `limit` (1–50). Hanya job `OPEN`, mitra `VERIFIED`, `fundingStatus` `CONFIRMED`/`SANDBOX_FUNDED`, `deadlineAt > now`, beserta `remainingSlots`, `fundingLabel`, `nonEscrowNotice` (`no-store`) |
 | GET /karya/jobs/:id | User | Ketentuan, persyaratan, label pendanaan, `demoOnly`, `rewardIdr` string integer; selain job tayang -> `404` |
 | GET dan POST /partner/profile | User / Partner | Lihat profil mitra sendiri atau ajukan profil mitra baru (`Idempotency-Key`, status awal `PENDING`, tidak bisa self-verify) |
 | GET /partner/jobs dan GET /partner/jobs/:id | Partner pemilik | Daftar dan detail semua job milik mitra sendiri (termasuk `reviewReasonCode`/`reviewNote`) |
@@ -638,10 +638,10 @@ Path relatif terhadap `/api/v1`.
 | POST /partner/jobs/:id/close | Partner pemilik | Header `Idempotency-Key` UUID; tutup `OPEN -> CLOSED` atau batalkan `DRAFT`/`REVIEW -> CANCELLED` dengan `reasonCode` |
 | GET /admin/partners dan POST /admin/partners/:id/decision | Admin | Daftar mitra & keputusan `APPROVE` (`VERIFIED` + beri role `PARTNER` di `user_roles` secara atomik) atau `SUSPEND` (tutup seluruh job `OPEN` miliknya ke `CLOSED`). Tolak self-verification (`403`) |
 | GET /admin/jobs dan POST /admin/jobs/:id/decision | Admin | Daftar antrean job (default `REVIEW`) & keputusan `APPROVE` (wajib mitra `VERIFIED`, `deadlineAt > now`, dan kecocokan `SANDBOX_FUNDED`/`CONFIRMED`, tolak self-approval `403`), `REQUEST_CHANGES` (`REVIEW -> DRAFT`), atau `CANCEL` |
-| POST /karya/jobs/:id/claim | User | Idempotency key, hasilnya snapshot assignment |
-| GET /karya/assignments | User atau partner | Assignment sesuai cakupan sendiri |
-| GET /karya/assignments/:id | Peserta | Workspace |
-| POST /karya/assignments/:id/start | Worker | Transisi status |
+| POST /karya/jobs/:id/claim | User aktif | Header `Idempotency-Key` UUID; atomic conditional update kuota (`409 SLOT_UNAVAILABLE` bila penuh/tutup/kedaluwarsa, `403` bila self-claim), menghasilkan assignment dengan snapshot immutable dan event `JOB_CLAIMED` |
+| GET /karya/assignments | User atau partner | Query `roleView?` (`WORKER`/`PARTNER`), `jobId?`, `status?`, `cursor?`, `limit` (1–50). Daftar assignment sesuai cakupan sendiri tanpa data kesehatan/keuangan pekerja |
+| GET /karya/assignments/:id | Peserta | Detail workspace snapshot immutable + riwayat `events` (`job_status_events`); peserta asing -> `404` |
+| POST /karya/assignments/:id/start | Worker pemilik | Header `Idempotency-Key` UUID; transisi `ASSIGNED -> IN_PROGRESS` dengan row lock (`422` bila lewat tenggat, `409` bila status bukan `ASSIGNED`) |
 | POST /karya/assignments/:id/submissions | Worker | text, fileKeys, hasilnya versi |
 | POST /karya/submissions/:id/review | Partner | decision, reason, hasilnya status |
 | POST /karya/assignments/:id/payment-proof | Partner | file key, nominal, menunggu konfirmasi |
