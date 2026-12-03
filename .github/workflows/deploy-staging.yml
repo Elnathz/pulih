@@ -1,0 +1,172 @@
+# Reusable workflow for automated develop -> staging deploy on DEPA VPS (WBS 1.12, D-027).
+# Security rules (docs/SETUP.md 6.4, AGENTS.md 1.4 & 10):
+# - Bound strictly to GitHub Actions environment 'staging' (never runs on main/production).
+# - Connects via a dedicated staging-only SSH key paired with a forced-command wrapper
+#   (/opt/pulih-staging/deploy-staging.sh) that only accepts immutable @sha256 digests and
+#   cannot access /opt/pulih production files.
+# - StrictHostKeyChecking=yes with pinned STAGING_SSH_KNOWN_HOSTS (no TOFU / no blind trust).
+# - Zero third-party SSH actions; uses native OpenSSH client on ubuntu-latest.
+
+name: Deploy Staging Image
+
+on:
+  workflow_call:
+    inputs:
+      service:
+        description: "Target staging service ('web' or 'api')"
+        required: true
+        type: string
+      image_ref:
+        description: "Immutable GHCR image reference with sha256 digest"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy ${{ inputs.service }} to staging VPS
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: staging
+    concurrency:
+      group: deploy-staging-${{ inputs.service }}
+      cancel-in-progress: false
+    steps:
+      - name: Validate staging target, immutable digest, and required secrets
+        env:
+          SERVICE: ${{ inputs.service }}
+          IMAGE_REF: ${{ inputs.image_ref }}
+          VPS_HOST: ${{ secrets.STAGING_VPS_HOST }}
+          VPS_USER: ${{ secrets.STAGING_VPS_USER }}
+          SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.STAGING_SSH_KNOWN_HOSTS }}
+          STAGING_WEB_URL: ${{ vars.STAGING_WEB_URL }}
+          STAGING_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
+        run: |
+          set -euo pipefail
+          errors=0
+
+          if [ "$GITHUB_REF" != "refs/heads/develop" ]; then
+            echo "::error::Automated staging deploy is only allowed on refs/heads/develop (got ${GITHUB_REF})."
+            exit 1
+          fi
+
+          if [ "$SERVICE" != "web" ] && [ "$SERVICE" != "api" ]; then
+            echo "::error::Unsupported service '${SERVICE}' (expected 'web' or 'api')."
+            errors=1
+          fi
+
+          expected_regex="^ghcr\\.io/elnathz/pulih-${SERVICE}@sha256:[0-9a-f]{64}$"
+          if [[ ! "$IMAGE_REF" =~ $expected_regex ]]; then
+            echo "::error::image_ref must be an immutable GHCR digest for pulih-${SERVICE}."
+            errors=1
+          fi
+
+          for secret_name in VPS_HOST VPS_USER SSH_KEY SSH_KNOWN_HOSTS; do
+            if [ -z "${!secret_name}" ]; then
+              echo "::error::Missing required GitHub Environment 'staging' secret for ${secret_name}."
+              errors=1
+            fi
+          done
+
+          if [ "$SERVICE" = "web" ] && [ -z "$STAGING_WEB_URL" ]; then
+            echo "::error::Missing required GitHub Environment 'staging' variable STAGING_WEB_URL."
+            errors=1
+          fi
+
+          if [ "$SERVICE" = "api" ] && [ -z "$STAGING_API_URL" ]; then
+            echo "::error::Missing required GitHub Environment 'staging' variable NEXT_PUBLIC_API_URL."
+            errors=1
+          fi
+
+          if [ "$errors" -ne 0 ]; then
+            exit 1
+          fi
+
+      - name: Trigger forced-command staging deploy over SSH
+        env:
+          SERVICE: ${{ inputs.service }}
+          IMAGE_REF: ${{ inputs.image_ref }}
+          VPS_HOST: ${{ secrets.STAGING_VPS_HOST }}
+          VPS_USER: ${{ secrets.STAGING_VPS_USER }}
+          SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.STAGING_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$SSH_KEY" > "$HOME/.ssh/staging_deploy_key"
+          chmod 600 "$HOME/.ssh/staging_deploy_key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/known_hosts"
+
+          ssh \
+            -i "$HOME/.ssh/staging_deploy_key" \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            -o ConnectTimeout=15 \
+            "${VPS_USER}@${VPS_HOST}" \
+            "${SERVICE} ${IMAGE_REF}"
+
+      - name: Clean up temporary SSH key
+        if: always()
+        run: rm -f "$HOME/.ssh/staging_deploy_key"
+
+      - name: Run external HTTPS smoke check on staging
+        env:
+          SERVICE: ${{ inputs.service }}
+          STAGING_WEB_URL: ${{ vars.STAGING_WEB_URL }}
+          STAGING_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
+          STAGING_SOCKET_URL: ${{ vars.NEXT_PUBLIC_SOCKET_URL }}
+        run: |
+          set -euo pipefail
+          sleep 3
+          if [ "$SERVICE" = "web" ]; then
+            web_headers="$(curl -fsSI --retry 3 --retry-delay 2 "${STAGING_WEB_URL}/")"
+            echo "$web_headers" | grep -iq '^x-robots-tag:.*noindex' || {
+              echo "::error::Expected X-Robots-Tag noindex header on ${STAGING_WEB_URL}/"
+              exit 1
+            }
+            jeda_code="$(curl -s -o /dev/null -w '%{http_code}' "${STAGING_WEB_URL}/jeda")"
+            if [ "$jeda_code" != "200" ]; then
+              echo "::error::Expected HTTP 200 on ${STAGING_WEB_URL}/jeda (got ${jeda_code})"
+              exit 1
+            fi
+            echo "Staging web smoke check passed (${STAGING_WEB_URL}/ and /jeda)."
+          else
+            health_body="$(curl -fsS --retry 3 --retry-delay 2 "${STAGING_API_URL}/health")"
+            echo "$health_body" | grep -q '"status":"ok"' || {
+              echo "::error::Unexpected health payload from ${STAGING_API_URL}/health"
+              exit 1
+            }
+            docs_code="$(curl -s -o /dev/null -w '%{http_code}' "${STAGING_SOCKET_URL}/docs")"
+            if [ "$docs_code" != "404" ]; then
+              echo "::error::Expected HTTP 404 on ${STAGING_SOCKET_URL}/docs (got ${docs_code})"
+              exit 1
+            fi
+            echo "Staging API smoke check passed (${STAGING_API_URL}/health=200, /docs=404)."
+          fi
+
+      - name: Record staging deployment summary
+        env:
+          SERVICE: ${{ inputs.service }}
+          IMAGE_REF: ${{ inputs.image_ref }}
+          STAGING_WEB_URL: ${{ vars.STAGING_WEB_URL }}
+          STAGING_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
+        run: |
+          {
+            echo "## Pulih Staging Auto-Deploy Succeeded"
+            echo ""
+            echo "- Service: \`${SERVICE}\`"
+            echo "- Branch: \`${GITHUB_REF_NAME}\`"
+            echo "- Immutable digest: \`${IMAGE_REF}\`"
+            if [ "$SERVICE" = "web" ]; then
+              echo "- URL verified: \`${STAGING_WEB_URL}\`"
+            else
+              echo "- URL verified: \`${STAGING_API_URL}/health\`"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

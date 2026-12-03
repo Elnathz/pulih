@@ -94,6 +94,16 @@ Menggantikan Vercel Hobby (yang memblokir commit kontributor lain pada repositor
 6. Setelah image web berjalan di VPS DEPA pada `https://<domain>`, daftarkan URL callback eksplisit (`https://<domain>/auth/callback`, `https://<domain>/auth/confirm`, `https://<domain>/atur-ulang-password`) di Redirect URLs proyek Supabase Auth dan pastikan `CORS_ORIGINS=https://<domain>` di `/opt/pulih/api.env`.
 7. Workflow lama `.github/workflows/deploy-web.yml` telah dinonaktifkan dari pemicu PR/push (`workflow_dispatch` saja, berstatus deprecated) agar tidak memunculkan kegagalan `TEAM_ACCESS_REQUIRED`.
 
+## 4.1 Lingkungan Staging Terpisah (`develop`) & Auto-Deploy (WBS 1.12)
+
+Untuk memisahkan pratinjau `develop` dari rilis produksi `main` di VPS DEPA yang sama (RAM 3,8 GiB, 2 vCPU):
+- **Domain dan isolasi**: `dev.<domain>` (web) dan `api-dev.<domain>` (API) berjalan di direktori terpisah `/opt/pulih-staging` memakai `compose.staging.yml` dan `/opt/pulih-staging/api.env` (Supabase development + `CORS_ORIGINS=https://dev.<domain>`, mode `600`).
+- **Reverse proxy bersama & noindex**: container Caddy di `/opt/pulih` berbagi jaringan eksternal `pulih_edge` ke `pulih-web-staging:3000` dan `pulih-api-staging:3001`, memuat `infra/caddy/sites/staging.caddy` (disalin dari `infra/caddy/staging.caddy.example`) yang menyertakan `X-Robots-Tag "noindex, nofollow"`. Container produksi `web` dan `api` tetap berada khusus di `pulih_internal` sehingga container staging tidak dapat menjangkau jaringan produksi.
+- **Alokasi memori**: produksi `api` 1024m + `web` 768m, staging `api` 768m + `web` 512m, `caddy` 256m (total plafon 3,3 GiB). Menjelang demo/final, stack staging dapat dihentikan sementara (`docker compose -f compose.staging.yml stop`) tanpa memengaruhi produksi.
+- **Auto-deploy terkunci (`develop` saja)**: `.github/workflows/deploy-staging.yml` dipanggil otomatis oleh `release-web.yml` dan `release-api.yml` hanya saat `github.ref == 'refs/heads/develop'`. Branch `main` tidak pernah auto-deploy dan tetap menunggu persetujuan rilis Farros.
+- **Keamanan SSH forced-command**: SSH key khusus staging (disimpan di GitHub Actions Environment `staging` secrets: `STAGING_VPS_HOST`, `STAGING_VPS_USER`, `STAGING_SSH_KEY`, `STAGING_SSH_KNOWN_HOSTS`, plus variabel `STAGING_WEB_URL`) didaftarkan di `/home/deploy/.ssh/authorized_keys` dengan `restrict,command="/opt/pulih-staging/deploy-staging.sh"`. Skrip `deploy-staging.sh` hanya menerima digest immutable `@sha256:...` untuk `web` atau `api`, menyimpan `.env.prev`, dan otomatis melakukan rollback jika pull, start, atau Docker `HEALTHCHECK` gagal.
+- **Rollback manual staging**: hentikan `/opt/pulih-staging` (`docker compose -f compose.staging.yml --env-file .env down`), hapus `/opt/pulih/infra/caddy/sites/staging.caddy`, dan reload Caddy; produksi di `/opt/pulih` tetap tidak terganggu.
+
 ## 5. Checklist bukti penyelesaian WBS 1.11 dan 1.12
 
 WBS 1.11 baru ditandai Selesai di sheet setelah:
