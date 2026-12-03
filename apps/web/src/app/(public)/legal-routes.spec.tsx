@@ -34,7 +34,11 @@ describe("Public legal pages (/ketentuan and /privasi)", () => {
     ).toBeTruthy();
     expect(screen.getByText("Versi 2026-11-30-v1")).toBeTruthy();
     expect(screen.getByText(/Undang-Undang Pelindungan Data Pribadi/)).toBeTruthy();
-    expect(screen.getByText(/tidak mengklaim enkripsi ujung-ke-ujung/i)).toBeTruthy();
+    expect(
+      screen.getByText(/tidak mengklaim enkripsi ujung-ke-ujung/i),
+    ).toBeTruthy();
+    expect(screen.getByText(/VPS DEPA/)).toBeTruthy();
+    expect(screen.getByText(/Cloudflare/)).toBeTruthy();
     expect(
       screen.getByRole("link", { name: "Baca Ketentuan Layanan" }).getAttribute("href"),
     ).toBe("/ketentuan");
@@ -45,11 +49,11 @@ describe("Public legal pages (/ketentuan and /privasi)", () => {
     expect(isProtectedPath("/privasi")).toBe(false);
 
     render(<PublicFooter />);
-    expect(
-      screen.getByRole("link", { name: "Ketentuan Layanan" }).getAttribute("href"),
-    ).toBe("/ketentuan");
-    expect(
-      screen.getByRole("link", { name: "Kebijakan Privasi" }).getAttribute("href"),
-    ).toBe("/privasi");
+    const termsLink = screen.getByRole("link", { name: "Ketentuan Layanan" });
+    const privacyLink = screen.getByRole("link", { name: "Kebijakan Privasi" });
+    expect(termsLink.getAttribute("href")).toBe("/ketentuan");
+    expect(privacyLink.getAttribute("href")).toBe("/privasi");
+    expect(termsLink.className).toContain("focus-visible:outline-ring");
+    expect(privacyLink.className).toContain("focus-visible:outline-ring");
   });
 });

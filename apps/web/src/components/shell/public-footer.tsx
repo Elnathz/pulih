@@ -1,5 +1,17 @@
 import Link from "next/link";
 
+const FOOTER_LINKS = [
+  { href: "/edukasi", label: "Kenali Judol" },
+  { href: "/skrining", label: "Kenali Diri" },
+  { href: "/jeda", label: "Jeda" },
+  { href: "/bantuan", label: "Bantuan Resmi" },
+  { href: "/ketentuan", label: "Ketentuan Layanan" },
+  { href: "/privasi", label: "Kebijakan Privasi" },
+] as const;
+
+const FOOTER_LINK_CLASS =
+  "inline-flex min-h-11 items-center rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+
 export function PublicFooter() {
   return (
     <footer className="border-t border-border bg-muted/40">
@@ -13,42 +25,11 @@ export function PublicFooter() {
         </div>
 
         <nav aria-label="Tautan footer" className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-          <Link
-            href="/edukasi"
-            className="inline-flex min-h-11 items-center text-muted-foreground hover:text-foreground"
-          >
-            Kenali Judol
-          </Link>
-          <Link
-            href="/skrining"
-            className="inline-flex min-h-11 items-center text-muted-foreground hover:text-foreground"
-          >
-            Kenali Diri
-          </Link>
-          <Link
-            href="/jeda"
-            className="inline-flex min-h-11 items-center text-muted-foreground hover:text-foreground"
-          >
-            Jeda
-          </Link>
-          <Link
-            href="/bantuan"
-            className="inline-flex min-h-11 items-center text-muted-foreground hover:text-foreground"
-          >
-            Bantuan Resmi
-          </Link>
-          <Link
-            href="/ketentuan"
-            className="inline-flex min-h-11 items-center text-muted-foreground hover:text-foreground"
-          >
-            Ketentuan Layanan
-          </Link>
-          <Link
-            href="/privasi"
-            className="inline-flex min-h-11 items-center text-muted-foreground hover:text-foreground"
-          >
-            Kebijakan Privasi
-          </Link>
+          {FOOTER_LINKS.map((item) => (
+            <Link key={item.href} href={item.href} className={FOOTER_LINK_CLASS}>
+              {item.label}
+            </Link>
+          ))}
         </nav>
       </div>
     </footer>
