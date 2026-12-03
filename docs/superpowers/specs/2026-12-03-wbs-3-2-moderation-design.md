@@ -11,14 +11,15 @@ WBS `3.2` (`3.2.1` dan `3.2.2`) melengkapi fondasi komunitas WBS `3.1` dengan pu
 2. Penguatan filter teks (`apps/api/src/modules/community/community-text.ts`):
    - Menolak tautan tersamarkan (`hxxps://`, spasi di skema `h t t p s : //`, spasi di shortener `bit . ly /`, `wa . me /`, serta domain dengan spasi di kedua sisi titik seperti `situsgacor . bet`) tanpa memicu false positive pada angka desimal, tanda baca kalimat normal, atau nomor layanan singkat seperti `119`.
 3. Modul `ModerationModule` (`/api/v1/moderation/*`, `@Roles('MODERATOR', 'ADMIN')`, `Cache-Control: no-store`):
-   - `GET /moderation/queue`: antrean FIFO `(createdAt ASC, id ASC)` per `scope` (`POST`, `COMMENT`, `REPORT`). Untuk `REPORT`, mendekripsi `noteCiphertext` menjadi `reporterNote` tanpa pernah mengirim `reporterId` atau `reporterUsername`.
+   - `GET /moderation/queue`: antrean FIFO `(createdAt ASC, id ASC)` per `scope` (`POST`, `COMMENT`, `REPORT`). Untuk `COMMENT`, menyertakan konteks kiriman induk (`targetType`, `targetId`, `targetStatus`, `targetBody`, `targetAuthorId`, `targetAuthorUsername`) serta komentar induk jika balasan (`parentBody`, `parentAuthorUsername`) agar akun murni `MODERATOR` tidak bergantung pada `/community/posts/:id`. Untuk `REPORT`, mendekripsi `noteCiphertext` menjadi `reporterNote` tanpa pernah mengirim `reporterId` atau `reporterUsername`.
    - `POST /moderation/cases/:targetId/decision` (`Idempotency-Key` UUID): state machine ketat dengan row lock `FOR UPDATE`:
      - `APPROVE`: `PENDING -> APPROVED`
      - `HOLD`: `PENDING -> PENDING` (mencatat penahanan di `moderation_actions` dan `audit_logs`)
      - `REJECT`: `PENDING -> REJECTED` (otomatis menutup laporan `OPEN` terkait menjadi `RESOLVED`)
      - `REMOVE`: `PENDING | APPROVED -> REMOVED` (otomatis menutup laporan `OPEN` terkait menjadi `RESOLVED`)
-     - Menolak self-moderation (`403`) dan konflik transisi (`409`).
-   - `POST /moderation/reports/:id/dismiss` (`Idempotency-Key` UUID): menutup laporan `OPEN -> DISMISSED` tanpa menghapus konten.
+     - Menolak self-moderation (`403`) dan konflik transisi (`409`). Replay idempoten mengembalikan `previousStatus`, `newStatus`, dan `resolvedReportsCount` asli dari jejak audit.
+   - `POST /moderation/reports/:id/dismiss` (`Idempotency-Key` UUID): menutup laporan `OPEN -> DISMISSED` tanpa menghapus konten, menolak self-dismissal terhadap konten milik moderator sendiri (`403`).
+   - Katalog resmi `reasonCode` (`moderationReasonCodes`, diekspor ke `@pulih/contracts` untuk sinkronisasi WBS 3.3 & 3.4): `APPROVED_SAFE`, `PROMO_GAMBLING`, `EXTERNAL_LINK_OR_CONTACT`, `HARASSMENT`, `SELF_HARM_CONCERN`, `SPAM`, `NEEDS_MORE_CONTEXT`, `POLICY_VIOLATION`, `NO_VIOLATION`, `APPEAL_ACCEPTED`, `MODERATOR_ON_DUTY`, `NO_MODERATOR_AVAILABLE`, `OTHER`.
    - `GET /moderation/sanctions`, `POST /moderation/sanctions`, `POST /moderation/sanctions/:id/revoke`:
      - `WARN` (`endsAt: null`) dan `SUSPEND` (wajib `durationHours` 1–720 jam agar selalu dapat ditinjau ulang).
      - Menolak sanksi ke diri sendiri (`422`), menolak moderator biasa menyanksi akun `ADMIN` (`403`), dan menolak pencabutan ganda (`409`).
