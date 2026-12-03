@@ -310,8 +310,8 @@ Aturan data skrining:
 | bookmarks | user_id FK, post_id FK | PK user_id+post_id |
 | user_blocks | blocker_id FK, blocked_id FK, created_at | PK pasangan, CHECK ID berbeda |
 | content_reports | reporter_id FK, post_id FK?, comment_id FK?, message_id FK?, reason_code, note_ciphertext?, status enum | Tepat satu target, indeks status dan created_at |
-| moderation_actions | moderator_id FK, report_id FK?, target_type, target_id uuid, decision enum, reason_code, created_at | Indeks target_type dan target_id, diaudit |
-| sanctions | user_id FK, action enum WARN/SUSPEND, reason_code, starts_at, ends_at?, revoked_at? | Indeks user_id dan ends_at |
+| moderation_actions | moderator_id FK, report_id FK?, target_type enum POST/COMMENT, target_id uuid, decision enum APPROVE/HOLD/REJECT/REMOVE, reason_code, note?, created_at | Indeks target_type+target_id+created_at, append-only runtime (`SELECT, INSERT`), diaudit |
+| sanctions | user_id FK, issued_by FK?, revoked_by FK?, action enum WARN/SUSPEND, reason_code, starts_at, ends_at?, revoked_at? | Indeks user_id, action, ends_at |
 
 Ketentuan feed:
 
@@ -621,8 +621,12 @@ Path relatif terhadap `/api/v1`.
 | POST /community/reports | User aktif | Header `Idempotency-Key` UUID, body `targetType` (`POST`/`COMMENT`), `targetId`, `reasonCode`, `note?` (dienkripsi AES-256-GCM). Cegah laporan `OPEN` ganda (`409`) |
 | GET /community/circles | User | Circle aktif, P1 |
 | POST /community/circles/:id/join | User | Join idempotent, P1 |
-| GET /moderation/queue | Moderator | scope, status, cursor |
-| POST /moderation/cases/:id/decision | Moderator | decision, reason, diaudit |
+| GET /moderation/queue | Moderator atau Admin | Query `scope` (`POST`/`COMMENT`/`REPORT`), `status?`, `cursor?`, `limit` (1–50), urutan FIFO. Laporan mendekripsi catatan tanpa `reporterId`/`reporterUsername` |
+| POST /moderation/cases/:targetId/decision | Moderator atau Admin | Header `Idempotency-Key` UUID, body `targetType`, `decision` (`APPROVE`/`HOLD`/`REJECT`/`REMOVE`), `reasonCode`, `note?`, `reportId?`. Kunci baris, tolak self-moderation (`403`) & konflik (`409`), tutup laporan `OPEN` saat `REJECT`/`REMOVE` |
+| POST /moderation/reports/:id/dismiss | Moderator atau Admin | Header `Idempotency-Key` UUID, body `reasonCode`, `note?`. Menutup laporan `OPEN` menjadi `DISMISSED` tanpa menghapus konten |
+| GET, POST /moderation/sanctions dan POST /moderation/sanctions/:id/revoke | Moderator atau Admin | Daftar sanksi (`userId?`, `activeOnly?`), terbitkan `WARN` atau `SUSPEND` (wajib `durationHours` 1–720, tolak self-sanction `422` dan moderator pada admin `403`), serta cabut sanksi aktif (`Idempotency-Key` + audit) |
+| GET dan PUT /moderation/feature-flags/community-write | Moderator atau Admin | Membaca dan mengubah kill switch `community_write_enabled` (`enabled`, `reasonCode`, `Idempotency-Key`) dengan audit `oldEnabled`/`newEnabled` |
+| GET /moderation/audit-logs | Moderator atau Admin | Paginasi cursor `(occurredAt DESC, id DESC)` khusus entitas moderasi (`post`, `comment`, `content_report`, `sanction`, `feature_flag`), metadata minimal tanpa teks sensitif |
 | GET /karya/jobs | User | Daftar tersedia, tanpa profil sensitif |
 | GET /karya/jobs/:id | User | Ketentuan, persyaratan, label pendanaan |
 | POST /partner/jobs | Partner | Buat draft |
