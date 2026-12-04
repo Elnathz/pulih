@@ -232,3 +232,26 @@ Menindaklanjuti review `@Jo9looo` di PR #37 (CHANGES_REQUESTED). Empat temuan bl
 - Branch eksplorasi `feat/figma-public-design` dihapus lokal. Sisa branch: `main`, `develop`, `dev-eln`, `dev-iqbal`, `dev-satria`.
 - Berikutnya di `dev-iqbal`: WBS 3.3 Ruang Cerita memakai UI sendiri sesuai `D-030`, setelah menunggu endpoint komunitas P0 dari Farros. `4.10` UI Keuangan sekarang bisa dimulai karena `4.7` sudah masuk `develop`.
 
+## WBS 3.3.1 Ruang Cerita (4 Des malam)
+
+Implementasi UI Ruang Cerita penuh di `dev-iqbal`, memakai endpoint komunitas P0 yang sudah ada di `apps/api/src/modules/community`.
+
+- Berkas baru `apps/web/src/components/ui/textarea.tsx`: textarea dengan gaya sama seperti `Input` (border, ring, `aria-invalid`).
+- `apps/web/src/lib/api/query-keys.ts`: kunci `communityStatus`, `communityFeed(userId, filterKey)`, `communityMine`, `communityPost`, `communityComments`, `communityBlocks` (semua scoped `user:<id>`).
+- `apps/web/src/features/community/`:
+  - `constants.ts`: tipe dari `@pulih/contracts`, label kategori Indonesia, label status, label alasan moderasi, `formatRelativeId`/`formatDateTimeId` (timezone dipin `Asia/Jakarta` supaya tidak ada hydration drift), `buildCommentTree` (satu level balasan, orphan jadi root), `writeBlockReason` (kill switch + suspend).
+  - `community-api.ts`: `apiRequest` meng-unwrap envelope `{data, meta}`; list pakai `apiRequest<Item[]>` dan `meta.nextCursor`. Semua mutasi memakai `Idempotency-Key` (`crypto.randomUUID`) di `POST` pos/komentar/laporan. Tipe body diambil dari generated schema (`PostEnvelopeDto["data"]` dll).
+  - `post-composer.tsx`: kategori + isi 1000 char, counter, tombol mati saat kill switch/suspend. Reset lewat `key` remount, bukan effect.
+  - `post-card.tsx`: teks saja (tanpa linkify/HTML), menu aksi (sunting/hapus/lapor/blokir), dukung + simpan dengan `aria-pressed`, badge status hanya di Kiriman Saya.
+  - `comment-thread.tsx`: satu level balasan, aksi balas/lapor/blokir, tanpa balas-ke-balasan.
+  - `report-dialog.tsx`: enam alasan pelapor (tanpa kode moderator), catatan ≤500, status terkirim.
+  - `block-list.tsx`: daftar blokir + buka blokir.
+  - `community-workspace.tsx`: tab Feed / Kiriman Saya / Blokir, filter kategori, filter simpan, muat-banyak cursor, dialog hapus, banner kill switch/suspend, notice.
+  - `post-detail.tsx`: kiriman + komentar, form komentar/reply, laporan post & komentar, blokir dari kartu/komentar.
+- Route: `app/(user)/cerita/page.tsx` dari shell placeholder ke workspace; `app/(user)/cerita/[id]/page.tsx` baru dengan `export const instant = false` (params URL + `usePathname` di shell, build blocking, Next 16 `blocking-prerender-dynamic`).
+- Tes: `constants.spec.ts` (tree, kill switch, label, tanggal), `community-workspace.spec.tsx` (kill switch menutup composer, feed tayang, buat pos + Idempotency-Key, dukung PUT + lapor POST), `post-detail.spec.tsx` (balasan bersarang, komentar dengan `parentId`, form komentar tertutup saat belum tayang).
+- Verifikasi: `pnpm --filter @pulih/web lint` exit 0, `typecheck` exit 0, `test` 46 berkas / 222 tes lulus, `build` exit 0 (`/cerita` dan `/cerita/[id]` tergenerasi).
+- Belum teruji: browser authed 360/768/1440 (belum ada akun moderator + seed post `APPROVED`, feed dev kosong), laporan/blokir end-to-end ke DB nyata.
+- Butuh dari Farros: akun moderator/ADMIN dan seed post `APPROVED` untuk smoke; status `community_write_enabled` di dev.
+- Butuh review: Satria (kesesuaian desain/komponen, copy final label), Farros (aturan moderasi, privasi, IDOR endpoint yang dipakai).
+
