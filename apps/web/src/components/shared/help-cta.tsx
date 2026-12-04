@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LifeBuoy } from "lucide-react";
+import { Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -21,9 +21,17 @@ export function HelpCta({
   className,
 }: HelpCtaProps) {
   return (
-    <Button asChild variant={variant} className={cn(className)}>
+    <Button
+      asChild
+      variant={variant}
+      className={cn(
+        variant === "default" &&
+          "bg-warm-cta text-warm-cta-foreground hover:bg-warm-cta/90",
+        className,
+      )}
+    >
       <Link href={href}>
-        <LifeBuoy className="h-4 w-4" aria-hidden="true" />
+        <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span>{label}</span>
       </Link>
     </Button>

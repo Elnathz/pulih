@@ -9,7 +9,7 @@ describe("role-aware navigation", () => {
   it("keeps guest navigation strictly public", () => {
     const items = getNavItemsForRole("guest");
     const hrefs = items.map((item) => item.href);
-    expect(hrefs).toEqual(["/", "/edukasi", "/skrining", "/bantuan"]);
+    expect(hrefs).toEqual(["/", "/fitur", "/edukasi", "/bantuan"]);
   });
 
   it("limits user mobile bottom bar to at most 4 primary items", () => {

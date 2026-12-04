@@ -36,19 +36,19 @@ export const PUBLIC_NAV_ITEMS: readonly NavItem[] = [
     roles: ["guest"],
   },
   {
-    label: "Kenali Judol",
+    label: "Fitur",
+    href: "/fitur",
+    iconKey: "compass",
+    roles: ["guest"],
+  },
+  {
+    label: "Artikel",
     href: "/edukasi",
     iconKey: "book",
     roles: ["guest"],
   },
   {
-    label: "Kenali Diri",
-    href: "/skrining",
-    iconKey: "clipboard",
-    roles: ["guest"],
-  },
-  {
-    label: "Bantuan",
+    label: "Bantuan Resmi",
     href: "/bantuan",
     iconKey: "heart",
     roles: ["guest"],

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { PublicHeader } from "@/components/shell/public-header";
 import { isProtectedPath } from "@/middleware";
 import BantuanPage from "./bantuan/page";
+import FiturPage from "./fitur/page";
 import PublicLayout from "./layout";
 import HomePage from "./page";
 
@@ -23,8 +24,9 @@ afterEach(() => {
 });
 
 describe("Public routes WBS 2.2.1 (/, /bantuan, FAQ, skip link)", () => {
-  it("keeps / and /bantuan publicly accessible without login", () => {
+  it("keeps /, /fitur, and /bantuan publicly accessible without login", () => {
     expect(isProtectedPath("/")).toBe(false);
+    expect(isProtectedPath("/fitur")).toBe(false);
     expect(isProtectedPath("/bantuan")).toBe(false);
   });
 
@@ -50,12 +52,16 @@ describe("Public routes WBS 2.2.1 (/, /bantuan, FAQ, skip link)", () => {
   });
 
   it("renders HomePage hero, Jeda <= 2 clicks CTA, FAQ disclosures, and no false claims", () => {
-    const { container } = render(<HomePage />);
+    const { container } = render(
+      <PublicLayout>
+        <HomePage />
+      </PublicLayout>,
+    );
 
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: /mulai kembali, satu langkah setiap hari/i,
+        name: /masa depan bukan taruhan.*satu langkah setiap hari/i,
       }),
     ).toBeTruthy();
 
@@ -76,6 +82,10 @@ describe("Public routes WBS 2.2.1 (/, /bantuan, FAQ, skip link)", () => {
       screen.getByText(/apakah pulih menggantikan dokter, psikolog/i),
     ).toBeTruthy();
 
+    // Lima pilar explorer: one tab per pillar and a combined panel title.
+    expect(screen.getAllByRole("tab")).toHaveLength(5);
+    expect(screen.getByText("Pemulihan Perilaku: Jeda & Nyala")).toBeTruthy();
+
     // External official links must use noopener noreferrer and omit false promises.
     const text = container.textContent ?? "";
     expect(text).not.toMatch(/24\/7|pertama di dunia/i);
@@ -94,7 +104,7 @@ describe("Public routes WBS 2.2.1 (/, /bantuan, FAQ, skip link)", () => {
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: /bantuan dan rujukan resmi/i,
+        name: /bantuan resmi yang siap mendengarkan, kapan pun dibutuhkan/i,
       }),
     ).toBeTruthy();
 
@@ -108,11 +118,11 @@ describe("Public routes WBS 2.2.1 (/, /bantuan, FAQ, skip link)", () => {
     }
 
     expect(
-      screen.getByText(/direktori & jadwal konselor terverifikasi belum dibuka/i),
+      screen.getByText(/direktori konselor terverifikasi di dalam pulih belum dibuka/i),
     ).toBeTruthy();
 
     const text = container.textContent ?? "";
-    expect(text).not.toMatch(/24\/7|pertama di dunia/i);
+    expect(text).not.toMatch(/24\/7|24 jam|pertama di dunia/i);
 
     const externalLinks = container.querySelectorAll('a[target="_blank"]');
     expect(externalLinks).toHaveLength(4);
@@ -120,5 +130,22 @@ describe("Public routes WBS 2.2.1 (/, /bantuan, FAQ, skip link)", () => {
       expect(anchor.getAttribute("rel")).toContain("noopener");
       expect(anchor.getAttribute("rel")).toContain("noreferrer");
     }
+  });
+
+  it("renders FiturPage with non-clinical/non-wallet boundaries and no false duration claims", () => {
+    const { container } = render(<FiturPage />);
+
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: /ruang kerja tenang untuk menata ulang kendali diri/i,
+      }),
+    ).toBeTruthy();
+    expect(screen.getByText("Bukan Layanan Medis")).toBeTruthy();
+    expect(screen.getByText("Bukan Dompet Digital atau Escrow")).toBeTruthy();
+    expect(screen.getByText("Bukan Alat Pengawasan")).toBeTruthy();
+
+    const text = container.textContent ?? "";
+    expect(text).not.toMatch(/24\/7|24 jam|jeda 3 menit/i);
   });
 });
