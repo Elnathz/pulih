@@ -54,7 +54,7 @@ export function HelpDirectory() {
       </section>
 
       <section aria-labelledby="prioritas-dukungan">
-        <div className="grid items-center gap-10 rounded-lg bg-primary p-6 text-primary-foreground sm:p-10 lg:grid-cols-12">
+        <div className="grid items-center gap-10 rounded-lg bg-primary p-6 text-primary-foreground [--ring:var(--primary-foreground)] sm:p-10 lg:grid-cols-12">
           <div className="flex flex-col gap-5 lg:col-span-7">
             <h2
               id="prioritas-dukungan"

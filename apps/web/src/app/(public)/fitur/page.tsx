@@ -180,7 +180,7 @@ export default function FiturPage() {
 
       <section
         aria-labelledby="jeda"
-        className="grid items-center gap-10 rounded-xl bg-primary p-6 text-primary-foreground sm:p-10 lg:grid-cols-12"
+        className="grid items-center gap-10 rounded-xl bg-primary p-6 text-primary-foreground [--ring:var(--primary-foreground)] sm:p-10 lg:grid-cols-12"
       >
         <div className="flex flex-col gap-5 lg:col-span-6">
           <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-primary-foreground/60">
@@ -303,6 +303,9 @@ export default function FiturPage() {
                 </dd>
               </div>
             </dl>
+            <p className="mt-3 text-[0.6875rem] text-muted-foreground">
+              Angka contoh untuk ilustrasi, bukan data akunmu.
+            </p>
           </div>
 
           <Link href="/keuangan" className={CARD_LINK_CLASS}>

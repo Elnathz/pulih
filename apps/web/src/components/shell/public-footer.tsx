@@ -20,7 +20,7 @@ const FOOTER_LINK_CLASS =
 
 export function PublicFooter() {
   return (
-    <footer className="bg-primary text-primary-foreground">
+    <footer className="bg-primary text-primary-foreground [--ring:var(--primary-foreground)]">
       <div className="mx-auto flex max-w-[1280px] flex-col gap-10 px-4 py-12 sm:px-8">
         <div className="grid gap-8 md:grid-cols-12">
           <div className="flex flex-col gap-3 md:col-span-4">

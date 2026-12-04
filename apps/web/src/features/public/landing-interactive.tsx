@@ -190,7 +190,7 @@ export function LandingInteractiveCalculator() {
   const yearlyIdr = estimate.ok ? estimate.yearlyIdr : BigInt(0);
 
   return (
-    <div className="grid items-center gap-10 rounded-lg bg-primary p-6 text-primary-foreground sm:p-10 lg:grid-cols-12">
+    <div className="grid items-center gap-10 rounded-lg bg-primary p-6 text-primary-foreground [--ring:var(--primary-foreground)] sm:p-10 lg:grid-cols-12">
       <div className="flex flex-col gap-8 lg:col-span-6">
         <div className="flex flex-col gap-3">
           <h2 className="text-2xl font-bold leading-tight tracking-tight sm:text-3xl">
@@ -217,7 +217,7 @@ export function LandingInteractiveCalculator() {
               step={10000}
               value={perSession}
               onChange={(event) => setPerSession(Number(event.target.value))}
-              className="h-2 w-full cursor-pointer accent-warm-cta"
+              className="h-2 w-full cursor-pointer accent-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               aria-label="Nominal rata-rata per sesi"
             />
           </label>
@@ -236,7 +236,7 @@ export function LandingInteractiveCalculator() {
               step={1}
               value={sessionsPerMonth}
               onChange={(event) => setSessionsPerMonth(Number(event.target.value))}
-              className="h-2 w-full cursor-pointer accent-warm-cta"
+              className="h-2 w-full cursor-pointer accent-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               aria-label="Frekuensi per bulan"
             />
           </label>
