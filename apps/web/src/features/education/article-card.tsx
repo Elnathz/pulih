@@ -9,16 +9,12 @@ interface ArticleCardProps {
 }
 
 /**
- * Rough read time for the summary we actually have (the list DTO has no body).
- * Derived, never invented: 200 words/minute, minimum one minute, prefixed with
- * "±" so it reads as an estimate rather than a promise.
+ * The list DTO has no body, so we cannot derive a real read time from it.
+ * Show an honest kind marker instead of a fake "±1 menit baca". A derived
+ * estimate can return once the list DTO exposes an actual word or body count.
  */
-function estimateReadingMinutes(article: PublicArticleSummary): number {
-  const words = `${article.title} ${article.summary}`
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean).length;
-  return Math.max(1, Math.round(words / 200));
+function readingLabel(article: PublicArticleSummary): string {
+  return article.kind === "EXTERNAL" ? "Ringkasan sumber" : "Artikel Pulih";
 }
 
 /**
@@ -50,7 +46,7 @@ const CARD_LINK_CLASS =
 const CATEGORY_EYEBROW_CLASS =
   "text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-warm-cta";
 
-const READING_TIME_CLASS = "text-xs text-muted-foreground";
+const KIND_LABEL_CLASS = "text-xs text-muted-foreground";
 
 function CardLink({ slug, label }: { slug: string; label: string }) {
   return (
@@ -64,7 +60,7 @@ function CardLink({ slug, label }: { slug: string; label: string }) {
 }
 
 export function ArticleCard({ article, featured = false }: ArticleCardProps) {
-  const readingTime = `±${estimateReadingMinutes(article)} menit baca`;
+  const kindLabel = readingLabel(article);
 
   if (featured) {
     return (
@@ -77,7 +73,7 @@ export function ArticleCard({ article, featured = false }: ArticleCardProps) {
             <span aria-hidden="true" className="text-xs text-muted-foreground">
               ·
             </span>
-            <span className={READING_TIME_CLASS}>{readingTime}</span>
+            <span className={KIND_LABEL_CLASS}>{kindLabel}</span>
           </div>
           <h2 className="text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl">
             <Link
@@ -105,7 +101,7 @@ export function ArticleCard({ article, featured = false }: ArticleCardProps) {
           <span className={CATEGORY_EYEBROW_CLASS}>
             {article.category.name}
           </span>
-          <span className={READING_TIME_CLASS}>{readingTime}</span>
+          <span className={KIND_LABEL_CLASS}>{kindLabel}</span>
         </div>
         <h3 className="text-lg font-bold leading-snug tracking-tight text-foreground">
           <Link

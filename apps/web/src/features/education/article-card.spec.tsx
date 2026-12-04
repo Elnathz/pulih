@@ -19,12 +19,19 @@ const article: PublicArticleSummary = {
 };
 
 describe("ArticleCard", () => {
-  it("renders title, category, and a derived reading time", () => {
+  it("labels the card from the DTO kind instead of a fake read time", () => {
     render(<ArticleCard article={article} />);
 
     expect(screen.getByText("Mengenali dorongan bermain")).toBeTruthy();
     expect(screen.getByText("Kenali Judol")).toBeTruthy();
-    expect(screen.getByText(/menit baca/)).toBeTruthy();
+    expect(screen.getByText("Artikel Pulih")).toBeTruthy();
+    expect(screen.queryByText(/menit baca/)).toBeNull();
+  });
+
+  it("labels external articles as a source summary", () => {
+    render(<ArticleCard article={{ ...article, kind: "EXTERNAL" }} />);
+
+    expect(screen.getByText("Ringkasan sumber")).toBeTruthy();
   });
 
   it("links to the detail route using the slug", () => {
