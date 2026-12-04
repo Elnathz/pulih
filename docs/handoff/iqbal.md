@@ -208,5 +208,19 @@ Terakhir diperbarui: 4 Des 2026
 
 - PR #37 (`dev-iqbal` -> `develop`) CI hijau dan Farros approved. Gate: jangan merge sebelum Satria review desain/aset.
 - Catatan minor Farros diterapkan: badge kartu `03 / Keuangan privat` di `/fitur` diganti `Contoh - Catatan manual` supaya angka sintetis tidak terbaca data nyata atau tersimpan lokal.
-- D-029 dicatat: UI publik/workspace P0 dikerjakan sendiri memakai token/komponen yang ada selama frame WBS 3.5 belum turun. Satria tetap pemilik keputusan visual akhir.
+- D-030 dicatat: UI publik/workspace P0 dikerjakan sendiri memakai token/komponen yang ada selama frame WBS 3.5 belum turun. Satria tetap pemilik keputusan visual akhir. (Awalnya ditulis D-029, digeser ke D-030 karena D-029 dipakai `dev-eln` untuk allowlist unggahan Karya.)
 - Issue #35 (Google OAuth P1): komentar dikirim, menunggu Farros aktifkan provider Google di Supabase dev dan keputusan naskah privasi. Dikerjakan setelah PR #37 merge dan P0 tidak macet.
+
+## Perbaikan review Satria (4 Des malam)
+
+Menindaklanjuti review `@Jo9looo` di PR #37 (CHANGES_REQUESTED). Empat temuan blocking dan tiga minor dibereskan:
+
+- **Focus ring di permukaan `bg-primary`**: kontainer hijau (`public-footer.tsx`, `help-directory.tsx`, `landing-interactive.tsx` kalkulator, `fitur/page.tsx` band Jeda) meng-override lokal `[--ring:var(--primary-foreground)]` sehingga cincin fokus jadi putih dan terlihat (sebelumnya `#184735` di atas `#184735` = 1:1). Slider kalkulator `accent-warm-cta` (1.58:1) diganti `accent-secondary` (`#e9f1ec`, 9.17:1) dan diberi `focus-visible:outline`.
+- **Estimasi baca palsu** (`article-card.tsx`): `estimateReadingMinutes` hanya menghitung judul + ringkasan sehingga selalu `±1 menit baca`. Diganti label jujur dari DTO: `Artikel Pulih` atau `Ringkasan sumber` (dari `kind`). Bisa dikembalikan setelah DTO list punya hitungan kata dari `body`.
+- **Aset merek**: `pulih-mark-mono.svg` ditambah garis napas agar konsisten dengan varian lain.
+- **Copy `/fitur`**: badge `Contoh · Catatan manual` (dari catatan Farros) plus caption "Angka contoh untuk ilustrasi, bukan data akunmu".
+- **Minor**: `article-search.tsx` ikon kaca jadi tombol submit (perbaiki celah Enter-only dan `×` native). `hero-device.tsx` raw hex dipindah ke token `--device-button` dan `--device-shadow`. `pulih-mark.tsx` `role="img"` dihapus dan tile varian inverse pakai token `--brand-mark-inverse` (`#e3f0eb`), selaras `pulih-mark-inverse.svg`.
+- **Renumber**: D-029 (own-ui) digeser ke **D-030** karena D-029 dipakai `dev-eln`.
+- Verifikasi: `lint`/`typecheck` exit 0, `test` 43 berkas / 207 tes lulus, `build` exit 0. Browser: tanpa overflow horizontal di 360/768/1440 untuk `/`, `/fitur`, `/edukasi`, `/bantuan`; 0 console error; computed `--ring` = `#fff` di footer, kalkulator, band Jeda; slider accent `rgb(233,241,236)`.
+- Catatan review Satria soal `article-search.tsx`: tombol submit dibuat, tapi link "Reset pencarian" kedua tidak ditambah karena halaman sudah punya satu di empty state.
+
