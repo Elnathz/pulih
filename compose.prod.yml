@@ -22,8 +22,8 @@ services:
       - "3001"
     security_opt:
       - no-new-privileges:true
-    mem_limit: 1536m
-    cpus: 1.5
+    mem_limit: 1024m
+    cpus: 1.25
     logging:
       driver: json-file
       options:
@@ -44,8 +44,8 @@ services:
       - "3000"
     security_opt:
       - no-new-privileges:true
-    mem_limit: 1024m
-    cpus: 1.0
+    mem_limit: 768m
+    cpus: 0.75
     logging:
       driver: json-file
       options:
@@ -68,8 +68,11 @@ services:
     environment:
       API_DOMAIN: ${API_DOMAIN:?Set API_DOMAIN (e.g. api.example.com) in .env}
       WEB_DOMAIN: ${WEB_DOMAIN:?Set WEB_DOMAIN (e.g. example.com) in .env}
+      STAGING_API_DOMAIN: ${STAGING_API_DOMAIN:-}
+      STAGING_WEB_DOMAIN: ${STAGING_WEB_DOMAIN:-}
     volumes:
       - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./infra/caddy/sites:/etc/caddy/sites:ro
       - caddy_data:/data
       - caddy_config:/config
     security_opt:
@@ -83,9 +86,13 @@ services:
         max-file: "3"
     networks:
       - pulih_internal
+      - pulih_edge
 
 networks:
   pulih_internal:
+    driver: bridge
+  pulih_edge:
+    name: pulih_edge
     driver: bridge
 
 volumes:

@@ -23,6 +23,9 @@ import type { Request } from 'express';
 import { Roles } from '../auth/auth.decorators.js';
 import type { RequestIdentity } from '../auth/auth.service.js';
 import {
+  AdminDisputeEnvelopeDto,
+  AdminDisputeListEnvelopeDto,
+  AdminDisputesQueryDto,
   AdminJobDecisionDto,
   AdminJobsQueryDto,
   AdminPartnerDecisionDto,
@@ -31,6 +34,7 @@ import {
   KaryaJobListEnvelopeDto,
   PartnerListEnvelopeDto,
   PartnerProfileEnvelopeDto,
+  ResolveDisputeDto,
 } from './karya.dto.js';
 import { KaryaService, type KaryaActor } from './karya.service.js';
 
@@ -106,6 +110,32 @@ export class AdminKaryaController {
     @Req() request: KaryaRequest,
   ): Promise<KaryaJobEnvelopeDto> {
     const data = await this.karya.decideAdminJob(
+      id,
+      body,
+      actorOf(request),
+      requireIdempotencyKey(key),
+    );
+    return { data };
+  }
+
+  @Get('disputes')
+  @ApiOkResponse({ type: AdminDisputeListEnvelopeDto })
+  listDisputes(
+    @Query() query: AdminDisputesQueryDto,
+  ): Promise<AdminDisputeListEnvelopeDto> {
+    return this.karya.listAdminDisputes(query);
+  }
+
+  @Post('disputes/:id/resolve')
+  @ApiHeader({ name: 'Idempotency-Key', required: true, description: 'UUID v4' })
+  @ApiCreatedResponse({ type: AdminDisputeEnvelopeDto })
+  async resolveDispute(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: ResolveDisputeDto,
+    @Headers('idempotency-key') key: string | undefined,
+    @Req() request: KaryaRequest,
+  ): Promise<AdminDisputeEnvelopeDto> {
+    const data = await this.karya.resolveDispute(
       id,
       body,
       actorOf(request),

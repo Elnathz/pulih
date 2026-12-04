@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  Body,
   Controller,
   ForbiddenException,
   Get,
@@ -22,12 +23,16 @@ import type { Request } from 'express';
 import { Roles } from '../auth/auth.decorators.js';
 import type { RequestIdentity } from '../auth/auth.service.js';
 import {
+  CreateSubmissionDto,
+  JobDisputeEnvelopeDto,
   KaryaAssignmentEnvelopeDto,
   KaryaAssignmentListEnvelopeDto,
   KaryaAssignmentsQueryDto,
   KaryaJobEnvelopeDto,
   KaryaJobListEnvelopeDto,
   KaryaJobsQueryDto,
+  OpenDisputeDto,
+  ReviewSubmissionDto,
   SkillListEnvelopeDto,
 } from './karya.dto.js';
 import { KaryaService, type KaryaActor } from './karya.service.js';
@@ -134,6 +139,63 @@ export class KaryaController {
   ): Promise<KaryaAssignmentEnvelopeDto> {
     const data = await this.karya.startAssignment(
       id,
+      actorOf(request),
+      requireIdempotencyKey(key),
+    );
+    return { data };
+  }
+
+  @Post('assignments/:id/submissions')
+  @Roles('USER')
+  @ApiHeader({ name: 'Idempotency-Key', required: true, description: 'UUID v4' })
+  @ApiCreatedResponse({ type: KaryaAssignmentEnvelopeDto })
+  async createSubmission(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: CreateSubmissionDto,
+    @Headers('idempotency-key') key: string | undefined,
+    @Req() request: KaryaRequest,
+  ): Promise<KaryaAssignmentEnvelopeDto> {
+    const data = await this.karya.createSubmission(
+      id,
+      body,
+      actorOf(request),
+      requireIdempotencyKey(key),
+    );
+    return { data };
+  }
+
+  @Post('submissions/:id/review')
+  @Roles('PARTNER')
+  @ApiHeader({ name: 'Idempotency-Key', required: true, description: 'UUID v4' })
+  @ApiCreatedResponse({ type: KaryaAssignmentEnvelopeDto })
+  async reviewSubmission(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: ReviewSubmissionDto,
+    @Headers('idempotency-key') key: string | undefined,
+    @Req() request: KaryaRequest,
+  ): Promise<KaryaAssignmentEnvelopeDto> {
+    const data = await this.karya.reviewSubmission(
+      id,
+      body,
+      actorOf(request),
+      requireIdempotencyKey(key),
+    );
+    return { data };
+  }
+
+  @Post('assignments/:id/disputes')
+  @Roles('USER', 'PARTNER')
+  @ApiHeader({ name: 'Idempotency-Key', required: true, description: 'UUID v4' })
+  @ApiCreatedResponse({ type: JobDisputeEnvelopeDto })
+  async openDispute(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: OpenDisputeDto,
+    @Headers('idempotency-key') key: string | undefined,
+    @Req() request: KaryaRequest,
+  ): Promise<JobDisputeEnvelopeDto> {
+    const data = await this.karya.openDispute(
+      id,
+      body,
       actorOf(request),
       requireIdempotencyKey(key),
     );

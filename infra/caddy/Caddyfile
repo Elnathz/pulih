@@ -14,7 +14,7 @@
 
 	reverse_proxy web:3000 {
 		health_uri /
-		health_interval 30s
+		health_interval 5s
 		health_timeout 5s
 	}
 }
@@ -32,7 +32,10 @@
 	# Caddy automatically proxies WebSocket upgrades (wss://) for /socket.io/*.
 	reverse_proxy api:3001 {
 		health_uri /api/v1/health
-		health_interval 30s
+		health_interval 5s
 		health_timeout 5s
 	}
 }
+
+# Optional drop-in sites (for example staging.caddy when hosting develop staging on the same VPS).
+import /etc/caddy/sites/*.caddy

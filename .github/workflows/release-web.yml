@@ -15,24 +15,34 @@ on:
       - apps/web/**
       - packages/contracts/**
       - compose.prod.yml
+      - compose.staging.yml
       - infra/caddy/Caddyfile
+      - infra/caddy/staging.caddy.example
+      - infra/scripts/deploy-staging.sh
+      - infra/scripts/test-deploy-staging.sh
       - .dockerignore
       - package.json
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
       - .github/workflows/release-web.yml
+      - .github/workflows/deploy-staging.yml
   push:
     branches: [develop, main]
     paths:
       - apps/web/**
       - packages/contracts/**
       - compose.prod.yml
+      - compose.staging.yml
       - infra/caddy/Caddyfile
+      - infra/caddy/staging.caddy.example
+      - infra/scripts/deploy-staging.sh
+      - infra/scripts/test-deploy-staging.sh
       - .dockerignore
       - package.json
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
       - .github/workflows/release-web.yml
+      - .github/workflows/deploy-staging.yml
   workflow_dispatch:
 
 permissions:
@@ -58,8 +68,12 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
-      - name: Validate Compose and Caddyfile syntax
+      - name: Validate Compose, Caddyfile, and staging deploy script
         run: |
+          bash -n infra/scripts/deploy-staging.sh
+          bash -n infra/scripts/test-deploy-staging.sh
+          bash infra/scripts/test-deploy-staging.sh
+
           API_IMAGE=ghcr.io/elnathz/pulih-api:smoke \
           WEB_IMAGE=ghcr.io/elnathz/pulih-web:smoke \
           API_DOMAIN=api.example.invalid \
@@ -67,10 +81,26 @@ jobs:
           API_ENV_FILE=apps/api/.env.example \
             docker compose -f compose.prod.yml config --quiet
 
+          API_IMAGE=ghcr.io/elnathz/pulih-api:smoke \
+          WEB_IMAGE=ghcr.io/elnathz/pulih-web:smoke \
+          API_ENV_FILE=apps/api/.env.example \
+            docker compose -f compose.staging.yml config --quiet
+
           docker run --rm \
             -e API_DOMAIN=api.example.invalid \
             -e WEB_DOMAIN=example.invalid \
             -v "$PWD/infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            -v "$PWD/infra/caddy/sites:/etc/caddy/sites:ro" \
+            caddy:2-alpine \
+            caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
+          docker run --rm \
+            -e API_DOMAIN=api.example.invalid \
+            -e WEB_DOMAIN=example.invalid \
+            -e STAGING_API_DOMAIN=api-dev.example.invalid \
+            -e STAGING_WEB_DOMAIN=dev.example.invalid \
+            -v "$PWD/infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            -v "$PWD/infra/caddy/staging.caddy.example:/etc/caddy/sites/staging.caddy:ro" \
             caddy:2-alpine \
             caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 
@@ -145,6 +175,8 @@ jobs:
       (github.event_name == 'push' && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main'))
       || (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main'))
     environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
+    outputs:
+      image_ref: ${{ steps.record.outputs.image_ref }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -308,6 +340,7 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Record immutable digest in job summary
+        id: record
         env:
           TARGET_ENV: ${{ steps.pubvars.outputs.target_env }}
           API_URL: ${{ steps.pubvars.outputs.api_url }}
@@ -315,6 +348,7 @@ jobs:
           IMAGE_TAGS: ${{ steps.meta.outputs.tags }}
         run: |
           image_repo="ghcr.io/${GITHUB_REPOSITORY,,}-web"
+          echo "image_ref=${image_repo}@${IMAGE_DIGEST}" >> "$GITHUB_OUTPUT"
           {
             echo "## Pulih Web Image Published"
             echo ""
@@ -326,3 +360,15 @@ jobs:
               [ -n "$tag" ] && echo "  - \`${tag}\`"
             done <<< "$IMAGE_TAGS"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy-staging:
+    name: Auto-deploy web to staging (develop)
+    needs: publish-ghcr
+    if: >-
+      github.ref == 'refs/heads/develop'
+      && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    uses: ./.github/workflows/deploy-staging.yml
+    with:
+      service: web
+      image_ref: ${{ needs.publish-ghcr.outputs.image_ref }}
+    secrets: inherit
