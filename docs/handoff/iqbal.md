@@ -224,3 +224,11 @@ Menindaklanjuti review `@Jo9looo` di PR #37 (CHANGES_REQUESTED). Empat temuan bl
 - Verifikasi: `lint`/`typecheck` exit 0, `test` 43 berkas / 207 tes lulus, `build` exit 0. Browser: tanpa overflow horizontal di 360/768/1440 untuk `/`, `/fitur`, `/edukasi`, `/bantuan`; 0 console error; computed `--ring` = `#fff` di footer, kalkulator, band Jeda; slider accent `rgb(233,241,236)`.
 - Catatan review Satria soal `article-search.tsx`: tombol submit dibuat, tapi link "Reset pencarian" kedua tidak ditambah karena halaman sudah punya satu di empty state.
 
+## PR #37 merged dan sinkronisasi `develop` (4 Des malam)
+
+- PR #37 merge ke `develop` lewat merge commit `ac99217` (Farros merge 14:03, setelah approval ulang Satria di `13:46` dan CI hijau). PR #34 juga sudah merged sebelumnya (`4c8ae28`).
+- PR #38 (`[4.7] Finance ledger`, Farros) merge `4200507` empat detik setelahnya. `dev-iqbal` sudah di-merge ulang dari `origin/develop` sehingga HEAD lokal = `4200507`, tidak ada konflik.
+- Verifikasi lokal pasca-merge: `@pulih/contracts` build exit 0, `@pulih/web` `typecheck`/`lint` exit 0, `test` 43 berkas / 207 tes lulus, `build` exit 0.
+- Branch eksplorasi `feat/figma-public-design` dihapus lokal. Sisa branch: `main`, `develop`, `dev-eln`, `dev-iqbal`, `dev-satria`.
+- Berikutnya di `dev-iqbal`: WBS 3.3 Ruang Cerita memakai UI sendiri sesuai `D-030`, setelah menunggu endpoint komunitas P0 dari Farros. `4.10` UI Keuangan sekarang bisa dimulai karena `4.7` sudah masuk `develop`.
+
