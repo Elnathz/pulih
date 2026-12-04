@@ -1023,6 +1023,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceController_listCategories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceController_listTransactions"];
+        put?: never;
+        post: operations["FinanceController_createTransaction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/transactions/{id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceController_voidTransaction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceController_getSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2322,6 +2386,122 @@ export interface components {
         };
         SignedDownloadEnvelopeDto: {
             data: components["schemas"]["SignedDownloadDto"];
+        };
+        FinanceCategoryItemDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            label: string;
+            /** @enum {string} */
+            direction: "INCOME" | "EXPENSE";
+            isGamblingRelated: boolean;
+            isSystem: boolean;
+        };
+        FinanceCategoryListEnvelopeDto: {
+            data: components["schemas"]["FinanceCategoryItemDto"][];
+        };
+        FinanceTransactionCategoryRefDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            label: string;
+            /** @enum {string} */
+            direction: "INCOME" | "EXPENSE";
+            isGamblingRelated: boolean;
+        };
+        FinanceTransactionItemDto: {
+            /** Format: uuid */
+            id: string;
+            category: components["schemas"]["FinanceTransactionCategoryRefDto"];
+            /** @enum {string} */
+            direction: "INCOME" | "EXPENSE";
+            /** @example 250000 */
+            amountIdr: string;
+            /**
+             * Format: date
+             * @example 2026-12-03
+             */
+            occurredOn: string;
+            note?: string | null;
+            /** @enum {string} */
+            sourceType: "MANUAL" | "KARYA" | "DEBT";
+            /** Format: uuid */
+            sourceId?: string | null;
+            /** Format: date-time */
+            voidedAt?: string | null;
+            voidReason?: string | null;
+            /** Format: uuid */
+            replacementOf?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        FinanceCursorMetaDto: {
+            nextCursor?: string | null;
+        };
+        FinanceTransactionListEnvelopeDto: {
+            data: components["schemas"]["FinanceTransactionItemDto"][];
+            meta: components["schemas"]["FinanceCursorMetaDto"];
+        };
+        CreateTransactionDto: {
+            /** Format: uuid */
+            categoryId: string;
+            /** @enum {string} */
+            direction: "INCOME" | "EXPENSE";
+            /**
+             * @description Strictly positive integer IDR string without separators or decimals
+             * @example 250000
+             */
+            amountIdr: string;
+            /**
+             * Format: date
+             * @example 2026-12-03
+             */
+            occurredOn: string;
+            note?: string;
+        };
+        FinanceTransactionEnvelopeDto: {
+            data: components["schemas"]["FinanceTransactionItemDto"];
+        };
+        VoidTransactionDto: {
+            reason: string;
+            replacement?: components["schemas"]["CreateTransactionDto"];
+        };
+        VoidTransactionResultDto: {
+            voided: components["schemas"]["FinanceTransactionItemDto"];
+            replacement?: components["schemas"]["FinanceTransactionItemDto"] | null;
+        };
+        VoidTransactionEnvelopeDto: {
+            data: components["schemas"]["VoidTransactionResultDto"];
+        };
+        FinanceCategorySummaryDto: {
+            /** Format: uuid */
+            categoryId: string;
+            categoryCode: string;
+            categoryLabel: string;
+            /** @enum {string} */
+            direction: "INCOME" | "EXPENSE";
+            isGamblingRelated: boolean;
+            totalIdr: string;
+            count: number;
+        };
+        FinanceSummaryDto: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            totalIncomeIdr: string;
+            totalExpenseIdr: string;
+            netCashflowIdr: string;
+            isDeficit: boolean;
+            gamblingExpenseIdr: string;
+            activeCount: number;
+            byCategory: components["schemas"]["FinanceCategorySummaryDto"][];
+            disclaimer: string;
+        };
+        FinanceSummaryEnvelopeDto: {
+            data: components["schemas"]["FinanceSummaryDto"];
         };
     };
     responses: never;
@@ -4233,6 +4413,128 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SignedDownloadEnvelopeDto"];
+                };
+            };
+        };
+    };
+    FinanceController_listCategories: {
+        parameters: {
+            query?: {
+                direction?: "INCOME" | "EXPENSE";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceCategoryListEnvelopeDto"];
+                };
+            };
+        };
+    };
+    FinanceController_listTransactions: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                direction?: "INCOME" | "EXPENSE";
+                categoryId?: string;
+                includeVoided?: boolean;
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTransactionListEnvelopeDto"];
+                };
+            };
+        };
+    };
+    FinanceController_createTransaction: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTransactionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceTransactionEnvelopeDto"];
+                };
+            };
+        };
+    };
+    FinanceController_voidTransaction: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoidTransactionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoidTransactionEnvelopeDto"];
+                };
+            };
+        };
+    };
+    FinanceController_getSummary: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceSummaryEnvelopeDto"];
                 };
             };
         };

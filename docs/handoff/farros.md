@@ -5,6 +5,14 @@ Hanya Farros dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian
 
 Terakhir diperbarui: 4 Des 2026.
 
+## Serah terima F05 Keuangan Ledger Transaksi IDR dan Summary WBS 4.7
+
+- WBS 4.7.1 (F05 Keuangan — ledger transaksi IDR, kepemilikan ketat, void+replacement atomik, dan summary periode) selesai diimplementasikan di `dev-eln` sesuai [rancangan 2026-12-04](../superpowers/specs/2026-12-04-wbs-4-7-finance-ledger-design.md), `PRD FR-05.1 / FR-05.4 / AC-05`, dan `TDD 4.6 / 5.3 / 6.2`:
+  - Migrasi `20261204033000_finance_ledger` menambahkan 2 enum (`TransactionDirection`, `TransactionSourceType`) dan 2 tabel di `pulih_private` (`transaction_categories` dengan 10 kategori sistem awal termasuk `GAMBLING_LOSS` privat; `transactions` dengan `BIGINT amount_idr > 0`, enkripsi catatan, partial unique index sumber & replacement, serta tanpa `DELETE` runtime).
+  - Kontrak API baru di `@pulih/contracts` (`@Roles('USER')`, `no-store`): `GET /finance/categories`, `GET /finance/transactions`, `POST /finance/transactions` (`Idempotency-Key`), `POST /finance/transactions/:id/void` (`Idempotency-Key`, mendukung `replacement` atomik), dan `GET /finance/summary`.
+  - Iqbal (WBS 4.10 Keuangan UI): kirim `amountIdr` sebagai string integer positif tanpa titik/koma (`"250000"`), kirim `Idempotency-Key` UUID pada tambah transaksi dan void/koreksi, tampilkan `summary.disclaimer` secara eksplisit (bukan saldo rekening bank/dompet), tampilkan defisit negatif jujur saat `summary.isDeficit === true`, serta tampilkan `gamblingExpenseIdr` hanya pada kartu privat pengguna sendiri. Untuk koreksi nominal/kategori, panggil `POST /finance/transactions/:id/void` dengan `reason` + objek `replacement` agar transaksi lama di-void dan pengganti tercatat atomik tanpa double-counting.
+- Lanjutan berikutnya: WBS 4.8 (Debt planner, pembayaran utang atomik tanpa pengurangan ganda, proyeksi jujur, dan alokasi goal) serta WBS 4.9 (impor opsional pembayaran Karya `PAID` ke ledger).
+
 ## Serah terima Karya Signed Upload Privat, Bukti Bayar, dan Konfirmasi Pekerja WBS 4.4 (F04)
 
 - WBS 4.4.1 (F04 Karya — signed upload/download privat, bukti pembayaran mitra, dan konfirmasi pekerja) selesai diimplementasikan di `dev-eln` sesuai [rancangan 2026-12-04](../superpowers/specs/2026-12-04-wbs-4-4-karya-payments-uploads-design.md), `PRD FR-04.4 / AC-04`, `TDD 4.5 / 5.2 / 6.2 / 8`, dan `D-029` (tanpa migrasi DB baru; memakai tabel `pulih_private.job_payments` dari WBS 4.3):
