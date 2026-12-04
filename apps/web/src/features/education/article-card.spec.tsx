@@ -19,13 +19,19 @@ const article: PublicArticleSummary = {
 };
 
 describe("ArticleCard", () => {
-  it("renders title, category, and reviewed date in Indonesian format", () => {
+  it("labels the card from the DTO kind instead of a fake read time", () => {
     render(<ArticleCard article={article} />);
 
     expect(screen.getByText("Mengenali dorongan bermain")).toBeTruthy();
     expect(screen.getByText("Kenali Judol")).toBeTruthy();
-    expect(screen.getByText(/25 Nov 2026/)).toBeTruthy();
-    expect(screen.getByText(/Tim Editorial Pulih/)).toBeTruthy();
+    expect(screen.getByText("Artikel Pulih")).toBeTruthy();
+    expect(screen.queryByText(/menit baca/)).toBeNull();
+  });
+
+  it("labels external articles as a source summary", () => {
+    render(<ArticleCard article={{ ...article, kind: "EXTERNAL" }} />);
+
+    expect(screen.getByText("Ringkasan sumber")).toBeTruthy();
   });
 
   it("links to the detail route using the slug", () => {
@@ -35,9 +41,10 @@ describe("ArticleCard", () => {
     expect(link.getAttribute("href")).toBe("/edukasi/mengenali-dorongan");
   });
 
-  it("labels an external summary differently from an internal article", () => {
-    render(<ArticleCard article={{ ...article, kind: "EXTERNAL" }} />);
+  it("keeps the reviewed date off the list card", () => {
+    render(<ArticleCard article={article} />);
 
-    expect(screen.getByText("Ringkasan sumber")).toBeTruthy();
+    expect(screen.queryByText(/25 Nov 2026/)).toBeNull();
+    expect(screen.queryByText(/Tim Editorial Pulih/)).toBeNull();
   });
 });

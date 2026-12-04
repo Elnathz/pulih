@@ -9,7 +9,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
       <main
         id="konten"
         tabIndex={-1}
-        className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 focus:outline-none sm:px-6"
+        className="mx-auto w-full max-w-[1280px] flex-1 px-5 py-10 focus:outline-none sm:px-8 sm:py-12"
       >
         {children}
       </main>

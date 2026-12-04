@@ -3,7 +3,7 @@
 Pemilik: Iqbal (Frontend Engineer). Branch kerja: `dev-iqbal`.
 Hanya Iqbal dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: 3 Des 2026
+Terakhir diperbarui: 4 Des 2026
 
 ## Status terakhir
 
@@ -162,3 +162,65 @@ Terakhir diperbarui: 3 Des 2026
 - Farros: isi `CONSENT_CURRENT_VERSIONS` (`{"terms":{"version":...,"documentUrl":"https://..."},"privacy":{...}}`) di dev supaya uji browser end-to-end PR #9 lolos sampai `/dashboard`, terapkan migrasi `20261130150000_education_editorial` di dev untuk WBS 2.2, serta rotasi rahasia/password dev sebelum dipakai bersama/produksi.
 - Farros: konfirmasi status WBS 1.6 (sheet menulis Selesai, UI-UX-Brief bagian 3 mendaftar 20 komponen, repo punya 14 primitif).
 - Satria: review tampilan form auth, `/onboarding`, dan `/pengaturan` terhadap frame 2.11.1 dan 2.11.2, lalu kirim `docs/design/tokens.md` dari WBS 1.4, serta siapkan DKIM/DMARC Brevo saat domain final ditetapkan.
+
+## Figma Public Redesign (`feat/figma-public-design`) — 4 Des
+
+- Branch eksplorasi `feat/figma-public-design` (di luar 5 branch standar AGENTS 11.1, belum dibuka PR). Isinya rombak UI publik mengikuti frame Figma PULIH TECHCOMFEST (file `W1G618brdZXX1Z6Gi2tMkI`): Beranda `362:661`, Fitur `362:1590`, Bantuan `362:1880`, Edukasi `362:1322`, Logo `385:282`, Palet `362:1059`.
+- Token Figma diterapkan di `apps/web/src/app/globals.css` (Forest Green `#184735`, Warm Terracotta `#8e4a1f`, Soft Sage, Surface Cream, dll). Revisi 4 Des: font display Fraunces dilepas, judul memakai Plus Jakarta Sans sesuai frame publik. Nilai dan kontras dicatat di `docs/design/tokens.md`.
+- Logo baru "Jeda & Napas" (dua batang jeda + garis napas) digambar inline di `apps/web/src/components/shared/pulih-mark.tsx` serta diekspor ke `apps/web/public/brand/pulih-mark.svg`, `pulih-mark-inverse.svg`, `pulih-mark-mono.svg`, dan favicon `apps/web/src/app/icon.svg`. `jeda-clock.svg` lama dihapus. Aset dan lisensi dicatat di `docs/design/ASSETS.md`.
+- Perubahan halaman:
+  - Header `public-header.tsx`: logo memakai `PulihMark`.
+  - Footer `public-footer.tsx`: ditulis ulang, kolom Panduan & Alat, Bantuan Resmi, Privasi & Keamanan. Tombol "Keluar Cepat (Quick Exit)" dan `apps/web/src/components/shared/quick-exit.tsx` dihapus pada revisi 4 Des (tidak diminta frame terbaru).
+  - Navigasi publik `apps/web/src/lib/navigation.ts`: `Kenali Judol` -> `Artikel`, dan `Kenali Diri` diganti `Fitur` ke route baru `/fitur` (eksplorasi; lihat blocker route).
+  - Route baru `/fitur` (`apps/web/src/app/(public)/fitur/page.tsx`): hero + pratinjau, band hijau Jeda, dua kartu Nyala/Keuangan berwidget contoh, alat bantu lain, dan bagian batas peran (non-klinis, non-dompet, non-pengawasan).
+  - `/bantuan` (`features/public/help-directory.tsx`, `official-help.ts`): hero, kartu hijau prioritas Healing119, direktori nasional gaya baris, langkah pertama 01-03, catatan transparan. Tetap 4 kanal terverifikasi; item `Satgas PASTI / OJK 157` dari Figma tidak dipakai karena belum terverifikasi.
+  - `/edukasi` (`page.tsx`, `article-card.tsx`, `article-search.tsx`): judul baru, kartu unggulan lebar + grid, chip kategori, banner refleksi. Cover pakai bidang token bergradien (cincin napas + garis terakota), bukan foto Figma (lisensi belum jelas).
+  - Landing `(public)/page.tsx`: rapikan hero, kartu etika gaya baris, hapus bagian kanal bantuan ringkas (pindah ke `/bantuan`). Bagian artikel pilihan memakai kartu ber-cover besar dengan eyebrow kategori, judul, ringkasan, dan tautan `Baca ringkasan` seperti frame `362:902`.
+- Revisi 4 Des (pass kesesuaian Figma):
+  - Beranda: tiga kartu artikel pilihan jadi kartu ber-cover penuh (bukan baris teks), grid 2 kolom di tablet dan 3 kolom di desktop; kartu memuat kategori, jenis, tanggal tinjauan, ringkasan, dan `Baca ringkasan`.
+  - `/fitur`: kartu Nyala memakai eyebrow `02 / NYALA · CATATAN HARIAN`, judul, deskripsi, kartu dalam 7 lingkaran hari (6 tercentang, satu `–`, hari terakhir outline terakota) plus footer `Sen 01: Provisional` / `Hari berat tetap dihitung sebagai proses`. Kartu Keuangan mengikuti pola yang sama (panel `bg-muted`, dua metrik, footer `Lihat Keuangan`).
+  - `/edukasi`: kartu unggulan dengan cover besar di kolom kanan dan grid kartu ber-cover; cover placeholder dibuat lebih menarik (gradien sage, cincin, aksen terakota) tanpa aset berlisensi tidak jelas.
+  - Hero device `hero-device.tsx`: shell 310x650 dengan bezel 5px, radius luar 37px, radius layar 32px, tiga tombol samping, notch 80x20 dengan pill 32x4, glow sage + hangat, dan bayangan bawah — mengikuti `362:722`.
+  - `QuickExit` dihapus dari footer dan berkas komponennya dihapus.
+  - a11y `features/public/landing-interactive.tsx`: tabs pilar dapat `aria-controls`, `role="tabpanel"`, `tabIndex` roving, navigasi panah/Home/End.
+- Klaim dilarang Figma tidak dipakai: `119 ext. 8`, `Aktif 24 Jam`, `Jeda 3 Menit`, `Napas 4-4-4`, `pertama di dunia`. Wording diganti jujur (tanpa jam layanan).
+- Verifikasi: `pnpm --filter @pulih/web lint` dan `typecheck` exit 0; `test` 43 berkas / 206 tes lulus; `build` exit 0 (33 halaman, termasuk `/fitur`). Browser live `1440x900`, `768x1024`, `360x800` tanpa overflow horizontal pada `/`, `/fitur`, `/edukasi`, dan `/bantuan`.
+- Review yang dibutuhkan dari Satria (`Handoff ke`): palet, tipografi Plus Jakarta Sans, dan logo adalah wewenang Satria (AGENTS 8.3). Token di `docs/design/tokens.md` masih usulan.
+- Blocker:
+  - Farros: nomor `119 ext. 8` / `tel:119` dan jam layanan Healing119 belum terverifikasi di repo; saat ini tidak ditampilkan. Perlu keputusan sebelum menampilkan.
+  - Farros: route `/fitur` belum ada di tabel route AGENTS 2.1 / TDD. Kalau dipertahankan, perlu ditambahkan atau diganti.
+  - Lisensi foto artikel Figma belum jelas; kartu memakai placeholder token sampai aset berlisensi tersedia.
+
+## Figma Public Redesign — Revisi 5 dari Iqbal (4 Des)
+
+- Lima pilar (`features/public/landing-interactive.tsx`): tab kiri kini judul + deskripsi pendek, tab aktif kartu putih ber-border `border-primary/25`, bukan blok sage penuh. Panel kanan memakai `panelTitle` gabungan per pilar (mis. `Pemulihan Perilaku: Jeda & Nyala`), dua sub-kartu via `PillarPreviewCard` (eyebrow, subtitle, nilai besar terakota, deskripsi), dan jaminan grid 2 kolom ber-ikon `Check` tanpa border per baris. Tablist dan panel `items-stretch` di `lg`.
+- Batas peran (`app/(public)/fitur/page.tsx`, bagian `batas-aman`): band `rounded-xl bg-muted/60` dihapus, section jadi flush di cream dengan `border-t border-border pt-10` seperti section lain sehingga tidak ada blok beige yang nabrak.
+- Edukasi:
+  - `article-search.tsx`: field cari jadi pill dengan ikon kaca pembesar, submit lewat Enter (tanpa tombol `Cari` terpisah), chip kategori sebaris dengan field (kanan di desktop, wrap di mobile) memakai `rounded-full`.
+  - `article-card.tsx`: estimasi baca `±N menit baca` dihitung dari judul + ringkasan (200 kata/menit, minimal 1 menit), ditaruh di header kartu (kiri kategori, kanan estimasi) dan di featured (`kategori · ±N menit baca`). Label jenis dan baris tanggal/credit dihapus dari kartu list karena keduanya sudah ada di halaman detail.
+  - `apps/api/prisma/seed-dev-education.mjs`: 4 artikel dev baru ditambahkan (total 7 = 1 featured + 6 grid, persis `362:1322`). Seed dijalankan ke Supabase dev (`ALLOW_DEV_SEED=1`): `3 admin accounts ready (0 created), 4 new PUBLISHED articles inserted`. **Data backend dev berubah, mohon review Farros di PR.**
+- Header (`components/shell/public-header.tsx`): `Masuk` ganti dari `ghost` ke `outline` + `bg-card` + `rounded-full`; `Butuh Jeda` juga `rounded-full`. Dua CTA pill sejajar (`min-h-11`). Pengecualian pill dicatat di `docs/design/tokens.md`.
+- Klaim dilarang tetap tidak dipakai; kalkulator tetap `bigint`; label `Healing119` tanpa jam/nomor.
+- Verifikasi pasca-revisi: `lint` exit 0, `typecheck` exit 0, `test` 43 berkas / 206 tes lulus, `build` exit 0 (33 halaman termasuk `/fitur`). Browser hidup tanpa overflow horizontal pada `360/390/768/1024/1440` untuk `/`, `/fitur`, `/edukasi`, `/bantuan`; 0 console error.
+- Review yang dibutuhkan: Satria (pill header, desain ulang lima pilar), Farros (data seed dev + route `/fitur`), dan keputusan kategori Figma vs kategori DB.
+
+## Status 4 Des (sore)
+
+- PR #37 (`dev-iqbal` -> `develop`) CI hijau dan Farros approved. Gate: jangan merge sebelum Satria review desain/aset.
+- Catatan minor Farros diterapkan: badge kartu `03 / Keuangan privat` di `/fitur` diganti `Contoh - Catatan manual` supaya angka sintetis tidak terbaca data nyata atau tersimpan lokal.
+- D-030 dicatat: UI publik/workspace P0 dikerjakan sendiri memakai token/komponen yang ada selama frame WBS 3.5 belum turun. Satria tetap pemilik keputusan visual akhir. (Awalnya ditulis D-029, digeser ke D-030 karena D-029 dipakai `dev-eln` untuk allowlist unggahan Karya.)
+- Issue #35 (Google OAuth P1): komentar dikirim, menunggu Farros aktifkan provider Google di Supabase dev dan keputusan naskah privasi. Dikerjakan setelah PR #37 merge dan P0 tidak macet.
+
+## Perbaikan review Satria (4 Des malam)
+
+Menindaklanjuti review `@Jo9looo` di PR #37 (CHANGES_REQUESTED). Empat temuan blocking dan tiga minor dibereskan:
+
+- **Focus ring di permukaan `bg-primary`**: kontainer hijau (`public-footer.tsx`, `help-directory.tsx`, `landing-interactive.tsx` kalkulator, `fitur/page.tsx` band Jeda) meng-override lokal `[--ring:var(--primary-foreground)]` sehingga cincin fokus jadi putih dan terlihat (sebelumnya `#184735` di atas `#184735` = 1:1). Slider kalkulator `accent-warm-cta` (1.58:1) diganti `accent-secondary` (`#e9f1ec`, 9.17:1) dan diberi `focus-visible:outline`.
+- **Estimasi baca palsu** (`article-card.tsx`): `estimateReadingMinutes` hanya menghitung judul + ringkasan sehingga selalu `±1 menit baca`. Diganti label jujur dari DTO: `Artikel Pulih` atau `Ringkasan sumber` (dari `kind`). Bisa dikembalikan setelah DTO list punya hitungan kata dari `body`.
+- **Aset merek**: `pulih-mark-mono.svg` ditambah garis napas agar konsisten dengan varian lain.
+- **Copy `/fitur`**: badge `Contoh · Catatan manual` (dari catatan Farros) plus caption "Angka contoh untuk ilustrasi, bukan data akunmu".
+- **Minor**: `article-search.tsx` ikon kaca jadi tombol submit (perbaiki celah Enter-only dan `×` native). `hero-device.tsx` raw hex dipindah ke token `--device-button` dan `--device-shadow`. `pulih-mark.tsx` `role="img"` dihapus dan tile varian inverse pakai token `--brand-mark-inverse` (`#e3f0eb`), selaras `pulih-mark-inverse.svg`.
+- **Renumber**: D-029 (own-ui) digeser ke **D-030** karena D-029 dipakai `dev-eln`.
+- Verifikasi: `lint`/`typecheck` exit 0, `test` 43 berkas / 207 tes lulus, `build` exit 0. Browser: tanpa overflow horizontal di 360/768/1440 untuk `/`, `/fitur`, `/edukasi`, `/bantuan`; 0 console error; computed `--ring` = `#fff` di footer, kalkulator, band Jeda; slider accent `rgb(233,241,236)`.
+- Catatan review Satria soal `article-search.tsx`: tombol submit dibuat, tapi link "Reset pencarian" kedua tidak ditambah karena halaman sudah punya satu di empty state.
+

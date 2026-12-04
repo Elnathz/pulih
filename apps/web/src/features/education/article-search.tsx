@@ -1,6 +1,7 @@
-import { Button } from "@/components/ui/button";
+import Link from "next/link";
 import { Input } from "@/components/ui/input";
 import type { ArticleCategory } from "@/lib/api/education";
+import { cn } from "@/lib/utils";
 
 interface ArticleSearchProps {
   categories: ArticleCategory[];
@@ -8,9 +9,19 @@ interface ArticleSearchProps {
   activeSearch?: string;
 }
 
+function categoryHref(slug: string | null, search?: string): string {
+  const query = new URLSearchParams();
+  if (slug) query.set("category", slug);
+  if (search) query.set("search", search);
+  const suffix = query.toString();
+  return suffix ? `/edukasi?${suffix}` : "/edukasi";
+}
+
 /**
- * Plain GET form: works without JavaScript, keeps the query in the URL so a
- * filtered list is shareable and bookmarkable (native platform over JS).
+ * Plain GET form plus link-based category chips: works without JavaScript and
+ * keeps the query in the URL so a filtered list is shareable (native platform
+ * over JS). Enter submits the form; the pill field and chips sit on one row on
+ * desktop so the filter block stays quiet (Figma 362:1322).
  */
 export function ArticleSearch({
   categories,
@@ -18,48 +29,86 @@ export function ArticleSearch({
   activeSearch,
 }: ArticleSearchProps) {
   return (
-    <form
-      method="get"
-      action="/edukasi"
-      className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 sm:flex-row sm:items-end"
-      role="search"
-    >
-      <div className="flex flex-1 flex-col gap-1.5">
-        <label htmlFor="edukasi-cari" className="text-sm font-medium">
-          Cari judul artikel
+    <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <form
+        method="get"
+        action="/edukasi"
+        role="search"
+        className="w-full lg:max-w-xs"
+      >
+        <label htmlFor="edukasi-cari" className="sr-only">
+          Cari judul atau kata kunci
         </label>
-        <Input
-          id="edukasi-cari"
-          name="search"
-          type="search"
-          defaultValue={activeSearch ?? ""}
-          maxLength={80}
-          placeholder="Contoh: dorongan"
+        <div className="relative">
+          <button
+            type="submit"
+            aria-label="Cari artikel"
+            className="absolute left-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="size-4">
+              <circle cx="8.5" cy="8.5" r="5.25" stroke="currentColor" strokeWidth="1.5" />
+              <path d="m12.5 12.5 3.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+          </button>
+          <Input
+            id="edukasi-cari"
+            name="search"
+            type="search"
+            defaultValue={activeSearch ?? ""}
+            maxLength={80}
+            enterKeyHint="search"
+            placeholder="Cari topik atau kata kunci…"
+            className="rounded-full pl-11"
+          />
+        </div>
+        {activeCategory ? (
+          <input type="hidden" name="category" value={activeCategory} />
+        ) : null}
+      </form>
+
+      <nav
+        aria-label="Filter kategori artikel"
+        className="flex flex-wrap gap-2 lg:justify-end"
+      >
+        <CategoryChip
+          href={categoryHref(null, activeSearch)}
+          active={!activeCategory}
+          label="Semua"
         />
-      </div>
+        {categories.map((category) => (
+          <CategoryChip
+            key={category.slug}
+            href={categoryHref(category.slug, activeSearch)}
+            active={category.slug === activeCategory}
+            label={category.name}
+          />
+        ))}
+      </nav>
+    </div>
+  );
+}
 
-      <div className="flex flex-col gap-1.5 sm:w-56">
-        <label htmlFor="edukasi-kategori" className="text-sm font-medium">
-          Kategori
-        </label>
-        <select
-          id="edukasi-kategori"
-          name="category"
-          defaultValue={activeCategory ?? ""}
-          className="min-h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        >
-          <option value="">Semua kategori</option>
-          {categories.map((category) => (
-            <option key={category.slug} value={category.slug}>
-              {category.name}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      <Button type="submit" className="sm:w-auto">
-        Terapkan
-      </Button>
-    </form>
+function CategoryChip({
+  href,
+  active,
+  label,
+}: {
+  href: string;
+  active: boolean;
+  label: string;
+}) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "true" : undefined}
+      className={cn(
+        "inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+        active
+          ? "border-primary bg-primary text-primary-foreground"
+          : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground",
+      )}
+    >
+      {label}
+    </Link>
   );
 }

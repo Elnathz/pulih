@@ -18,6 +18,12 @@ export interface PublicFaqItem {
   answer: string;
 }
 
+export interface PracticalFirstStep {
+  step: string;
+  title: string;
+  description: string;
+}
+
 /**
  * Verified Indonesian official channels already vetted in the repository
  * (`apps/api/prisma/seed-dev-education.mjs`, `D-026`, `PRD FR-06.1`).
@@ -65,6 +71,27 @@ export const OFFICIAL_HELP_CHANNELS: readonly OfficialHelpChannel[] = [
   },
 ] as const;
 
+export const PRACTICAL_FIRST_STEPS: readonly PracticalFirstStep[] = [
+  {
+    step: "01",
+    title: "Amankan akses keuangan harian",
+    description:
+      "Turunkan limit transfer harian pada aplikasi perbankan, pisahkan dana kebutuhan pokok, atau buat kesepakatan batas akses bersama anggota keluarga tepercaya.",
+  },
+  {
+    step: "02",
+    title: "Pasang pemblokiran situs & iklan di perangkat",
+    description:
+      "Aktifkan DNS aman pada ponsel atau peramban, bersihkan riwayat tautan pemicu, dan laporkan iklan atau situs terkait melalui AduanKonten.id.",
+  },
+  {
+    step: "03",
+    title: "Hubungi satu orang tepercaya atau konselor resmi",
+    description:
+      "Bicarakan dengan orang yang mau mendengarkan tanpa menghakimi, atau hubungi layanan konseling resmi seperti Healing119 untuk bantuan awal.",
+  },
+] as const;
+
 export const PUBLIC_FAQ_ITEMS: readonly PublicFaqItem[] = [
   {
     id: "gratis-tanpa-login",
@@ -76,7 +103,7 @@ export const PUBLIC_FAQ_ITEMS: readonly PublicFaqItem[] = [
     id: "privasi-skrining",
     question: "Apakah jawaban refleksi anonim dan catatan pribadi saya aman?",
     answer:
-      "Saat Anda memakai Kenali Diri sebagai tamu, jawaban refleksi hanya diproses sementara di memori peramban Anda dan tidak dikirim ke server atau disimpan ke penyimpanan lokal. Untuk pengguna masuk, data dipisahkan per akun dengan izin persetujuan yang jelas.",
+      "Saat kamu memakai Kenali Diri sebagai tamu, jawaban refleksi hanya diproses sementara di memori peramban dan tidak dikirim ke server atau disimpan ke penyimpanan lokal. Untuk pengguna masuk, data dipisahkan per akun dengan izin persetujuan yang jelas.",
   },
   {
     id: "bukan-layanan-medis",
@@ -88,7 +115,7 @@ export const PUBLIC_FAQ_ITEMS: readonly PublicFaqItem[] = [
     id: "saat-relaps",
     question: "Apa yang terjadi jika saya mengalami kekambuhan (relaps)?",
     answer:
-      "Tidak ada hukuman atau pencabutan akses. Pencapaian yang sudah terbuka tetap tersimpan, dan fitur Jeda serta Bantuan Resmi tetap terbuka penuh untuk membantu Anda kembali menata langkah.",
+      "Tidak ada hukuman atau pencabutan akses. Pencapaian yang sudah terbuka tetap tersimpan, dan fitur Jeda serta Bantuan Resmi tetap terbuka penuh untuk membantu kamu kembali menata langkah.",
   },
   {
     id: "karya-bukan-dompet",

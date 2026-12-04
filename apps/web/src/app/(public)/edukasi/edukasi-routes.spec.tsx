@@ -62,7 +62,10 @@ describe("/edukasi list route", () => {
     await renderEdukasi();
 
     expect(
-      screen.getByRole("heading", { name: "Kenali Judol", level: 1 }),
+      screen.getByRole("heading", {
+        name: "Bacaan tenang untuk memahami kebiasaan dan pemulihan",
+        level: 1,
+      }),
     ).toBeTruthy();
     expect(screen.getByText("Mengenali dorongan bermain")).toBeTruthy();
     expect(
