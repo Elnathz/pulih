@@ -32,3 +32,20 @@ export function formatDateId(dateInput: string): string {
   }
   return dateFormatter.format(parsed);
 }
+
+const dateTimeFormatter = new Intl.DateTimeFormat("id-ID", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  // Pinned so server and client render the same string (no hydration drift).
+  timeZone: "Asia/Jakarta",
+});
+
+/** `4 Desember 2026, 14.05 WIB`, deterministic on server and client. */
+export function formatDateTimeId(value: string): string {
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return value;
+  return dateTimeFormatter.format(parsed);
+}
