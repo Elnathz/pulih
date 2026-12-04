@@ -30,21 +30,161 @@ export function parseRewardIdr(raw: string): bigint {
   return BigInt(trimmed);
 }
 
-export const MAX_SUBMISSION_FILE_BYTES = 26_214_400; // 25 MiB
+export const MAX_SUBMISSION_FILE_BYTES = 10_485_760; // 10 MiB (TDD 8)
+export const MAX_SIGNED_SUBMISSION_BYTES = MAX_SUBMISSION_FILE_BYTES;
+export const MAX_PAYMENT_PROOF_BYTES = 5_242_880; // 5 MiB (TDD 8)
+export const UPLOAD_SIGN_RATE_LIMIT_MAX = 20;
+export const UPLOAD_SIGN_RATE_LIMIT_WINDOW_MS = 10 * 60_000;
 
-export const ALLOWED_SUBMISSION_MIMES = new Set<string>([
+const MIME_TO_EXTENSIONS: Record<string, readonly string[]> = {
+  'application/pdf': ['pdf'],
+  'image/png': ['png'],
+  'image/jpeg': ['jpg', 'jpeg'],
+  'text/plain': ['txt'],
+  'text/csv': ['csv'],
+};
+
+export const ALLOWED_SUBMISSION_MIMES = new Set<string>(
+  Object.keys(MIME_TO_EXTENSIONS),
+);
+
+export const ALLOWED_PAYMENT_PROOF_MIMES = new Set<string>([
   'application/pdf',
   'image/png',
   'image/jpeg',
-  'image/webp',
-  'text/plain',
-  'text/csv',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  'application/zip',
 ]);
 
+const ALLOWED_SAFE_EXTENSIONS = new Set<string>(
+  Object.values(MIME_TO_EXTENSIONS).flat(),
+);
+
+const ALLOWED_PAYMENT_PROOF_EXTENSIONS = new Set<string>(
+  [...ALLOWED_PAYMENT_PROOF_MIMES].flatMap(
+    (mime) => MIME_TO_EXTENSIONS[mime] ?? [],
+  ),
+);
+
+export function extensionMatchesMime(pathOrName: string, mime: string): boolean {
+  const normalizedMime = mime.trim().toLowerCase();
+  const allowedExts = MIME_TO_EXTENSIONS[normalizedMime];
+  if (!allowedExts) return false;
+  const leaf = pathOrName.slice(pathOrName.lastIndexOf('/') + 1);
+  const lastDot = leaf.lastIndexOf('.');
+  if (lastDot <= 0 || lastDot === leaf.length - 1) return false;
+  const ext = leaf.slice(lastDot + 1).toLowerCase();
+  return allowedExts.includes(ext);
+}
+
 const submissionFileNamePattern = /^[a-zA-Z0-9._-]{1,128}$/;
+
+export type KaryaUploadPurpose = 'KARYA_SUBMISSION' | 'KARYA_PAYMENT_PROOF';
+
+export function sanitizeUploadFileName(
+  raw: string,
+  validatedMime?: string,
+): string {
+  const trimmed = raw.normalize('NFKC').trim();
+  if (
+    trimmed.length === 0 ||
+    trimmed.length > 120 ||
+    trimmed.includes('/') ||
+    trimmed.includes('\\') ||
+    trimmed.includes('..') ||
+    trimmed.includes('\u0000')
+  ) {
+    throw new UnprocessableEntityException();
+  }
+
+  const lastDot = trimmed.lastIndexOf('.');
+  if (lastDot <= 0 || lastDot === trimmed.length - 1) {
+    throw new UnprocessableEntityException();
+  }
+
+  const ext = trimmed.slice(lastDot + 1).toLowerCase();
+  if (!ALLOWED_SAFE_EXTENSIONS.has(ext)) {
+    throw new UnprocessableEntityException();
+  }
+  if (validatedMime !== undefined) {
+    const allowedForMime = MIME_TO_EXTENSIONS[validatedMime];
+    if (!allowedForMime || !allowedForMime.includes(ext)) {
+      throw new UnprocessableEntityException();
+    }
+  }
+
+  const baseRaw = trimmed
+    .slice(0, lastDot)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 56);
+
+  if (baseRaw.length === 0) {
+    throw new UnprocessableEntityException();
+  }
+
+  return `${baseRaw}.${ext}`;
+}
+
+export function buildPrivateObjectKey(
+  purpose: KaryaUploadPurpose,
+  assignmentId: string,
+  safeFileName: string,
+  uniqueId: string,
+): string {
+  const folder =
+    purpose === 'KARYA_SUBMISSION' ? 'submissions' : 'payment-proof';
+  return `karya/assignments/${assignmentId}/${folder}/${uniqueId}-${safeFileName}`;
+}
+
+export function validateUploadRequest(
+  purpose: KaryaUploadPurpose,
+  rawMime: string,
+  sizeBytes: number,
+): { mime: string; maxBytes: number } {
+  const mime = rawMime.trim().toLowerCase();
+  const allowedMimes =
+    purpose === 'KARYA_SUBMISSION'
+      ? ALLOWED_SUBMISSION_MIMES
+      : ALLOWED_PAYMENT_PROOF_MIMES;
+  const maxBytes =
+    purpose === 'KARYA_SUBMISSION'
+      ? MAX_SIGNED_SUBMISSION_BYTES
+      : MAX_PAYMENT_PROOF_BYTES;
+
+  if (!allowedMimes.has(mime)) {
+    throw new UnprocessableEntityException();
+  }
+  if (!Number.isInteger(sizeBytes) || sizeBytes < 1 || sizeBytes > maxBytes) {
+    throw new UnprocessableEntityException();
+  }
+  return { mime, maxBytes };
+}
+
+export function validatePaymentProofObjectKey(
+  assignmentId: string,
+  rawKey: string,
+): string {
+  const key = rawKey.trim();
+  const expectedPrefix = `karya/assignments/${assignmentId}/payment-proof/`;
+  if (
+    key.length > 512 ||
+    !key.startsWith(expectedPrefix) ||
+    key.includes('..') ||
+    key.includes('\\')
+  ) {
+    throw new UnprocessableEntityException();
+  }
+  const leaf = key.slice(expectedPrefix.length);
+  if (!submissionFileNamePattern.test(leaf) || leaf === '.' || leaf === '..') {
+    throw new UnprocessableEntityException();
+  }
+  const lastDot = leaf.lastIndexOf('.');
+  const ext = lastDot > 0 ? leaf.slice(lastDot + 1).toLowerCase() : '';
+  if (!ALLOWED_PAYMENT_PROOF_EXTENSIONS.has(ext)) {
+    throw new UnprocessableEntityException();
+  }
+  return key;
+}
 
 export function sanitizePlainText(
   raw: string,
@@ -125,6 +265,12 @@ export function validateSubmissionFiles(
     seen.add(key);
 
     if (!ALLOWED_SUBMISSION_MIMES.has(mime)) {
+      throw new UnprocessableEntityException();
+    }
+    const lastDot = leaf.lastIndexOf('.');
+    const ext = lastDot > 0 ? leaf.slice(lastDot + 1).toLowerCase() : '';
+    const allowedExts = MIME_TO_EXTENSIONS[mime];
+    if (!allowedExts || !allowedExts.includes(ext)) {
       throw new UnprocessableEntityException();
     }
     if (

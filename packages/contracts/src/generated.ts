@@ -783,6 +783,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/karya/assignments/{id}/payment-proof": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["KaryaController_submitPaymentProof"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/karya/assignments/{id}/confirm-payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["KaryaController_confirmPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/partner/profile": {
         parameters: {
             query?: never;
@@ -953,6 +985,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["AdminKaryaController_resolveDispute"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/uploads/sign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["UploadsController_signUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/uploads/sign-download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["UploadsController_signDownload"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2064,6 +2128,15 @@ export interface components {
         JobDisputeEnvelopeDto: {
             data: components["schemas"]["JobDisputeItemDto"];
         };
+        SubmitPaymentProofDto: {
+            /** @example karya/assignments/<assignmentId>/payment-proof/<uuid>-bukti.png */
+            proofObjectKey: string;
+            /**
+             * @description Nominal IDR bulat dalam bentuk string desimal, wajib sama persis dengan rewardSnapshot.
+             * @example 20000
+             */
+            amountIdr: string;
+        };
         PartnerProfileDto: {
             /** Format: uuid */
             id: string;
@@ -2214,6 +2287,41 @@ export interface components {
         };
         AdminDisputeEnvelopeDto: {
             data: components["schemas"]["AdminDisputeItemDto"];
+        };
+        SignUploadDto: {
+            /** @enum {string} */
+            purpose: "KARYA_SUBMISSION" | "KARYA_PAYMENT_PROOF";
+            /** Format: uuid */
+            assignmentId: string;
+            /** @example hasil-v1.pdf */
+            fileName: string;
+            /** @example application/pdf */
+            mime: string;
+            sizeBytes: number;
+        };
+        SignedUploadDto: {
+            objectKey: string;
+            uploadUrl: string;
+            token: string;
+            /** @description Petunjuk TTL UI dalam detik. Masa berlaku token signed upload aktual diatur oleh penyedia storage. */
+            expiresInSeconds: number;
+            maxBytes: number;
+        };
+        SignedUploadEnvelopeDto: {
+            data: components["schemas"]["SignedUploadDto"];
+        };
+        SignDownloadDto: {
+            /** Format: uuid */
+            assignmentId: string;
+            objectKey: string;
+        };
+        SignedDownloadDto: {
+            objectKey: string;
+            downloadUrl: string;
+            expiresInSeconds: number;
+        };
+        SignedDownloadEnvelopeDto: {
+            data: components["schemas"]["SignedDownloadDto"];
         };
     };
     responses: never;
@@ -3687,6 +3795,58 @@ export interface operations {
             };
         };
     };
+    KaryaController_submitPaymentProof: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID v4 */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitPaymentProofDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KaryaAssignmentEnvelopeDto"];
+                };
+            };
+        };
+    };
+    KaryaController_confirmPayment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID v4 */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KaryaAssignmentEnvelopeDto"];
+                };
+            };
+        };
+    };
     PartnerController_getMyProfile: {
         parameters: {
             query?: never;
@@ -4027,6 +4187,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminDisputeEnvelopeDto"];
+                };
+            };
+        };
+    };
+    UploadsController_signUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignUploadDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignedUploadEnvelopeDto"];
+                };
+            };
+        };
+    };
+    UploadsController_signDownload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignDownloadDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignedDownloadEnvelopeDto"];
                 };
             };
         };

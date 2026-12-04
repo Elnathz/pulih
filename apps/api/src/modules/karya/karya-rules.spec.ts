@@ -3,10 +3,14 @@ import { describe, expect, it } from 'vitest';
 import {
   assertDeliverableRequirements,
   assertFundingPublishInvariant,
+  buildPrivateObjectKey,
   parseRewardIdr,
   sanitizeKaryaText,
   sanitizePlainText,
+  sanitizeUploadFileName,
+  validatePaymentProofObjectKey,
   validateSubmissionFiles,
+  validateUploadRequest,
 } from './karya-rules.js';
 
 describe('Karya domain rules (WBS 4.1 / F04)', () => {
@@ -100,7 +104,8 @@ describe('Karya domain rules (WBS 4.1 / F04)', () => {
       [{ objectKey: `karya/assignments/${assignmentId}/submissions/../secret.pdf`, mime: 'application/pdf', sizeBytes: 100 }],
       [{ objectKey: 'karya/assignments/99999999-9999-4000-8000-000000000009/submissions/a.pdf', mime: 'application/pdf', sizeBytes: 100 }],
       [{ objectKey: `karya/assignments/${assignmentId}/submissions/payload.exe`, mime: 'application/x-msdownload', sizeBytes: 100 }],
-      [{ objectKey: `karya/assignments/${assignmentId}/submissions/huge.pdf`, mime: 'application/pdf', sizeBytes: 26_214_401 }],
+      [{ objectKey: `karya/assignments/${assignmentId}/submissions/huge.pdf`, mime: 'application/pdf', sizeBytes: 10_485_761 }],
+      [{ objectKey: `karya/assignments/${assignmentId}/submissions/spoofed.zip`, mime: 'image/png', sizeBytes: 100 }],
       [
         { objectKey: `karya/assignments/${assignmentId}/submissions/dup.pdf`, mime: 'application/pdf', sizeBytes: 100 },
         { objectKey: `karya/assignments/${assignmentId}/submissions/dup.pdf`, mime: 'application/pdf', sizeBytes: 100 },
@@ -125,5 +130,107 @@ describe('Karya domain rules (WBS 4.1 / F04)', () => {
     expect(() => assertDeliverableRequirements('TEXT_AND_FILE', 'Hasil teks', 1)).not.toThrow();
     expect(() => assertDeliverableRequirements('TEXT_AND_FILE', 'Tanpa file', 0)).toThrow(UnprocessableEntityException);
     expect(() => assertDeliverableRequirements('TEXT_AND_FILE', null, 1)).toThrow(UnprocessableEntityException);
+  });
+
+  it('sanitizes upload filenames, blocks dangerous extensions/traversal, and builds valid private object keys (WBS 4.4)', () => {
+    const assignmentId = '45000000-4500-4000-8000-000000000001';
+    const uuid = '11111111-2222-4333-8444-555555555555';
+
+    expect(sanitizeUploadFileName('Bukti Transfer #1.PDF', 'application/pdf')).toBe(
+      'bukti-transfer-1.pdf',
+    );
+    expect(() =>
+      sanitizeUploadFileName('bukti.zip', 'image/png'),
+    ).toThrow(UnprocessableEntityException);
+    expect(() =>
+      sanitizeUploadFileName('dokumen.docx', 'application/pdf'),
+    ).toThrow(UnprocessableEntityException);
+    for (const badName of [
+      '',
+      '../secret.pdf',
+      'dir/file.pdf',
+      'dir\\file.pdf',
+      'xss.svg',
+      'page.html',
+      'script.js',
+      'malware.exe',
+      'noext',
+    ]) {
+      expect(() => sanitizeUploadFileName(badName)).toThrow(
+        UnprocessableEntityException,
+      );
+    }
+
+    const subKey = buildPrivateObjectKey(
+      'KARYA_SUBMISSION',
+      assignmentId,
+      'hasil-v1.pdf',
+      uuid,
+    );
+    expect(subKey).toBe(
+      `karya/assignments/${assignmentId}/submissions/${uuid}-hasil-v1.pdf`,
+    );
+    expect(
+      validateSubmissionFiles(assignmentId, [
+        { objectKey: subKey, mime: 'application/pdf', sizeBytes: 1024 },
+      ]),
+    ).toHaveLength(1);
+
+    const proofKey = buildPrivateObjectKey(
+      'KARYA_PAYMENT_PROOF',
+      assignmentId,
+      'bukti.png',
+      uuid,
+    );
+    expect(proofKey).toBe(
+      `karya/assignments/${assignmentId}/payment-proof/${uuid}-bukti.png`,
+    );
+    expect(validatePaymentProofObjectKey(assignmentId, proofKey)).toBe(proofKey);
+
+    for (const badProofKey of [
+      'https://evil.example/bukti.png',
+      `karya/assignments/${assignmentId}/submissions/${uuid}-bukti.png`,
+      `karya/assignments/${assignmentId}/payment-proof/../secret.png`,
+      `karya/assignments/${assignmentId}/payment-proof/${uuid}-bukti.txt`,
+      `karya/assignments/${assignmentId}/payment-proof/${uuid}-bukti.webp`,
+      `karya/assignments/${assignmentId}/payment-proof/${uuid}-bukti.zip`,
+      'karya/assignments/99999999-9999-4000-8000-000000000009/payment-proof/a.png',
+    ]) {
+      expect(() =>
+        validatePaymentProofObjectKey(assignmentId, badProofKey),
+      ).toThrow(UnprocessableEntityException);
+    }
+  });
+
+  it('enforces TDD 8 MIME allowlist (PDF, JPEG, PNG, TXT, CSV for submission; PDF, JPEG, PNG for proof) and size caps', () => {
+    expect(
+      validateUploadRequest('KARYA_SUBMISSION', 'application/pdf', 10_485_760),
+    ).toEqual({ mime: 'application/pdf', maxBytes: 10_485_760 });
+    expect(() =>
+      validateUploadRequest('KARYA_SUBMISSION', 'application/pdf', 10_485_761),
+    ).toThrow(UnprocessableEntityException);
+    for (const disallowed of [
+      'image/svg+xml',
+      'image/webp',
+      'application/zip',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    ]) {
+      expect(() =>
+        validateUploadRequest('KARYA_SUBMISSION', disallowed, 1024),
+      ).toThrow(UnprocessableEntityException);
+    }
+
+    expect(
+      validateUploadRequest('KARYA_PAYMENT_PROOF', 'image/png', 5_242_880),
+    ).toEqual({ mime: 'image/png', maxBytes: 5_242_880 });
+    expect(() =>
+      validateUploadRequest('KARYA_PAYMENT_PROOF', 'image/png', 5_242_881),
+    ).toThrow(UnprocessableEntityException);
+    for (const disallowed of ['application/zip', 'image/webp', 'text/plain']) {
+      expect(() =>
+        validateUploadRequest('KARYA_PAYMENT_PROOF', disallowed, 1024),
+      ).toThrow(UnprocessableEntityException);
+    }
   });
 });

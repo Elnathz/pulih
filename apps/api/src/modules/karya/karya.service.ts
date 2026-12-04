@@ -19,21 +19,34 @@ import type {
   JobStatus,
   PartnerStatus,
 } from '../../generated/prisma/enums.js';
-import { SlotUnavailableException } from '../../common/api-exception.filter.js';
+import {
+  SlotUnavailableException,
+  TooManyRequestsException,
+} from '../../common/api-exception.filter.js';
 import { PrismaService } from '../database/prisma.service.js';
 import {
+  ALLOWED_PAYMENT_PROOF_MIMES,
+  ALLOWED_SUBMISSION_MIMES,
   assertDeliverableRequirements,
   assertFundingPublishInvariant,
+  buildPrivateObjectKey,
   decodeKaryaCursor,
   encodeKaryaCursor,
   fundingLabelOf,
   KARYA_NON_ESCROW_NOTICE,
   KARYA_SANDBOX_NOTICE,
   karyaRequestHash,
+  MAX_PAYMENT_PROOF_BYTES,
+  MAX_SUBMISSION_FILE_BYTES,
   parseRewardIdr,
   sanitizeKaryaText,
   sanitizePlainText,
+  sanitizeUploadFileName,
+  UPLOAD_SIGN_RATE_LIMIT_MAX,
+  UPLOAD_SIGN_RATE_LIMIT_WINDOW_MS,
+  validatePaymentProofObjectKey,
   validateSubmissionFiles,
+  validateUploadRequest,
 } from './karya-rules.js';
 import type {
   AdminDisputeItemDto,
@@ -60,10 +73,19 @@ import type {
   PartnerProfileDto,
   ResolveDisputeDto,
   ReviewSubmissionDto,
+  SignDownloadDto,
+  SignedDownloadDto,
+  SignedUploadDto,
+  SignUploadDto,
   SkillItemDto,
   SkillRequirementInputDto,
+  SubmitPaymentProofDto,
   UpdatePartnerJobDto,
 } from './karya.dto.js';
+import {
+  MAX_SIGNED_DOWNLOAD_TTL_SECONDS,
+  StorageService,
+} from './storage.service.js';
 
 const idempotencyLifetime = 86_400_000;
 
@@ -622,9 +644,25 @@ function toJobDto(row: JobRow, now: Date, includeReviewFeedback: boolean): Karya
   };
 }
 
+interface LockedAssignmentPaymentRow {
+  id: string;
+  job_id: string;
+  worker_id: string;
+  partner_id: string;
+  partner_owner_id: string;
+  status: JobAssignmentStatus;
+  reward_snapshot: bigint;
+  payment_id: string | null;
+  payment_amount_idr: bigint | null;
+  payment_status: JobPaymentStatus | null;
+}
+
 @Injectable()
 export class KaryaService {
-  constructor(private readonly database: PrismaService) {}
+  constructor(
+    private readonly database: PrismaService,
+    private readonly storage: StorageService,
+  ) {}
 
   async listSkills(): Promise<SkillItemDto[]> {
     return this.withDatabase(async () => {
@@ -1947,8 +1985,75 @@ export class KaryaService {
       })),
     });
 
-    return this.withDatabase(() =>
-      this.database.getClient().$transaction(async (tx) => {
+    return this.withDatabase(async () => {
+      const client = this.database.getClient();
+      if (files.length > 0) {
+        const preNow = new Date();
+        const existingIdem = await client.idempotencyKey.findUnique({
+          where: {
+            userId_operation_key: { userId: actor.profileId, operation, key },
+          },
+        });
+        const isValidReplay =
+          existingIdem &&
+          existingIdem.expiresAt.getTime() > preNow.getTime() &&
+          existingIdem.requestHash === requestHash;
+
+        if (!isValidReplay) {
+          if (
+            existingIdem &&
+            existingIdem.expiresAt.getTime() > preNow.getTime()
+          ) {
+            throw new ConflictException();
+          }
+          const pre = await client.jobAssignment.findUnique({
+            where: { id: assignmentId },
+            select: {
+              workerId: true,
+              status: true,
+              deadlineSnapshot: true,
+              deliverableTypeSnapshot: true,
+            },
+          });
+          if (!pre || pre.workerId !== actor.profileId) {
+            throw new NotFoundException();
+          }
+          if (
+            pre.status !== 'ASSIGNED' &&
+            pre.status !== 'IN_PROGRESS' &&
+            pre.status !== 'REVISION_REQUESTED'
+          ) {
+            throw new ConflictException();
+          }
+          if (pre.deadlineSnapshot.getTime() <= preNow.getTime()) {
+            throw new UnprocessableEntityException();
+          }
+          assertDeliverableRequirements(
+            pre.deliverableTypeSnapshot,
+            textBody,
+            files.length,
+          );
+          const verifiedFiles = await Promise.all(
+            files.map((file) =>
+              this.storage.assertObjectValid(file.objectKey, {
+                maxBytes: MAX_SUBMISSION_FILE_BYTES,
+                allowedMimes: ALLOWED_SUBMISSION_MIMES,
+                expectedMime: file.mime,
+              }),
+            ),
+          );
+          for (let i = 0; i < files.length; i += 1) {
+            const verified = verifiedFiles[i];
+            const target = files[i];
+            if (verified && target) {
+              target.sizeBytes = BigInt(verified.sizeBytes);
+              target.mime = verified.mime;
+            }
+          }
+        }
+      }
+
+      return client.$transaction(async (tx) => {
         const now = new Date();
         const replay = await this.findIdempotentReplay(
           tx,
@@ -2070,8 +2175,8 @@ export class KaryaService {
         });
 
         return toAssignmentDto(updated, true);
-      }),
-    );
+      });
+    });
   }
 
   async reviewSubmission(
@@ -2620,6 +2725,483 @@ export class KaryaService {
         return toAdminDisputeDto(updated);
       }),
     );
+  }
+
+  async signUpload(
+    input: SignUploadDto,
+    actor: KaryaActor,
+  ): Promise<SignedUploadDto> {
+    const { mime, maxBytes } = validateUploadRequest(
+      input.purpose,
+      input.mime,
+      input.sizeBytes,
+    );
+    const safeName = sanitizeUploadFileName(input.fileName, mime);
+
+    return this.withDatabase(async () => {
+      const client = this.database.getClient();
+      const now = new Date();
+      const recentSignCount = await client.auditLog.count({
+        where: {
+          actorId: actor.profileId,
+          action: 'KARYA_UPLOAD_SIGNED',
+          occurredAt: {
+            gte: new Date(now.getTime() - UPLOAD_SIGN_RATE_LIMIT_WINDOW_MS),
+          },
+        },
+      });
+      if (recentSignCount >= UPLOAD_SIGN_RATE_LIMIT_MAX) {
+        throw new TooManyRequestsException();
+      }
+      const assignment = await client.jobAssignment.findUnique({
+        where: { id: input.assignmentId },
+        include: {
+          job: {
+            select: {
+              partner: { select: { ownerId: true } },
+            },
+          },
+          payment: { select: { status: true } },
+        },
+      });
+      if (!assignment) throw new NotFoundException();
+
+      if (input.purpose === 'KARYA_SUBMISSION') {
+        if (assignment.workerId !== actor.profileId) {
+          throw new NotFoundException();
+        }
+        if (
+          assignment.status !== 'ASSIGNED' &&
+          assignment.status !== 'IN_PROGRESS' &&
+          assignment.status !== 'REVISION_REQUESTED'
+        ) {
+          throw new ConflictException();
+        }
+        if (
+          assignment.deliverableTypeSnapshot === 'TEXT' ||
+          assignment.deadlineSnapshot.getTime() <= now.getTime()
+        ) {
+          throw new UnprocessableEntityException();
+        }
+      } else {
+        if (assignment.job.partner.ownerId !== actor.profileId) {
+          throw new NotFoundException();
+        }
+        if (assignment.workerId === actor.profileId) {
+          throw new ForbiddenException();
+        }
+        if (
+          assignment.status !== 'AWAITING_PAYMENT' ||
+          assignment.payment?.status !== 'AWAITING'
+        ) {
+          throw new ConflictException();
+        }
+      }
+
+      const objectKey = buildPrivateObjectKey(
+        input.purpose,
+        input.assignmentId,
+        safeName,
+        randomUUID(),
+      );
+      const ticket = await this.storage.createSignedUploadUrl(objectKey);
+
+      await client.auditLog.create({
+        data: {
+          actorId: actor.profileId,
+          action: 'KARYA_UPLOAD_SIGNED',
+          entityType: 'job_assignment',
+          entityId: input.assignmentId,
+          requestId: actor.requestId,
+          metadata: {
+            purpose: input.purpose,
+            mime,
+            sizeBytes: input.sizeBytes,
+          },
+          occurredAt: now,
+        },
+      });
+
+      return {
+        ...ticket,
+        maxBytes,
+      };
+    });
+  }
+
+  async signDownload(
+    input: SignDownloadDto,
+    actor: KaryaActor,
+  ): Promise<SignedDownloadDto> {
+    const objectKey = input.objectKey.trim();
+    return this.withDatabase(async () => {
+      const client = this.database.getClient();
+      const now = new Date();
+      const assignment = await client.jobAssignment.findUnique({
+        where: { id: input.assignmentId },
+        include: {
+          job: {
+            select: {
+              partner: { select: { ownerId: true } },
+            },
+          },
+          payment: { select: { proofObjectKey: true } },
+        },
+      });
+      if (!assignment) throw new NotFoundException();
+
+      const isParticipant =
+        assignment.workerId === actor.profileId ||
+        assignment.job.partner.ownerId === actor.profileId;
+      let isDisputeAdmin = false;
+      if (!isParticipant && actor.roles.includes('ADMIN')) {
+        const dispute = await client.jobDispute.findFirst({
+          where: { assignmentId: input.assignmentId, status: 'OPEN' },
+          select: { id: true },
+        });
+        isDisputeAdmin = Boolean(dispute);
+      }
+      if (!isParticipant && !isDisputeAdmin) {
+        throw new NotFoundException();
+      }
+
+      const matchesPaymentProof = assignment.payment?.proofObjectKey === objectKey;
+      let matchesSubmissionFile = false;
+      if (!matchesPaymentProof) {
+        const fileRecord = await client.jobSubmissionFile.findFirst({
+          where: {
+            objectKey,
+            submission: { assignmentId: input.assignmentId },
+          },
+          select: { id: true },
+        });
+        matchesSubmissionFile = Boolean(fileRecord);
+      }
+      if (!matchesPaymentProof && !matchesSubmissionFile) {
+        throw new NotFoundException();
+      }
+
+      const ticket = await this.storage.createSignedDownloadUrl(
+        objectKey,
+        MAX_SIGNED_DOWNLOAD_TTL_SECONDS,
+      );
+
+      await client.auditLog.create({
+        data: {
+          actorId: actor.profileId,
+          action: 'KARYA_DOWNLOAD_SIGNED',
+          entityType: 'job_assignment',
+          entityId: input.assignmentId,
+          requestId: actor.requestId,
+          metadata: {
+            kind: matchesPaymentProof ? 'PAYMENT_PROOF' : 'SUBMISSION_FILE',
+            ttlSeconds: ticket.expiresInSeconds,
+          },
+          occurredAt: now,
+        },
+      });
+
+      return ticket;
+    });
+  }
+
+  async submitPaymentProof(
+    assignmentId: string,
+    input: SubmitPaymentProofDto,
+    actor: KaryaActor,
+    key: string,
+  ): Promise<KaryaAssignmentItemDto> {
+    const proofObjectKey = validatePaymentProofObjectKey(
+      assignmentId,
+      input.proofObjectKey,
+    );
+    const amountIdr = parseRewardIdr(input.amountIdr);
+    const operation = 'karya_payment_proof_submit';
+    const requestHash = karyaRequestHash(operation, {
+      assignmentId,
+      proofObjectKey,
+      amountIdr: amountIdr.toString(),
+    });
+
+    return this.withDatabase(async () => {
+      const client = this.database.getClient();
+      const preNow = new Date();
+      const existingIdem = await client.idempotencyKey.findUnique({
+        where: {
+          userId_operation_key: { userId: actor.profileId, operation, key },
+        },
+      });
+      const isValidReplay =
+        existingIdem &&
+        existingIdem.expiresAt.getTime() > preNow.getTime() &&
+        existingIdem.requestHash === requestHash;
+
+      if (!isValidReplay) {
+        if (
+          existingIdem &&
+          existingIdem.expiresAt.getTime() > preNow.getTime()
+        ) {
+          throw new ConflictException();
+        }
+        const pre = await client.jobAssignment.findUnique({
+          where: { id: assignmentId },
+          include: {
+            job: { select: { partner: { select: { ownerId: true } } } },
+            payment: { select: { id: true, status: true, amountIdr: true } },
+          },
+        });
+        if (!pre || pre.job.partner.ownerId !== actor.profileId) {
+          throw new NotFoundException();
+        }
+        if (pre.workerId === actor.profileId) {
+          throw new ForbiddenException();
+        }
+        if (
+          pre.status !== 'AWAITING_PAYMENT' ||
+          !pre.payment ||
+          pre.payment.status !== 'AWAITING'
+        ) {
+          throw new ConflictException();
+        }
+        if (
+          amountIdr !== pre.payment.amountIdr ||
+          amountIdr !== pre.rewardSnapshot
+        ) {
+          throw new UnprocessableEntityException();
+        }
+        await this.storage.assertObjectValid(proofObjectKey, {
+          maxBytes: MAX_PAYMENT_PROOF_BYTES,
+          allowedMimes: ALLOWED_PAYMENT_PROOF_MIMES,
+        });
+      }
+
+      return client.$transaction(async (tx) => {
+        const now = new Date();
+        const replay = await this.findIdempotentReplay(
+          tx,
+          actor.profileId,
+          key,
+          operation,
+          requestHash,
+          now,
+        );
+        if (replay) {
+          const existing = await tx.jobAssignment.findUnique({
+            where: { id: replay.resourceId },
+            include: assignmentDetailInclude,
+          });
+          if (!existing) throw new ConflictException();
+          return toAssignmentDto(existing, true);
+        }
+
+        const locked = await this.lockAssignmentWithPayment(tx, assignmentId);
+        if (!locked || locked.partner_owner_id !== actor.profileId) {
+          throw new NotFoundException();
+        }
+        if (locked.worker_id === actor.profileId) {
+          throw new ForbiddenException();
+        }
+        if (
+          locked.status !== 'AWAITING_PAYMENT' ||
+          !locked.payment_id ||
+          locked.payment_status !== 'AWAITING'
+        ) {
+          throw new ConflictException();
+        }
+        if (
+          locked.payment_amount_idr === null ||
+          amountIdr !== locked.payment_amount_idr ||
+          amountIdr !== locked.reward_snapshot
+        ) {
+          throw new UnprocessableEntityException();
+        }
+
+        await tx.jobPayment.update({
+          where: { id: locked.payment_id },
+          data: {
+            status: 'PROOF_SUBMITTED',
+            proofObjectKey,
+            paidClaimedAt: now,
+            payerId: actor.profileId,
+          },
+        });
+
+        await tx.jobStatusEvent.create({
+          data: {
+            id: randomUUID(),
+            assignmentId,
+            actorId: actor.profileId,
+            fromStatus: 'AWAITING_PAYMENT',
+            toStatus: 'PROOF_SUBMITTED',
+            reasonCode: 'PARTNER_SUBMITTED_PAYMENT_PROOF',
+          },
+        });
+
+        const updated = await tx.jobAssignment.update({
+          where: { id: assignmentId },
+          data: { status: 'PROOF_SUBMITTED' },
+          include: assignmentDetailInclude,
+        });
+
+        await tx.idempotencyKey.create({
+          data: {
+            userId: actor.profileId,
+            key,
+            operation,
+            requestHash,
+            resourceId: assignmentId,
+            resultStatus: 201,
+            expiresAt: new Date(now.getTime() + idempotencyLifetime),
+          },
+        });
+
+        await tx.auditLog.create({
+          data: {
+            actorId: actor.profileId,
+            action: 'KARYA_PAYMENT_PROOF_SUBMITTED',
+            entityType: 'job_payment',
+            entityId: locked.payment_id,
+            requestId: actor.requestId,
+            metadata: {
+              assignmentId,
+              jobId: locked.job_id,
+              amountIdr: amountIdr.toString(),
+              oldStatus: 'AWAITING_PAYMENT',
+              newStatus: 'PROOF_SUBMITTED',
+            },
+            occurredAt: now,
+          },
+        });
+
+        return toAssignmentDto(updated, true);
+      });
+    });
+  }
+
+  async confirmPayment(
+    assignmentId: string,
+    actor: KaryaActor,
+    key: string,
+  ): Promise<KaryaAssignmentItemDto> {
+    const operation = 'karya_payment_confirm';
+    const requestHash = karyaRequestHash(operation, { assignmentId });
+
+    return this.withDatabase(() =>
+      this.database.getClient().$transaction(async (tx) => {
+        const now = new Date();
+        const replay = await this.findIdempotentReplay(
+          tx,
+          actor.profileId,
+          key,
+          operation,
+          requestHash,
+          now,
+        );
+        if (replay) {
+          const existing = await tx.jobAssignment.findUnique({
+            where: { id: replay.resourceId },
+            include: assignmentDetailInclude,
+          });
+          if (!existing) throw new ConflictException();
+          return toAssignmentDto(existing, true);
+        }
+
+        const locked = await this.lockAssignmentWithPayment(tx, assignmentId);
+        if (!locked || locked.worker_id !== actor.profileId) {
+          throw new NotFoundException();
+        }
+        if (
+          locked.status !== 'PROOF_SUBMITTED' ||
+          !locked.payment_id ||
+          locked.payment_status !== 'PROOF_SUBMITTED'
+        ) {
+          throw new ConflictException();
+        }
+
+        await tx.jobPayment.update({
+          where: { id: locked.payment_id },
+          data: {
+            status: 'CONFIRMED',
+            confirmedAt: now,
+          },
+        });
+
+        await tx.jobStatusEvent.create({
+          data: {
+            id: randomUUID(),
+            assignmentId,
+            actorId: actor.profileId,
+            fromStatus: 'PROOF_SUBMITTED',
+            toStatus: 'PAID',
+            reasonCode: 'WORKER_CONFIRMED_PAYMENT',
+          },
+        });
+
+        const updated = await tx.jobAssignment.update({
+          where: { id: assignmentId },
+          data: { status: 'PAID' },
+          include: assignmentDetailInclude,
+        });
+
+        await tx.idempotencyKey.create({
+          data: {
+            userId: actor.profileId,
+            key,
+            operation,
+            requestHash,
+            resourceId: assignmentId,
+            resultStatus: 201,
+            expiresAt: new Date(now.getTime() + idempotencyLifetime),
+          },
+        });
+
+        await tx.auditLog.create({
+          data: {
+            actorId: actor.profileId,
+            action: 'KARYA_PAYMENT_CONFIRMED',
+            entityType: 'job_payment',
+            entityId: locked.payment_id,
+            requestId: actor.requestId,
+            metadata: {
+              assignmentId,
+              jobId: locked.job_id,
+              amountIdr: locked.reward_snapshot.toString(),
+              oldStatus: 'PROOF_SUBMITTED',
+              newStatus: 'PAID',
+            },
+            occurredAt: now,
+          },
+        });
+
+        return toAssignmentDto(updated, true);
+      }),
+    );
+  }
+
+  private async lockAssignmentWithPayment(
+    tx: Prisma.TransactionClient,
+    assignmentId: string,
+  ): Promise<LockedAssignmentPaymentRow | null> {
+    const rows = await tx.$queryRaw<LockedAssignmentPaymentRow[]>`
+      SELECT
+        a.id,
+        a.job_id,
+        a.worker_id,
+        j.partner_id,
+        p.owner_id AS partner_owner_id,
+        a.status,
+        a.reward_snapshot,
+        pay.id AS payment_id,
+        pay.amount_idr AS payment_amount_idr,
+        pay.status AS payment_status
+      FROM pulih_private.job_assignments a
+      INNER JOIN pulih_private.jobs j ON j.id = a.job_id
+      INNER JOIN pulih_private.partners p ON p.id = j.partner_id
+      LEFT JOIN pulih_private.job_payments pay ON pay.assignment_id = a.id
+      WHERE a.id = ${assignmentId}::uuid
+      FOR UPDATE OF a
+    `;
+    return rows[0] ?? null;
   }
 
   private async lockAssignmentFull(

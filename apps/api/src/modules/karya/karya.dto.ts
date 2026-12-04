@@ -49,6 +49,12 @@ export const adminDisputeTargets = [
 ] as const;
 export type AdminDisputeTarget = (typeof adminDisputeTargets)[number];
 
+export const uploadPurposes = [
+  'KARYA_SUBMISSION',
+  'KARYA_PAYMENT_PROOF',
+] as const;
+export type UploadPurpose = (typeof uploadPurposes)[number];
+
 export const karyaReasonCodes = [
   'PARTNER_VERIFIED',
   'PARTNER_SUSPENDED',
@@ -155,10 +161,10 @@ export class SubmissionFileInputDto {
   @Length(3, 120)
   mime!: string;
 
-  @ApiProperty({ type: 'integer', minimum: 1, maximum: 26214400 })
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: 10485760 })
   @IsInt()
   @Min(1)
-  @Max(26_214_400)
+  @Max(10_485_760)
   sizeBytes!: number;
 }
 
@@ -642,4 +648,89 @@ export class KaryaAssignmentEnvelopeDto {
 export class KaryaAssignmentListEnvelopeDto {
   @ApiProperty({ type: [KaryaAssignmentItemDto] }) data!: KaryaAssignmentItemDto[];
   @ApiPropertyOptional({ type: KaryaCursorMetaDto }) meta?: KaryaCursorMetaDto;
+}
+
+export class SignUploadDto {
+  @ApiProperty({ enum: uploadPurposes })
+  @IsIn(uploadPurposes)
+  purpose!: UploadPurpose;
+
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  assignmentId!: string;
+
+  @ApiProperty({ type: String, minLength: 3, maxLength: 120, example: 'hasil-v1.pdf' })
+  @IsString()
+  @Length(3, 120)
+  fileName!: string;
+
+  @ApiProperty({ type: String, minLength: 3, maxLength: 120, example: 'application/pdf' })
+  @IsString()
+  @Length(3, 120)
+  mime!: string;
+
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: 10485760 })
+  @IsInt()
+  @Min(1)
+  @Max(10_485_760)
+  sizeBytes!: number;
+}
+
+export class SignedUploadDto {
+  @ApiProperty() objectKey!: string;
+  @ApiProperty() uploadUrl!: string;
+  @ApiProperty() token!: string;
+  @ApiProperty({
+    type: 'integer',
+    description:
+      'Petunjuk TTL UI dalam detik. Masa berlaku token signed upload aktual diatur oleh penyedia storage.',
+  })
+  expiresInSeconds!: number;
+  @ApiProperty({ type: 'integer' }) maxBytes!: number;
+}
+
+export class SignedUploadEnvelopeDto {
+  @ApiProperty({ type: SignedUploadDto }) data!: SignedUploadDto;
+}
+
+export class SignDownloadDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  assignmentId!: string;
+
+  @ApiProperty({ type: String, minLength: 1, maxLength: 512 })
+  @IsString()
+  @Length(1, 512)
+  objectKey!: string;
+}
+
+export class SignedDownloadDto {
+  @ApiProperty() objectKey!: string;
+  @ApiProperty() downloadUrl!: string;
+  @ApiProperty({ type: 'integer' }) expiresInSeconds!: number;
+}
+
+export class SignedDownloadEnvelopeDto {
+  @ApiProperty({ type: SignedDownloadDto }) data!: SignedDownloadDto;
+}
+
+export class SubmitPaymentProofDto {
+  @ApiProperty({
+    type: String,
+    minLength: 1,
+    maxLength: 512,
+    example: 'karya/assignments/<assignmentId>/payment-proof/<uuid>-bukti.png',
+  })
+  @IsString()
+  @Length(1, 512)
+  proofObjectKey!: string;
+
+  @ApiProperty({
+    type: String,
+    example: '20000',
+    description: 'Nominal IDR bulat dalam bentuk string desimal, wajib sama persis dengan rewardSnapshot.',
+  })
+  @IsString()
+  @Matches(/^\d{1,12}$/)
+  amountIdr!: string;
 }

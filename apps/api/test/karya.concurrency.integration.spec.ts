@@ -5,6 +5,7 @@ import { SlotUnavailableException } from '../src/common/api-exception.filter.js'
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import type { PrismaService } from '../src/modules/database/prisma.service.js';
 import { KaryaService } from '../src/modules/karya/karya.service.js';
+import { StorageService } from '../src/modules/karya/storage.service.js';
 
 function simultaneousKaryaService(runtime: PrismaClient) {
   const backendIds = new Set<number>();
@@ -41,7 +42,7 @@ function simultaneousKaryaService(runtime: PrismaClient) {
         ),
     }),
   } as unknown as PrismaService;
-  return { service: new KaryaService(database) };
+  return { service: new KaryaService(database, new StorageService()) };
 }
 
 // Opt-in only: commits synthetic fixtures to dev DB and cleans them up in finally.
