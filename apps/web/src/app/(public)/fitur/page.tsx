@@ -280,7 +280,7 @@ export default function FiturPage() {
               <span>Ringkasan bulan ini</span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1">
                 <span aria-hidden="true" className="size-1.5 rounded-full bg-primary/50" />
-                Manual &amp; lokal
+                Contoh · Catatan manual
               </span>
             </div>
             <dl className="mt-3 grid grid-cols-2 gap-2">
