@@ -34,41 +34,42 @@ function unseal(key: Buffer, value: string, scope: Buffer): Buffer {
   return Buffer.concat([decipher.update(blob.subarray(28)), decipher.final()]);
 }
 
-function noteScope(
+function scopedAad(
+  domain: 'finance-note' | 'debt-creditor',
   userId: string,
-  transactionId: string,
+  entityId: string,
   version: string,
   field: 'key' | 'body',
 ): Buffer {
-  return Buffer.from(
-    JSON.stringify(['finance-note', userId, transactionId, version, field]),
-  );
+  return Buffer.from(JSON.stringify([domain, userId, entityId, version, field]));
 }
 
-export function encryptFinanceNote(
-  note: string,
+function encryptScoped(
+  domain: 'finance-note' | 'debt-creditor',
+  plaintext: string,
   userId: string,
-  transactionId: string,
+  entityId: string,
 ): string {
   const { key, version } = activeKey();
-  const noteKey = randomBytes(32);
+  const dataKey = randomBytes(32);
   const wrapped = seal(
     key,
-    noteKey,
-    noteScope(userId, transactionId, version, 'key'),
+    dataKey,
+    scopedAad(domain, userId, entityId, version, 'key'),
   );
   const body = seal(
-    noteKey,
-    Buffer.from(note, 'utf8'),
-    noteScope(userId, transactionId, version, 'body'),
+    dataKey,
+    Buffer.from(plaintext, 'utf8'),
+    scopedAad(domain, userId, entityId, version, 'body'),
   );
   return [version, wrapped, body].join('.');
 }
 
-export function decryptFinanceNote(
+function decryptScoped(
+  domain: 'finance-note' | 'debt-creditor',
   value: string,
   userId: string,
-  transactionId: string,
+  entityId: string,
 ): string {
   const { key, version } = activeKey();
   try {
@@ -76,19 +77,51 @@ export function decryptFinanceNote(
     if (parts.length !== 3 || parts[0] !== version) {
       throw new ServiceUnavailableException();
     }
-    const noteKey = unseal(
+    const dataKey = unseal(
       key,
       parts[1],
-      noteScope(userId, transactionId, version, 'key'),
+      scopedAad(domain, userId, entityId, version, 'key'),
     );
     return unseal(
-      noteKey,
+      dataKey,
       parts[2],
-      noteScope(userId, transactionId, version, 'body'),
+      scopedAad(domain, userId, entityId, version, 'body'),
     ).toString('utf8');
   } catch {
     throw new ServiceUnavailableException();
   }
+}
+
+export function encryptFinanceNote(
+  note: string,
+  userId: string,
+  transactionId: string,
+): string {
+  return encryptScoped('finance-note', note, userId, transactionId);
+}
+
+export function decryptFinanceNote(
+  value: string,
+  userId: string,
+  transactionId: string,
+): string {
+  return decryptScoped('finance-note', value, userId, transactionId);
+}
+
+export function encryptDebtCreditorAlias(
+  alias: string,
+  userId: string,
+  debtId: string,
+): string {
+  return encryptScoped('debt-creditor', alias, userId, debtId);
+}
+
+export function decryptDebtCreditorAlias(
+  value: string,
+  userId: string,
+  debtId: string,
+): string {
+  return decryptScoped('debt-creditor', value, userId, debtId);
 }
 
 export function financeRequestHash(parts: readonly unknown[]): string {
