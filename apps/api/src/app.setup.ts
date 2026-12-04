@@ -20,6 +20,10 @@ const validationFields = new Set([
   'textBody', 'files', 'objectKey', 'mime', 'sizeBytes', 'targetStatus', 'resolution',
   'assignmentId', 'fileName', 'proofObjectKey', 'amountIdr',
   'direction', 'categoryId', 'includeVoided', 'occurredOn', 'replacement',
+  'creditorAlias', 'initialAmountIdr', 'interestBps', 'feesIdr', 'dueOn',
+  'principalIdr', 'interestIdr', 'feeIdr', 'paidOn',
+  'monthlyAllocationIdr', 'monthlyIncomeIdr', 'essentialsIdr', 'reserveIdr', 'mandatoryObligationsIdr',
+  'name', 'targetIdr', 'allocatedOn',
 ]);
 
 // Only origins listed explicitly are allowed. No wildcard, so a missing

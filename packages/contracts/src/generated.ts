@@ -1087,6 +1087,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/debts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceController_listDebts"];
+        put?: never;
+        post: operations["FinanceController_createDebt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/debts/{id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceController_recordDebtPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/debts/{id}/payments/{paymentId}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceController_voidDebtPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/debts/{id}/projection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceController_getDebtProjection"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/goals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceController_listGoals"];
+        put?: never;
+        post: operations["FinanceController_createGoal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/goals/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["FinanceController_updateGoal"];
+        trace?: never;
+    };
+    "/api/v1/finance/goals/{id}/allocations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceController_recordGoalAllocation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/goals/{id}/allocations/{allocationId}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceController_voidGoalAllocation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2502,6 +2630,171 @@ export interface components {
         };
         FinanceSummaryEnvelopeDto: {
             data: components["schemas"]["FinanceSummaryDto"];
+        };
+        DebtPaymentItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            debtId: string;
+            /** Format: uuid */
+            transactionId: string;
+            principalIdr: string;
+            interestIdr: string;
+            feeIdr: string;
+            totalPaidIdr: string;
+            /** Format: date */
+            paidOn: string;
+            /** Format: date-time */
+            voidedAt?: string | null;
+            voidReason?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        DebtItemDto: {
+            /** Format: uuid */
+            id: string;
+            creditorAlias: string;
+            initialAmountIdr: string;
+            outstandingIdr: string;
+            interestBps?: number | null;
+            feesIdr?: string | null;
+            /** Format: date */
+            dueOn?: string | null;
+            /** @enum {string} */
+            status: "ACTIVE" | "PAID";
+            payments: components["schemas"]["DebtPaymentItemDto"][];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        DebtListEnvelopeDto: {
+            data: components["schemas"]["DebtItemDto"][];
+        };
+        CreateDebtDto: {
+            /** @description Alias kreditur pribadi (bukan nomor rekening atau kredensial). */
+            creditorAlias: string;
+            /** @example 6000000 */
+            initialAmountIdr: string;
+            interestBps?: number;
+            /** @example 0 */
+            feesIdr?: string;
+            /**
+             * Format: date
+             * @example 2027-08-01
+             */
+            dueOn?: string;
+        };
+        DebtEnvelopeDto: {
+            data: components["schemas"]["DebtItemDto"];
+        };
+        RecordDebtPaymentDto: {
+            /** @example 750000 */
+            principalIdr: string;
+            /** @example 0 */
+            interestIdr?: string;
+            /** @example 0 */
+            feeIdr?: string;
+            /**
+             * Format: date
+             * @example 2026-12-04
+             */
+            paidOn: string;
+            note?: string;
+        };
+        DebtPaymentActionResultDto: {
+            debt: components["schemas"]["DebtItemDto"];
+            payment: components["schemas"]["DebtPaymentItemDto"];
+        };
+        DebtPaymentActionEnvelopeDto: {
+            data: components["schemas"]["DebtPaymentActionResultDto"];
+        };
+        VoidFinanceRecordDto: {
+            reason: string;
+        };
+        DebtProjectionDto: {
+            /** Format: uuid */
+            debtId: string;
+            /** @enum {string} */
+            projectionKind: "PAID" | "BUDGET_DEFICIT" | "PRINCIPAL_ONLY_NO_INTEREST" | "INTEREST_NOT_PROJECTED";
+            isEstimate: boolean;
+            isDeficit: boolean;
+            outstandingIdr: string;
+            availableIdr: string;
+            estimatedMonths?: number | null;
+            label: string;
+            disclaimer: string;
+            supportReferral?: string | null;
+        };
+        DebtProjectionEnvelopeDto: {
+            data: components["schemas"]["DebtProjectionDto"];
+        };
+        GoalAllocationItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            goalId: string;
+            amountIdr: string;
+            /** Format: date */
+            allocatedOn: string;
+            /** Format: date-time */
+            voidedAt?: string | null;
+            voidReason?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        FinancialGoalItemDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            targetIdr: string;
+            /** @enum {string} */
+            status: "ACTIVE" | "ARCHIVED";
+            allocatedTotalIdr: string;
+            remainingIdr: string;
+            displayPercent: number;
+            rawPercent: number;
+            isTargetReached: boolean;
+            allocations: components["schemas"]["GoalAllocationItemDto"][];
+            disclaimer: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        FinancialGoalListEnvelopeDto: {
+            data: components["schemas"]["FinancialGoalItemDto"][];
+        };
+        CreateFinancialGoalDto: {
+            name: string;
+            /** @example 3000000 */
+            targetIdr: string;
+        };
+        FinancialGoalEnvelopeDto: {
+            data: components["schemas"]["FinancialGoalItemDto"];
+        };
+        UpdateFinancialGoalDto: {
+            name?: string;
+            /** @example 3000000 */
+            targetIdr?: string;
+            /** @enum {string} */
+            status?: "ACTIVE" | "ARCHIVED";
+        };
+        RecordGoalAllocationDto: {
+            /** @example 500000 */
+            amountIdr: string;
+            /**
+             * Format: date
+             * @example 2026-12-04
+             */
+            allocatedOn: string;
+        };
+        GoalAllocationActionResultDto: {
+            goal: components["schemas"]["FinancialGoalItemDto"];
+            allocation: components["schemas"]["GoalAllocationItemDto"];
+        };
+        GoalAllocationActionEnvelopeDto: {
+            data: components["schemas"]["GoalAllocationActionResultDto"];
         };
     };
     responses: never;
@@ -4535,6 +4828,260 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FinanceSummaryEnvelopeDto"];
+                };
+            };
+        };
+    };
+    FinanceController_listDebts: {
+        parameters: {
+            query?: {
+                status?: "ACTIVE" | "PAID";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DebtListEnvelopeDto"];
+                };
+            };
+        };
+    };
+    FinanceController_createDebt: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateDebtDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DebtEnvelopeDto"];
+                };
+            };
+        };
+    };
+    FinanceController_recordDebtPayment: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordDebtPaymentDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DebtPaymentActionEnvelopeDto"];
+                };
+            };
+        };
+    };
+    FinanceController_voidDebtPayment: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+                paymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoidFinanceRecordDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DebtPaymentActionEnvelopeDto"];
+                };
+            };
+        };
+    };
+    FinanceController_getDebtProjection: {
+        parameters: {
+            query?: {
+                monthlyAllocationIdr?: string;
+                monthlyIncomeIdr?: string;
+                essentialsIdr?: string;
+                reserveIdr?: string;
+                mandatoryObligationsIdr?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DebtProjectionEnvelopeDto"];
+                };
+            };
+        };
+    };
+    FinanceController_listGoals: {
+        parameters: {
+            query?: {
+                status?: "ACTIVE" | "ARCHIVED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancialGoalListEnvelopeDto"];
+                };
+            };
+        };
+    };
+    FinanceController_createGoal: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFinancialGoalDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancialGoalEnvelopeDto"];
+                };
+            };
+        };
+    };
+    FinanceController_updateGoal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateFinancialGoalDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancialGoalEnvelopeDto"];
+                };
+            };
+        };
+    };
+    FinanceController_recordGoalAllocation: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordGoalAllocationDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalAllocationActionEnvelopeDto"];
+                };
+            };
+        };
+    };
+    FinanceController_voidGoalAllocation: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+                allocationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoidFinanceRecordDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalAllocationActionEnvelopeDto"];
                 };
             };
         };

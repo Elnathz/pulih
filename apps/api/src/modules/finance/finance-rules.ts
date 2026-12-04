@@ -9,6 +9,7 @@ const dayMilliseconds = 86_400_000;
 const maxRangeDays = 366;
 const earliestOccurredOn = new Date('2000-01-01T00:00:00.000Z');
 const positiveIdrPattern = /^[1-9]\d{0,11}$/;
+const nonNegativeIdrPattern = /^(?:0|[1-9]\d{0,11})$/;
 const invisibleChars = /[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF\u00AD]/g;
 const rawHtmlPattern = /[<>]/;
 const uuidPattern =
@@ -17,9 +18,23 @@ const uuidPattern =
 export const FINANCE_SUMMARY_DISCLAIMER =
   'Ringkasan ini adalah catatan arus kas pribadi dari transaksi yang kamu masukkan, bukan saldo rekening bank atau dompet digital.';
 
+export const FINANCE_GOAL_DISCLAIMER =
+  'Alokasi tujuan adalah catatan rencana pribadi yang terpisah dari pengeluaran, bukan saldo rekening bank atau tabungan otomatis.';
+
+export const DEBT_DEFICIT_SUPPORT_REFERRAL =
+  'Sisa anggaran bulanan belum mencukupi untuk alokasi cicilan. Jangan menutup kekurangan dengan pinjaman baru atau judi. Pertimbangkan berkonsultasi ke layanan literasi keuangan resmi OJK (sikapiuangmu.ojk.go.id) atau dukungan konseling resmi di halaman Bantuan.';
+
 export function parsePositiveIdr(raw: string): bigint {
   const trimmed = raw.trim();
   if (!positiveIdrPattern.test(trimmed)) {
+    throw new UnprocessableEntityException();
+  }
+  return BigInt(trimmed);
+}
+
+export function parseNonNegativeIdr(raw: string): bigint {
+  const trimmed = raw.trim();
+  if (!nonNegativeIdrPattern.test(trimmed)) {
     throw new UnprocessableEntityException();
   }
   return BigInt(trimmed);
@@ -36,7 +51,7 @@ export function resolveFinanceRange(
   const spanDays = Math.round(
     (toDate.getTime() - fromDate.getTime()) / dayMilliseconds,
   );
-  if (spanDays < 0 || spanDays > maxRangeDays) {
+  if (spanDays < 0 || spanDays >= maxRangeDays) {
     throw new BadRequestException();
   }
   return { from: fromDate, to: toDate };
@@ -211,4 +226,131 @@ export function decodeFinanceCursor(raw: string): DecodedFinanceCursor {
     if (error instanceof BadRequestException) throw error;
     throw new BadRequestException();
   }
+}
+
+export type DebtProjectionKind =
+  | 'PAID'
+  | 'BUDGET_DEFICIT'
+  | 'PRINCIPAL_ONLY_NO_INTEREST'
+  | 'INTEREST_NOT_PROJECTED';
+
+export interface DebtProjectionInput {
+  outstandingIdr: bigint;
+  interestBps: number | null;
+  feesIdr: bigint | null;
+  monthlyAllocationIdr?: bigint;
+  budget?: {
+    monthlyIncomeIdr: bigint;
+    essentialsIdr: bigint;
+    reserveIdr: bigint;
+    mandatoryObligationsIdr: bigint;
+  };
+}
+
+export interface DebtProjectionComputed {
+  projectionKind: DebtProjectionKind;
+  isEstimate: boolean;
+  isDeficit: boolean;
+  outstandingIdr: string;
+  availableIdr: string;
+  estimatedMonths: number | null;
+  label: string;
+  disclaimer: string;
+  supportReferral: string | null;
+}
+
+export function computeDebtProjection(
+  input: DebtProjectionInput,
+): DebtProjectionComputed {
+  const available = input.budget
+    ? input.budget.monthlyIncomeIdr -
+      input.budget.essentialsIdr -
+      input.budget.reserveIdr -
+      input.budget.mandatoryObligationsIdr
+    : (input.monthlyAllocationIdr ?? 0n);
+
+  if (input.outstandingIdr === 0n) {
+    return {
+      projectionKind: 'PAID',
+      isEstimate: false,
+      isDeficit: false,
+      outstandingIdr: '0',
+      availableIdr: available.toString(),
+      estimatedMonths: 0,
+      label: 'Utang tercatat sudah lunas',
+      disclaimer: 'Sisa pokok tercatat adalah Rp0 berdasarkan pembayaran aktual.',
+      supportReferral: null,
+    };
+  }
+
+  if (available <= 0n) {
+    return {
+      projectionKind: 'BUDGET_DEFICIT',
+      isEstimate: true,
+      isDeficit: true,
+      outstandingIdr: input.outstandingIdr.toString(),
+      availableIdr: available.toString(),
+      estimatedMonths: null,
+      label: 'Anggaran bulanan belum mencukupi (defisit)',
+      disclaimer:
+        'Hitungan ini adalah estimasi kemampuan bayar dari angka yang kamu masukkan, bukan saldo rekening bank.',
+      supportReferral: DEBT_DEFICIT_SUPPORT_REFERRAL,
+    };
+  }
+
+  const hasInterestOrFees =
+    (input.interestBps !== null && input.interestBps > 0) ||
+    (input.feesIdr !== null && input.feesIdr > 0n);
+  if (hasInterestOrFees) {
+    return {
+      projectionKind: 'INTEREST_NOT_PROJECTED',
+      isEstimate: true,
+      isDeficit: false,
+      outstandingIdr: input.outstandingIdr.toString(),
+      availableIdr: available.toString(),
+      estimatedMonths: null,
+      label: 'Utang berbunga atau berbiaya tidak diproyeksikan otomatis',
+      disclaimer:
+        'Utang yang memiliki bunga atau biaya tambahan tidak diproyeksikan lama pelunasannya tanpa jadwal amortisasi resmi agar tidak menyesatkan.',
+      supportReferral: null,
+    };
+  }
+
+  const months = (input.outstandingIdr + available - 1n) / available;
+  return {
+    projectionKind: 'PRINCIPAL_ONLY_NO_INTEREST',
+    isEstimate: true,
+    isDeficit: false,
+    outstandingIdr: input.outstandingIdr.toString(),
+    availableIdr: available.toString(),
+    estimatedMonths: Number(months),
+    label: 'Estimasi pelunasan pokok tanpa bunga dan biaya',
+    disclaimer:
+      'Angka ini adalah estimasi pembagian pokok murni tanpa bunga atau biaya tambahan, terpisah dari catatan pembayaran aktual.',
+    supportReferral: null,
+  };
+}
+
+export interface GoalProgressComputed {
+  allocatedTotalIdr: string;
+  remainingIdr: string;
+  displayPercent: number;
+  rawPercent: number;
+  isTargetReached: boolean;
+}
+
+export function computeGoalProgress(
+  allocatedTotalIdr: bigint,
+  targetIdr: bigint,
+): GoalProgressComputed {
+  const remaining = targetIdr > allocatedTotalIdr ? targetIdr - allocatedTotalIdr : 0n;
+  const rawPercent = Number((allocatedTotalIdr * 100n) / targetIdr);
+  const displayPercent = Math.min(100, rawPercent);
+  return {
+    allocatedTotalIdr: allocatedTotalIdr.toString(),
+    remainingIdr: remaining.toString(),
+    displayPercent,
+    rawPercent,
+    isTargetReached: allocatedTotalIdr >= targetIdr,
+  };
 }

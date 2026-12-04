@@ -5,6 +5,14 @@ Hanya Farros dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian
 
 Terakhir diperbarui: 4 Des 2026.
 
+## Serah terima F05 Keuangan Debt Planner, Pembayaran Atomik, Proyeksi, dan Goal WBS 4.8
+
+- WBS 4.8.1 (F05 Keuangan — utang terenkripsi, pembayaran utang atomik tanpa pengurangan ganda, proyeksi jujur, dan alokasi tujuan dana) selesai diimplementasikan di `dev-eln` sesuai [rancangan 2026-12-04](../superpowers/specs/2026-12-04-wbs-4-8-finance-debts-goals-design.md), `PRD FR-05.2 / FR-05.3 / AC-05`, dan `TDD 4.6 / 5.3 / 6.2`:
+  - Migrasi `20261204204500_finance_debts_goals` menambahkan 2 enum (`DebtStatus`, `FinancialGoalStatus`) dan 4 tabel di `pulih_private` (`debts`, `debt_payments`, `financial_goals`, `goal_allocations`) dengan constraint konsistensi nominal/status dan hak `pulih_runtime` tanpa `DELETE`.
+  - Kontrak API baru di `@pulih/contracts` (`@Roles('USER')`, `no-store`): `GET/POST /finance/debts`, `POST /finance/debts/:id/payments`, `POST /finance/debts/:id/payments/:paymentId/void`, `GET /finance/debts/:id/projection`, `GET/POST /finance/goals`, `PATCH /finance/goals/:id`, `POST /finance/goals/:id/allocations`, dan `POST /finance/goals/:id/allocations/:allocationId/void`.
+  - Iqbal (WBS 4.10 Keuangan UI): kirim nominal `principalIdr`, `interestIdr`, `feeIdr`, `targetIdr`, `amountIdr` sebagai string integer bulat; pakai `POST /finance/debts/:id/payments/:paymentId/void` (bukan `/finance/transactions/:id/void`) untuk membatalkan pembayaran utang; pada kalkulator proyeksi utang, selalu tampilkan `label` dan `disclaimer` dari backend (tampilkan `supportReferral` saat `isDeficit === true` dan jangan menampilkan estimasi bulan saat `projectionKind === "INTEREST_NOT_PROJECTED"`); pada kartu tujuan dana, pakai `displayPercent` untuk progress bar dan tampilkan `rawPercent` + `goal.disclaimer` secara eksplisit (bukan saldo rekening bank).
+- Lanjutan berikutnya: WBS 4.9 (impor opsional pembayaran Karya `PAID` ke ledger keuangan dengan consent eksplisit dan idempotensi sumber).
+
 ## Serah terima F05 Keuangan Ledger Transaksi IDR dan Summary WBS 4.7
 
 - WBS 4.7.1 (F05 Keuangan — ledger transaksi IDR, kepemilikan ketat, void+replacement atomik, dan summary periode) selesai diimplementasikan di `dev-eln` sesuai [rancangan 2026-12-04](../superpowers/specs/2026-12-04-wbs-4-7-finance-ledger-design.md), `PRD FR-05.1 / FR-05.4 / AC-05`, dan `TDD 4.6 / 5.3 / 6.2`:

@@ -349,10 +349,10 @@ Aturan kuota dan pendanaan:
 |---|---|---|
 | transaction_categories | user_id FK?, code varchar(48), label varchar(80), direction INCOME/EXPENSE, is_gambling_related bool, active bool, created_at | Partial UQ `(code)` untuk sistem (`user_id IS NULL`) dan `(user_id, code)` untuk pengguna, seed 10 kategori sistem (termasuk `GAMBLING_LOSS` privat), `SELECT, INSERT` runtime |
 | transactions | user_id FK, category_id FK, direction INCOME/EXPENSE, amount_idr bigint, occurred_on date, note_ciphertext text?, source_type MANUAL/KARYA/DEBT, source_id uuid?, voided_at timestamp?, void_reason varchar(250)?, replacement_of uuid?, created_at, updated_at | CHECK `amount_idr > 0`, konsistensi `voided_at`/`void_reason`, `replacement_of <> id`; partial UQ `(user_id, source_type, source_id) WHERE source_id IS NOT NULL AND voided_at IS NULL` & `(replacement_of) WHERE replacement_of IS NOT NULL`; indeks `(user_id, occurred_on DESC, created_at DESC, id DESC)` dan `(user_id, voided_at, occurred_on)`; tanpa `DELETE` runtime |
-| debts | user_id FK, creditor_alias_ciphertext, initial_amount_idr bigint, outstanding_idr bigint, interest_bps int?, fees_idr bigint?, due_on date?, status ACTIVE/PAID | Nominal >= 0, tanpa kredensial atau nomor rekening asli |
-| debt_payments | debt_id FK, transaction_id FK, principal_idr bigint, interest_idr bigint, fee_idr bigint, paid_on date | UQ transaction_id, nominal >= 0, pembayaran utang dan transaksi atomik |
-| financial_goals | user_id FK, name varchar, target_idr bigint, status ACTIVE/ARCHIVED | target > 0 |
-| goal_allocations | goal_id FK, user_id FK, amount_idr bigint, allocated_on date, voided_at? | amount > 0, indeks goal_id dan tanggal, bukan saldo bank |
+| debts | user_id FK, creditor_alias_ciphertext text, initial_amount_idr bigint, outstanding_idr bigint, interest_bps int?, fees_idr bigint?, due_on date?, status ACTIVE/PAID, created_at, updated_at | CHECK `initial_amount_idr > 0`, `0 <= outstanding <= initial`, konsistensi `status`/`outstanding`, tanpa kredensial/nomor rekening asli, indeks `(user_id, status, due_on, id)`, tanpa `DELETE` runtime |
+| debt_payments | debt_id FK, transaction_id FK, principal_idr bigint, interest_idr bigint, fee_idr bigint, paid_on date, voided_at?, void_reason?, created_at | UQ `transaction_id`, semua nominal `>= 0`, total `> 0`, pembayaran & transaksi atomik, reversal hitung ulang di bawah lock, tanpa `DELETE` runtime |
+| financial_goals | user_id FK, name varchar(80), target_idr bigint, status ACTIVE/ARCHIVED, created_at, updated_at | CHECK `target_idr > 0`, indeks `(user_id, status, created_at DESC, id DESC)`, tanpa `DELETE` runtime |
+| goal_allocations | goal_id FK, user_id FK, amount_idr bigint, allocated_on date, voided_at?, void_reason?, created_at | CHECK `amount_idr > 0`, indeks `(goal_id, allocated_on DESC, created_at DESC, id DESC)`, terpisah dari transaksi pengeluaran, bukan saldo bank, tanpa `DELETE` runtime |
 | payday_plans | user_id FK, period date, income_idr bigint, status DRAFT/ACTIVE/COMPLETE | UQ user_id+period, P1 |
 | payday_items | plan_id FK, category varchar, amount_idr bigint, confirmed_at? | amount >= 0, P1 |
 
@@ -654,11 +654,12 @@ Path relatif terhadap `/api/v1`.
 | POST /finance/transactions/:id/void | Pemilik | Header `Idempotency-Key` UUID; body `reason` (3–250 karakter) dan opsional `replacement` (`CreateTransactionDto`). Kunci baris `FOR UPDATE`, tolak asing (`404`), tolak sudah void (`409`), tolak sumber `DEBT` (`409`); pengganti atomik dengan `replacementOf` tanpa penghitungan ganda |
 | POST /finance/import-karya/:paymentId | Worker | Consent opsional, source idempotent |
 | GET /finance/summary | User | Query `from?`, `to?` (default bulan berjalan sesuai timezone profil, maks 366 hari). Agregat `BigInt` murni transaksi aktif (`voidedAt IS NULL`): `totalIncomeIdr`, `totalExpenseIdr`, `netCashflowIdr` (jujur negatif), `isDeficit`, `gamblingExpenseIdr` (privat), `activeCount`, `byCategory`, dan `disclaimer` bukan saldo rekening |
-| GET dan POST /finance/debts | User | Daftar dan buat milik sendiri |
-| POST /finance/debts/:id/payments | Pemilik | principal, interest, fee, tanggal |
-| GET /finance/debts/:id/projection | Pemilik | Nilai skenario, tanpa asumsi bunga palsu |
-| GET dan POST /finance/goals | User | Daftar dan buat milik sendiri |
-| POST /finance/goals/:id/allocations | Pemilik | Nominal dan tanggal aktual |
+| GET dan POST /finance/debts | User | Daftar (`status?`) dan buat utang milik sendiri (`Idempotency-Key`, alias kreditur terenkripsi AES-256-GCM, `initialAmountIdr > 0`, `no-store`) |
+| POST /finance/debts/:id/payments | Pemilik | Header `Idempotency-Key` UUID; `principalIdr`, `interestIdr?`, `feeIdr?`, `paidOn`, `note?`. Kunci baris `FOR UPDATE`, validasi `principal <= outstanding` (`422`), buat tepat 1 transaksi `EXPENSE` (`DEBT_PAYMENT`) dan 1 `debt_payments`, kurangi pokok saja, otomatis `PAID` saat 0 |
+| POST /finance/debts/:id/payments/:paymentId/void | Pemilik | Header `Idempotency-Key` UUID; `reason` (3–250). Void `debt_payments` dan transaksi terkait atomik di bawah `FOR UPDATE`, hitung ulang `outstandingIdr` dan status |
+| GET /finance/debts/:id/projection | Pemilik | Query `monthlyAllocationIdr` atau breakdown `monthlyIncomeIdr`/`essentialsIdr`/`reserveIdr`/`mandatoryObligationsIdr`. Hitung ceiling `BigInt` murni tanpa bunga, tolak proyeksi palsu pada utang berbunga (`INTEREST_NOT_PROJECTED`), tampilkan defisit jujur + rujukan dukungan |
+| GET, POST, dan PATCH /finance/goals | User | Daftar (`status?`), buat (`Idempotency-Key`), dan ubah/arsipkan tujuan dana milik sendiri beserta progres aktual dan penafian bukan saldo bank |
+| POST /finance/goals/:id/allocations dan .../void | Pemilik | Header `Idempotency-Key` UUID; catat atau batalkan alokasi aktual (`amountIdr > 0`, `allocatedOn`), terpisah dari transaksi pengeluaran, boleh melewati target (`displayPercent` maks 100) |
 | GET dan POST /finance/payday-plans | User | Plan P1 |
 | PATCH /finance/payday-items/:id | Pemilik | Konfirmasi item, P1 |
 | GET /support/directory | Guest | Daftar rujukan terverifikasi |
