@@ -44,9 +44,10 @@ describe('Karya signed private upload, payment proof, and worker confirmation (W
   let proofObjectKey: string | null = null;
   let paidClaimedAt: Date | null = null;
   let confirmedAt: Date | null = null;
-  let hasDispute = false;
+  let disputeStatus: 'NONE' | 'OPEN' | 'RESOLVED' = 'NONE';
+  let recentUploadSignCount = 0;
   let storageConfigured = true;
-  let existingObjects: Set<string>;
+  let existingObjects: Map<string, { sizeBytes: number; mime: string }>;
   let submissionFileKeys: string[] = [];
   let storedIdem: Map<string, { requestHash: string; resourceId: string }>;
   let statusEvents: Array<{
@@ -130,17 +131,17 @@ describe('Karya signed private upload, payment proof, and worker confirmation (W
       review: null,
     })),
     payment: makePaymentRow(),
-    disputes: hasDispute
+    disputes: disputeStatus !== 'NONE'
       ? [{
           id: '70000000-7000-4000-8000-000000000001',
           assignmentId,
           openedBy: workerId,
           previousStatus: 'AWAITING_PAYMENT',
           reason: 'Menunggu verifikasi pembayaran dari mitra.',
-          status: 'OPEN',
-          resolution: null,
-          resolvedBy: null,
-          resolvedAt: null,
+          status: disputeStatus,
+          resolution: disputeStatus === 'RESOLVED' ? 'Selesai diverifikasi.' : null,
+          resolvedBy: disputeStatus === 'RESOLVED' ? adminId : null,
+          resolvedAt: disputeStatus === 'RESOLVED' ? now : null,
           createdAt: now,
           updatedAt: now,
           opener: { username: 'pekerja_satu' },
@@ -171,15 +172,31 @@ describe('Karya signed private upload, payment proof, and worker confirmation (W
         expiresInSeconds: ttlSeconds,
       });
     }),
-    assertObjectExists: vi.fn((objectKey: string) => {
-      if (!storageConfigured) {
-        return Promise.reject(new ServiceUnavailableException());
-      }
-      if (!existingObjects.has(objectKey)) {
-        return Promise.reject(new UnprocessableEntityException());
-      }
-      return Promise.resolve();
-    }),
+    assertObjectValid: vi.fn(
+      (
+        objectKey: string,
+        options: {
+          maxBytes: number;
+          allowedMimes: ReadonlySet<string>;
+          expectedMime?: string;
+        },
+      ) => {
+        if (!storageConfigured) {
+          return Promise.reject(new ServiceUnavailableException());
+        }
+        const meta = existingObjects.get(objectKey);
+        if (
+          !meta ||
+          meta.sizeBytes < 1 ||
+          meta.sizeBytes > options.maxBytes ||
+          !options.allowedMimes.has(meta.mime) ||
+          (options.expectedMime !== undefined && meta.mime !== options.expectedMime)
+        ) {
+          return Promise.reject(new UnprocessableEntityException());
+        }
+        return Promise.resolve(meta);
+      },
+    ),
   };
 
   const mockTx = {
@@ -273,9 +290,13 @@ describe('Karya signed private upload, payment proof, and worker confirmation (W
       }),
     },
     jobDispute: {
-      findFirst: vi.fn().mockImplementation(({ where }: { where: { assignmentId: string } }) =>
-        Promise.resolve(where.assignmentId === assignmentId && hasDispute ? { id: 'dispute-1' } : null),
-      ),
+      findFirst: vi.fn().mockImplementation(({ where }: { where: { assignmentId: string; status?: 'OPEN' | 'RESOLVED' } }) => {
+        const matches =
+          where.assignmentId === assignmentId &&
+          disputeStatus !== 'NONE' &&
+          (!where.status || where.status === disputeStatus);
+        return Promise.resolve(matches ? { id: 'dispute-1' } : null);
+      }),
     },
     jobStatusEvent: {
       create: vi.fn().mockImplementation(({ data }: { data: { id: string; assignmentId: string; actorId: string | null; fromStatus: AssignmentStatus | null; toStatus: AssignmentStatus; reasonCode: string } }) => {
@@ -285,6 +306,7 @@ describe('Karya signed private upload, payment proof, and worker confirmation (W
       }),
     },
     auditLog: {
+      count: vi.fn().mockImplementation(() => Promise.resolve(recentUploadSignCount)),
       create: vi.fn().mockResolvedValue({}),
     },
   };
@@ -334,9 +356,10 @@ describe('Karya signed private upload, payment proof, and worker confirmation (W
     proofObjectKey = null;
     paidClaimedAt = null;
     confirmedAt = null;
-    hasDispute = false;
+    disputeStatus = 'NONE';
+    recentUploadSignCount = 0;
     storageConfigured = true;
-    existingObjects = new Set();
+    existingObjects = new Map();
     submissionFileKeys = [];
     storedIdem = new Map();
     statusEvents = [];
@@ -406,8 +429,8 @@ describe('Karya signed private upload, payment proof, and worker confirmation (W
       })
       .expect(422);
 
-    // Once object exists in bucket, submission succeeds
-    existingObjects.add(issuedKey);
+    // Once object exists in bucket with valid size & MIME, submission succeeds
+    existingObjects.set(issuedKey, { sizeBytes: 102400, mime: 'application/pdf' });
     await request(app.getHttpServer())
       .post(`/api/v1/karya/assignments/${assignmentId}/submissions`)
       .set('Authorization', 'Bearer token')
@@ -417,6 +440,20 @@ describe('Karya signed private upload, payment proof, and worker confirmation (W
         files: [{ objectKey: issuedKey, mime: 'application/pdf', sizeBytes: 102400 }],
       })
       .expect(201);
+
+    // Rate limit enforced (429) once 20 signed uploads reached in window
+    recentUploadSignCount = 20;
+    await request(app.getHttpServer())
+      .post('/api/v1/uploads/sign')
+      .set('Authorization', 'Bearer token')
+      .send({
+        purpose: 'KARYA_SUBMISSION',
+        assignmentId,
+        fileName: 'extra.pdf',
+        mime: 'application/pdf',
+        sizeBytes: 1024,
+      })
+      .expect(429);
   });
 
   it('runs payment-proof upload -> PROOF_SUBMITTED (not PAID) -> worker confirm-payment -> PAID + CONFIRMED', async () => {
@@ -464,12 +501,21 @@ describe('Karya signed private upload, payment proof, and worker confirmation (W
     expect(proofSignRes.body.data.maxBytes).toBe(5_242_880);
 
     // Mismatched amount rejected 422
-    existingObjects.add(issuedProofKey);
+    existingObjects.set(issuedProofKey, { sizeBytes: 256000, mime: 'image/png' });
     await request(app.getHttpServer())
       .post(`/api/v1/karya/assignments/${assignmentId}/payment-proof`)
       .set('Authorization', 'Bearer token')
       .set('Idempotency-Key', 'b0000000-b000-4000-8000-000000000004')
       .send({ proofObjectKey: issuedProofKey, amountIdr: '10000' })
+      .expect(422);
+
+    // Oversized payment proof (> 5 MiB actual size in bucket) rejected 422
+    existingObjects.set(issuedProofKey, { sizeBytes: 6_000_000, mime: 'image/png' });
+    await request(app.getHttpServer())
+      .post(`/api/v1/karya/assignments/${assignmentId}/payment-proof`)
+      .set('Authorization', 'Bearer token')
+      .set('Idempotency-Key', 'b0000000-b000-4000-8000-000000000011')
+      .send({ proofObjectKey: issuedProofKey, amountIdr: '25000' })
       .expect(422);
 
     // Nonexistent object in bucket rejected 422
@@ -482,8 +528,8 @@ describe('Karya signed private upload, payment proof, and worker confirmation (W
       .expect(422);
 
     // Valid payment proof -> PROOF_SUBMITTED (NOT PAID!) and checks Storage before DB lock
-    existingObjects.add(issuedProofKey);
-    mockStorage.assertObjectExists.mockClear();
+    existingObjects.set(issuedProofKey, { sizeBytes: 256000, mime: 'image/png' });
+    mockStorage.assertObjectValid.mockClear();
     mockTx.$queryRaw.mockClear();
     const proofKey = 'b0000000-b000-4000-8000-000000000006';
     const proofRes = await request(app.getHttpServer())
@@ -495,7 +541,7 @@ describe('Karya signed private upload, payment proof, and worker confirmation (W
     expect(proofRes.body.data.status).toBe('PROOF_SUBMITTED');
     expect(proofRes.body.data.payment.status).toBe('PROOF_SUBMITTED');
     expect(proofRes.body.data.payment.proofObjectKey).toBe(issuedProofKey);
-    expect(mockStorage.assertObjectExists.mock.invocationCallOrder[0]).toBeLessThan(
+    expect(mockStorage.assertObjectValid.mock.invocationCallOrder[0]).toBeLessThan(
       mockTx.$queryRaw.mock.invocationCallOrder[0] ?? Number.POSITIVE_INFINITY,
     );
 
@@ -555,16 +601,17 @@ describe('Karya signed private upload, payment proof, and worker confirmation (W
       .send({ assignmentId, objectKey: fileKey })
       .expect(404);
 
-    // Admin without dispute gets 404
+    // Admin without OPEN dispute (including RESOLVED dispute) gets 404
     activeActor = 'ADMIN';
+    disputeStatus = 'RESOLVED';
     await request(app.getHttpServer())
       .post('/api/v1/uploads/sign-download')
       .set('Authorization', 'Bearer token')
       .send({ assignmentId, objectKey: fileKey })
       .expect(404);
 
-    // Admin with dispute gets 201 (TTL 300s)
-    hasDispute = true;
+    // Admin with OPEN dispute gets 201 (TTL 300s)
+    disputeStatus = 'OPEN';
     const adminDl = await request(app.getHttpServer())
       .post('/api/v1/uploads/sign-download')
       .set('Authorization', 'Bearer token')

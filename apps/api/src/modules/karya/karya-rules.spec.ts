@@ -191,6 +191,9 @@ describe('Karya domain rules (WBS 4.1 / F04)', () => {
       'https://evil.example/bukti.png',
       `karya/assignments/${assignmentId}/submissions/${uuid}-bukti.png`,
       `karya/assignments/${assignmentId}/payment-proof/../secret.png`,
+      `karya/assignments/${assignmentId}/payment-proof/${uuid}-bukti.txt`,
+      `karya/assignments/${assignmentId}/payment-proof/${uuid}-bukti.webp`,
+      `karya/assignments/${assignmentId}/payment-proof/${uuid}-bukti.zip`,
       'karya/assignments/99999999-9999-4000-8000-000000000009/payment-proof/a.png',
     ]) {
       expect(() =>
@@ -199,16 +202,24 @@ describe('Karya domain rules (WBS 4.1 / F04)', () => {
     }
   });
 
-  it('enforces TDD 8 MIME allowlist and size caps for KARYA_SUBMISSION (10 MiB) and KARYA_PAYMENT_PROOF (5 MiB)', () => {
+  it('enforces TDD 8 MIME allowlist (PDF, JPEG, PNG, TXT, CSV for submission; PDF, JPEG, PNG for proof) and size caps', () => {
     expect(
       validateUploadRequest('KARYA_SUBMISSION', 'application/pdf', 10_485_760),
     ).toEqual({ mime: 'application/pdf', maxBytes: 10_485_760 });
     expect(() =>
       validateUploadRequest('KARYA_SUBMISSION', 'application/pdf', 10_485_761),
     ).toThrow(UnprocessableEntityException);
-    expect(() =>
-      validateUploadRequest('KARYA_SUBMISSION', 'image/svg+xml', 1024),
-    ).toThrow(UnprocessableEntityException);
+    for (const disallowed of [
+      'image/svg+xml',
+      'image/webp',
+      'application/zip',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    ]) {
+      expect(() =>
+        validateUploadRequest('KARYA_SUBMISSION', disallowed, 1024),
+      ).toThrow(UnprocessableEntityException);
+    }
 
     expect(
       validateUploadRequest('KARYA_PAYMENT_PROOF', 'image/png', 5_242_880),
@@ -216,8 +227,10 @@ describe('Karya domain rules (WBS 4.1 / F04)', () => {
     expect(() =>
       validateUploadRequest('KARYA_PAYMENT_PROOF', 'image/png', 5_242_881),
     ).toThrow(UnprocessableEntityException);
-    expect(() =>
-      validateUploadRequest('KARYA_PAYMENT_PROOF', 'application/zip', 1024),
-    ).toThrow(UnprocessableEntityException);
+    for (const disallowed of ['application/zip', 'image/webp', 'text/plain']) {
+      expect(() =>
+        validateUploadRequest('KARYA_PAYMENT_PROOF', disallowed, 1024),
+      ).toThrow(UnprocessableEntityException);
+    }
   });
 });

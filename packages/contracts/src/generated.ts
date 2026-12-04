@@ -2303,6 +2303,7 @@ export interface components {
             objectKey: string;
             uploadUrl: string;
             token: string;
+            /** @description Petunjuk TTL UI dalam detik. Masa berlaku token signed upload aktual diatur oleh penyedia storage. */
             expiresInSeconds: number;
             maxBytes: number;
         };

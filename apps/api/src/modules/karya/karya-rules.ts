@@ -33,19 +33,15 @@ export function parseRewardIdr(raw: string): bigint {
 export const MAX_SUBMISSION_FILE_BYTES = 10_485_760; // 10 MiB (TDD 8)
 export const MAX_SIGNED_SUBMISSION_BYTES = MAX_SUBMISSION_FILE_BYTES;
 export const MAX_PAYMENT_PROOF_BYTES = 5_242_880; // 5 MiB (TDD 8)
+export const UPLOAD_SIGN_RATE_LIMIT_MAX = 20;
+export const UPLOAD_SIGN_RATE_LIMIT_WINDOW_MS = 10 * 60_000;
 
 const MIME_TO_EXTENSIONS: Record<string, readonly string[]> = {
   'application/pdf': ['pdf'],
   'image/png': ['png'],
   'image/jpeg': ['jpg', 'jpeg'],
-  'image/webp': ['webp'],
   'text/plain': ['txt'],
   'text/csv': ['csv'],
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': [
-    'docx',
-  ],
-  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['xlsx'],
-  'application/zip': ['zip'],
 };
 
 export const ALLOWED_SUBMISSION_MIMES = new Set<string>(
@@ -56,12 +52,28 @@ export const ALLOWED_PAYMENT_PROOF_MIMES = new Set<string>([
   'application/pdf',
   'image/png',
   'image/jpeg',
-  'image/webp',
 ]);
 
 const ALLOWED_SAFE_EXTENSIONS = new Set<string>(
   Object.values(MIME_TO_EXTENSIONS).flat(),
 );
+
+const ALLOWED_PAYMENT_PROOF_EXTENSIONS = new Set<string>(
+  [...ALLOWED_PAYMENT_PROOF_MIMES].flatMap(
+    (mime) => MIME_TO_EXTENSIONS[mime] ?? [],
+  ),
+);
+
+export function extensionMatchesMime(pathOrName: string, mime: string): boolean {
+  const normalizedMime = mime.trim().toLowerCase();
+  const allowedExts = MIME_TO_EXTENSIONS[normalizedMime];
+  if (!allowedExts) return false;
+  const leaf = pathOrName.slice(pathOrName.lastIndexOf('/') + 1);
+  const lastDot = leaf.lastIndexOf('.');
+  if (lastDot <= 0 || lastDot === leaf.length - 1) return false;
+  const ext = leaf.slice(lastDot + 1).toLowerCase();
+  return allowedExts.includes(ext);
+}
 
 const submissionFileNamePattern = /^[a-zA-Z0-9._-]{1,128}$/;
 
@@ -164,6 +176,11 @@ export function validatePaymentProofObjectKey(
   }
   const leaf = key.slice(expectedPrefix.length);
   if (!submissionFileNamePattern.test(leaf) || leaf === '.' || leaf === '..') {
+    throw new UnprocessableEntityException();
+  }
+  const lastDot = leaf.lastIndexOf('.');
+  const ext = lastDot > 0 ? leaf.slice(lastDot + 1).toLowerCase() : '';
+  if (!ALLOWED_PAYMENT_PROOF_EXTENSIONS.has(ext)) {
     throw new UnprocessableEntityException();
   }
   return key;

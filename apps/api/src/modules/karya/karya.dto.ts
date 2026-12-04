@@ -680,7 +680,12 @@ export class SignedUploadDto {
   @ApiProperty() objectKey!: string;
   @ApiProperty() uploadUrl!: string;
   @ApiProperty() token!: string;
-  @ApiProperty({ type: 'integer' }) expiresInSeconds!: number;
+  @ApiProperty({
+    type: 'integer',
+    description:
+      'Petunjuk TTL UI dalam detik. Masa berlaku token signed upload aktual diatur oleh penyedia storage.',
+  })
+  expiresInSeconds!: number;
   @ApiProperty({ type: 'integer' }) maxBytes!: number;
 }
 

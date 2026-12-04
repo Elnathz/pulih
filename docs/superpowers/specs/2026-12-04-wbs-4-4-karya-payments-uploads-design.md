@@ -16,13 +16,17 @@ WBS 4.4 menyelesaikan jalur pembayaran dan penyimpanan berkas privat Karya tanpa
 
 Tidak butuh migrasi database baru karena `pulih_private.job_payments` sudah tersedia sejak migrasi WBS 4.3 (`20261203173000_karya_submissions_disputes`). Impor ke Keuangan (`POST /finance/import-karya/:paymentId`) masuk WBS 4.9.
 
-## 2. Aturan keamanan dan validasi (`TDD 8`)
+## 2. Aturan keamanan dan validasi (`TDD 8`, `D-029`)
 
-- Fail-closed `503`: `POST /uploads/sign` dan `POST /uploads/sign-download` selalu menolak `503` bila `SUPABASE_URL` (`https://`), `SUPABASE_SERVICE_ROLE_KEY`, atau nama bucket tidak terkonfigurasi valid.
-- Allowlist MIME dan batas ukuran:
-  - `KARYA_SUBMISSION`: PDF, PNG, JPEG, WEBP, TXT, CSV, DOCX, XLSX, ZIP, maksimal `10 MiB` (`10_485_760` byte).
-  - `KARYA_PAYMENT_PROOF`: PDF, PNG, JPEG, WEBP, maksimal `5 MiB` (`5_242_880` byte).
-  - Ekstensi berbahaya (`.svg`, `.html`, `.exe`, `.js`, `.sh`, `.php`, dll.) dan path traversal (`..`, `/`, `\`) ditolak `422`.
+- Fail-closed `503`: `POST /uploads/sign`, `POST /uploads/sign-download`, dan `StorageService.assertObjectValid` selalu menolak `503` bila konfigurasi Storage tidak lengkap atau terjadi error transport/timeout/bucket (tidak pernah keluar sebagai `500` maupun fail-open).
+- Allowlist MIME dan batas ukuran (ketat sesuai `TDD 8`, tanpa WEBP, DOCX, XLSX, ZIP):
+  - `KARYA_SUBMISSION`: PDF, PNG, JPEG, TXT, CSV, maksimal `10 MiB` (`10_485_760` byte).
+  - `KARYA_PAYMENT_PROOF`: PDF, PNG, JPEG, maksimal `5 MiB` (`5_242_880` byte).
+  - Ekstensi berbahaya (`.svg`, `.html`, `.exe`, `.js`, `.sh`, `.php`, dll.), ekstensi tidak cocok dengan MIME, dan path traversal (`..`, `/`, `\`) ditolak `422`.
+- Penegakan server-side via `Storage.info()`: `createSubmission` dan `submitPaymentProof` memeriksa objek aktual di luar `$transaction` untuk memastikan objek ada (`NoSuchKey`/404 -> `422`), ukuran byte aktual berada di `1..maxBytes`, dan `contentType` cocok dengan allowlist serta ekstensi (ukuran aktual server disimpan pada `job_submission_files`).
+- Rate limit `POST /uploads/sign`: maksimal 20 permintaan per 10 menit per pengguna (`429 RATE_LIMITED`). Nilai `expiresInSeconds: 120` di respons adalah petunjuk UI, sedangkan TTL token aktual diatur Supabase.
+- Akses download admin pada `POST /uploads/sign-download` dibatasi hanya untuk assignment dengan sengketa berstatus `OPEN`.
 - Server yang menyusun `objectKey` (`karya/assignments/<assignmentId>/submissions/<uuid>-<nama>` atau `.../payment-proof/<uuid>-<nama>`). Klien tidak pernah menentukan path bebas.
 - Signed URL download memakai `POST` (bukan query string) agar `objectKey` tidak masuk log URL, dan signed URL/token tidak pernah ditulis ke `audit_logs` atau log aplikasi.
 - Bukti bayar tidak otomatis menjadi `PAID`; konfirmasi akhir hanya boleh dilakukan oleh worker pemilik dengan `Idempotency-Key` UUID dan row lock `FOR UPDATE`.
+- Catatan cakupan (`D-029`): inspeksi magic bytes isi file, penghapusan EXIF, dan pembersihan berkas upload yatim masuk agenda hardening pasca-MVP.

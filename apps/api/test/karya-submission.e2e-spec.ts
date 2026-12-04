@@ -411,7 +411,14 @@ describe('Karya submission, review, revision limit, and disputes (WBS 4.3 / F04)
       })
       .overrideProvider(StorageService)
       .useValue({
-        assertObjectExists: vi.fn().mockResolvedValue(undefined),
+        assertObjectValid: vi
+          .fn()
+          .mockImplementation((_key: string, opts: { expectedMime?: string }) =>
+            Promise.resolve({
+              sizeBytes: 102400,
+              mime: opts.expectedMime ?? 'application/pdf',
+            }),
+          ),
       })
       .compile();
 

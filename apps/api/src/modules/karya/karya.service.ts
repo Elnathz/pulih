@@ -19,9 +19,14 @@ import type {
   JobStatus,
   PartnerStatus,
 } from '../../generated/prisma/enums.js';
-import { SlotUnavailableException } from '../../common/api-exception.filter.js';
+import {
+  SlotUnavailableException,
+  TooManyRequestsException,
+} from '../../common/api-exception.filter.js';
 import { PrismaService } from '../database/prisma.service.js';
 import {
+  ALLOWED_PAYMENT_PROOF_MIMES,
+  ALLOWED_SUBMISSION_MIMES,
   assertDeliverableRequirements,
   assertFundingPublishInvariant,
   buildPrivateObjectKey,
@@ -31,10 +36,14 @@ import {
   KARYA_NON_ESCROW_NOTICE,
   KARYA_SANDBOX_NOTICE,
   karyaRequestHash,
+  MAX_PAYMENT_PROOF_BYTES,
+  MAX_SUBMISSION_FILE_BYTES,
   parseRewardIdr,
   sanitizeKaryaText,
   sanitizePlainText,
   sanitizeUploadFileName,
+  UPLOAD_SIGN_RATE_LIMIT_MAX,
+  UPLOAD_SIGN_RATE_LIMIT_WINDOW_MS,
   validatePaymentProofObjectKey,
   validateSubmissionFiles,
   validateUploadRequest,
@@ -2024,9 +2033,23 @@ export class KaryaService {
             textBody,
             files.length,
           );
-          await Promise.all(
-            files.map((file) => this.storage.assertObjectExists(file.objectKey)),
+          const verifiedFiles = await Promise.all(
+            files.map((file) =>
+              this.storage.assertObjectValid(file.objectKey, {
+                maxBytes: MAX_SUBMISSION_FILE_BYTES,
+                allowedMimes: ALLOWED_SUBMISSION_MIMES,
+                expectedMime: file.mime,
+              }),
+            ),
           );
+          for (let i = 0; i < files.length; i += 1) {
+            const verified = verifiedFiles[i];
+            const target = files[i];
+            if (verified && target) {
+              target.sizeBytes = BigInt(verified.sizeBytes);
+              target.mime = verified.mime;
+            }
+          }
         }
       }
 
@@ -2718,6 +2741,18 @@ export class KaryaService {
     return this.withDatabase(async () => {
       const client = this.database.getClient();
       const now = new Date();
+      const recentSignCount = await client.auditLog.count({
+        where: {
+          actorId: actor.profileId,
+          action: 'KARYA_UPLOAD_SIGNED',
+          occurredAt: {
+            gte: new Date(now.getTime() - UPLOAD_SIGN_RATE_LIMIT_WINDOW_MS),
+          },
+        },
+      });
+      if (recentSignCount >= UPLOAD_SIGN_RATE_LIMIT_MAX) {
+        throw new TooManyRequestsException();
+      }
       const assignment = await client.jobAssignment.findUnique({
         where: { id: input.assignmentId },
         include: {
@@ -2821,7 +2856,7 @@ export class KaryaService {
       let isDisputeAdmin = false;
       if (!isParticipant && actor.roles.includes('ADMIN')) {
         const dispute = await client.jobDispute.findFirst({
-          where: { assignmentId: input.assignmentId },
+          where: { assignmentId: input.assignmentId, status: 'OPEN' },
           select: { id: true },
         });
         isDisputeAdmin = Boolean(dispute);
@@ -2934,7 +2969,10 @@ export class KaryaService {
         ) {
           throw new UnprocessableEntityException();
         }
-        await this.storage.assertObjectExists(proofObjectKey);
+        await this.storage.assertObjectValid(proofObjectKey, {
+          maxBytes: MAX_PAYMENT_PROOF_BYTES,
+          allowedMimes: ALLOWED_PAYMENT_PROOF_MIMES,
+        });
       }
 
       return client.$transaction(async (tx) => {
