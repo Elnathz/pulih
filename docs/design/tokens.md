@@ -24,6 +24,10 @@ memakai token semantik, bukan nilai heksadesimal langsung.
 | `--accent` | `#d6e8dd` | Soft Sage kuat, sorotan |
 | `--warm-cta` | `#8e4a1f` | Warm Terracotta, tombol Butuh Jeda |
 | `--warm-cta-foreground` | `#ffffff` | Teks di atas warm CTA |
+| `--brand-mark-inverse` | `#e3f0eb` | Tile logo varian `inverse`, sama dengan `pulih-mark-inverse.svg` |
+| `--device-shell` | `#0b0d0c` | Bezel ponsel hero |
+| `--device-button` | `#2a2f2c` | Tombol samping ponsel hero |
+| `--device-shadow` | `rgba(27, 59, 43, 0.22)` | Bayangan ponsel hero |
 | `--destructive` | `#b3261e` | Galat |
 | `--border` | `#dcdad3` | Garis dan pembatas |
 | `--input` | `#6f7a74` | Garis input |
@@ -33,6 +37,12 @@ Kontras pasangan utama (dihitung dari nilai di atas, ambang WCAG AA):
 teks utama pada latar 16.25:1, teks sekunder 6.41:1, teks putih pada primary
 10.54:1, teks putih pada warm CTA 6.67:1, garis input pada latar 4.24:1,
 Soft Sage pada primary 8.26:1.
+
+Di permukaan `bg-primary`, `--ring` default (`#184735`) menyatu dengan latar
+sehingga cincin fokus tidak terlihat. Kontainer hijau meng-override lokal
+`[--ring:var(--primary-foreground)]` supaya cincin fokus jadi putih (10.54:1).
+Slider kalkulator di atas hijau memakai `accent-secondary` (`#e9f1ec`, 9.17:1),
+bukan `accent-warm-cta` yang cuma 1.58:1.
 
 ## Tipografi
 
