@@ -5,6 +5,17 @@ Hanya Farros dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian
 
 Terakhir diperbarui: 4 Des 2026.
 
+## Serah terima Karya Signed Upload Privat, Bukti Bayar, dan Konfirmasi Pekerja WBS 4.4 (F04)
+
+- WBS 4.4.1 (F04 Karya — signed upload/download privat, bukti pembayaran mitra, dan konfirmasi pekerja) selesai diimplementasikan di `dev-eln` sesuai [rancangan 2026-12-04](../superpowers/specs/2026-12-04-wbs-4-4-karya-payments-uploads-design.md), `PRD FR-04.4 / AC-04`, `TDD 4.5 / 5.2 / 6.2 / 8`, dan `D-029` (tanpa migrasi DB baru; memakai tabel `pulih_private.job_payments` dari WBS 4.3):
+  - Kontrak API baru di `@pulih/contracts` (`no-store`): `POST /uploads/sign` (rate limit 20/10 menit `429`), `POST /uploads/sign-download` (peserta atau admin pada sengketa `OPEN`), `POST /karya/assignments/:id/payment-proof` (`Idempotency-Key`), dan `POST /karya/assignments/:id/confirm-payment` (`Idempotency-Key`).
+  - Allowlist disempitkan ketat sesuai `TDD 8` (`D-029`, tanpa WEBP, DOCX, XLSX, ZIP): submission menerima PDF/JPEG/PNG/TXT/CSV (maks 10 MiB); bukti bayar menerima PDF/JPEG/PNG (maks 5 MiB).
+  - `StorageService` memakai `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, dan `STORAGE_PRIVATE_BUCKET` (default `pulih-private-uploads`, fail-closed `503` saat belum dikonfigurasi atau terjadi error transport/timeout, TTL download maks 300 detik, tanpa menulis URL/token ke log).
+  - `createSubmission` dan `submitPaymentProof` memverifikasi objek nyata di luar transaksi DB lewat `Storage.info()` (keberadaan objek `NoSuchKey`/404 -> `422`, ukuran byte aktual `1..maxBytes`, serta kecocokan `contentType` terhadap allowlist dan ekstensi). Magic-byte sniffing, strip EXIF, dan pembersihan upload yatim dicatat sebagai agenda hardening pasca-MVP (`D-029`).
+  - Iqbal (WBS 4.6 Karya UI): batasi pemilih file (`accept`) ke PDF/JPEG/PNG/TXT/CSV (submission) dan PDF/JPEG/PNG (bukti bayar); selalu mulai unggahan dari `POST /uploads/sign` (`expiresInSeconds: 120` hanyalah petunjuk UI) -> `PUT` file langsung ke `uploadUrl` (atau SDK `uploadToSignedUrl` dengan `token`) -> kirim `objectKey` hasil server ke `POST /karya/assignments/:id/submissions` atau `POST /karya/assignments/:id/payment-proof` (`amountIdr` persis sama dengan `rewardSnapshot`). Untuk mengunduh/pratinjau lampiran privat, panggil `POST /uploads/sign-download` dan jangan pernah menyimpan `downloadUrl` ke state permanen/URL. Tombol konfirmasi terima bayar worker memanggil `POST /karya/assignments/:id/confirm-payment` saat status `PROOF_SUBMITTED`.
+  - Satria (staging/prod VPS): tambahkan `STORAGE_PRIVATE_BUCKET=pulih-private-uploads` bersama `SUPABASE_SERVICE_ROLE_KEY` proyek terkait pada `/opt/pulih/staging/api.env` (pastikan bucket `pulih-private-uploads` berstatus Private dengan allowlist MIME diselaraskan ke PDF, JPEG, PNG, TXT, CSV).
+- Seluruh backend P0 Karya (WBS 4.1–4.4) selesai. Lanjutan berikutnya: WBS 4.7 (F05 Keuangan — ledger transaksi IDR, ownership, summary).
+
 ## Serah terima Karya Submission, Review, Revisi Terbatas, dan Dispute WBS 4.3 (F04)
 
 - WBS 4.3.1 (F04 Karya — submission berversi, review mitra, batas revisi, dan alur sengketa) selesai diimplementasikan di `dev-eln` sesuai [rancangan 2026-12-03](../superpowers/specs/2026-12-03-wbs-4-3-karya-submissions-disputes-design.md), `PRD FR-04.3`, dan `TDD 4.5 / 5.2 / 6.2`:

@@ -7,6 +7,7 @@ import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
 import { AuthService } from '../src/modules/auth/auth.service.js';
 import { PrismaService } from '../src/modules/database/prisma.service.js';
+import { StorageService } from '../src/modules/karya/storage.service.js';
 
 const workerId = '13000000-1300-4000-8000-000000000001';
 const foreignUserId = '13000000-1300-4000-8000-000000000002';
@@ -407,6 +408,17 @@ describe('Karya submission, review, revision limit, and disputes (WBS 4.3 / F04)
           ...mockTx,
           $transaction: vi.fn((fn: (tx: typeof mockTx) => Promise<unknown>) => fn(mockTx)),
         }),
+      })
+      .overrideProvider(StorageService)
+      .useValue({
+        assertObjectValid: vi
+          .fn()
+          .mockImplementation((_key: string, opts: { expectedMime?: string }) =>
+            Promise.resolve({
+              sizeBytes: 102400,
+              mime: opts.expectedMime ?? 'application/pdf',
+            }),
+          ),
       })
       .compile();
 
