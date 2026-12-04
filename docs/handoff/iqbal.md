@@ -255,3 +255,35 @@ Implementasi UI Ruang Cerita penuh di `dev-iqbal`, memakai endpoint komunitas P0
 - Butuh dari Farros: akun moderator/ADMIN dan seed post `APPROVED` untuk smoke; status `community_write_enabled` di dev.
 - Butuh review: Satria (kesesuaian desain/komponen, copy final label), Farros (aturan moderasi, privasi, IDOR endpoint yang dipakai).
 
+## WBS 3.4.1 Pusat Moderasi (`/moderation`) — 4 Des malam
+
+Commit `9b8c3ac` di `dev-iqbal`. Memakai endpoint moderasi yang sudah ada, tanpa perubahan kontrak.
+
+- `apps/web/src/features/moderation/`:
+  - `constants.ts`: label keputusan (`APPROVE`/`HOLD`/`REJECT`/`REMOVE`), alasan (`reasonCode`) per scope, label status laporan, aksi audit, `formatRemainingHours`, `formatDateTimeId` (timezone dipin `Asia/Jakarta`).
+  - `moderation-api.ts`: `GET /moderation/queue`, `POST /moderation/cases/:targetId/decision`, `POST /moderation/reports/:id/dismiss`, `GET/POST /moderation/sanctions`, `POST /moderation/sanctions/:id/revoke`, `GET/PUT /moderation/feature-flags/community-write`, `GET /moderation/audit-logs`. Semua mutasi `Idempotency-Key` UUID.
+  - `queue-panel.tsx` (antrean POST/COMMENT/REPORT + dialog keputusan), `sanction-panel.tsx` (terbitkan/cabut sanksi), `flag-panel.tsx` (kill switch tulis Ruang Cerita), `audit-panel.tsx` (log audit cursor), `case-dialogs.tsx`, `moderation-workspace.tsx` (tab + role gate `MODERATOR`/`ADMIN`).
+- `app/(admin)/moderation/page.tsx` diganti dari placeholder ke workspace.
+- Dialog memakai `key` remount untuk reset state (lint `react-hooks/set-state-in-effect` menolak reset di effect). Form validasi kustom pakai `noValidate`.
+- Tes: `constants.spec.ts`, `queue-panel.spec.tsx`, `flag-panel.spec.tsx`, `sanction-panel.spec.tsx` (13 tes) lulus.
+- Verifikasi penuh: `lint` 0, `typecheck` 0, `test` 50 berkas / 235 tes, `build` 0 (`/moderation` tergenerasi).
+- Belum teruji: aksi moderasi ke DB nyata (menunggu akun moderator dev).
+
+## WBS 3.4.2 Panel Admin (`/admin`) — 4 Des malam
+
+Commit `98064d9` di `dev-iqbal`. Melengkapi placeholder `/admin` dengan empat alur admin yang endpoint-nya sudah ada.
+
+- `apps/web/src/features/admin/`:
+  - `constants.ts`: tipe dari `@pulih/contracts` generated (partner/job/dispute/editorial), label status Indonesia, `karyaReasonLabel`, `articlePublishable` (blokir terbit bila `requiresClinicalReview` atau tanpa sumber), `isValidSlug`, `articleTextHasUnsupportedMarkup`, `excerpt`.
+  - `admin-api.ts`: `GET /admin/partners|jobs|disputes`, `POST /admin/partners/:id/decision`, `POST /admin/jobs/:id/decision`, `POST /admin/disputes/:id/resolve`, `GET/POST/PATCH /admin/articles`, `POST /admin/articles/:id/{submit-review,review,publish,archive}`, plus `GET /education/categories`. Mutasi keputusan pakai `Idempotency-Key`.
+  - `partner-panel.tsx`, `job-panel.tsx`, `dispute-panel.tsx`, `article-panel.tsx` + `article-form.tsx`, `admin-workspace.tsx` (tab Mitra/Pekerjaan/Sengketa/Artikel/Catatan, role gate `ADMIN`).
+  - `job-panel.tsx` hanya menawarkan pendanaan valid: `SANDBOX_FUNDED` untuk pekerjaan demo, `CONFIRMED` untuk pekerjaan nyata, mengikuti `assertFundingPublishInvariant` di `karya-rules.ts`. Pendanaan bukan escrow ditulis eksplisit di dialog.
+  - `article-panel.tsx` mengikuti state machine API: DRAFT/REVISION_REQUIRED -> PENDING_REVIEW -> PUBLISHED atau REVISION_REQUIRED/REJECTED -> ARCHIVED. Terbit wajib centang `confirmNoClinicalGuidance`.
+  - Tab `Catatan` jujur: verifikasi kredensial profesional belum punya endpoint, jadi tidak ada tombol palsu; kill switch mengarah ke Pusat Moderasi.
+- `app/(admin)/admin/page.tsx` diganti dari placeholder ke `AdminWorkspace`.
+- `apps/web/src/lib/format.ts` ditambah `formatDateTimeId` (dipakai bersama moderasi dan admin); `features/moderation/constants.ts` kini re-export dari sana.
+- Tes: `constants.spec.ts`, `panels.spec.tsx` (partner/job/dispute), `article-panel.spec.tsx` (buat draf + terbit) — 10 tes lulus.
+- Verifikasi penuh: `lint` 0, `typecheck` 0, `test` 53 berkas / 245 tes, `build` 0 (`/admin`, `/moderation` tergenerasi).
+- Belum teruji: aksi admin ke DB nyata (menunggu akun ADMIN + mitra/pekerjaan/sengketa seed).
+- Butuh review: Farros (aturan bisnis pendanaan, state machine artikel, otorisasi), Satria (tata letak panel dan kesiapan skinning `D-030`).
+
