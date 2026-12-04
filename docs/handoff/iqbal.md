@@ -203,3 +203,10 @@ Terakhir diperbarui: 4 Des 2026
 - Klaim dilarang tetap tidak dipakai; kalkulator tetap `bigint`; label `Healing119` tanpa jam/nomor.
 - Verifikasi pasca-revisi: `lint` exit 0, `typecheck` exit 0, `test` 43 berkas / 206 tes lulus, `build` exit 0 (33 halaman termasuk `/fitur`). Browser hidup tanpa overflow horizontal pada `360/390/768/1024/1440` untuk `/`, `/fitur`, `/edukasi`, `/bantuan`; 0 console error.
 - Review yang dibutuhkan: Satria (pill header, desain ulang lima pilar), Farros (data seed dev + route `/fitur`), dan keputusan kategori Figma vs kategori DB.
+
+## Status 4 Des (sore)
+
+- PR #37 (`dev-iqbal` -> `develop`) CI hijau dan Farros approved. Gate: jangan merge sebelum Satria review desain/aset.
+- Catatan minor Farros diterapkan: badge kartu `03 / Keuangan privat` di `/fitur` diganti `Contoh - Catatan manual` supaya angka sintetis tidak terbaca data nyata atau tersimpan lokal.
+- D-029 dicatat: UI publik/workspace P0 dikerjakan sendiri memakai token/komponen yang ada selama frame WBS 3.5 belum turun. Satria tetap pemilik keputusan visual akhir.
+- Issue #35 (Google OAuth P1): komentar dikirim, menunggu Farros aktifkan provider Google di Supabase dev dan keputusan naskah privasi. Dikerjakan setelah PR #37 merge dan P0 tidak macet.
