@@ -30,18 +30,18 @@ export function HeroDevice({ className }: HeroDeviceProps) {
 
       <div className="hero-enter relative flex justify-center">
         <div className="hero-float relative">
-          <div className="relative w-[300px] rounded-[37px] bg-device-shell p-[5px] drop-shadow-[0_24px_40px_rgba(27,59,43,0.22)] ring-1 ring-primary-foreground/15 sm:w-[310px]">
+          <div className="relative w-[300px] rounded-[37px] bg-device-shell p-[5px] drop-shadow-[0_24px_40px_var(--device-shadow)] ring-1 ring-primary-foreground/15 sm:w-[310px]">
             <div
               aria-hidden="true"
-              className="absolute -left-[3px] top-[96px] h-7 w-[3px] rounded-l-sm bg-[#2a2f2c]"
+              className="absolute -left-[3px] top-[96px] h-7 w-[3px] rounded-l-sm bg-device-button"
             />
             <div
               aria-hidden="true"
-              className="absolute -left-[3px] top-[144px] h-11 w-[3px] rounded-l-sm bg-[#2a2f2c]"
+              className="absolute -left-[3px] top-[144px] h-11 w-[3px] rounded-l-sm bg-device-button"
             />
             <div
               aria-hidden="true"
-              className="absolute -right-[3px] top-[128px] h-14 w-[3px] rounded-r-sm bg-[#2a2f2c]"
+              className="absolute -right-[3px] top-[128px] h-14 w-[3px] rounded-r-sm bg-device-button"
             />
 
             <div className="relative overflow-hidden rounded-[32px] bg-device-shell">

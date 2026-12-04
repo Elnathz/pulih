@@ -17,6 +17,8 @@
   --muted-foreground: #5c5c54; /* On Surface Variant */
   --surface-dim: #dcdad3;
   --device-shell: #0b0d0c; /* Phone bezel in Figma 362:718 */
+  --device-button: #2a2f2c; /* Phone side buttons, derived from shell */
+  --device-shadow: rgba(27, 59, 43, 0.22); /* Hero phone drop shadow */
 
   /* Brand & accents */
   --primary: #184735; /* Forest Green */
@@ -27,6 +29,7 @@
   --accent-foreground: #184735;
   --warm-cta: #8e4a1f; /* Warm Terracotta */
   --warm-cta-foreground: #ffffff;
+  --brand-mark-inverse: #e3f0eb; /* Inverse logo tile, matches pulih-mark-inverse.svg */
 
   /* State */
   --destructive: #b3261e;
@@ -52,6 +55,8 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-surface-dim: var(--surface-dim);
   --color-device-shell: var(--device-shell);
+  --color-device-button: var(--device-button);
+  --color-brand-mark-inverse: var(--brand-mark-inverse);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-warm-cta: var(--warm-cta);

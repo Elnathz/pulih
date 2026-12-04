@@ -15,13 +15,13 @@ interface PulihMarkProps {
  * surrounding theme instead of shipping a second raster/serialized asset.
  */
 export function PulihMark({ className, variant = "solid" }: PulihMarkProps) {
-  const tile = variant === "solid" ? "var(--primary)" : "var(--primary-foreground)";
+  const tile =
+    variant === "solid" ? "var(--primary)" : "var(--brand-mark-inverse)";
   const bars = variant === "solid" ? "var(--primary-foreground)" : "var(--primary)";
 
   return (
     <svg
       viewBox="0 0 40 40"
-      role="img"
       aria-hidden="true"
       focusable="false"
       className={cn("shrink-0", className)}
