@@ -347,8 +347,8 @@ Aturan kuota dan pendanaan:
 
 | Tabel | Kolom | Constraint dan indeks |
 |---|---|---|
-| transaction_categories | user_id FK?, code, label, direction INCOME/EXPENSE | UQ kode sistem atau user+kode, kategori di-seed |
-| transactions | user_id FK, category_id FK, direction, amount_idr bigint, occurred_on date, note_ciphertext text?, source_type MANUAL/KARYA/DEBT, source_id uuid?, voided_at timestamp?, replacement_of uuid? | amount > 0, partial UQ user_id+source_type+source_id bila tidak null, indeks user_id dan occurred_on |
+| transaction_categories | user_id FK?, code varchar(48), label varchar(80), direction INCOME/EXPENSE, is_gambling_related bool, active bool, created_at | Partial UQ `(code)` untuk sistem (`user_id IS NULL`) dan `(user_id, code)` untuk pengguna, seed 10 kategori sistem (termasuk `GAMBLING_LOSS` privat), `SELECT, INSERT` runtime |
+| transactions | user_id FK, category_id FK, direction INCOME/EXPENSE, amount_idr bigint, occurred_on date, note_ciphertext text?, source_type MANUAL/KARYA/DEBT, source_id uuid?, voided_at timestamp?, void_reason varchar(250)?, replacement_of uuid?, created_at, updated_at | CHECK `amount_idr > 0`, konsistensi `voided_at`/`void_reason`, `replacement_of <> id`; partial UQ `(user_id, source_type, source_id) WHERE source_id IS NOT NULL AND voided_at IS NULL` & `(replacement_of) WHERE replacement_of IS NOT NULL`; indeks `(user_id, occurred_on DESC, created_at DESC, id DESC)` dan `(user_id, voided_at, occurred_on)`; tanpa `DELETE` runtime |
 | debts | user_id FK, creditor_alias_ciphertext, initial_amount_idr bigint, outstanding_idr bigint, interest_bps int?, fees_idr bigint?, due_on date?, status ACTIVE/PAID | Nominal >= 0, tanpa kredensial atau nomor rekening asli |
 | debt_payments | debt_id FK, transaction_id FK, principal_idr bigint, interest_idr bigint, fee_idr bigint, paid_on date | UQ transaction_id, nominal >= 0, pembayaran utang dan transaksi atomik |
 | financial_goals | user_id FK, name varchar, target_idr bigint, status ACTIVE/ARCHIVED | target > 0 |
@@ -648,11 +648,12 @@ Path relatif terhadap `/api/v1`.
 | POST /karya/assignments/:id/confirm-payment | Worker pemilik | Header `Idempotency-Key` UUID; wajib status `PROOF_SUBMITTED` (`409` selain itu), transisi atomik `job_payments.status -> CONFIRMED` (`confirmedAt`) dan `job_assignments.status -> PAID` tanpa saldo/escrow |
 | POST /karya/assignments/:id/disputes | Peserta | Header `Idempotency-Key` UUID; body `reason` (10–2000 karakter). Hanya status `SUBMITTED`/`UNDER_REVIEW`/`REVISION_REQUESTED`/`AWAITING_PAYMENT`/`PROOF_SUBMITTED`, cegah sengketa `OPEN` ganda (`409`), simpan `previousStatus`, bekukan assignment & pembayaran ke `DISPUTED` |
 | GET /admin/disputes dan POST /admin/disputes/:id/resolve | Admin | Antrean sengketa FIFO (`status` default `OPEN`) & penyelesaian dengan `Idempotency-Key`, `targetStatus` (`PREVIOUS`/`AWAITING_PAYMENT`/`CANCELLED`, tanpa `PAID` otomatis), `resolution` (10–2000 karakter). Tolak self-resolution (`403`), sinkronkan `job_payments`, dan catat audit |
-| GET /finance/transactions | User | date, category, cursor |
-| POST /finance/transactions | User | direction, amountIdr, occurredOn |
-| POST /finance/transactions/:id/void | Pemilik | reason, ada batasan untuk sumber yang terhubung |
+| GET /finance/categories | User | Query opsional `direction` (`INCOME`/`EXPENSE`). Daftar kategori sistem aktif dan milik sendiri (`isGamblingRelated`, `isSystem`, `no-store`) |
+| GET /finance/transactions | User | Query `from?`, `to?` (maks 366 hari), `direction?`, `categoryId?`, `includeVoided?` (default `false`), `cursor?`, `limit` (1–50). Urutan stabil `(occurredOn DESC, createdAt DESC, id DESC)`, catatan didekripsi hanya untuk pemilik (`no-store`) |
+| POST /finance/transactions | User | Header `Idempotency-Key` UUID; body `categoryId`, `direction`, `amountIdr` (string integer positif 1–12 digit, `422` bila `<= 0`/desimal), `occurredOn` (`YYYY-MM-DD`, tolak masa depan `422`), `note?` (dienkripsi AES-256-GCM terikat `userId`+`transactionId`, bebas audit/log) |
+| POST /finance/transactions/:id/void | Pemilik | Header `Idempotency-Key` UUID; body `reason` (3–250 karakter) dan opsional `replacement` (`CreateTransactionDto`). Kunci baris `FOR UPDATE`, tolak asing (`404`), tolak sudah void (`409`), tolak sumber `DEBT` (`409`); pengganti atomik dengan `replacementOf` tanpa penghitungan ganda |
 | POST /finance/import-karya/:paymentId | Worker | Consent opsional, source idempotent |
-| GET /finance/summary | User | Total per periode |
+| GET /finance/summary | User | Query `from?`, `to?` (default bulan berjalan sesuai timezone profil, maks 366 hari). Agregat `BigInt` murni transaksi aktif (`voidedAt IS NULL`): `totalIncomeIdr`, `totalExpenseIdr`, `netCashflowIdr` (jujur negatif), `isDeficit`, `gamblingExpenseIdr` (privat), `activeCount`, `byCategory`, dan `disclaimer` bukan saldo rekening |
 | GET dan POST /finance/debts | User | Daftar dan buat milik sendiri |
 | POST /finance/debts/:id/payments | Pemilik | principal, interest, fee, tanggal |
 | GET /finance/debts/:id/projection | Pemilik | Nilai skenario, tanpa asumsi bunga palsu |

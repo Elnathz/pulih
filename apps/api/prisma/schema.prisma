@@ -65,6 +65,8 @@ model Profile {
   jobPaymentsReceived  JobPayment[]          @relation("JobPaymentReceiver")
   jobDisputesOpened    JobDispute[]          @relation("JobDisputeOpener")
   jobDisputesResolved  JobDispute[]          @relation("JobDisputeResolver")
+  transactionCategories TransactionCategory[]
+  transactions         Transaction[]
 
   @@map("profiles")
   @@schema("pulih_private")
@@ -842,5 +844,63 @@ model JobDispute {
   @@index([status, createdAt(sort: Asc), id(sort: Asc)])
   @@index([assignmentId, createdAt(sort: Desc)])
   @@map("job_disputes")
+  @@schema("pulih_private")
+}
+
+enum TransactionDirection {
+  INCOME
+  EXPENSE
+
+  @@schema("pulih_private")
+}
+
+enum TransactionSourceType {
+  MANUAL
+  KARYA
+  DEBT
+
+  @@schema("pulih_private")
+}
+
+model TransactionCategory {
+  id                String               @id @default(uuid()) @db.Uuid
+  userId            String?              @map("user_id") @db.Uuid
+  code              String               @db.VarChar(48)
+  label             String               @db.VarChar(80)
+  direction         TransactionDirection
+  isGamblingRelated Boolean              @default(false) @map("is_gambling_related")
+  active            Boolean              @default(true)
+  createdAt         DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  user              Profile?             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  transactions      Transaction[]
+
+  @@index([userId, direction, active])
+  @@map("transaction_categories")
+  @@schema("pulih_private")
+}
+
+model Transaction {
+  id             String                @id @default(uuid()) @db.Uuid
+  userId         String                @map("user_id") @db.Uuid
+  categoryId     String                @map("category_id") @db.Uuid
+  direction      TransactionDirection
+  amountIdr      BigInt                @map("amount_idr")
+  occurredOn     DateTime              @map("occurred_on") @db.Date
+  noteCiphertext String?               @map("note_ciphertext")
+  sourceType     TransactionSourceType @default(MANUAL) @map("source_type")
+  sourceId       String?               @map("source_id") @db.Uuid
+  voidedAt       DateTime?             @map("voided_at") @db.Timestamptz(3)
+  voidReason     String?               @map("void_reason") @db.VarChar(250)
+  replacementOf  String?               @map("replacement_of") @db.Uuid
+  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user           Profile               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  category       TransactionCategory   @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  replaced       Transaction?          @relation("TransactionReplacement", fields: [replacementOf], references: [id], onDelete: Restrict)
+  replacements   Transaction[]         @relation("TransactionReplacement")
+
+  @@index([userId, occurredOn(sort: Desc), createdAt(sort: Desc), id(sort: Desc)])
+  @@index([userId, voidedAt, occurredOn])
+  @@map("transactions")
   @@schema("pulih_private")
 }

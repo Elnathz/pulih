@@ -19,6 +19,7 @@ const validationFields = new Set([
   'q', 'roleView', 'jobId',
   'textBody', 'files', 'objectKey', 'mime', 'sizeBytes', 'targetStatus', 'resolution',
   'assignmentId', 'fileName', 'proofObjectKey', 'amountIdr',
+  'direction', 'categoryId', 'includeVoided', 'occurredOn', 'replacement',
 ]);
 
 // Only origins listed explicitly are allowed. No wildcard, so a missing
