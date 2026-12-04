@@ -40,15 +40,16 @@ export function ArticleSearch({
           Cari judul atau kata kunci
         </label>
         <div className="relative">
-          <svg
-            viewBox="0 0 20 20"
-            fill="none"
-            aria-hidden="true"
-            className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+          <button
+            type="submit"
+            aria-label="Cari artikel"
+            className="absolute left-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
-            <circle cx="8.5" cy="8.5" r="5.25" stroke="currentColor" strokeWidth="1.5" />
-            <path d="m12.5 12.5 3.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-          </svg>
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="size-4">
+              <circle cx="8.5" cy="8.5" r="5.25" stroke="currentColor" strokeWidth="1.5" />
+              <path d="m12.5 12.5 3.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+          </button>
           <Input
             id="edukasi-cari"
             name="search"
@@ -57,7 +58,7 @@ export function ArticleSearch({
             maxLength={80}
             enterKeyHint="search"
             placeholder="Cari topik atau kata kunci…"
-            className="rounded-full pl-10"
+            className="rounded-full pl-11"
           />
         </div>
         {activeCategory ? (
