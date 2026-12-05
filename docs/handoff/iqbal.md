@@ -340,4 +340,17 @@ Menindaklanjuti `CHANGES_REQUESTED` dari Satria di PR #41. Commit `78e6e61` dan 
 - Tes: `partner-schema.spec.ts` (skill kosong pada PATCH), `partner-workspace.spec.tsx` (PATCH `skillRequirements: []`, pesan judul hasil respons, pindah draf, galat tutup di dialog), `constants.spec.ts` (`isClaimable`), `job-detail.spec.tsx` (komitmen bayar, tombol mati saat `isClaimable: false`), `karya-workspace.spec.tsx` (reset membersihkan pencarian).
 - Verifikasi penuh: `lint` 0, `typecheck` 0, `test` 58 berkas / 275 tes, `build` 0.
 - Belum teruji: uji browser authed dengan DB nyata di head ini.
+- Status review: Satria `APPROVED` di `02f9984`; Farros `CHANGES_REQUESTED` di `02f9984` (satu P1 + dua minor, lihat bagian berikut).
+
+## PR #41 Perbaikan Review Farros — 5 Des
+
+Menindaklanjuti `CHANGES_REQUESTED` dari Farros (komentar inline `partner-workspace.tsx:223`). Commit `76aeed7` dan `094280b` di `dev-iqbal`. Tanpa perubahan kontrak API.
+
+- P1: `PartnerJobRow` kini menerima prop `locked` dari `PartnerWorkspace` (`editingJobId === job.id`). Selagi draf itu terbuka di editor atau `PATCH`-nya belum selesai, tombol `Kirim untuk ditinjau` dan `Tutup pekerjaan` baris itu nonaktif dengan keterangan singkat. Simpan hanya bisa jalan selama editor terbuka, jadi satu kondisi menutup kedua kasus; `onDone` setelah simpan sukses membukanya lagi. Ini mencegah pengajuan memakai tarif/kriteria lama dan mencegah `PATCH` menabrak draf yang sudah keluar `DRAFT`.
+- Minor 2: fixture tenggat tetap (`constants.spec.ts`, `job-detail.spec.tsx`, `karya-workspace.spec.tsx`, `partner-schema.spec.ts`) kini membekukan hanya `Date` di `beforeEach` (`vi.useFakeTimers({ toFake: ["Date"] })` + `setSystemTime`), timer tetap nyata agar `waitFor` jalan. Suite tidak lagi pecah setelah 31 Des 2026.
+- Minor 1 (jalur daftar mitra dari navigasi user biasa): ditunda, itu keputusan navigasi/produk, bukan bagian PR ini.
+- Tes baru: `partner-workspace.spec.tsx` memastikan aksi status terkunci saat editor draf itu terbuka dan saat simpan berjalan, lalu terbuka lagi setelah simpan selesai.
+- Verifikasi penuh: `lint` 0, `typecheck` 0, `test` 58 berkas / 276 tes, `build` 0.
+- Belum teruji: uji browser authed dengan DB nyata di head ini.
+
 
