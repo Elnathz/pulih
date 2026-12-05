@@ -67,6 +67,9 @@ model Profile {
   jobDisputesResolved  JobDispute[]          @relation("JobDisputeResolver")
   transactionCategories TransactionCategory[]
   transactions         Transaction[]
+  debts                Debt[]
+  financialGoals       FinancialGoal[]
+  goalAllocations      GoalAllocation[]
 
   @@map("profiles")
   @@schema("pulih_private")
@@ -898,9 +901,97 @@ model Transaction {
   category       TransactionCategory   @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   replaced       Transaction?          @relation("TransactionReplacement", fields: [replacementOf], references: [id], onDelete: Restrict)
   replacements   Transaction[]         @relation("TransactionReplacement")
+  debtPayment    DebtPayment?
 
   @@index([userId, occurredOn(sort: Desc), createdAt(sort: Desc), id(sort: Desc)])
   @@index([userId, voidedAt, occurredOn])
   @@map("transactions")
+  @@schema("pulih_private")
+}
+
+enum DebtStatus {
+  ACTIVE
+  PAID
+
+  @@schema("pulih_private")
+}
+
+enum FinancialGoalStatus {
+  ACTIVE
+  ARCHIVED
+
+  @@schema("pulih_private")
+}
+
+model Debt {
+  id                      String        @id @default(uuid()) @db.Uuid
+  userId                  String        @map("user_id") @db.Uuid
+  creditorAliasCiphertext String        @map("creditor_alias_ciphertext")
+  initialAmountIdr        BigInt        @map("initial_amount_idr")
+  outstandingIdr          BigInt        @map("outstanding_idr")
+  interestBps             Int?          @map("interest_bps")
+  feesIdr                 BigInt?       @map("fees_idr")
+  dueOn                   DateTime?     @map("due_on") @db.Date
+  status                  DebtStatus    @default(ACTIVE)
+  createdAt               DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt               DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user                    Profile       @relation(fields: [userId], references: [id], onDelete: Restrict)
+  payments                DebtPayment[]
+
+  @@index([userId, status, dueOn(sort: Asc), id(sort: Asc)])
+  @@map("debts")
+  @@schema("pulih_private")
+}
+
+model DebtPayment {
+  id            String      @id @default(uuid()) @db.Uuid
+  debtId        String      @map("debt_id") @db.Uuid
+  transactionId String      @unique @map("transaction_id") @db.Uuid
+  principalIdr  BigInt      @map("principal_idr")
+  interestIdr   BigInt      @default(0) @map("interest_idr")
+  feeIdr        BigInt      @default(0) @map("fee_idr")
+  paidOn        DateTime    @map("paid_on") @db.Date
+  voidedAt      DateTime?   @map("voided_at") @db.Timestamptz(3)
+  voidReason    String?     @map("void_reason") @db.VarChar(250)
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  debt          Debt        @relation(fields: [debtId], references: [id], onDelete: Restrict)
+  transaction   Transaction @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+
+  @@index([debtId, paidOn(sort: Desc), createdAt(sort: Desc), id(sort: Desc)])
+  @@map("debt_payments")
+  @@schema("pulih_private")
+}
+
+model FinancialGoal {
+  id          String              @id @default(uuid()) @db.Uuid
+  userId      String              @map("user_id") @db.Uuid
+  name        String              @db.VarChar(80)
+  targetIdr   BigInt              @map("target_idr")
+  status      FinancialGoalStatus @default(ACTIVE)
+  createdAt   DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user        Profile             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  allocations GoalAllocation[]
+
+  @@index([userId, status, createdAt(sort: Desc), id(sort: Desc)])
+  @@map("financial_goals")
+  @@schema("pulih_private")
+}
+
+model GoalAllocation {
+  id          String        @id @default(uuid()) @db.Uuid
+  goalId      String        @map("goal_id") @db.Uuid
+  userId      String        @map("user_id") @db.Uuid
+  amountIdr   BigInt        @map("amount_idr")
+  allocatedOn DateTime      @map("allocated_on") @db.Date
+  voidedAt    DateTime?     @map("voided_at") @db.Timestamptz(3)
+  voidReason  String?       @map("void_reason") @db.VarChar(250)
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  goal        FinancialGoal @relation(fields: [goalId], references: [id], onDelete: Restrict)
+  user        Profile       @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([goalId, allocatedOn(sort: Desc), createdAt(sort: Desc), id(sort: Desc)])
+  @@index([userId, goalId, voidedAt])
+  @@map("goal_allocations")
   @@schema("pulih_private")
 }
