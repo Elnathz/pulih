@@ -243,6 +243,61 @@ describe("AssignmentDetail", () => {
     await waitFor(() => expect(confirmed).toBe(true));
   });
 
+  it("opens the partner payment proof through a signed download", async () => {
+    stubAuthenticatedUser();
+    const openSpy = vi.fn();
+    vi.stubGlobal("open", openSpy);
+    const downloads: Array<Record<string, unknown>> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        const method = init?.method ?? "GET";
+        if (url.endsWith("/uploads/sign-download") && method === "POST") {
+          downloads.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+          return jsonResponse({
+            data: {
+              objectKey: "proof-key",
+              downloadUrl: "https://storage.example/download?token=d",
+              expiresInSeconds: 300,
+            },
+          });
+        }
+        if (url.endsWith(DETAIL_URL)) {
+          return jsonResponse({
+            data: makeAssignment({
+              status: "PROOF_SUBMITTED",
+              payment: {
+                id: "pay-1",
+                amountIdr: "20000",
+                status: "PROOF_SUBMITTED",
+                proofObjectKey: "proof-key",
+                paidClaimedAt: "2026-12-04T00:00:00.000Z",
+                confirmedAt: null,
+                createdAt: "2026-12-04T00:00:00.000Z",
+                updatedAt: "2026-12-04T00:00:00.000Z",
+              },
+            }),
+          });
+        }
+        throw new Error(`Unexpected request: ${url}`);
+      }),
+    );
+
+    renderWithQueryClient(<AssignmentDetail assignmentId={ASSIGNMENT_ID} />);
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Lihat bukti pembayaran/i }),
+    );
+
+    await waitFor(() => expect(downloads).toHaveLength(1));
+    expect(downloads[0]).toMatchObject({
+      assignmentId: ASSIGNMENT_ID,
+      objectKey: "proof-key",
+    });
+    expect(openSpy).toHaveBeenCalled();
+  });
+
   it("does not offer confirmation before the partner sends proof", async () => {
     stubAuthenticatedUser();
     vi.stubGlobal(

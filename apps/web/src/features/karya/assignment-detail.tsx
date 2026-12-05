@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   CheckCircle2,
   Clock,
+  Download,
   PlayCircle,
   Wallet,
 } from "lucide-react";
@@ -27,7 +28,6 @@ import {
   formatIdr,
   latestSubmission,
   paymentStatusLabel,
-  reviewDecisionLabel,
   type KaryaAssignment,
 } from "./constants";
 import {
@@ -39,6 +39,7 @@ import {
 import { DisputeForm } from "./dispute-form";
 import { SubmissionForm } from "./submission-form";
 import { SubmissionHistory } from "./submission-history";
+import { getSignedDownloadUrl } from "./upload";
 
 interface AssignmentDetailProps {
   assignmentId: string;
@@ -87,7 +88,57 @@ function SnapshotSummary({ assignment }: { assignment: KaryaAssignment }) {
             : "Belum ada tagihan"}
         </dd>
       </div>
+      <div className="col-span-2 flex flex-col gap-1 sm:col-span-4">
+        <dt className="text-xs text-muted-foreground">Komitmen pembayaran</dt>
+        <dd className="text-sm text-foreground">
+          {assignment.paymentCommitmentSnapshot}
+        </dd>
+      </div>
     </dl>
+  );
+}
+
+function PaymentProofLink({
+  assignmentId,
+  objectKey,
+}: {
+  assignmentId: string;
+  objectKey: string;
+}) {
+  const [pending, setPending] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+
+  async function open() {
+    setError(null);
+    setPending(true);
+    try {
+      const url = await getSignedDownloadUrl(assignmentId, objectKey);
+      window.open(url, "_blank", "noopener,noreferrer");
+    } catch {
+      setError("Bukti pembayaran gagal dibuka. Coba lagi sebentar.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Button
+        type="button"
+        variant="outline"
+        className="min-h-11 w-fit"
+        disabled={pending}
+        onClick={() => void open()}
+      >
+        <Download className="h-4 w-4" aria-hidden="true" />
+        {pending ? "Membuka bukti..." : "Lihat bukti pembayaran"}
+      </Button>
+      {error ? (
+        <FieldMessage invalid role="alert">
+          {error}
+        </FieldMessage>
+      ) : null}
+    </div>
   );
 }
 
@@ -366,19 +417,24 @@ export function AssignmentDetail({ assignmentId }: AssignmentDetailProps) {
         </section>
       ) : null}
 
+      {assignment.payment?.proofObjectKey ? (
+        <section className="flex flex-col gap-2" aria-labelledby="tugas-bukti">
+          <h2 id="tugas-bukti" className="text-lg font-semibold text-foreground">
+            Bukti pembayaran mitra
+          </h2>
+          <PaymentProofLink
+            assignmentId={assignment.id}
+            objectKey={assignment.payment.proofObjectKey}
+          />
+        </section>
+      ) : null}
+
       <section className="flex flex-col gap-3" aria-labelledby="tugas-riwayat">
         <h2 id="tugas-riwayat" className="text-lg font-semibold text-foreground">
           Riwayat hasil
         </h2>
         <SubmissionHistory assignment={assignment} />
       </section>
-
-      {latest?.review ? (
-        <p className="text-sm text-muted-foreground">
-          Tinjauan terakhir: {reviewDecisionLabel(latest.review.decision)}
-          {latest.review.reason ? ` — ${latest.review.reason}` : ""}
-        </p>
-      ) : null}
 
       {canDisputeAssignment(assignment) ? (
         <section
