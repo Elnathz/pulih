@@ -287,3 +287,42 @@ Commit `98064d9` di `dev-iqbal`. Melengkapi placeholder `/admin` dengan empat al
 - Belum teruji: aksi admin ke DB nyata (menunggu akun ADMIN + mitra/pekerjaan/sengketa seed).
 - Butuh review: Farros (aturan bisnis pendanaan, state machine artikel, otorisasi), Satria (tata letak panel dan kesiapan skinning `D-030`).
 
+## WBS 4.5.1 Daftar & Detail Karya (`/karya`, `/karya/[id]`) — 5 Des
+
+Commit `3781e4c` di `dev-iqbal`. UI sendiri sesuai `D-030`, tanpa perubahan kontrak API.
+
+- `apps/web/src/lib/api/idempotency.ts`: helper `useIdempotencyKeys` (satu UUID per signature payload, `reset()` setelah sukses) — pola yang sama dipakai form check-in, sekarang dipakai bersama.
+- `apps/web/src/features/karya/`:
+  - `constants.ts`: tipe dari `@pulih/contracts` generated, label enum Indonesia, `formatIdr` (grup digit string, tanpa lewat `Number`), `formatDuration`, `formatDeadline`, `claimBlockedReason`.
+  - `karya-api.ts`: `useKaryaSkills`, `useKaryaJobs` (infinite, filter `q`/`skillCode`/`demoOnly`, `meta.nextCursor`), `useKaryaJob`, `useClaimJob` (`Idempotency-Key` ditahan per percobaan), `karyaErrorMessage`.
+  - `job-card.tsx`, `job-filters.tsx`, `karya-workspace.tsx`, `job-detail.tsx`.
+- Route: `app/(user)/karya/page.tsx` diganti dari placeholder; `app/(user)/karya/[id]/page.tsx` baru dengan `export const instant = false` (params URL + `usePathname` di shell).
+- Perilaku kunci:
+  - Daftar hanya menampilkan apa yang API tandai `OPEN` + pendanaan jelas + mitra `VERIFIED`; label `fundingLabel`, `Sandbox demo`, dan `nonEscrowNotice` selalu tampil agar pekerjaan demo tidak terbaca sebagai pembayaran nyata.
+  - Tombol ambil hanya mencerminkan `isClaimable` + `claimBlockedReason`; server tetap penentu akhir.
+  - `409 SLOT_UNAVAILABLE` memunculkan pesan kuota penuh + tombol `Muat ulang pekerjaan` (refetch), `403` menjelaskan penolakan ambil pekerjaan mitra sendiri, `404` menjelaskan pekerjaan sudah tidak tayang.
+  - Filter keterampilan gagal dimuat tidak memblokir daftar pekerjaan (banner ringan, daftar tetap tampil).
+- Tes: `constants.spec.ts`, `karya-workspace.spec.tsx` (kartu + label, empty state, filter `q`/`skillCode` terkirim, error 503), `job-detail.spec.tsx` (klaim + header `Idempotency-Key`, `409`, `403`, tombol mati saat kuota habis) — 12 tes.
+
+## WBS 4.5.2 Editor Pekerjaan Mitra (`/partner`) — 5 Des
+
+Commit `ddb7234` di `dev-iqbal`.
+
+- `apps/web/src/features/karya/partner/`:
+  - `partner-schema.ts`: mirror `CreatePartnerJobDto`/`UpdatePartnerJobDto` (batas `JOB_LIMITS`), konversi `datetime-local` WIB `<->` RFC3339 (`+07:00`), `toCreatePayload`, `toUpdatePayload` (kirim `revision`, tanpa `demoOnly`).
+  - `partner-api.ts`: `usePartnerProfile` (404 = belum jadi mitra), `useApplyPartner`, `usePartnerJobs`, `useCreatePartnerJob`, `useUpdatePartnerJob`, `useSubmitPartnerJobReview`, `useClosePartnerJob`, `partnerErrorMessage`.
+  - `partner-apply.tsx`, `job-editor.tsx`, `partner-workspace.tsx`.
+- Route: `app/(partner)/partner/page.tsx` diganti dari placeholder ke `PartnerWorkspace`.
+- Perilaku kunci:
+  - Pendaftaran mitra berstatus `PENDING`; editor pekerjaan tidak muncul sebelum admin memverifikasi. Status ditangguhkan dijelaskan tanpa tombol palsu.
+  - Hanya `DRAFT` yang bisa disunting; `PATCH` selalu mengirim `revision` terkini (409 = data berubah, minta muat ulang). `demoOnly` terkunci setelah dibuat.
+  - `Kirim untuk ditinjau` dan `Tutup pekerjaan` memakai `Idempotency-Key`; alasan tutup dari enum API (4 pilihan relevan).
+  - Catatan tinjauan admin (`reviewReasonCode` + `reviewNote`) tampil di kartu pekerjaan mitra.
+  - Status pendanaan (`fundingLabel`) read-only; tidak ada tombol untuk mengubah pendanaan dari UI mitra.
+  - `aria-describedby` dipasang di semua field editor dan form pendaftaran (hint tetap terbaca saat error muncul).
+- Tes: `partner-schema.spec.ts` (validasi batas, tenggat lampau, maks 5 skill, konversi WIB, `revision` pada PATCH), `partner-workspace.spec.tsx` (form pendaftaran saat 404, editor tertutup saat `PENDING`, catatan admin tampil, buat draf + `Idempotency-Key`, `revision: 5` pada PATCH) — 12 tes.
+- Verifikasi penuh: `lint` 0, `typecheck` 0, `test` 58 berkas / 269 tes, `build` 0 (`/karya`, `/karya/[id]`, `/partner` tergenerasi).
+- Belum teruji: browser authed 360/768/1440 dan aksi ke DB nyata (belum ada akun PARTNER `VERIFIED` + seed pekerjaan, dan `dev-iqbal` belum boleh push selama PR #40 terbuka).
+- Butuh dari Farros: akun mitra dev `VERIFIED` + seed pekerjaan `OPEN`/`SANDBOX_FUNDED` untuk smoke; konfirmasi `Idempotency-Key` wajib di `POST /partner/jobs` dan `POST /karya/jobs/:id/claim`.
+- Butuh review: Farros (4.5.1: kontrak klaim, kuota, privasi data pekerja), Satria (4.5.2: tata letak editor, hierarki kartu, kesiapan skinning `D-030`).
+
