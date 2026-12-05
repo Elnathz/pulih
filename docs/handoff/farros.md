@@ -8,8 +8,8 @@ Terakhir diperbarui: 5 Des 2026.
 ## Sinkronisasi develop dan refresh graphify
 
 - PR #45 (WBS 4.9) sudah di-merge ke `develop` sebagai merge commit `df7a16f` setelah APPROVED oleh Satria dan Iqbal serta tiga CI hijau. `dev-eln` di-fast-forward ke `df7a16f`, jadi sekarang sama dengan `develop` (termasuk PR #46 dan PR #47 yang sudah masuk).
-- `graphify update .` dijalankan pada `df7a16f`: 4178 node, 11768 edge, 240 komunitas. `graphify-out/graph.json` dan `graphify-out/GRAPH_REPORT.md` sudah diperbarui tetapi belum di-commit. Ekstraksi semantik dokumen belum diulang karena tidak ada kunci Gemini, jadi nama komunitas baru memakai nama hub.
-- Belum dikerjakan, menunggu keputusan: tiga berkas tes baru yang belum di-track di `apps/api/test/` (`p0.concurrency.integration.spec.ts`, `security-database.integration.spec.ts`, `security-hardening.e2e-spec.ts`). Isinya WBS 6.1.1 keamanan lintas modul dan 6.1.2 konkurensi P0. Belum dijalankan karena butuh `DIRECT_URL` dan `DATABASE_URL` database tes.
+- `graphify update .` dijalankan pada `df7a16f`: 4178 node, 11768 edge, 240 komunitas. `graphify-out/graph.json` dan `graphify-out/GRAPH_REPORT.md` sudah di-commit di PR #50. Ekstraksi semantik dokumen belum diulang karena tidak ada kunci Gemini, jadi nama komunitas baru memakai nama hub.
+- WBS 6.1.1 dan 6.1.2 masuk PR #50 (`[6.1] Security hardening suites and P0 concurrency verification`) dengan tiga suite baru di `apps/api/test/`: `security-hardening.e2e-spec.ts`, `security-database.integration.spec.ts`, dan `p0.concurrency.integration.spec.ts`. Hasil yang benar-benar dijalankan: e2e keamanan 4 tes lulus, integrasi P0 dan database 7 tes lulus dalam 34,68 detik pada Supabase dev, `lint` dan `typecheck` exit 0. Status PR masih menunggu review dan CI.
 
 ## Serah terima F04+F05 Impor Opsional Pembayaran Karya ke Keuangan WBS 4.9
 
