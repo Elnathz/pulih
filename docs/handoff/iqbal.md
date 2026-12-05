@@ -8,7 +8,7 @@ Terakhir diperbarui: 6 Des 2026
 ## Status terakhir
 
 - WBS 1.6 (Checklist 1.6.1 dan 1.6.2) **Selesai** dan sudah masuk `dev-iqbal` lewat PR #6 (`69aa094`) dan PR #7 (`127f21a`), keduanya sudah merge.
-- WBS 1.9 (Login, registrasi, profil, consent, session UI) **Berjalan**.
+- WBS 1.9 (Login, registrasi, profil, consent, session UI) **Berjalan**. Kode dan uji otomatis lengkap, dan uji live staging tuntas 5 Des (lihat bagian "Uji live staging WBS 1.9" di bawah). Tinggal keputusan status `Selesai` dari Farros di #42.
   - Primitif di `apps/web/src/components/ui/`: `select`, `checkbox`, `field-message`, `form-field`, `dialog`, `sheet`, `tabs`, `alert`, `badge`, `button`, `card`, `input`, `separator`, `skeleton`.
   - Fitur di `apps/web/src/features/auth/`: `schema.ts` (Zod), `field-errors.ts`, `auth-errors.ts`, `auth-error-notice.tsx`, `expired-link-slot.tsx`, `login-form`, `register-form`, `onboarding-flow`, `onboarding-gate`, `password-reset-form`, `reset-password-form`, `resend-verification-slot`, `profile-form`, `consent-panel`, `confirm-dialog`, `settings-tabs`, `api-error-notice`, `session-controls`, `session-expired-notice`, `session-expired-slot`, `use-session`.
   - Halaman & route: `/login`, `/register`, `/onboarding`, `/lupa-password`, `/verifikasi-email`, `/atur-ulang-password` di grup `(auth)`; `/auth/callback` route handler untuk pertukaran `code` PKCE dan `token_hash` OTP; `/pengaturan` di grup `(user)` memakai tabs Profil / Persetujuan / Data saya; `(user)/layout.tsx` dijaga `OnboardingGate`.
@@ -23,7 +23,7 @@ Terakhir diperbarui: 6 Des 2026
     - Tanpa sesi: middleware mengarahkan `/dashboard` dan `/pengaturan` ke `/login?sesi=kedaluwarsa&lanjut=...`, `/` dan `/jeda` tetap terbuka, `360px` bebas overflow, dan `/login` memanggil Supabase Auth (`invalid_credentials` → `"Email atau kata sandi tidak cocok."`) tanpa galat konsol/CORS. Bug inline `process.env.NEXT_PUBLIC_*` di `lib/supabase/env.ts` ditemukan dan diperbaiki (`process.env` wajib dibaca statis untuk bundle browser).
     - `/register` & `/verifikasi-email`: `signUp` `@example.com` ditolak Supabase (`400 email_address_invalid`), memicu perbaikan pesan error `/register` dan penghapusan teks stale `WBS 1.8` di `/verifikasi-email`. Percobaan berulang mengenai batas laju email bawaan Supabase (`429`). Menindaklanjuti review Farros pada PR #9 (poin 3), query `?email=` dihapus dari redirect `/verifikasi-email` dan form kirim ulang meminta pengguna mengetik emailnya kembali.
     - Terautentikasi (akun uji sintetis dev `uji.wbs19@pulih.test` / `uji_wbs19`, dikonfirmasi lewat Admin API, lalu `POST /me/bootstrap` → `200`): `/login` berhasil → `/dashboard` tetap terbuka, `GET /me` → `200` menampilkan `uji_wbs19` di sidebar → `/pengaturan` memuat profil (`uji_wbs19`, `Asia/Jakarta`) dan `GET /me/consents` → `200` (6 switch nonaktif karena `CONSENT_VERSIONS` null) → `PATCH /me` ditolak `403` sesuai `D-019` (consent wajib belum aktif) dengan alert `"Akun belum boleh memakai fitur ini."` → `Keluar` membersihkan sesi sehingga `/dashboard` kembali redirect ke `/login?sesi=kedaluwarsa`.
-    - Terakhir belum diuji live: `PATCH /me` sukses `200`, `POST /me/consents` (`201`/`409`), dan onboarding pasca-verifikasi email karena menunggu poin 1 & 2 dari Farros (`PROFILE_NOT_INITIALIZED` + dokumen & versi `CONSENT_CURRENT_VERSIONS`).
+    - Uji live staging (5 Des) menutup sisa ini: `POST /me/bootstrap` `200`, `POST /me/consents` `200` (dua kali, bukan `201`; controller memang `@HttpCode(200)`), `PATCH /me` `200`, logout bersih. Lihat bagian "Uji live staging WBS 1.9".
   - WBS 1.9 di sheet ada di `Berjalan` (WBS F13, Checklist J39 `Review`, K39 PR #9).
 - **Audit aksesibilitas 1.9 (30 Nov)**. Enam cacat diperbaiki, empat tes baru ditambah.
   - Switch consent: `data-state` dipindah ke track dan knob memakai `group-data-[state=on]:translate-x-5`. Sebelumnya knob tidak pernah bergeser karena varian dipasang pada elemen yang tidak membawa `data-state`.
@@ -45,7 +45,7 @@ Terakhir diperbarui: 6 Des 2026
 
 ## Langkah berikutnya
 
-1. Isi `CONSENT_CURRENT_VERSIONS` (HTTPS) di env dev/staging oleh Farros mengarah ke `/ketentuan` dan `/privasi` untuk uji E2E penuh `/onboarding` (`POST /me/consents` -> `/dashboard`) dengan akun baru + verifikasi email Brevo + `/auth/callback`.
+1. Uji E2E penuh `/onboarding` (`POST /me/consents` -> `/dashboard`) **selesai 5 Des di staging** (bukti di #42); `CONSENT_CURRENT_VERSIONS` dev/staging sudah terpasang (Farros + Satria).
 2. Setelah token Satria disetujui (`docs/design/tokens.md`): ganti `globals.css` ke palet final, lalu cek ulang kontras di ketiga breakpoint.
 3. Lanjut WBS 2.10 (Dashboard User `/dashboard` setelah PR #20 merge), WBS 2.2.1 (Landing, `/bantuan`, FAQ sesuai frame Satria), serta PR terpisah sinkronisasi `legal-documents.ts` Bagian 5 (`VPS DEPA` & `Cloudflare`) dan `focus-visible` footer.
 
@@ -408,5 +408,14 @@ Dua gejala terpisah dari satu laporan. Keduanya sudah merge ke `develop`.
 ### Sisa untuk menutup #44
 
 - Uji live Gmail di staging (klik pertama, status konfirmasi, login, onboarding). Butuh `CONSENT_CURRENT_VERSIONS` terpasang di staging (#42).
+
+## Uji live staging WBS 1.9 (#42) — 5 Des
+
+- Konfigurasi staging (`CONSENT_CURRENT_VERSIONS` versi `2026-11-30-v1` untuk `terms`/`privacy`, `intervention` `2026-12-01-v1`) terpasang oleh Satria; dicek ulang: `https://api-dev.mulaipulih.my.id/api/v1/health` `200`, `/ketentuan` & `/privasi` `200`, `GET /me/consent-versions` tanpa sesi `401`.
+- Alur live di `https://dev.mulaipulih.my.id` dengan akun sintetis baru: `/register` -> `/verifikasi-email` -> login -> `/onboarding` (`409 PROFILE_SETUP_REQUIRED`) -> `POST /me/bootstrap` `200` -> Langkah 2 membuka kedua dokumen (`documentUrl` `https://dev.mulaipulih.my.id/ketentuan` dan `/privasi`, kedua `200`) -> `POST /me/consents` `200` (terms + privacy) -> `/dashboard` -> `PATCH /me` ubah zona waktu `200` -> logout ke `/login`, lalu `/dashboard` balik `?sesi=kedaluwarsa`.
+- Bukti DB (`pulih_private`): profil `2047f072-be41-4d5e-956e-e9ac0fc4803b` (`uji_wbs19_18915`, `Asia/Makassar`, `ACTIVE`), `consents` terms & privacy `v2026-11-30-v1` aktif, `audit_logs` `consent_granted` x2. Laporan lengkap ada di komentar #42.
+- Catatan: `POST /me/consents` mengembalikan `200` (controller `@HttpCode(200)`), bukan `201` seperti di teks komentar #42.
+- Catatan: `SUPABASE_SERVICE_ROLE_KEY` di `apps/api/.env` lokal `401` ke `auth/v1/admin/*`, jadi konfirmasi email akun uji diset lewat `DIRECT_URL` (setara aksi Admin API). Perlu service role key dev yang aktif untuk uji admin berikutnya.
+- Akun uji `uji.wbs19.1796496118915@pulih.test` (auth id `2784d3ea-045f-4ffc-af73-d7c2b52875ef`) dan `uji.wbs19@pulih.test` masih ada, menunggu konfirmasi untuk dibersihkan.
 
 
