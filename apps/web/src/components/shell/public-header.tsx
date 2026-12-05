@@ -71,7 +71,7 @@ export function PublicHeader() {
         <div className="flex items-center gap-2 sm:gap-3">
           {session.loading ? (
             <span
-              className="hidden h-11 w-28 animate-pulse rounded-full bg-muted md:block"
+              className="hidden h-11 w-28 animate-pulse rounded-full bg-muted motion-reduce:animate-none md:block"
               aria-hidden="true"
             />
           ) : signedIn ? (
@@ -149,7 +149,7 @@ export function PublicHeader() {
               <div className="mt-6 flex flex-col gap-2">
                 {session.loading ? (
                   <span
-                    className="h-11 w-full animate-pulse rounded-md bg-muted"
+                    className="h-11 w-full animate-pulse rounded-md bg-muted motion-reduce:animate-none"
                     aria-hidden="true"
                   />
                 ) : signedIn ? (
