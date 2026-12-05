@@ -1,0 +1,26 @@
+kode_produk,nama_produk,kategori,satuan,harga_idr
+PRD-001,Beras Pulen Kemasan 5 Kg,Bahan Pokok,karung,72000
+PRD-002,Minyak Goreng Sawit 1 Liter,Bahan Pokok,pouch,18500
+PRD-003,Gula Pasir Putih 1 Kg,Bahan Pokok,bungkus,17500
+PRD-004,Telur Ayam Negeri 1 Kg,Bahan Pokok,kilogram,29000
+PRD-005,Tepung Terigu Serbaguna 1 Kg,Bahan Pokok,bungkus,14000
+PRD-006,Garam Dapur Beryodium 250 Gram,Bumbu Dapur,bungkus,4500
+PRD-007,Kecap Manis Botol 275 Ml,Bumbu Dapur,botol,16000
+PRD-008,Saus Tomat Botol 335 Ml,Bumbu Dapur,botol,13500
+PRD-009,Bawang Merah Kering 500 Gram,Bumbu Dapur,bungkus,22000
+PRD-010,Bawang Putih Kering 500 Gram,Bumbu Dapur,bungkus,21000
+PRD-011,Teh Celup Melati Isi 25,Minuman,kotak,9500
+PRD-012,Kopi Bubuk Robusta 165 Gram,Minuman,bungkus,15500
+PRD-013,Susu UHT Putih 1 Liter,Minuman,kotak,19500
+PRD-014,Air Mineral Galon Isi Ulang,Minuman,galon,7000
+PRD-015,Sabun Mandi Batang 85 Gram,Kebersihan,batang,5500
+PRD-016,Sampo Herbal Botol 170 Ml,Kebersihan,botol,23000
+PRD-017,Pasta Gigi Dewasa 120 Gram,Kebersihan,tube,12500
+PRD-018,Sikat Gigi Bulu Lembut,Kebersihan,buah,8500
+PRD-019,Detergen Bubuk Pakaian 800 Gram,Kebersihan Rumah,bungkus,24500
+PRD-020,Cairan Pencuci Piring 650 Ml,Kebersihan Rumah,pouch,14500
+PRD-021,Pembersih Lantai Sereh 780 Ml,Kebersihan Rumah,pouch,16500
+PRD-022,Tisu Wajah Isi 180 Lembar,Kebutuhan Rumah,bungkus,11500
+PRD-023,Kantong Sampah Hitam Isi 20,Kebutuhan Rumah,gulung,13000
+PRD-024,Lampu LED Putih 9 Watt,Perlengkapan Rumah,buah,28000
+PRD-025,Baterai Alkaline AA Isi 2,Perlengkapan Rumah,pak,15000
