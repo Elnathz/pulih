@@ -200,5 +200,51 @@ describe("ConfirmEmailForm", () => {
     const { container } = render(<ConfirmEmailForm />);
     expect(container.querySelector("form")).toBeNull();
     expect(screen.getByRole("alert").textContent).toContain("Tautan belum lengkap");
+    expect(
+      screen.getByRole("link", { name: "Kirim ulang tautan verifikasi" }).getAttribute(
+        "href",
+      ),
+    ).toBe("/verifikasi-email");
+  });
+
+  it("switches to reset copy and a /lupa-password recovery link for type=recovery", () => {
+    searchParamsDouble.value = new URLSearchParams({
+      token_hash: "hash-r",
+      type: "recovery",
+      next: "/atur-ulang-password",
+    });
+    render(<ConfirmEmailForm />);
+
+    expect(
+      screen.getByRole("button", { name: "Lanjut atur ulang kata sandi" }),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: "Konfirmasi email sekarang" }),
+    ).toBeNull();
+  });
+
+  it("points an incomplete recovery link to /lupa-password, not email verification", () => {
+    searchParamsDouble.value = new URLSearchParams({ type: "recovery" });
+    render(<ConfirmEmailForm />);
+    expect(
+      screen.getByRole("link", { name: "Minta tautan atur ulang baru" }).getAttribute(
+        "href",
+      ),
+    ).toBe("/lupa-password");
+    expect(screen.queryByRole("link", { name: "Kirim ulang tautan verifikasi" })).toBeNull();
+  });
+
+  it("disables the button after submit so a double click cannot burn the token twice", () => {
+    searchParamsDouble.value = new URLSearchParams({
+      token_hash: "hash-9",
+      type: "email",
+    });
+    const { container } = render(<ConfirmEmailForm />);
+    fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+
+    expect(
+      (screen.getByRole("button", { name: "Konfirmasi email sekarang" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
   });
 });
