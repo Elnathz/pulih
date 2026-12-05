@@ -14,6 +14,16 @@ export type CreatePartnerJobInput = components["schemas"]["CreatePartnerJobDto"]
 export type UpdatePartnerJobInput = components["schemas"]["UpdatePartnerJobDto"];
 export type KaryaReasonCode = components["schemas"]["ClosePartnerJobDto"]["reasonCode"];
 export type KaryaAssignment = components["schemas"]["KaryaAssignmentItemDto"];
+export type KaryaAssignmentStatus = KaryaAssignment["status"];
+export type KaryaAssignmentEvent = components["schemas"]["JobStatusEventDto"];
+export type KaryaSubmission = components["schemas"]["JobSubmissionDto"];
+export type KaryaSubmissionFile = components["schemas"]["JobSubmissionFileDto"];
+export type KaryaReview = components["schemas"]["JobReviewDto"];
+export type KaryaReviewDecision = KaryaReview["decision"];
+export type KaryaPayment = components["schemas"]["JobPaymentSummaryDto"];
+export type KaryaPaymentStatus = KaryaPayment["status"];
+export type KaryaDispute = components["schemas"]["JobDisputeItemDto"];
+export type KaryaDisputeStatus = KaryaDispute["status"];
 
 /** Hard limits mirrored from `CreatePartnerJobDto`; the API still enforces them. */
 export const JOB_LIMITS = {
@@ -131,4 +141,140 @@ export function claimBlockedReason(job: KaryaJob, now = Date.now()): string | nu
     return "Pekerjaan ini sedang tidak bisa diambil.";
   }
   return null;
+}
+
+const ASSIGNMENT_STATUS_LABELS: Readonly<Record<KaryaAssignmentStatus, string>> = {
+  ASSIGNED: "Siap dikerjakan",
+  IN_PROGRESS: "Dikerjakan",
+  SUBMITTED: "Menunggu tinjauan",
+  UNDER_REVIEW: "Sedang ditinjau",
+  REVISION_REQUESTED: "Perlu revisi",
+  APPROVED: "Disetujui",
+  AWAITING_PAYMENT: "Menunggu pembayaran",
+  PROOF_SUBMITTED: "Bukti bayar dikirim",
+  PAID: "Sudah dibayar",
+  DISPUTED: "Sengketa",
+  EXPIRED: "Kedaluwarsa",
+  CANCELLED: "Dibatalkan",
+};
+
+const PAYMENT_STATUS_LABELS: Readonly<Record<KaryaPaymentStatus, string>> = {
+  AWAITING: "Menunggu bukti bayar",
+  PROOF_SUBMITTED: "Menunggu konfirmasi pekerja",
+  CONFIRMED: "Dikonfirmasi pekerja",
+  DISPUTED: "Dalam sengketa",
+};
+
+const DISPUTE_STATUS_LABELS: Readonly<Record<KaryaDisputeStatus, string>> = {
+  OPEN: "Terbuka",
+  RESOLVED: "Selesai",
+};
+
+const REVIEW_DECISION_LABELS: Readonly<Record<KaryaReviewDecision, string>> = {
+  APPROVE: "Disetujui",
+  REVISE: "Diminta revisi",
+  REJECT: "Ditolak",
+};
+
+export function assignmentStatusLabel(status: KaryaAssignmentStatus): string {
+  return ASSIGNMENT_STATUS_LABELS[status] ?? status;
+}
+
+export function paymentStatusLabel(status: KaryaPaymentStatus): string {
+  return PAYMENT_STATUS_LABELS[status] ?? status;
+}
+
+export function disputeStatusLabel(status: KaryaDisputeStatus): string {
+  return DISPUTE_STATUS_LABELS[status] ?? status;
+}
+
+export function reviewDecisionLabel(decision: KaryaReviewDecision): string {
+  return REVIEW_DECISION_LABELS[decision] ?? decision;
+}
+
+/** Hard limits mirrored from `karya-rules.ts`; the API still enforces them (`D-029`). */
+export const SUBMISSION_MAX_BYTES = 10_485_760;
+export const PAYMENT_PROOF_MAX_BYTES = 5_242_880;
+export const SUBMISSION_MAX_FILES = 5;
+export const SUBMISSION_MIMES: readonly string[] = [
+  "application/pdf",
+  "image/png",
+  "image/jpeg",
+  "text/plain",
+  "text/csv",
+];
+export const PAYMENT_PROOF_MIMES: readonly string[] = [
+  "application/pdf",
+  "image/png",
+  "image/jpeg",
+];
+
+const SUBMITTABLE_STATUSES: readonly KaryaAssignmentStatus[] = [
+  "ASSIGNED",
+  "IN_PROGRESS",
+  "REVISION_REQUESTED",
+];
+const DISPUTABLE_STATUSES: readonly KaryaAssignmentStatus[] = [
+  "SUBMITTED",
+  "UNDER_REVIEW",
+  "REVISION_REQUESTED",
+  "AWAITING_PAYMENT",
+  "PROOF_SUBMITTED",
+];
+
+/** Newest submission first, matching the API order (`version desc`). */
+export function latestSubmission(
+  assignment: KaryaAssignment,
+): KaryaSubmission | null {
+  return assignment.submissions?.[0] ?? null;
+}
+
+export function canStartAssignment(assignment: KaryaAssignment): boolean {
+  return assignment.status === "ASSIGNED";
+}
+
+export function canSubmitAssignment(assignment: KaryaAssignment): boolean {
+  return SUBMITTABLE_STATUSES.includes(assignment.status);
+}
+
+/** A partner may review only the latest submission, and only once. */
+export function canReviewAssignment(assignment: KaryaAssignment): boolean {
+  if (assignment.status !== "SUBMITTED" && assignment.status !== "UNDER_REVIEW") {
+    return false;
+  }
+  const latest = latestSubmission(assignment);
+  return Boolean(latest) && !latest?.review;
+}
+
+/**
+ * `REVISE` needs leftover revisions and must happen before the deadline; the
+ * API returns `422` regardless, this only prevents a pointless click.
+ */
+export function canRequestRevision(
+  assignment: KaryaAssignment,
+  now = Date.now(),
+): boolean {
+  const latest = latestSubmission(assignment);
+  if (!latest || latest.review) return false;
+  if (assignment.revisionsUsed >= assignment.revisionLimitSnapshot) return false;
+  return new Date(assignment.deadlineSnapshot).getTime() > now;
+}
+
+export function canDisputeAssignment(assignment: KaryaAssignment): boolean {
+  if (!DISPUTABLE_STATUSES.includes(assignment.status)) return false;
+  return !(assignment.disputes ?? []).some((item) => item.status === "OPEN");
+}
+
+export function canSubmitPaymentProof(assignment: KaryaAssignment): boolean {
+  return (
+    assignment.status === "AWAITING_PAYMENT" &&
+    assignment.payment?.status === "AWAITING"
+  );
+}
+
+export function canConfirmPayment(assignment: KaryaAssignment): boolean {
+  return (
+    assignment.status === "PROOF_SUBMITTED" &&
+    assignment.payment?.status === "PROOF_SUBMITTED"
+  );
 }
