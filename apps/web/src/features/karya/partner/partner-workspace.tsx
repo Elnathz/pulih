@@ -132,10 +132,13 @@ function EditJobPanel({
 function PartnerJobRow({
   userId,
   job,
+  locked,
   onEdit,
 }: {
   userId: string | null;
   job: KaryaJob;
+  /** True while this draft is open in the editor (or its save is in flight). */
+  locked: boolean;
   onEdit: (job: KaryaJob) => void;
 }) {
   const submitReview = useSubmitPartnerJobReview(userId, job.id);
@@ -153,6 +156,10 @@ function PartnerJobRow({
     ? partnerErrorMessage(closeJob.error)
     : null;
   const reviewFeedback = reasonLabel(job.reviewReasonCode);
+  const actionsBusy = submitReview.isPending || closeJob.isPending || locked;
+  const lockNotice = locked
+    ? "Tutup editor draf ini dulu sebelum mengirim untuk ditinjau atau menutup pekerjaan."
+    : null;
 
   return (
     <article className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-4 sm:p-5">
@@ -211,7 +218,7 @@ function PartnerJobRow({
                 size="sm"
                 className="min-h-11"
                 onClick={() => onEdit(job)}
-                disabled={submitReview.isPending || closeJob.isPending}
+                disabled={actionsBusy}
               >
                 Sunting draf
               </Button>
@@ -219,7 +226,7 @@ function PartnerJobRow({
                 type="button"
                 size="sm"
                 className="min-h-11"
-                disabled={submitReview.isPending || closeJob.isPending}
+                disabled={actionsBusy}
                 onClick={() => submitReview.mutate()}
               >
                 {submitReview.isPending ? "Mengirim..." : "Kirim untuk ditinjau"}
@@ -232,7 +239,7 @@ function PartnerJobRow({
               variant="ghost"
               size="sm"
               className="min-h-11"
-              disabled={submitReview.isPending || closeJob.isPending}
+              disabled={actionsBusy}
               onClick={() => {
                 closeJob.reset();
                 setCloseOpen(true);
@@ -240,6 +247,9 @@ function PartnerJobRow({
             >
               Tutup pekerjaan
             </Button>
+          ) : null}
+          {lockNotice ? (
+            <p className="w-full text-xs text-muted-foreground">{lockNotice}</p>
           ) : null}
         </div>
       ) : null}
@@ -354,6 +364,7 @@ export function PartnerWorkspace() {
   const [notice, setNotice] = React.useState<string | null>(null);
 
   const jobs = jobsQuery.data ?? [];
+  const editingJobId = editor?.mode === "edit" ? editor.job.id : null;
 
   function closeEditor() {
     setEditor(null);
@@ -487,6 +498,7 @@ export function PartnerWorkspace() {
                   <PartnerJobRow
                     userId={userId}
                     job={job}
+                    locked={editingJobId === job.id}
                     onEdit={(target) => setEditor({ mode: "edit", job: target })}
                   />
                 </li>

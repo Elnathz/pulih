@@ -354,4 +354,59 @@ describe("PartnerWorkspace", () => {
       await within(dialog).findByText(/sudah berubah atau statusnya/i),
     ).toBeTruthy();
   });
+
+  it("locks status actions for the draft that is open in the editor until the save lands", async () => {
+    stubAuthenticatedUser();
+    let releasePatch: (() => void) | null = null;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        const method = init?.method ?? "GET";
+        if (url.includes("/partner/profile")) {
+          return jsonResponse({ data: makeProfile() });
+        }
+        if (url.includes("/karya/skills")) return jsonResponse({ data: SKILLS });
+        if (url.includes(`/partner/jobs/${JOB_ID}`) && method === "PATCH") {
+          await new Promise<void>((resolve) => {
+            releasePatch = resolve;
+          });
+          return jsonResponse({ data: makeJob({ revision: 6 }) });
+        }
+        if (url.includes("/partner/jobs")) return jsonResponse({ data: [makeJob()] });
+        throw new Error(`Unexpected request: ${url}`);
+      }),
+    );
+
+    renderWithQueryClient(<PartnerWorkspace />);
+
+    await screen.findByText("Draf pekerjaan contoh");
+    const submit = () =>
+      screen.getByRole("button", {
+        name: /Kirim untuk ditinjau/i,
+      }) as HTMLButtonElement;
+    const close = () =>
+      screen.getByRole("button", {
+        name: /Tutup pekerjaan/i,
+      }) as HTMLButtonElement;
+    expect(submit().disabled).toBe(false);
+    expect(close().disabled).toBe(false);
+
+    // Opening the editor for this draft must block its status actions.
+    fireEvent.click(screen.getByRole("button", { name: /Sunting draf/i }));
+    expect(submit().disabled).toBe(true);
+    expect(close().disabled).toBe(true);
+
+    // Still blocked while the editor save is in flight.
+    fireEvent.click(screen.getByRole("button", { name: /^Simpan draf$/ }));
+    await waitFor(() => expect(releasePatch).not.toBeNull());
+    expect(submit().disabled).toBe(true);
+    expect(close().disabled).toBe(true);
+
+    // Once the save lands the editor closes, so the actions unlock again.
+    releasePatch!();
+    await waitFor(() => expect(screen.queryByLabelText("Judul")).toBeNull());
+    await waitFor(() => expect(submit().disabled).toBe(false));
+    expect(close().disabled).toBe(false);
+  });
 });
