@@ -24,6 +24,7 @@ import {
 } from "./community-api";
 import {
   COMMENT_MAX_LENGTH,
+  postStatusDescription,
   writeBlockReason,
   type CommunityComment,
   type CommunityPost,
@@ -126,7 +127,7 @@ export function PostDetail({ postId }: PostDetailProps) {
       <div className="flex flex-col gap-2">
         <Link
           href="/cerita"
-          className="w-fit text-sm text-muted-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="inline-flex min-h-11 w-fit items-center text-sm text-muted-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           Kembali ke Ruang Cerita
         </Link>
@@ -188,8 +189,8 @@ export function PostDetail({ postId }: PostDetailProps) {
 
       {post.status !== "APPROVED" ? (
         <div className="rounded-lg border border-border bg-muted p-4 text-sm text-muted-foreground">
-          Komentar hanya terbuka pada kiriman yang sudah tayang. Kiriman ini
-          masih menunggu tinjauan moderator.
+          {postStatusDescription(post.status)} Komentar terbuka setelah kiriman
+          tayang.
         </div>
       ) : (
         <>

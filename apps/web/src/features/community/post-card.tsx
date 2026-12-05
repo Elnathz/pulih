@@ -94,6 +94,14 @@ export function PostCard({
   const reasonLabel = moderationReasonLabel(post.latestModerationReasonCode);
   const canInteract = interactive && post.status === "APPROVED";
 
+  // The menu only renders when at least one item would be actionable, so a card
+  // never opens an empty popover (own post in the feed, REMOVED in "Kiriman Saya").
+  const canEdit = Boolean(onEdit) && post.isOwner && post.status !== "REMOVED";
+  const canDelete = Boolean(onDelete) && post.isOwner && post.status !== "REMOVED";
+  const canReport = Boolean(onReport) && !post.isOwner && post.status === "APPROVED";
+  const canBlock = Boolean(onBlock) && !post.isOwner;
+  const hasMenu = canEdit || canDelete || canReport || canBlock;
+
   return (
     <article className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-4 sm:p-5">
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
@@ -113,7 +121,7 @@ export function PostCard({
           </span>
         ) : null}
 
-        {onReport || onBlock || onEdit || onDelete ? (
+        {hasMenu ? (
           <div className="relative ml-auto" ref={menuRef}>
             <Button
               ref={menuButtonRef}
@@ -132,56 +140,56 @@ export function PostCard({
                 role="menu"
                 className="absolute right-0 top-full z-20 mt-1 flex w-56 flex-col rounded-md border border-border bg-popover p-1 shadow-sm"
               >
-                {onEdit && post.isOwner && post.status !== "REMOVED" ? (
+                {canEdit ? (
                   <button
                     type="button"
                     role="menuitem"
                     className="flex min-h-11 items-center gap-2 rounded-sm px-3 text-left text-sm text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     onClick={() => {
                       setMenuOpen(false);
-                      onEdit(post);
+                      onEdit?.(post);
                     }}
                   >
                     <Pencil className="h-4 w-4" aria-hidden="true" />
                     Sunting kiriman
                   </button>
                 ) : null}
-                {onDelete && post.isOwner && post.status !== "REMOVED" ? (
+                {canDelete ? (
                   <button
                     type="button"
                     role="menuitem"
                     className="flex min-h-11 items-center gap-2 rounded-sm px-3 text-left text-sm text-destructive hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     onClick={() => {
                       setMenuOpen(false);
-                      onDelete(post);
+                      onDelete?.(post);
                     }}
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                     Hapus kiriman
                   </button>
                 ) : null}
-                {onReport && !post.isOwner && post.status === "APPROVED" ? (
+                {canReport ? (
                   <button
                     type="button"
                     role="menuitem"
                     className="flex min-h-11 items-center gap-2 rounded-sm px-3 text-left text-sm text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     onClick={() => {
                       setMenuOpen(false);
-                      onReport(post);
+                      onReport?.(post);
                     }}
                   >
                     <Flag className="h-4 w-4" aria-hidden="true" />
                     Laporkan kiriman
                   </button>
                 ) : null}
-                {onBlock && !post.isOwner ? (
+                {canBlock ? (
                   <button
                     type="button"
                     role="menuitem"
                     className="flex min-h-11 items-center gap-2 rounded-sm px-3 text-left text-sm text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     onClick={() => {
                       setMenuOpen(false);
-                      onBlock(post);
+                      onBlock?.(post);
                     }}
                   >
                     <UserX className="h-4 w-4" aria-hidden="true" />

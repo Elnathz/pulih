@@ -124,8 +124,8 @@ function AdminNotes() {
         <p>
           Endpoint verifikasi kredensial profesional belum tersedia. Konsultasi
           masih berupa direktori rujukan, dan tidak ada ketersediaan palsu atau
-          klaim 24 jam. Aktifkan panel verifikasi hanya setelah Farros menambah
-          endpoint dan alur kredensialnya.
+          klaim 24 jam. Panel verifikasi baru aktif setelah endpoint dan alur
+          kredensialnya tersedia di API.
         </p>
       </div>
 

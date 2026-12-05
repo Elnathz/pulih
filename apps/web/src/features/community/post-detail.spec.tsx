@@ -175,7 +175,7 @@ describe("PostDetail", () => {
     renderWithQueryClient(<PostDetail postId={POST_ID} />);
 
     expect(
-      await screen.findByText(/Komentar hanya terbuka pada kiriman yang sudah tayang/i),
+      await screen.findByText(/Komentar terbuka setelah kiriman tayang/i),
     ).toBeTruthy();
     expect(screen.queryByRole("textbox", { name: "Komentar" })).toBeNull();
   });

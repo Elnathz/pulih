@@ -62,6 +62,22 @@ export const DISPUTE_STATUS_LABELS: Readonly<Record<string, string>> = {
   RESOLVED: "Selesai",
 };
 
+/** Assignment status (`KaryaAssignmentItemDto["status"]`), used in dispute rows. */
+export const ASSIGNMENT_STATUS_LABELS: Readonly<Record<string, string>> = {
+  ASSIGNED: "Ditugaskan",
+  IN_PROGRESS: "Dikerjakan",
+  SUBMITTED: "Hasil dikirim",
+  UNDER_REVIEW: "Ditinjau mitra",
+  REVISION_REQUESTED: "Perlu revisi",
+  APPROVED: "Disetujui",
+  AWAITING_PAYMENT: "Menunggu pembayaran",
+  PROOF_SUBMITTED: "Bukti bayar dikirim",
+  PAID: "Sudah dibayar",
+  DISPUTED: "Dalam sengketa",
+  EXPIRED: "Kedaluwarsa",
+  CANCELLED: "Dibatalkan",
+};
+
 export const ARTICLE_STATUS_LABELS: Readonly<Record<string, string>> = {
   DRAFT: "Draf",
   PENDING_REVIEW: "Menunggu tinjauan",
@@ -114,6 +130,10 @@ export function fundingStatusLabel(status: string): string {
 
 export function disputeStatusLabel(status: string): string {
   return DISPUTE_STATUS_LABELS[status] ?? status;
+}
+
+export function assignmentStatusLabel(status: string): string {
+  return ASSIGNMENT_STATUS_LABELS[status] ?? status;
 }
 
 export function articleStatusLabel(status: string): string {

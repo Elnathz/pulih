@@ -23,6 +23,7 @@ import {
   DISPUTE_RESOLUTION_MIN_LENGTH,
   DISPUTE_STATUS_OPTIONS,
   DISPUTE_TARGET_OPTIONS,
+  assignmentStatusLabel,
   disputeStatusLabel,
   type AdminDispute,
   type DisputeTargetStatus,
@@ -130,7 +131,7 @@ export function DisputePanel({ userId }: { userId: string | null }) {
                 </p>
                 <p className="text-sm text-foreground">{dispute.reason}</p>
                 <p className="text-xs text-muted-foreground">
-                  Status sebelumnya: {dispute.previousStatus} · dibuka oleh{" "}
+                  Status sebelumnya: {assignmentStatusLabel(dispute.previousStatus)} · dibuka oleh{" "}
                   {dispute.openedByUsername}
                 </p>
                 {dispute.resolution ? (

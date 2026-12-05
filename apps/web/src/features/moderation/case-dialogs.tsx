@@ -14,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   DECISION_NOTE_MAX_LENGTH,
   MODERATION_REASONS,
+  contentStatusLabel,
   decisionOptionsFor,
   defaultReasonFor,
   type ModerationDecision,
@@ -67,7 +68,7 @@ export function DecisionDialog({
           <DialogTitle>Tinjau konten</DialogTitle>
           <DialogDescription>
             {item
-              ? `Status saat ini: ${contentStatus}. Setiap keputusan tercatat di audit log.`
+              ? `Status saat ini: ${contentStatusLabel(contentStatus)}. Setiap keputusan tercatat di audit log.`
               : "Pilih keputusan untuk konten ini."}
           </DialogDescription>
         </div>

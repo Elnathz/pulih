@@ -1,4 +1,5 @@
 import type { components } from "@pulih/contracts";
+import { formatDateTimeId } from "@/lib/format";
 
 /**
  * Community types come from the generated OpenAPI schema so the UI cannot drift
@@ -148,22 +149,9 @@ export function writeBlockReason(status: CommunityStatus | undefined): string | 
   return null;
 }
 
-const dateTimeFormatter = new Intl.DateTimeFormat("id-ID", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-  // Pinned so server and client render the same string (no hydration drift).
-  timeZone: "Asia/Jakarta",
-});
-
-/** `4 Desember 2026, 14.05 WIB`, deterministic on server and client. */
-export function formatDateTimeId(value: string): string {
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return value;
-  return dateTimeFormatter.format(parsed);
-}
+// One formatter for the whole app; re-exported so feature modules keep a single
+// import surface instead of redefining the same pinned `Asia/Jakarta` format.
+export { formatDateTimeId };
 
 /** Short relative label: `baru saja`, `12 menit lalu`, or the absolute date. */
 export function formatRelativeId(value: string, now = Date.now()): string {
