@@ -79,5 +79,8 @@ describe("karya constants", () => {
     expect(
       claimBlockedReason(makeJob({ deadlineAt: "2020-01-01T00:00:00.000Z" })),
     ).toMatch(/lewat/);
+    expect(claimBlockedReason(makeJob({ isClaimable: false }))).toMatch(
+      /sedang tidak bisa diambil/,
+    );
   });
 });

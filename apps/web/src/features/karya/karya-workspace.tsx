@@ -26,6 +26,8 @@ export function KaryaWorkspace() {
   const enabled = session.status === "masuk" && Boolean(userId);
 
   const [filters, setFilters] = React.useState<KaryaJobFilters>({});
+  // Search draft lives here too so "Hapus filter" clears the input as well.
+  const [query, setQuery] = React.useState("");
 
   const skillsQuery = useKaryaSkills(userId, enabled);
   const jobsQuery = useKaryaJobs(userId, filters, enabled);
@@ -51,6 +53,11 @@ export function KaryaWorkspace() {
   const hasFilters =
     Boolean(filters.q) || Boolean(filters.skillCode) || Boolean(filters.demoOnly);
 
+  function resetFilters() {
+    setQuery("");
+    setFilters({});
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-2">
@@ -67,6 +74,8 @@ export function KaryaWorkspace() {
       <JobFilters
         skills={skillsQuery.data ?? []}
         filters={filters}
+        query={query}
+        onQueryChange={setQuery}
         onChange={setFilters}
         disabled={jobsQuery.isFetching && jobs.length === 0}
       />
@@ -104,7 +113,7 @@ export function KaryaWorkspace() {
                 type="button"
                 variant="outline"
                 className="min-h-11"
-                onClick={() => setFilters({})}
+                onClick={resetFilters}
               >
                 Hapus filter
               </Button>

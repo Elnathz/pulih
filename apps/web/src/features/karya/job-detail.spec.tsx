@@ -183,6 +183,53 @@ describe("JobDetail", () => {
     );
   });
 
+  it("shows the partner payment commitment", async () => {
+    stubAuthenticatedUser();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith(`/karya/jobs/${JOB_ID}`)) {
+          return jsonResponse({ data: makeJob() });
+        }
+        throw new Error(`Unexpected request: ${url}`);
+      }),
+    );
+
+    renderWithQueryClient(<JobDetail jobId={JOB_ID} />);
+
+    expect(
+      await screen.findByRole("heading", { name: /Komitmen pembayaran/i }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText("Dibayar penuh setelah kiriman disetujui."),
+    ).toBeTruthy();
+  });
+
+  it("disables the claim button when the API marks the job unclaimable", async () => {
+    stubAuthenticatedUser();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith(`/karya/jobs/${JOB_ID}`)) {
+          return jsonResponse({ data: makeJob({ isClaimable: false }) });
+        }
+        throw new Error(`Unexpected request: ${url}`);
+      }),
+    );
+
+    renderWithQueryClient(<JobDetail jobId={JOB_ID} />);
+
+    const button = await screen.findByRole("button", {
+      name: /Belum bisa diambil/i,
+    });
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+    expect(
+      screen.getByText(/Pekerjaan ini sedang tidak bisa diambil/),
+    ).toBeTruthy();
+  });
+
   it("disables the claim button when the quota is empty", async () => {
     stubAuthenticatedUser();
     vi.stubGlobal(

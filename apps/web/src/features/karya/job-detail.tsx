@@ -203,6 +203,15 @@ export function JobDetail({ jobId }: JobDetailProps) {
         <p className="text-sm text-muted-foreground">{job.nonEscrowNotice}</p>
       </div>
 
+      <section className="flex flex-col gap-2" aria-labelledby="karya-komitmen">
+        <h2 id="karya-komitmen" className="text-lg font-semibold text-foreground">
+          Komitmen pembayaran
+        </h2>
+        <p className="whitespace-pre-line break-words text-sm leading-relaxed text-foreground">
+          {job.paymentCommitment}
+        </p>
+      </section>
+
       <section
         className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 sm:p-5"
         aria-labelledby="karya-ambil"

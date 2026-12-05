@@ -10,6 +10,8 @@ import type { KaryaJobFilters } from "./karya-api";
 interface JobFiltersProps {
   skills: readonly KaryaSkill[];
   filters: KaryaJobFilters;
+  query: string;
+  onQueryChange: (value: string) => void;
   onChange: (filters: KaryaJobFilters) => void;
   disabled?: boolean;
 }
@@ -24,12 +26,11 @@ const SEARCH_MAX_LENGTH = 80;
 export function JobFilters({
   skills,
   filters,
+  query,
+  onQueryChange,
   onChange,
   disabled = false,
 }: JobFiltersProps) {
-  // Local draft keeps typing cheap; the committed value only changes on submit.
-  const [query, setQuery] = React.useState(filters.q ?? "");
-
   const hasFilters =
     Boolean(filters.q) || Boolean(filters.skillCode) || Boolean(filters.demoOnly);
 
@@ -40,7 +41,7 @@ export function JobFilters({
   }
 
   function reset() {
-    setQuery("");
+    onQueryChange("");
     onChange({});
   }
 
@@ -66,7 +67,7 @@ export function JobFilters({
             disabled={disabled}
             placeholder="Judul atau deskripsi pekerjaan"
             aria-describedby="karya-filter-help"
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => onQueryChange(event.target.value)}
           />
         </div>
         <Button type="submit" className="min-h-11 sm:w-auto" disabled={disabled}>

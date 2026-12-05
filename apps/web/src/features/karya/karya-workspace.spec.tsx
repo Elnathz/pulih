@@ -164,6 +164,34 @@ describe("KaryaWorkspace", () => {
     });
   });
 
+  it("clears the search draft when filters are reset", async () => {
+    stubAuthenticatedUser();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/karya/skills")) return jsonResponse({ data: SKILLS });
+        if (url.includes("/karya/jobs")) return jsonResponse({ data: [] });
+        throw new Error(`Unexpected request: ${url}`);
+      }),
+    );
+
+    renderWithQueryClient(<KaryaWorkspace />);
+    await screen.findByText("Belum ada pekerjaan");
+
+    fireEvent.change(screen.getByLabelText("Cari pekerjaan"), {
+      target: { value: "artikel" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^Cari$/ }));
+
+    await screen.findByText("Tidak ada pekerjaan yang cocok");
+    fireEvent.click(screen.getAllByRole("button", { name: /Hapus filter/i })[0]!);
+
+    expect(
+      (screen.getByLabelText("Cari pekerjaan") as HTMLInputElement).value,
+    ).toBe("");
+  });
+
   it("surfaces a load error with retry", async () => {
     stubAuthenticatedUser();
     vi.stubGlobal(

@@ -113,22 +113,8 @@ export function formatDuration(minutes: number): string {
   return `± ${String(rounded).replace(".", ",")} jam`;
 }
 
-const dateTimeFormatter = new Intl.DateTimeFormat("id-ID", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-  // Pinned so server and client render the same string (no hydration drift).
-  timeZone: "Asia/Jakarta",
-});
-
 /** `10 Desember 2026, 14.05 WIB`, deterministic on server and client. */
-export function formatDeadline(value: string): string {
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return value;
-  return dateTimeFormatter.format(parsed);
-}
+export { formatDateTimeId as formatDeadline } from "@/lib/format";
 
 /** The API decides `isClaimable`; this only explains why a job is not open. */
 export function claimBlockedReason(job: KaryaJob, now = Date.now()): string | null {
@@ -140,6 +126,9 @@ export function claimBlockedReason(job: KaryaJob, now = Date.now()): string | nu
   }
   if (new Date(job.deadlineAt).getTime() <= now) {
     return "Tenggat pekerjaan ini sudah lewat.";
+  }
+  if (!job.isClaimable) {
+    return "Pekerjaan ini sedang tidak bisa diambil.";
   }
   return null;
 }
