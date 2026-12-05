@@ -3,7 +3,7 @@
 Pemilik: Iqbal (Frontend Engineer). Branch kerja: `dev-iqbal`.
 Hanya Iqbal dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: 5 Des 2026
+Terakhir diperbarui: 6 Des 2026
 
 ## Status terakhir
 
@@ -385,26 +385,28 @@ UI sendiri sesuai `D-030`, memakai endpoint Karya yang sudah ada di `develop`, t
 
 ## Issue #44 Tautan Verifikasi Email — 5 Des
 
-Dua gejala terpisah dari satu laporan. PR A sudah dibuka sebagai PR #48 (`42fa961` di `dev-iqbal`, base `develop`), PR B masih lokal.
+Dua gejala terpisah dari satu laporan. Keduanya sudah merge ke `develop`.
 
-### PR A — token tidak lagi habis oleh prefetch (`42fa961`, PR #48)
+### PR A — token tidak lagi habis oleh prefetch (PR #48, merged `f512d52`)
 
 - Akar masalah: `GET /auth/callback` langsung memanggil `verifyOtp`, jadi pratinjau tautan atau scanner di klien email menghabiskan token sekali pakai sebelum tab asli membukanya. Bukti di issue: akun `7cc77b9c` verify sukses lalu `403 otp_expired` beberapa detik kemudian, tetapi login manual berhasil.
-- `apps/web/src/app/auth/callback/route.ts`: `GET` hanya menukar `code` PKCE. `token_hash` diteruskan ke `/konfirmasi?token_hash=…&type=…&next=…` tanpa `verifyOtp`. `POST` baru di route yang sama menjalankan `verifyOtp` di balik cek same-origin (`Origin` dan `Sec-Fetch-Site`), menulis cookie sesi, lalu membalas `303`.
-- `apps/web/src/app/(auth)/konfirmasi/page.tsx` + `apps/web/src/features/auth/confirm-email-form.tsx`: form POST biasa (`method="post"`), jadi submit manusia tidak pernah di-prefetch. Tautan tanpa parameter menampilkan penjelasan dan jalan keluar, bukan form.
+- `apps/web/src/app/auth/callback/route.ts`: `GET` hanya menukar `code` PKCE. `token_hash` diteruskan ke `/konfirmasi?token_hash=…&type=…&next=…` tanpa `verifyOtp`. `POST` baru di route yang sama menjalankan `verifyOtp` di balik cek same-origin (`Origin` dan `Sec-Fetch-Site`), menulis cookie sesi, lalu membalas `303`. Semua redirect `GET`/`POST` membawa `Cache-Control: no-store`; POST tanpa `Origin` dan tanpa `Sec-Fetch-Site` ditolak `403`.
+- `apps/web/src/app/(auth)/konfirmasi/page.tsx` + `apps/web/src/features/auth/confirm-email-form.tsx`: form POST biasa (`method="post"`), jadi submit manusia tidak pernah di-prefetch. Tautan tanpa parameter menampilkan penjelasan dan jalan keluar, bukan form. `type=recovery` memakai copy dan tombol sendiri ("Lanjut atur ulang kata sandi") serta fallback ke `/lupa-password`; tombol submit nonaktif setelah ditekan agar klik ganda tidak memakai token dua kali.
 - `expired-link-slot.tsx` digeneralisasi: `?tautan=kedaluwarsa` (token mati, ada hint coba masuk dulu di `/verifikasi-email`) dan `?tautan=tidak-lengkap` (tautan datang tanpa parameter). Halaman `/atur-ulang-password` memakai penanda yang sama dengan copy sendiri.
 - Template email Supabase dan `emailRedirectTo` tidak diubah, jadi email lama ikut terperbaiki.
-- Tes: `route.spec.ts` ditulis ulang (GET: forward `token_hash`, PKCE tetap exchange, `error=` → `kedaluwarsa`, tanpa parameter → `tidak-lengkap`, origin proxy; POST: verify + cookie + `303`, token kedaluwarsa, tolak cross-site `403`, parameter kurang, tujuan recovery), `auth-extras.spec.tsx` (slot dua penanda, form konfirmasi), `auth-routes.spec.tsx` (metadata `/konfirmasi`).
-- Verifikasi penuh: `lint` 0, `typecheck` 0, `test` 64 berkas / 324 tes, `build` 0 (`/konfirmasi` statis).
-- Belum teruji: email sungguhan di staging; menunggu env staging.
-- Butuh review: Farros (keamanan POST, cek same-origin, penulisan cookie), Satria (copy dan tata letak `/konfirmasi`).
+- Tes: `route.spec.ts` (GET: forward `token_hash`, PKCE tetap exchange, `error=` -> `kedaluwarsa`, tanpa parameter -> `tidak-lengkap`, origin proxy, header `no-store`; POST: verify + cookie + `303`, token kedaluwarsa, tolak cross-site `403`, tolak POST tanpa header origin, parameter kurang, tujuan recovery), `auth-extras.spec.tsx` (slot dua penanda, form konfirmasi, varian recovery, tombol nonaktif), `auth-routes.spec.tsx` (metadata `/konfirmasi`).
+- Verifikasi penuh: `lint` 0, `typecheck` 0, `test` 63 berkas / 328 tes, `build` 0 (`/konfirmasi` statis).
 
-### PR B — indikator sesi di header publik (`de7ebff`, belum di-push)
+### PR B — indikator sesi di header publik (PR #52, merged `1ea2161`)
 
-- `PublicHeader` selalu merender `Masuk`/`Daftar Akun`, jadi pengguna yang sudah login di halaman publik tetap diberi tahu bahwa dirinya belum masuk. Sekarang header membaca `useSession`: pengguna masuk melihat `Buka Dashboard` di desktop dan di drawer mobile, sedangkan tautan tamu disembunyikan. Selagi `session.loading`, placeholder berukuran tetap mencegah kedip tamu → masuk.
-- `OnboardingGate` tetap sumber kebenaran redirect; header hanya menampilkan label, tanpa mendeteksi status onboarding.
-- Tes baru `public-header.spec.tsx` (4 tes): tamu, pengguna masuk, state loading, drawer mobile.
-- Verifikasi penuh di head `de7ebff`: `lint` 0, `typecheck` 0, `test` 64 berkas / 328 tes, `build` 0.
-- Ditahan sampai PR #48 merge karena `dev-iqbal` dipakai bergantian untuk dua PR.
+- `PublicHeader` selalu merender `Masuk`/`Daftar Akun`, jadi pengguna yang sudah login di halaman publik tetap diberi tahu bahwa dirinya belum masuk. Sekarang header membaca `useSession`: pengguna masuk melihat `Buka Dashboard` di desktop dan di drawer mobile, sedangkan tautan tamu disembunyikan. Selagi `session.loading`, placeholder berukuran tetap mencegah kedip tamu -> masuk, dan placeholder menghormati `prefers-reduced-motion` (`motion-reduce:animate-none`).
+- `useSession` kini punya jalur gagal: `getUser()`/`getSession()` yang reject jatuh ke `keluar`, jadi header tidak tertahan di placeholder saat Supabase Auth tak terjangkau.
+- `OnboardingGate` tetap sumber kebenaran redirect; header hanya menampilkan label, tanpa mendeteksi status onboarding (disetujui kedua reviewer).
+- Tes `public-header.spec.tsx` (tamu, pengguna masuk, state loading, drawer mobile) dan dua tes baru di `use-session.spec.tsx` untuk jalur gagal.
+- Verifikasi penuh di head `3e5dd91`: `lint` 0, `typecheck` 0, `test` 64 berkas / 334 tes, `build` 0.
+
+### Sisa untuk menutup #44
+
+- Uji live Gmail di staging (klik pertama, status konfirmasi, login, onboarding). Butuh `CONSENT_CURRENT_VERSIONS` terpasang di staging (#42).
 
 
