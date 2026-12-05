@@ -3,7 +3,26 @@
 Pemilik: Farros (Project Lead dan Backend Engineer). Branch kerja: `dev-eln`.
 Hanya Farros dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: 5 Des 2026.
+Terakhir diperbarui: 6 Des 2026.
+
+## Serah terima WBS 6.5 Load Test, Review Query/Index, dan Gate G03
+
+- PR #50 (WBS 6.1) sudah di-merge ke `develop` (`8960d36`), `dev-eln` sudah disinkronkan ke `8960d36`, dan WBS `6.1` / `6.1.1` / `6.1.2` sudah ditandai `Selesai`.
+- WBS `6.5` (`6.5.1`, handoff ke Satria) selesai diukur secara nyata pada staging live (`https://api-dev.mulaipulih.my.id`) dan database `pulih-development`:
+  - Skrip beban reproduktif baru: `apps/api/scripts/load-test-p0.mjs` (`LOAD_TEST_BASE_URL`, `LOAD_TEST_VUS`, `LOAD_TEST_DURATION_SEC`, opsional `LOAD_TEST_BEARER_TOKEN`).
+  - Laporan lengkap dan jujur: `docs/performance/wbs-6-5-load-test-report.md`.
+  - Ringkasan hasil nyata (`20 VU x 10s`, 6 Des 2026, 0 baris sisa):
+    - `public_reads_mix`: `1.207` req, `117,2 rps`, `0%` error, `p95 = 415,7 ms` (LULUS `PRD NFR-04 < 500 ms`).
+    - `authed_reads_mix`: `129` req, `11,0 rps`, `0%` error, `p95 = 2.468,7 ms` (MELEBIHI target `< 500 ms`).
+    - `authed_finance_mutation`: `80` req, `6,1 rps`, `0%` error, `p95 = 3.824,4 ms` (MELEBIHI target `< 1.000 ms`).
+  - Audit `EXPLAIN (ANALYZE, BUFFERS)` memastikan 4 query baca P0 utama (`articles`, `jobs`+`partners`, `transactions`, `posts`) seluruhnya memakai `Index Scan` / `Bitmap Index Scan` (`0,102 ms` sampai `6,897 ms`, tanpa `Seq Scan`). Akar masalah latensi terautentikasi ada pada pool default `PrismaPg` (`max: 10`), beberapa round-trip WAN berurutan di `AuthGuard` (`profile` + `roles` + `consents` + panggilan HTTPS `supabase.auth.getUser()` di setiap mutasi), serta jarak wilayah VPS DEPA ke Supabase Sydney (`ap-southeast-2`).
+  - Optimasi backend Opsi B diterapkan di `dev-eln` (tanpa migrasi DB dan tanpa perubahan kontrak API): pool `PrismaPg` default `max: 20` (`DATABASE_POOL_MAX`), konsolidasi `AuthService.authenticate` menjadi 1 `$queryRaw` untuk `profiles` + `roles` + consent wajib aktif (`terms`, `privacy`), serta cache memori `EmailVerifier` 60 detik (`EMAIL_VERIFIER_CACHE_TTL_MS`, key `SHA-256(token + "\0" + subject)`, gagal tidak pernah di-cache). Pengukuran ulang ke live staging dilakukan setelah PR di-merge dan di-deploy ke VPS DEPA.
+  - Satria (WBS `6.3` / `6.4` / `7.1`): jalankan `docker stats --no-stream` saat menembak ulang `apps/api/scripts/load-test-p0.mjs` ke staging setelah deploy untuk melengkapi baseline RAM/CPU VPS dan memverifikasi penurunan p95, periksa RTT dari VPS DEPA ke `pulih-production` (`ap-northeast-1` Tokyo) sebelum migrasi produksi pertama, serta tindak lanjuti peringatan platform Supabase (`auth_leaked_password_protection` dan `public.rls_auto_enable()`) pada WBS `7.1`.
+- Pembersihan minor dan keputusan gate yang ikut dirapikan di branch yang sama:
+  - Catatan review Satria PR #45: `canImport` pada `GET /finance/import-karya` kini ikut memeriksa `payment.amountIdr > 0n`, dan `FinanceKaryaImportItemDto.importedTransactionId` memakai `@ApiProperty` nullable (kontrak `@pulih/contracts` diregenerasi).
+  - Catatan review Satria PR #50: flag tes opt-in `WBS61_SECURITY_DB_TEST=1` dan `WBS61_CONCURRENCY_TEST=1` (serta env tuning WBS 6.5) didokumentasikan di `docs/SETUP.md`.
+  - Gate G03 resmi dicatat sebagai `D-031` di `docs/decisions.md` (mode Sandbox Terlabel untuk submission 18 Des).
+  - Gate G02 (`WBS 2.7` / `2.12`) resmi dikunci pada jalur fallback `REFLECTION_ONLY` tanpa skor klinis sesuai konfirmasi Satria di Issue #51 dan dicatat sebagai `D-032` di `docs/decisions.md` (Issue #51 ditutup).
 
 ## Sinkronisasi develop dan refresh graphify
 

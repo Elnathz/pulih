@@ -17,6 +17,7 @@ const realPayment2Id = '27000000-2700-4000-8000-000000000002';
 const sandboxPaymentId = '27000000-2700-4000-8000-000000000003';
 const unconfirmedPaymentId = '27000000-2700-4000-8000-000000000004';
 const foreignPaymentId = '27000000-2700-4000-8000-000000000005';
+const zeroAmountPaymentId = '27000000-2700-4000-8000-000000000006';
 const now = new Date('2026-12-04T14:00:00.000Z');
 const confirmedAt = new Date('2026-12-03T18:30:00.000Z'); // 2026-12-04 in Asia/Jakarta
 const testKey = Buffer.alloc(32, 19).toString('base64');
@@ -534,6 +535,22 @@ describe('Finance Karya optional import HTTP boundaries (WBS 4.9 / F04+F05)', ()
           fundingStatusSnapshot: 'CONFIRMED',
         },
       },
+      {
+        id: zeroAmountPaymentId,
+        assignmentId: '37000000-3700-4000-8000-000000000006',
+        amountIdr: 0n,
+        status: 'CONFIRMED',
+        confirmedAt,
+        receiverId: workerId,
+        assignment: {
+          id: '37000000-3700-4000-8000-000000000006',
+          workerId,
+          status: 'PAID',
+          titleSnapshot: 'Pembayaran Nominal Nol',
+          demoOnlySnapshot: false,
+          fundingStatusSnapshot: 'CONFIRMED',
+        },
+      },
     ];
   });
 
@@ -698,12 +715,17 @@ describe('Finance Karya optional import HTTP boundaries (WBS 4.9 / F04+F05)', ()
     const realItem = items.find((i) => i.paymentId === realPaymentId);
     const real2Item = items.find((i) => i.paymentId === realPayment2Id);
     const sandboxItem = items.find((i) => i.paymentId === sandboxPaymentId);
+    const zeroAmountItem = items.find(
+      (i) => i.paymentId === zeroAmountPaymentId,
+    );
     expect(realItem?.canImport).toBe(false);
     expect(realItem?.importedTransactionId).toBe(firstBody.data.transaction.id);
     expect(real2Item?.canImport).toBe(true);
     expect(real2Item?.importedTransactionId).toBeNull();
     expect(sandboxItem?.demoOnlySnapshot).toBe(true);
     expect(sandboxItem?.canImport).toBe(false);
+    expect(zeroAmountItem?.canImport).toBe(false);
+    expect(zeroAmountItem?.importedTransactionId).toBeNull();
   });
 
   it('forbids replacement when voiding a KARYA transaction and allows clean re-import after plain void', async () => {

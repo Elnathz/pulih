@@ -2648,7 +2648,7 @@ export interface components {
             demoOnlySnapshot: boolean;
             canImport: boolean;
             /** Format: uuid */
-            importedTransactionId?: string | null;
+            importedTransactionId: string | null;
         };
         FinanceKaryaImportListEnvelopeDto: {
             data: components["schemas"]["FinanceKaryaImportItemDto"][];

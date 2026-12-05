@@ -4,6 +4,29 @@ import { readAuthConfig } from './auth-config.js';
 import { EmailVerifier } from './email-verifier.js';
 import { JwtVerifier } from './jwt-verifier.js';
 
+const DEFAULT_EMAIL_VERIFIER_CACHE_TTL_MS = 60_000;
+const MAX_EMAIL_VERIFIER_CACHE_TTL_MS = 300_000;
+
+function readEmailVerifierCacheTtlMs(env: NodeJS.ProcessEnv): number {
+  const raw = env.EMAIL_VERIFIER_CACHE_TTL_MS;
+  if (raw === undefined || raw.trim() === '') {
+    return DEFAULT_EMAIL_VERIFIER_CACHE_TTL_MS;
+  }
+  const trimmed = raw.trim();
+  if (!/^\d+$/.test(trimmed)) {
+    throw new Error('Invalid email verifier cache TTL');
+  }
+  const parsed = Number.parseInt(trimmed, 10);
+  if (
+    !Number.isSafeInteger(parsed) ||
+    parsed < 0 ||
+    parsed > MAX_EMAIL_VERIFIER_CACHE_TTL_MS
+  ) {
+    throw new Error('Email verifier cache TTL out of bounds');
+  }
+  return parsed;
+}
+
 @Injectable()
 export class AuthRuntime {
   private jwt?: JwtVerifier;
@@ -13,6 +36,7 @@ export class AuthRuntime {
     if (this.jwt && this.email) return;
     try {
       const config = readAuthConfig(process.env);
+      const cacheTtlMs = readEmailVerifierCacheTtlMs(process.env);
       const supabase = createClient(config.supabaseUrl, config.publishableKey, {
         auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
         global: {
@@ -25,7 +49,7 @@ export class AuthRuntime {
         },
       });
       this.jwt = new JwtVerifier(config);
-      this.email = new EmailVerifier(supabase);
+      this.email = new EmailVerifier(supabase, { cacheTtlMs });
     } catch {
       throw new ServiceUnavailableException();
     }
