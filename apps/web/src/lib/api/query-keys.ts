@@ -38,6 +38,36 @@ export const queryKeys = {
     ["user", userId, "karya", "jobs", filterKey ?? "all"] as const,
   financeSummary: (userId: string, period: string) =>
     ["user", userId, "finance", "summary", period] as const,
+  communityStatus: (userId: string) =>
+    ["user", userId, "community", "status"] as const,
+  communityFeed: (userId: string, filterKey: string) =>
+    ["user", userId, "community", "feed", filterKey] as const,
+  communityMine: (userId: string) =>
+    ["user", userId, "community", "mine"] as const,
+  communityPost: (userId: string, postId: string) =>
+    ["user", userId, "community", "post", postId] as const,
+  communityComments: (userId: string, postId: string) =>
+    ["user", userId, "community", "post", postId, "comments"] as const,
+  communityBlocks: (userId: string) =>
+    ["user", userId, "community", "blocks"] as const,
+  moderationQueue: (userId: string, scope: string, statusKey: string) =>
+    ["user", userId, "moderation", "queue", scope, statusKey] as const,
+  moderationSanctions: (userId: string, activeOnly: boolean) =>
+    ["user", userId, "moderation", "sanctions", { activeOnly }] as const,
+  moderationWriteFlag: (userId: string) =>
+    ["user", userId, "moderation", "write-flag"] as const,
+  moderationAudit: (userId: string, entityType: string) =>
+    ["user", userId, "moderation", "audit", entityType] as const,
+  adminPartners: (userId: string, statusKey: string) =>
+    ["user", userId, "admin", "partners", statusKey] as const,
+  adminJobs: (userId: string, statusKey: string) =>
+    ["user", userId, "admin", "jobs", statusKey] as const,
+  adminDisputes: (userId: string, statusKey: string) =>
+    ["user", userId, "admin", "disputes", statusKey] as const,
+  adminArticles: (userId: string, statusKey: string) =>
+    ["user", userId, "admin", "articles", statusKey] as const,
+  adminArticle: (userId: string, articleId: string) =>
+    ["user", userId, "admin", "articles", articleId] as const,
 } as const;
 
 /** Clear all user-scoped queries when ending a session. */

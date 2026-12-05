@@ -224,3 +224,66 @@ Menindaklanjuti review `@Jo9looo` di PR #37 (CHANGES_REQUESTED). Empat temuan bl
 - Verifikasi: `lint`/`typecheck` exit 0, `test` 43 berkas / 207 tes lulus, `build` exit 0. Browser: tanpa overflow horizontal di 360/768/1440 untuk `/`, `/fitur`, `/edukasi`, `/bantuan`; 0 console error; computed `--ring` = `#fff` di footer, kalkulator, band Jeda; slider accent `rgb(233,241,236)`.
 - Catatan review Satria soal `article-search.tsx`: tombol submit dibuat, tapi link "Reset pencarian" kedua tidak ditambah karena halaman sudah punya satu di empty state.
 
+## PR #37 merged dan sinkronisasi `develop` (4 Des malam)
+
+- PR #37 merge ke `develop` lewat merge commit `ac99217` (Farros merge 14:03, setelah approval ulang Satria di `13:46` dan CI hijau). PR #34 juga sudah merged sebelumnya (`4c8ae28`).
+- PR #38 (`[4.7] Finance ledger`, Farros) merge `4200507` empat detik setelahnya. `dev-iqbal` sudah di-merge ulang dari `origin/develop` sehingga HEAD lokal = `4200507`, tidak ada konflik.
+- Verifikasi lokal pasca-merge: `@pulih/contracts` build exit 0, `@pulih/web` `typecheck`/`lint` exit 0, `test` 43 berkas / 207 tes lulus, `build` exit 0.
+- Branch eksplorasi `feat/figma-public-design` dihapus lokal. Sisa branch: `main`, `develop`, `dev-eln`, `dev-iqbal`, `dev-satria`.
+- Berikutnya di `dev-iqbal`: WBS 3.3 Ruang Cerita memakai UI sendiri sesuai `D-030`, setelah menunggu endpoint komunitas P0 dari Farros. `4.10` UI Keuangan sekarang bisa dimulai karena `4.7` sudah masuk `develop`.
+
+## WBS 3.3.1 Ruang Cerita (4 Des malam)
+
+Implementasi UI Ruang Cerita penuh di `dev-iqbal`, memakai endpoint komunitas P0 yang sudah ada di `apps/api/src/modules/community`.
+
+- Berkas baru `apps/web/src/components/ui/textarea.tsx`: textarea dengan gaya sama seperti `Input` (border, ring, `aria-invalid`).
+- `apps/web/src/lib/api/query-keys.ts`: kunci `communityStatus`, `communityFeed(userId, filterKey)`, `communityMine`, `communityPost`, `communityComments`, `communityBlocks` (semua scoped `user:<id>`).
+- `apps/web/src/features/community/`:
+  - `constants.ts`: tipe dari `@pulih/contracts`, label kategori Indonesia, label status, label alasan moderasi, `formatRelativeId`/`formatDateTimeId` (timezone dipin `Asia/Jakarta` supaya tidak ada hydration drift), `buildCommentTree` (satu level balasan, orphan jadi root), `writeBlockReason` (kill switch + suspend).
+  - `community-api.ts`: `apiRequest` meng-unwrap envelope `{data, meta}`; list pakai `apiRequest<Item[]>` dan `meta.nextCursor`. Semua mutasi memakai `Idempotency-Key` (`crypto.randomUUID`) di `POST` pos/komentar/laporan. Tipe body diambil dari generated schema (`PostEnvelopeDto["data"]` dll).
+  - `post-composer.tsx`: kategori + isi 1000 char, counter, tombol mati saat kill switch/suspend. Reset lewat `key` remount, bukan effect.
+  - `post-card.tsx`: teks saja (tanpa linkify/HTML), menu aksi (sunting/hapus/lapor/blokir), dukung + simpan dengan `aria-pressed`, badge status hanya di Kiriman Saya.
+  - `comment-thread.tsx`: satu level balasan, aksi balas/lapor/blokir, tanpa balas-ke-balasan.
+  - `report-dialog.tsx`: enam alasan pelapor (tanpa kode moderator), catatan ≤500, status terkirim.
+  - `block-list.tsx`: daftar blokir + buka blokir.
+  - `community-workspace.tsx`: tab Feed / Kiriman Saya / Blokir, filter kategori, filter simpan, muat-banyak cursor, dialog hapus, banner kill switch/suspend, notice.
+  - `post-detail.tsx`: kiriman + komentar, form komentar/reply, laporan post & komentar, blokir dari kartu/komentar.
+- Route: `app/(user)/cerita/page.tsx` dari shell placeholder ke workspace; `app/(user)/cerita/[id]/page.tsx` baru dengan `export const instant = false` (params URL + `usePathname` di shell, build blocking, Next 16 `blocking-prerender-dynamic`).
+- Tes: `constants.spec.ts` (tree, kill switch, label, tanggal), `community-workspace.spec.tsx` (kill switch menutup composer, feed tayang, buat pos + Idempotency-Key, dukung PUT + lapor POST), `post-detail.spec.tsx` (balasan bersarang, komentar dengan `parentId`, form komentar tertutup saat belum tayang).
+- Verifikasi: `pnpm --filter @pulih/web lint` exit 0, `typecheck` exit 0, `test` 46 berkas / 222 tes lulus, `build` exit 0 (`/cerita` dan `/cerita/[id]` tergenerasi).
+- Belum teruji: browser authed 360/768/1440 (belum ada akun moderator + seed post `APPROVED`, feed dev kosong), laporan/blokir end-to-end ke DB nyata.
+- Butuh dari Farros: akun moderator/ADMIN dan seed post `APPROVED` untuk smoke; status `community_write_enabled` di dev.
+- Butuh review: Satria (kesesuaian desain/komponen, copy final label), Farros (aturan moderasi, privasi, IDOR endpoint yang dipakai).
+
+## WBS 3.4.1 Pusat Moderasi (`/moderation`) — 4 Des malam
+
+Commit `9b8c3ac` di `dev-iqbal`. Memakai endpoint moderasi yang sudah ada, tanpa perubahan kontrak.
+
+- `apps/web/src/features/moderation/`:
+  - `constants.ts`: label keputusan (`APPROVE`/`HOLD`/`REJECT`/`REMOVE`), alasan (`reasonCode`) per scope, label status laporan, aksi audit, `formatRemainingHours`, `formatDateTimeId` (timezone dipin `Asia/Jakarta`).
+  - `moderation-api.ts`: `GET /moderation/queue`, `POST /moderation/cases/:targetId/decision`, `POST /moderation/reports/:id/dismiss`, `GET/POST /moderation/sanctions`, `POST /moderation/sanctions/:id/revoke`, `GET/PUT /moderation/feature-flags/community-write`, `GET /moderation/audit-logs`. Semua mutasi `Idempotency-Key` UUID.
+  - `queue-panel.tsx` (antrean POST/COMMENT/REPORT + dialog keputusan), `sanction-panel.tsx` (terbitkan/cabut sanksi), `flag-panel.tsx` (kill switch tulis Ruang Cerita), `audit-panel.tsx` (log audit cursor), `case-dialogs.tsx`, `moderation-workspace.tsx` (tab + role gate `MODERATOR`/`ADMIN`).
+- `app/(admin)/moderation/page.tsx` diganti dari placeholder ke workspace.
+- Dialog memakai `key` remount untuk reset state (lint `react-hooks/set-state-in-effect` menolak reset di effect). Form validasi kustom pakai `noValidate`.
+- Tes: `constants.spec.ts`, `queue-panel.spec.tsx`, `flag-panel.spec.tsx`, `sanction-panel.spec.tsx` (13 tes) lulus.
+- Verifikasi penuh: `lint` 0, `typecheck` 0, `test` 50 berkas / 235 tes, `build` 0 (`/moderation` tergenerasi).
+- Belum teruji: aksi moderasi ke DB nyata (menunggu akun moderator dev).
+
+## WBS 3.4.2 Panel Admin (`/admin`) — 4 Des malam
+
+Commit `98064d9` di `dev-iqbal`. Melengkapi placeholder `/admin` dengan empat alur admin yang endpoint-nya sudah ada.
+
+- `apps/web/src/features/admin/`:
+  - `constants.ts`: tipe dari `@pulih/contracts` generated (partner/job/dispute/editorial), label status Indonesia, `karyaReasonLabel`, `articlePublishable` (blokir terbit bila `requiresClinicalReview` atau tanpa sumber), `isValidSlug`, `articleTextHasUnsupportedMarkup`, `excerpt`.
+  - `admin-api.ts`: `GET /admin/partners|jobs|disputes`, `POST /admin/partners/:id/decision`, `POST /admin/jobs/:id/decision`, `POST /admin/disputes/:id/resolve`, `GET/POST/PATCH /admin/articles`, `POST /admin/articles/:id/{submit-review,review,publish,archive}`, plus `GET /education/categories`. Mutasi keputusan pakai `Idempotency-Key`.
+  - `partner-panel.tsx`, `job-panel.tsx`, `dispute-panel.tsx`, `article-panel.tsx` + `article-form.tsx`, `admin-workspace.tsx` (tab Mitra/Pekerjaan/Sengketa/Artikel/Catatan, role gate `ADMIN`).
+  - `job-panel.tsx` hanya menawarkan pendanaan valid: `SANDBOX_FUNDED` untuk pekerjaan demo, `CONFIRMED` untuk pekerjaan nyata, mengikuti `assertFundingPublishInvariant` di `karya-rules.ts`. Pendanaan bukan escrow ditulis eksplisit di dialog.
+  - `article-panel.tsx` mengikuti state machine API: DRAFT/REVISION_REQUIRED -> PENDING_REVIEW -> PUBLISHED atau REVISION_REQUIRED/REJECTED -> ARCHIVED. Terbit wajib centang `confirmNoClinicalGuidance`.
+  - Tab `Catatan` jujur: verifikasi kredensial profesional belum punya endpoint, jadi tidak ada tombol palsu; kill switch mengarah ke Pusat Moderasi.
+- `app/(admin)/admin/page.tsx` diganti dari placeholder ke `AdminWorkspace`.
+- `apps/web/src/lib/format.ts` ditambah `formatDateTimeId` (dipakai bersama moderasi dan admin); `features/moderation/constants.ts` kini re-export dari sana.
+- Tes: `constants.spec.ts`, `panels.spec.tsx` (partner/job/dispute), `article-panel.spec.tsx` (buat draf + terbit) — 10 tes lulus.
+- Verifikasi penuh: `lint` 0, `typecheck` 0, `test` 53 berkas / 245 tes, `build` 0 (`/admin`, `/moderation` tergenerasi).
+- Belum teruji: aksi admin ke DB nyata (menunggu akun ADMIN + mitra/pekerjaan/sengketa seed).
+- Butuh review: Farros (aturan bisnis pendanaan, state machine artikel, otorisasi), Satria (tata letak panel dan kesiapan skinning `D-030`).
+
