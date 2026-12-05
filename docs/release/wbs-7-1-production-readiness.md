@@ -1,0 +1,80 @@
+# Checklist Kesiapan Produksi, Review Migrasi, dan Scope Freeze (WBS 7.1)
+
+Tanggal mulai: 6 Desember 2026
+Penanggung jawab: Farros (Project Lead dan Backend Engineer, `dev-eln`)
+Serah terima ke: Satria (DevOps, WBS `7.2` Production deploy) dan Iqbal (Frontend, WBS `7.3` Production smoke)
+Acuan: `PRD 3`, `PRD 6`, `TDD 4`, `TDD 8`, `TDD 10`, `AGENTS 4`, `AGENTS 7.6`, `D-027`, `D-031`, `D-032`, WBS `7.1` / `7.1.1`
+
+Dokumen ini adalah gerbang prasyarat sebelum `develop` di-merge ke `main` dan sebelum migrasi pertama dijalankan ke database produksi. Belum ada migrasi atau deploy produksi yang dieksekusi tanpa persetujuan eksplisit Farros.
+
+## 1. Keputusan Region dan Status Database Produksi (`pulih-production`)
+
+Kondisi aktual per 6 Desember 2026 (diverifikasi lewat `supabase_mcp`):
+- Proyek saat ini: `pulih-production` (`nhcyqfrwahpmjenxcdbp`), Postgres `17.12.0.002`, status `ACTIVE_HEALTHY`.
+- Region saat ini: `ap-northeast-1` (Tokyo).
+- Migrasi terpasang: `0` (masih kosong sepenuhnya).
+
+Keputusan yang wajib disepakati Farros dan Satria sebelum migrasi pertama:
+- Hasil WBS `6.5` membuktikan sisa latensi p95 di staging (`1,35s` read / `2,13s` mutasi) berasal dari RTT lintas benua VPS DEPA ke Supabase Sydney (`ap-southeast-2`).
+- Satria perlu mengukur RTT dari VPS DEPA ke `db.nhcyqfrwahpmjenxcdbp.supabase.co` (Tokyo) sebelum WBS `7.2`. Karena `pulih-production` masih `0` migrasi, bila RTT Tokyo di atas `60 ms` dan kuota proyek memungkinkan, buat proyek produksi baru di `ap-southeast-1` (Singapura) sebelum menjalankan migrasi pertama.
+
+## 2. Inventaris 15 Migrasi Prisma yang Diaudit (Urutan Wajib)
+
+Seluruh 15 migrasi di `apps/api/prisma/migrations/` sudah lulus pada `pulih-development` dan teruji lewat suite integrasi & keamanan WBS `6.1` (41 tabel di schema `pulih_private`, default deny terhadap `anon`/`authenticated`):
+
+| No | Migrasi | Cakupan | Catatan Audit Pra-Produksi |
+|---|---|---|---|
+| 1 | `20261129110000_initial_foundation` | Schema `pulih_private`, `profiles`, `roles`, `user_roles`, `consents`, `audit_logs` | Wajib provision role login `pulih_runtime` sebelum `prisma migrate deploy` (`D-014`). |
+| 2 | `20261129111500_restrict_consent_history` | Batasi hak `pulih_runtime` pada `consents` & `audit_logs` | Non-destruktif; tanpa `DELETE` runtime. |
+| 3 | `20261129120000_revoke_profile_delete` | Cabut `DELETE` pada `profiles` dari `pulih_runtime` | Non-destruktif. |
+| 4 | `20261129130000_unique_active_consent` | Partial unique index 1 consent aktif per `(user_id, purpose)` | Non-destruktif (`D-015`). |
+| 5 | `20261130090000_consent_idempotency` | Tabel `idempotency_keys` | Non-destruktif (`D-021`). |
+| 6 | `20261130150000_education_editorial` | `article_categories`, `articles`, `article_editors` + 3 kategori awal | Non-destruktif (`D-023`). |
+| 7 | `20261201001500_recovery_checkins` | `daily_checkins`, `milestones` (6 seed), `user_milestones` | Non-destruktif. |
+| 8 | `20261201013000_intervention_jeda` | `intervention_templates` (5 seed non-klinis `D-026`), `intervention_sessions` | Non-destruktif. |
+| 9 | `20261203050000_community_foundation` | `feature_flags` (`community_write_enabled = false`), `posts`, `comments`, `reactions`, `bookmarks`, `user_blocks`, `content_reports`, `sanctions` | Fail-closed secara bawaan. |
+| 10 | `20261203090000_moderation_actions` | `moderation_actions` append-only + kolom aktor pada `sanctions` | Non-destruktif. |
+| 11 | `20261203150000_karya_foundation` | `partners`, `skills` (6 seed), `jobs`, `job_skill_requirements` | Non-destruktif. |
+| 12 | `20261203163000_karya_assignments` | `job_assignments` (immutable snapshot), `job_status_events` append-only | Non-destruktif. |
+| 13 | `20261203173000_karya_submissions_disputes` | `job_submissions`, `job_submission_files`, `job_reviews`, `job_payments`, `job_disputes` | Non-destruktif. |
+| 14 | `20261204033000_finance_ledger` | `transaction_categories` (10 kategori sistem), `transactions` (`BIGINT > 0`, partial unique source) | Non-destruktif. |
+| 15 | `20261204204500_finance_debts_goals` | `debts`, `debt_payments`, `financial_goals`, `goal_allocations` | Non-destruktif. |
+
+Urutan eksekusi saat cutover produksi (WBS `7.2`, hanya setelah approval Farros):
+1. Provision role login `pulih_runtime` dengan password kuat khusus produksi (berbeda total dari `dev`).
+2. Jalankan `pnpm --filter @pulih/api db:migrate` memakai `DIRECT_URL` produksi (jangan pernah `migrate reset` atau `db push`).
+3. Jalankan `pnpm --filter @pulih/api db:seed` (seed 5 role dasar `USER`, `PARTNER`, `PROFESSIONAL`, `MODERATOR`, `ADMIN`; idempoten).
+4. Buat bucket privat `pulih-private-uploads` (`public = false`) di Supabase Storage produksi dengan allowlist MIME ketat (`application/pdf`, `image/jpeg`, `image/png`, `text/plain`, `text/csv`, maks 10 MiB).
+5. Jangan pernah menjalankan `db:seed:dev-education` ke produksi (diblokir saat `NODE_ENV=production`). Konten artikel produksi diterbitkan lewat alur editorial resmi dengan 2 akun admin berbeda (`D-023`) atau seed konten produksi berizin yang diaudit.
+
+## 3. Remediations Supabase Security Advisor (Wajib Sebelum Go-Live)
+
+Diverifikasi langsung pada `pulih-production` (`nhcyqfrwahpmjenxcdbp`) tanggal 6 Desember 2026:
+- [ ] Cabut hak eksekusi fungsi platform `public.rls_auto_enable()` (`SECURITY DEFINER`) dari role publik (`anon`, `authenticated`) via SQL migrasi/provisioning produksi:
+  `REVOKE EXECUTE ON FUNCTION public.rls_auto_enable() FROM anon, authenticated;`
+- [ ] Aktifkan `Leaked Password Protection` (`HaveIBeenPwned`) pada dashboard Supabase Auth produksi.
+- [ ] Pastikan `Confirm email` aktif, `Site URL` menunjuk domain produksi HTTPS final, dan `Redirect URLs` hanya memuat `https://<domain-produksi>/auth/callback` (tanpa `localhost` dan tanpa host staging).
+- [ ] Verifikasi Custom SMTP Brevo produksi memakai domain resmi dengan record DKIM, SPF, dan DMARC valid di Cloudflare agar email verifikasi tidak masuk Spam.
+- [ ] Jalankan ulang `get_advisors` (`security`) pada produksi sesudah migrasi untuk memastikan `0` error/warn kritis.
+
+## 4. Scope Freeze, Feature Flags, dan Gate Keputusan (Submission 18 Des 2026)
+
+Status penguncian per 6 Desember 2026:
+- [x] Gate G02 (`F09 Kenali Diri`): resmi dikunci pada `REFLECTION_ONLY` tanpa skor klinis (`D-032`, Issue #51, PR #53 & PR #55).
+- [x] Gate G03 (`F04 Karya`): resmi dikunci pada Mode Sandbox Terlabel (`demoOnly: true`, `SANDBOX_FUNDED`, impor ke Keuangan ditolak `422`, `D-031`, PR #46 & PR #55).
+- [x] Gagasan Asisten FAQ AI: resmi ditolak dari scope kompetisi dan ditutup ke pasca-final (Issue #54).
+- [ ] Scope freeze P1: konfirmasi akhir bahwa seluruh item P1 (`WBS 5.1`, `5.3`, `5.4`, `5.7`, `5.9`, `5.11`, serta Google OAuth #35 bila belum teruji penuh) dibekukan di luar submission 18 Desember 2026 agar fokus 100% pada kualitas P0.
+- [ ] Kill switch `pulih_private.feature_flags.community_write_enabled`: tetap `false` secara bawaan saat deploy awal; hanya boleh diaktifkan jika petugas moderator tim aktif memantau antrean (`PRD 3.2`, `AGENTS 9`).
+- [ ] Finalisasi naskah legal (`2026-11-30-v1` atau versi rilis): ubah `statusNote` dari `"Draf untuk review tim"` menjadi status aktif di `docs/legal/*.md` dan `apps/web/src/features/legal/legal-documents.ts` secara serentak, lalu setel `CONSENT_CURRENT_VERSIONS` produksi memakai URL HTTPS domain produksi final.
+
+## 5. Checklist Approval Rilis (`develop` -> `main`) dan Rollback
+
+Prasyarat wajib hijau sebelum Farros menandatangani persetujuan rilis WBS `7.1`:
+- [ ] WBS `4.10` (Keuangan UI, Iqbal) merged ke `develop` dan lulus CI.
+- [ ] WBS `4.11` (Design QA & copy minor `/bantuan`, Satria/Iqbal) selesai.
+- [ ] WBS `6.2` (Playwright E2E P0, Iqbal) lulus.
+- [ ] WBS `6.3` (UAT 5 penguji sintetis, Satria): nol bug kritikal terbuka.
+- [ ] WBS `6.4` (Backup terenkripsi, restore terisolasi, dan uji rollback image digest sebelumnya di VPS DEPA, Satria) selesai dengan bukti tertulis.
+- [ ] Issue #42 dan Issue #44 tertutup dengan bukti uji registrasi + consent live di staging.
+- [ ] Rahasia produksi terpisah total dari dev/staging (`DATABASE_URL`, `DIRECT_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `APP_ENCRYPTION_KEY`, `APP_HMAC_KEY`, `CORS_ORIGIN`, `NEXT_PUBLIC_*`), tidak ada secret di repo atau bundle klien (`PRD NFR-06`).
+- [ ] Rencana rollback produksi tercatat dan teruji: rollback container ke image digest GHCR sebelumnya via `compose.prod.yml` dan restore backup PostgreSQL bila terjadi insiden pasca-cutover (migrasi 1-15 bersifat additive/expand-only).

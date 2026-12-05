@@ -5,6 +5,18 @@ Hanya Farros dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian
 
 Terakhir diperbarui: 6 Des 2026.
 
+## Persiapan WBS 7.1 Kesiapan Produksi dan Penutupan WBS 6.5
+
+- PR #55 (WBS 6.5, Opsi B, `D-031`, `D-032`) sudah `APPROVED` oleh Iqbal dan Satria serta di-merge ke `develop` (`c099c6f`) bersama PR #52 dan PR #53; `Release API Image`, `Release Web Image`, dan `CI` pada `develop` seluruhnya lulus.
+- Pengukuran ulang live staging pasca-deploy `c099c6f` (`https://api-dev.mulaipulih.my.id`, 20 VU x 10s, `2026-12-05T18:26:50Z`, 0% error, 0 baris sisa) tercatat di `docs/performance/wbs-6-5-load-test-report.md`:
+  - `public_reads_mix`: `192,0 rps` (+64%), `p95 = 232,6 ms` (-44%, lulus `< 500 ms`).
+  - `authed_reads_mix`: `32,6 rps` (+196%), `p50 = 444,6 ms` (-74%), `p95 = 1.348,6 ms` (-45%).
+  - `authed_finance_mutation`: `13,0 rps` (+113%), `p50 = 1.270,9 ms` (-58%), `p95 = 2.129,3 ms` (-44%).
+- Checklist kesiapan produksi, audit 15 migrasi Prisma, audit `pulih-production` (`nhcyqfrwahpmjenxcdbp`), tindak lanjut Security Advisor, dan gerbang scope freeze P0 untuk WBS `7.1` ditulis di `docs/release/wbs-7-1-production-readiness.md`.
+- Keputusan tim di GitHub:
+  - Issue #54 (Gagasan Asisten FAQ AI): ditutup dengan konsensus bulat ditunda ke pasca-final (setelah 27 Januari 2027).
+  - Issue #56 (Tindak lanjut #44): konsensus bulat memilih Pilihan A (pertahankan `18+` untuk akun + copy ramah jalur tanpa akun di `/register`) dan usulan bersih Iqbal (prefill nama samaran dari `user_metadata`, auto-detect zona waktu IANA tanpa dropdown jam, consent tetap eksplisit `D-025`, dikerjakan sesudah WBS `4.10` Keuangan UI dan uji live #44).
+
 ## Serah terima WBS 6.5 Load Test, Review Query/Index, dan Gate G03
 
 - PR #50 (WBS 6.1) sudah di-merge ke `develop` (`8960d36`), `dev-eln` sudah disinkronkan ke `8960d36`, dan WBS `6.1` / `6.1.1` / `6.1.2` sudah ditandai `Selesai`.
