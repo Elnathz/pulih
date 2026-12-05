@@ -1,7 +1,7 @@
 # Kebijakan Privasi Pulih
 
 Versi: `2026-11-30-v1`
-Status: Draf untuk review tim. Tanggal berlaku ditetapkan saat versi ini diaktifkan.
+Status: Aktif untuk demo dan evaluasi kompetisi TECHCOMFEST 2027 (berlaku sejak 6 Desember 2026).
 
 Kebijakan Privasi ini menjelaskan data apa saja yang dikumpulkan Pulih, bagaimana data tersebut digunakan dan dilindungi, serta hak pengguna atas datanya.
 
@@ -63,9 +63,9 @@ Pada lingkungan pengujian dan demo, Pulih menggunakan penyedia berikut untuk men
 
 ## 7. Penyimpanan dan penghapusan
 
-Pulih memakai data akun demo untuk menjalankan dan memeriksa alur akun. Riwayat persetujuan digunakan untuk audit dan bisa memerlukan masa simpan yang berbeda dari data profil. Permintaan hapus ditangani dengan memperhatikan kebutuhan audit dan kewajiban penyimpanan yang berlaku.
+Pulih memakai data sintetis akun demo untuk menjalankan dan menguji alur aplikasi kompetisi TECHCOMFEST 2027. Data skrining anonim hanya diproses di memori peramban tanpa catatan server. Data pemulihan dan keuangan personal disimpan sampai pengguna mengajukan permintaan penghapusan terverifikasi (target pembersihan maksimal 30 hari), sedangkan metadata audit dan moderasi tanpa teks sensitif disimpan paling lama 180 hari (default rekayasa pilot sintetis, lihat [TDD bagian 8.1](../TDD.md#81-usulan-retensi)).
 
-> Sebelum aktivasi, pengelola perlu mengonfirmasi dasar pemrosesan, jangka waktu pemrosesan dan retensi data akun serta audit, daftar penyedia yang aktif, dan prosedur penanganan permintaan. Usulan teknis tercatat di [TDD bagian 8.1](../TDD.md#81-usulan-retensi).
+> Setelah periode evaluasi dan final kompetisi TECHCOMFEST 2027 selesai, data uji sintetis pada lingkungan demo dapat dibersihkan secara berkala oleh pengelola.
 
 ## 8. Perubahan kebijakan dan kontak
 
