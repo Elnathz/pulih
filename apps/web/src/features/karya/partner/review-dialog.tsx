@@ -52,6 +52,7 @@ const MIN_REASON = 5;
 /** Partner review dialog (`WBS 4.6`, PRD F04 FR-04.4, state machine di TDD 5.2). */
 export function ReviewDialog({ assignment, userId, onReviewed }: ReviewDialogProps) {
   const review = useReviewSubmission(userId);
+  const fieldId = React.useId();
   const [open, setOpen] = React.useState(false);
   const [decision, setDecision] = React.useState<KaryaReviewDecision>("APPROVE");
   const [reason, setReason] = React.useState("");
@@ -134,7 +135,7 @@ export function ReviewDialog({ assignment, userId, onReviewed }: ReviewDialogPro
               >
                 <input
                   type="radio"
-                  name="review-decision"
+                  name={`${fieldId}-decision`}
                   value={item.value}
                   checked={decision === item.value}
                   disabled={disabled || review.isPending}
@@ -158,7 +159,7 @@ export function ReviewDialog({ assignment, userId, onReviewed }: ReviewDialogPro
         </fieldset>
 
         <FormField
-          id="review-reason"
+          id={`${fieldId}-reason`}
           label={reasonRequired ? "Alasan" : "Catatan (opsional)"}
           hint={
             reasonRequired
@@ -168,7 +169,7 @@ export function ReviewDialog({ assignment, userId, onReviewed }: ReviewDialogPro
           error={formError ?? undefined}
         >
           <Textarea
-            id="review-reason"
+            id={`${fieldId}-reason`}
             value={reason}
             rows={4}
             maxLength={1000}

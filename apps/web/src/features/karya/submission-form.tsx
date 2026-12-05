@@ -14,7 +14,7 @@ import {
   type KaryaAssignment,
 } from "./constants";
 import { assignmentErrorMessage, useCreateSubmission } from "./assignment-api";
-import { signAndUpload, uploadValidationError } from "./upload";
+import { signAndUpload, uploadValidationError, type UploadedFile } from "./upload";
 
 interface SubmissionFormProps {
   assignment: KaryaAssignment;
@@ -46,6 +46,9 @@ export function SubmissionForm({
   const [fileError, setFileError] = React.useState<string | null>(null);
   const [formError, setFormError] = React.useState<string | null>(null);
   const [uploading, setUploading] = React.useState(false);
+  // Cache the signed upload per file so a retry after a failed submission
+  // reuses the same objectKey instead of leaving orphaned uploads (D-029).
+  const uploadedRef = React.useRef(new Map<File, UploadedFile>());
 
   const type = assignment.deliverableTypeSnapshot;
   const textRequired = needsText(type);
@@ -96,9 +99,16 @@ export function SubmissionForm({
 
     setUploading(true);
     try {
-      const uploaded = [];
+      const uploaded: UploadedFile[] = [];
       for (const file of files) {
-        uploaded.push(await signAndUpload("KARYA_SUBMISSION", assignment.id, file));
+        const cached = uploadedRef.current.get(file);
+        if (cached) {
+          uploaded.push(cached);
+          continue;
+        }
+        const result = await signAndUpload("KARYA_SUBMISSION", assignment.id, file);
+        uploadedRef.current.set(file, result);
+        uploaded.push(result);
       }
       createSubmission.mutate(
         {
@@ -108,6 +118,7 @@ export function SubmissionForm({
         },
         {
           onSuccess: () => {
+            uploadedRef.current.clear();
             setText("");
             setFiles([]);
             onSubmitted("Hasil pekerjaan terkirim. Tunggu tinjauan mitra.");
@@ -180,7 +191,7 @@ export function SubmissionForm({
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="min-h-9"
+                    className="min-h-11"
                     disabled={busy}
                     aria-label={`Hapus ${file.name}`}
                     onClick={() => removeFile(index)}

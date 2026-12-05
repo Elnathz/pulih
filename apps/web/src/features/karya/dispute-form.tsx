@@ -28,6 +28,7 @@ const MIN_REASON = 10;
  */
 export function DisputeForm({ assignment, userId, onOpened }: DisputeFormProps) {
   const openDispute = useOpenDispute(userId);
+  const fieldId = React.useId();
   const [open, setOpen] = React.useState(false);
   const [reason, setReason] = React.useState("");
   const [formError, setFormError] = React.useState<string | null>(null);
@@ -75,13 +76,13 @@ export function DisputeForm({ assignment, userId, onOpened }: DisputeFormProps) 
         </DialogDescription>
 
         <FormField
-          id="dispute-reason"
+          id={fieldId}
           label="Alasan sengketa"
           hint={`${reason.trim().length} dari ${MIN_REASON} karakter.`}
           error={formError ?? undefined}
         >
           <Textarea
-            id="dispute-reason"
+            id={fieldId}
             value={reason}
             rows={5}
             maxLength={2000}

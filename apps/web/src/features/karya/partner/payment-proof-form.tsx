@@ -14,7 +14,11 @@ import {
 } from "../constants";
 import { assignmentErrorMessage } from "../assignment-api";
 import { useSubmitPaymentProof } from "./partner-api";
-import { signAndUpload, uploadValidationError } from "../upload";
+import {
+  signAndUpload,
+  uploadValidationError,
+  type UploadedFile,
+} from "../upload";
 
 interface PaymentProofFormProps {
   assignment: KaryaAssignment;
@@ -33,10 +37,15 @@ export function PaymentProofForm({
   onSubmitted,
 }: PaymentProofFormProps) {
   const submitProof = useSubmitPaymentProof(userId);
+  const fieldId = React.useId();
   const [file, setFile] = React.useState<File | null>(null);
   const [fileError, setFileError] = React.useState<string | null>(null);
   const [formError, setFormError] = React.useState<string | null>(null);
   const [uploading, setUploading] = React.useState(false);
+  // Reuse the signed proof on retry so a failed submit does not orphan uploads.
+  const uploadedRef = React.useRef<{ file: File; uploaded: UploadedFile } | null>(
+    null,
+  );
 
   const busy = uploading || submitProof.isPending;
 
@@ -50,6 +59,7 @@ export function PaymentProofForm({
       return;
     }
     setFileError(null);
+    uploadedRef.current = null;
     setFile(next);
   }
 
@@ -62,11 +72,12 @@ export function PaymentProofForm({
     }
     setUploading(true);
     try {
-      const uploaded = await signAndUpload(
-        "KARYA_PAYMENT_PROOF",
-        assignment.id,
-        file,
-      );
+      const cached = uploadedRef.current;
+      const uploaded =
+        cached && cached.file === file
+          ? cached.uploaded
+          : await signAndUpload("KARYA_PAYMENT_PROOF", assignment.id, file);
+      uploadedRef.current = { file, uploaded };
       submitProof.mutate(
         {
           assignmentId: assignment.id,
@@ -75,6 +86,7 @@ export function PaymentProofForm({
         },
         {
           onSuccess: () => {
+            uploadedRef.current = null;
             setFile(null);
             onSubmitted(
               "Bukti pembayaran terkirim. Pekerja akan mengonfirmasi penerimaannya.",
@@ -104,7 +116,7 @@ export function PaymentProofForm({
       </p>
 
       <FormField
-        id="payment-proof-file"
+        id={fieldId}
         label="Bukti pembayaran"
         hint={`PDF, PNG, atau JPEG. Maks ${Math.round(
           PAYMENT_PROOF_MAX_BYTES / 1_048_576,
@@ -112,7 +124,7 @@ export function PaymentProofForm({
         error={fileError ?? undefined}
       >
         <Input
-          id="payment-proof-file"
+          id={fieldId}
           type="file"
           accept={PAYMENT_PROOF_MIMES.join(",")}
           disabled={busy}
