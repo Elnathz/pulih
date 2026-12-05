@@ -36,6 +36,14 @@ export const queryKeys = {
     ["user", userId, "checkins", monthKey] as const,
   karyaJobs: (userId: string, filterKey?: string) =>
     ["user", userId, "karya", "jobs", filterKey ?? "all"] as const,
+  karyaJob: (userId: string, jobId: string) =>
+    ["user", userId, "karya", "job", jobId] as const,
+  karyaSkills: (userId: string) =>
+    ["user", userId, "karya", "skills"] as const,
+  partnerProfile: (userId: string) =>
+    ["user", userId, "partner", "profile"] as const,
+  partnerJobs: (userId: string) =>
+    ["user", userId, "partner", "jobs"] as const,
   financeSummary: (userId: string, period: string) =>
     ["user", userId, "finance", "summary", period] as const,
   communityStatus: (userId: string) =>

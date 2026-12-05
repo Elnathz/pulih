@@ -1,12 +1,13 @@
-import { ModuleShellPage } from "@/components/shell/module-shell-page";
+import type { Metadata } from "next";
+import { KaryaWorkspace } from "@/features/karya/karya-workspace";
 
+export const metadata: Metadata = {
+  title: "Karya — Pulih",
+  description:
+    "Pekerjaan dari mitra terverifikasi dengan tarif tetap, kriteria jelas, dan kuota yang dijaga server.",
+};
+
+/** Protected Karya listing route (`WBS 4.5.1`, PRD F04). */
 export default function KaryaPage() {
-  return (
-    <ModuleShellPage
-      title="Karya"
-      description="Daftar tugas produktif dari mitra terverifikasi dengan tarif tetap, kuota atomik, dan kriteria jelas."
-      wbsRef="WBS 4.5"
-      frRef="F04"
-    />
-  );
+  return <KaryaWorkspace />;
 }

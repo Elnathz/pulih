@@ -1,0 +1,137 @@
+"use client";
+
+import * as React from "react";
+import { Briefcase } from "lucide-react";
+import { EmptyState } from "@/components/shared/empty-state";
+import { ErrorState } from "@/components/shared/error-state";
+import { LoadingState } from "@/components/shared/loading-state";
+import { Button } from "@/components/ui/button";
+import { useSession } from "@/features/auth/use-session";
+import { JobCard } from "./job-card";
+import { JobFilters } from "./job-filters";
+import {
+  karyaErrorMessage,
+  useKaryaJobs,
+  useKaryaSkills,
+  type KaryaJobFilters,
+} from "./karya-api";
+
+/**
+ * Karya listing (`WBS 4.5.1`, PRD F04 FR-04.1). Shows only what the API marks
+ * as open and funded; the sandbox and non-escrow labels come from the backend.
+ */
+export function KaryaWorkspace() {
+  const session = useSession();
+  const userId = session.userId;
+  const enabled = session.status === "masuk" && Boolean(userId);
+
+  const [filters, setFilters] = React.useState<KaryaJobFilters>({});
+
+  const skillsQuery = useKaryaSkills(userId, enabled);
+  const jobsQuery = useKaryaJobs(userId, filters, enabled);
+
+  const jobs = React.useMemo(
+    () => jobsQuery.data?.pages.flatMap((page) => page.items) ?? [],
+    [jobsQuery.data],
+  );
+
+  if (session.loading) {
+    return <LoadingState label="Menyiapkan Karya..." />;
+  }
+
+  if (!enabled) {
+    return (
+      <ErrorState
+        title="Sesi akun belum aktif"
+        description="Masuk ke akunmu terlebih dahulu untuk melihat pekerjaan dari mitra terverifikasi."
+      />
+    );
+  }
+
+  const hasFilters =
+    Boolean(filters.q) || Boolean(filters.skillCode) || Boolean(filters.demoOnly);
+
+  return (
+    <div className="flex flex-col gap-6">
+      <header className="flex flex-col gap-2">
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+          Karya
+        </h1>
+        <p className="max-w-2xl text-sm text-muted-foreground">
+          Pekerjaan dari mitra terverifikasi dengan tarif tetap, kriteria jelas,
+          dan kuota yang dijaga server. Mitra membayar langsung di luar Pulih,
+          jadi tidak ada dompet atau escrow di sini.
+        </p>
+      </header>
+
+      <JobFilters
+        skills={skillsQuery.data ?? []}
+        filters={filters}
+        onChange={setFilters}
+        disabled={jobsQuery.isFetching && jobs.length === 0}
+      />
+
+      {skillsQuery.isError ? (
+        <p
+          className="rounded-md border border-border bg-muted px-3 py-2 text-sm text-muted-foreground"
+          role="status"
+        >
+          Daftar keterampilan gagal dimuat, jadi filter keterampilan belum bisa
+          dipakai. Pekerjaan tetap bisa dilihat.
+        </p>
+      ) : null}
+
+      {jobsQuery.isLoading ? (
+        <LoadingState label="Memuat pekerjaan..." rows={4} />
+      ) : jobsQuery.isError ? (
+        <ErrorState
+          title="Pekerjaan gagal dimuat"
+          description={karyaErrorMessage(jobsQuery.error)}
+          onRetry={() => void jobsQuery.refetch()}
+        />
+      ) : jobs.length === 0 ? (
+        <EmptyState
+          icon={<Briefcase className="h-5 w-5" aria-hidden="true" />}
+          title={hasFilters ? "Tidak ada pekerjaan yang cocok" : "Belum ada pekerjaan"}
+          description={
+            hasFilters
+              ? "Coba kata kunci lain, keterampilan lain, atau matikan filter sandbox."
+              : "Pekerjaan tampil setelah mitra terverifikasi dan pendanaannya jelas. Cek lagi nanti."
+          }
+          action={
+            hasFilters ? (
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-11"
+                onClick={() => setFilters({})}
+              >
+                Hapus filter
+              </Button>
+            ) : undefined
+          }
+        />
+      ) : (
+        <ul className="flex list-none flex-col gap-4">
+          {jobs.map((job) => (
+            <li key={job.id} className="min-w-0">
+              <JobCard job={job} />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {jobsQuery.hasNextPage ? (
+        <Button
+          type="button"
+          variant="outline"
+          className="min-h-11 w-full"
+          disabled={jobsQuery.isFetchingNextPage}
+          onClick={() => void jobsQuery.fetchNextPage()}
+        >
+          {jobsQuery.isFetchingNextPage ? "Memuat..." : "Muat pekerjaan lain"}
+        </Button>
+      ) : null}
+    </div>
+  );
+}
