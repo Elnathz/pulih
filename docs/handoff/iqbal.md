@@ -3,7 +3,7 @@
 Pemilik: Iqbal (Frontend Engineer). Branch kerja: `dev-iqbal`.
 Hanya Iqbal dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: 4 Des 2026
+Terakhir diperbarui: 5 Des 2026
 
 ## Status terakhir
 
@@ -286,4 +286,80 @@ Commit `98064d9` di `dev-iqbal`. Melengkapi placeholder `/admin` dengan empat al
 - Verifikasi penuh: `lint` 0, `typecheck` 0, `test` 53 berkas / 245 tes, `build` 0 (`/admin`, `/moderation` tergenerasi).
 - Belum teruji: aksi admin ke DB nyata (menunggu akun ADMIN + mitra/pekerjaan/sengketa seed).
 - Butuh review: Farros (aturan bisnis pendanaan, state machine artikel, otorisasi), Satria (tata letak panel dan kesiapan skinning `D-030`).
+
+## WBS 4.5.1 Daftar & Detail Karya (`/karya`, `/karya/[id]`) — 5 Des
+
+Commit `021d6e0` di `dev-iqbal` (PR #41). UI sendiri sesuai `D-030`, tanpa perubahan kontrak API.
+
+- `apps/web/src/lib/api/idempotency.ts`: helper `useIdempotencyKeys` (satu UUID per signature payload, `reset()` setelah sukses) — pola yang sama dipakai form check-in, sekarang dipakai bersama.
+- `apps/web/src/features/karya/`:
+  - `constants.ts`: tipe dari `@pulih/contracts` generated, label enum Indonesia, `formatIdr` (grup digit string, tanpa lewat `Number`), `formatDuration`, `formatDeadline`, `claimBlockedReason`.
+  - `karya-api.ts`: `useKaryaSkills`, `useKaryaJobs` (infinite, filter `q`/`skillCode`/`demoOnly`, `meta.nextCursor`), `useKaryaJob`, `useClaimJob` (`Idempotency-Key` ditahan per percobaan), `karyaErrorMessage`.
+  - `job-card.tsx`, `job-filters.tsx`, `karya-workspace.tsx`, `job-detail.tsx`.
+- Route: `app/(user)/karya/page.tsx` diganti dari placeholder; `app/(user)/karya/[id]/page.tsx` baru dengan `export const instant = false` (params URL + `usePathname` di shell).
+- Perilaku kunci:
+  - Daftar hanya menampilkan apa yang API tandai `OPEN` + pendanaan jelas + mitra `VERIFIED`; label `fundingLabel`, `Sandbox demo`, dan `nonEscrowNotice` selalu tampil agar pekerjaan demo tidak terbaca sebagai pembayaran nyata.
+  - Tombol ambil hanya mencerminkan `isClaimable` + `claimBlockedReason`; server tetap penentu akhir.
+  - `409 SLOT_UNAVAILABLE` memunculkan pesan kuota penuh + tombol `Muat ulang pekerjaan` (refetch), `403` menjelaskan penolakan ambil pekerjaan mitra sendiri, `404` menjelaskan pekerjaan sudah tidak tayang.
+  - Filter keterampilan gagal dimuat tidak memblokir daftar pekerjaan (banner ringan, daftar tetap tampil).
+- Tes: `constants.spec.ts`, `karya-workspace.spec.tsx` (kartu + label, empty state, filter `q`/`skillCode` terkirim, error 503), `job-detail.spec.tsx` (klaim + header `Idempotency-Key`, `409`, `403`, tombol mati saat kuota habis) — 12 tes.
+
+## WBS 4.5.2 Editor Pekerjaan Mitra (`/partner`) — 5 Des
+
+Commit `38dc224` di `dev-iqbal` (PR #41).
+
+- `apps/web/src/features/karya/partner/`:
+  - `partner-schema.ts`: mirror `CreatePartnerJobDto`/`UpdatePartnerJobDto` (batas `JOB_LIMITS`), konversi `datetime-local` WIB `<->` RFC3339 (`+07:00`), `toCreatePayload`, `toUpdatePayload` (kirim `revision`, tanpa `demoOnly`).
+  - `partner-api.ts`: `usePartnerProfile` (404 = belum jadi mitra), `useApplyPartner`, `usePartnerJobs`, `useCreatePartnerJob`, `useUpdatePartnerJob`, `useSubmitPartnerJobReview`, `useClosePartnerJob`, `partnerErrorMessage`.
+  - `partner-apply.tsx`, `job-editor.tsx`, `partner-workspace.tsx`.
+- Route: `app/(partner)/partner/page.tsx` diganti dari placeholder ke `PartnerWorkspace`.
+- Perilaku kunci:
+  - Pendaftaran mitra berstatus `PENDING`; editor pekerjaan tidak muncul sebelum admin memverifikasi. Status ditangguhkan dijelaskan tanpa tombol palsu.
+  - Hanya `DRAFT` yang bisa disunting; `PATCH` selalu mengirim `revision` terkini (409 = data berubah, minta muat ulang). `demoOnly` terkunci setelah dibuat.
+  - `Kirim untuk ditinjau` dan `Tutup pekerjaan` memakai `Idempotency-Key`; alasan tutup dari enum API (4 pilihan relevan).
+  - Catatan tinjauan admin (`reviewReasonCode` + `reviewNote`) tampil di kartu pekerjaan mitra.
+  - Status pendanaan (`fundingLabel`) read-only; tidak ada tombol untuk mengubah pendanaan dari UI mitra.
+  - `aria-describedby` dipasang di semua field editor dan form pendaftaran (hint tetap terbaca saat error muncul).
+- Tes: `partner-schema.spec.ts` (validasi batas, tenggat lampau, maks 5 skill, konversi WIB, `revision` pada PATCH), `partner-workspace.spec.tsx` (form pendaftaran saat 404, editor tertutup saat `PENDING`, catatan admin tampil, buat draf + `Idempotency-Key`, `revision: 5` pada PATCH) — 12 tes.
+- Verifikasi penuh: `lint` 0, `typecheck` 0, `test` 58 berkas / 269 tes, `build` 0 (`/karya`, `/karya/[id]`, `/partner` tergenerasi).
+- Belum teruji: browser authed 360/768/1440 dan aksi ke DB nyata (belum ada akun PARTNER `VERIFIED` + seed pekerjaan, dan `dev-iqbal` belum boleh push selama PR #40 terbuka).
+- Butuh dari Farros: akun mitra dev `VERIFIED` + seed pekerjaan `OPEN`/`SANDBOX_FUNDED` untuk smoke; konfirmasi `Idempotency-Key` wajib di `POST /partner/jobs` dan `POST /karya/jobs/:id/claim`.
+- Butuh review: Farros (4.5.1: kontrak klaim, kuota, privasi data pekerja), Satria (4.5.2: tata letak editor, hierarki kartu, kesiapan skinning `D-030`).
+
+## PR #41 Perbaikan Review Satria — 5 Des
+
+Menindaklanjuti `CHANGES_REQUESTED` dari Satria di PR #41. Commit `78e6e61` dan `ce2acbd` di `dev-iqbal`. Tanpa perubahan kontrak API.
+
+- `EditJobPanel` diberi `key` `${job.id}-${job.revision}` sehingga berpindah draf memaksa remount dan isi draf lama tidak terbawa ke `PATCH` job lain.
+- `toUpdatePayload` selalu mengirim `skillRequirements`, termasuk `[]`, jadi menghapus semua keterampilan benar-benar tersimpan (backend hanya membersihkan bila nilainya dikirim).
+- Galat `Tutup pekerjaan` dirender di dalam `DialogContent` dan state mutasi direset tiap dialog dibuka.
+- `/karya/[id]` menampilkan `paymentCommitment`; `claimBlockedReason` memeriksa `isClaimable` sebagai pengaman terakhir setelah cek status/kuota/tenggat.
+- Draft pencarian dinaikkan ke `KaryaWorkspace` (`query` + `onQueryChange`), jadi `Hapus filter` di form maupun `EmptyState` membersihkan kotak cari. `useEffect` dihindari karena lint `react-hooks/set-state-in-effect`.
+- Minor: pesan sukses sunting memakai `updated.title`; `/karya` `robots: noindex`; `formatDeadline` re-export `formatDateTimeId`; checkbox sandbox terkunci saat profil mitra `demoOnly`.
+- Ditunda: `usePartnerJobs` masih halaman pertama (`useInfiniteQuery` belum perlu, belum ada mitra dengan >20 pekerjaan).
+- Tes: `partner-schema.spec.ts` (skill kosong pada PATCH), `partner-workspace.spec.tsx` (PATCH `skillRequirements: []`, pesan judul hasil respons, pindah draf, galat tutup di dialog), `constants.spec.ts` (`isClaimable`), `job-detail.spec.tsx` (komitmen bayar, tombol mati saat `isClaimable: false`), `karya-workspace.spec.tsx` (reset membersihkan pencarian).
+- Verifikasi penuh: `lint` 0, `typecheck` 0, `test` 58 berkas / 275 tes, `build` 0.
+- Belum teruji: uji browser authed dengan DB nyata di head ini.
+- Status review: Satria `APPROVED` di `02f9984`; Farros `CHANGES_REQUESTED` di `02f9984` (satu P1 + dua minor, lihat bagian berikut).
+
+## PR #41 Perbaikan Review Farros — 5 Des
+
+Menindaklanjuti `CHANGES_REQUESTED` dari Farros (komentar inline `partner-workspace.tsx:223`). Commit `76aeed7` dan `094280b` di `dev-iqbal`. Tanpa perubahan kontrak API.
+
+- P1: `PartnerJobRow` kini menerima prop `locked` dari `PartnerWorkspace` (`editingJobId === job.id`). Selagi draf itu terbuka di editor atau `PATCH`-nya belum selesai, tombol `Kirim untuk ditinjau` dan `Tutup pekerjaan` baris itu nonaktif dengan keterangan singkat. Simpan hanya bisa jalan selama editor terbuka, jadi satu kondisi menutup kedua kasus; `onDone` setelah simpan sukses membukanya lagi. Ini mencegah pengajuan memakai tarif/kriteria lama dan mencegah `PATCH` menabrak draf yang sudah keluar `DRAFT`.
+- Minor 2: fixture tenggat tetap (`constants.spec.ts`, `job-detail.spec.tsx`, `karya-workspace.spec.tsx`, `partner-schema.spec.ts`) kini membekukan hanya `Date` di `beforeEach` (`vi.useFakeTimers({ toFake: ["Date"] })` + `setSystemTime`), timer tetap nyata agar `waitFor` jalan. Suite tidak lagi pecah setelah 31 Des 2026.
+- Minor 1 (jalur daftar mitra dari navigasi user biasa): ditunda, itu keputusan navigasi/produk, bukan bagian PR ini.
+- Tes baru: `partner-workspace.spec.tsx` memastikan aksi status terkunci saat editor draf itu terbuka dan saat simpan berjalan, lalu terbuka lagi setelah simpan selesai.
+- Verifikasi penuh: `lint` 0, `typecheck` 0, `test` 58 berkas / 276 tes, `build` 0.
+- Belum teruji: uji browser authed dengan DB nyata di head ini.
+
+## PR #41 Re-review Farros Kedua — 5 Des
+
+Farros `CHANGES_REQUESTED` lagi di `3f23671`: kunci hanya mengikuti ID editor aktif, jadi membuka draf B saat `PATCH` draf A masih jalan membuka lagi aksi status draf A. Commit `abca18b`.
+
+- State `saving` dinaikkan ke `PartnerWorkspace`; `CreateJobPanel` dan `EditJobPanel` melaporkan awal/akhir simpan lewat `onSavingChange` (`onSettled`), bukan cuma mengandalkan `editor` aktif.
+- `PartnerJobRow` menerima `locked = saving || editingJobId === job.id`, jadi semua baris terkunci selama simpan berjalan dan "Sunting draf" tidak bisa membuka editor lain di tengah simpan. Tombol aktif lagi setelah request selesai.
+- `partner-workspace.spec.tsx`: tes dua draf dengan `PATCH` pertama ditunda (baris tersimpan tetap terkunci, editor lain tak bisa dibuka, lalu terbuka lagi setelah selesai), plus `Date` dibekukan di `beforeEach` karena fixture memakai tenggat tetap 2027.
+- Verifikasi penuh: `lint` 0, `typecheck` 0, `test` 58 berkas / 277 tes, `build` 0.
+
 
