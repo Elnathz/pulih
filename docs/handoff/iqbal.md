@@ -353,4 +353,13 @@ Menindaklanjuti `CHANGES_REQUESTED` dari Farros (komentar inline `partner-worksp
 - Verifikasi penuh: `lint` 0, `typecheck` 0, `test` 58 berkas / 276 tes, `build` 0.
 - Belum teruji: uji browser authed dengan DB nyata di head ini.
 
+## PR #41 Re-review Farros Kedua — 5 Des
+
+Farros `CHANGES_REQUESTED` lagi di `3f23671`: kunci hanya mengikuti ID editor aktif, jadi membuka draf B saat `PATCH` draf A masih jalan membuka lagi aksi status draf A. Commit `abca18b`.
+
+- State `saving` dinaikkan ke `PartnerWorkspace`; `CreateJobPanel` dan `EditJobPanel` melaporkan awal/akhir simpan lewat `onSavingChange` (`onSettled`), bukan cuma mengandalkan `editor` aktif.
+- `PartnerJobRow` menerima `locked = saving || editingJobId === job.id`, jadi semua baris terkunci selama simpan berjalan dan "Sunting draf" tidak bisa membuka editor lain di tengah simpan. Tombol aktif lagi setelah request selesai.
+- `partner-workspace.spec.tsx`: tes dua draf dengan `PATCH` pertama ditunda (baris tersimpan tetap terkunci, editor lain tak bisa dibuka, lalu terbuka lagi setelah selesai), plus `Date` dibekukan di `beforeEach` karena fixture memakai tenggat tetap 2027.
+- Verifikasi penuh: `lint` 0, `typecheck` 0, `test` 58 berkas / 277 tes, `build` 0.
+
 
