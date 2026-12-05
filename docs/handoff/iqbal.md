@@ -418,4 +418,17 @@ Dua gejala terpisah dari satu laporan. Keduanya sudah merge ke `develop`.
 - Catatan: `SUPABASE_SERVICE_ROLE_KEY` di `apps/api/.env` lokal `401` ke `auth/v1/admin/*`, jadi konfirmasi email akun uji diset lewat `DIRECT_URL` (setara aksi Admin API). Perlu service role key dev yang aktif untuk uji admin berikutnya.
 - Akun uji `uji.wbs19.1796496118915@pulih.test` (auth id `2784d3ea-045f-4ffc-af73-d7c2b52875ef`) dan `uji.wbs19@pulih.test` masih ada, menunggu konfirmasi untuk dibersihkan.
 
+## WBS 4.10 F05 Keuangan UI (`/keuangan`) — 6 Des
+
+Mengganti stub `ModuleShellPage` `/keuangan` menjadi halaman kerja nyata di atas kontrak Finance `@pulih/contracts` (tanpa perubahan API; WBS 4.7/4.8/4.9 sudah di `develop`). Rancangan: `docs/superpowers/specs/2026-12-06-wbs-4-10-keuangan-ui-design.md`. Lima commit di `dev-iqbal`: `bfce784`, `f8cc608`, `69d41ed`, `f8bd299`, `731bb0f`.
+
+- `apps/web/src/features/finance/`: `constants.ts` (tipe kontrak, `normalizeIdrInput`/`toIdrPayload`, `resolveFinancePeriod`, `todayIsoDate`), `schema.ts` (Zod), `finance-api.ts` (semua hook TanStack Query finance, mutasi ber-`Idempotency-Key`, invalidasi area `finance` + `dashboard`), `finance-summary-panel.tsx`, `transaction-form.tsx`, `transaction-panel.tsx`, `void-reason-dialog.tsx` (gerbang alasan bersama semua void), `debt-panel.tsx`, `goal-panel.tsx`, `karya-import-panel.tsx`, `keuangan-workspace.tsx` (gerbang sesi + ringkasan + tab Catatan/Utang/Tujuan).
+- Perilaku kunci: nominal selalu string integer (`"250000"`), desimal/koma ditolak; `summary.disclaimer`/`goal.disclaimer`/`projection.disclaimer` selalu dirender; defisit (`summary.isDeficit`, `projection.isDeficit`) diberi lencana tegas; `gamblingExpenseIdr` hanya di kartu privat sendiri; proyeksi sembunyikan estimasi bulan saat `INTEREST_NOT_PROJECTED`, tampilkan `supportReferral` saat defisit; void pembayaran utang lewat `/finance/debts/:id/payments/:paymentId/void` dengan alasan; koreksi (`replacement`) hanya untuk entri `MANUAL`, entri `DEBT` tanpa tombol Batalkan (backend `409`); impor Karya butuh centang eksplisit, nonaktif untuk `demoOnlySnapshot` & yang sudah diimpor.
+- Diubah: `apps/web/src/app/(user)/keuangan/page.tsx` (pakai `KeuanganWorkspace`), `apps/web/src/lib/api/query-keys.ts` (+6 kunci finance), `query-keys.spec.ts`.
+- Tes: `constants.spec.ts` (normalisasi IDR, periode, tanggal lokal), `keuangan-workspace.spec.tsx` (disclaimer + defisit + kartu judi, ledger kosong, sandbox Karya nonaktif, aksi koreksi hanya entri `MANUAL`), `keuangan-route.spec.tsx` (`/keuangan` terlindungi + tab), `query-keys.spec.ts` (kunci finance dibersihkan saat logout).
+- Verifikasi penuh: `lint` 0, `typecheck` 0, `test` 67 berkas / 349 tes, `build` 0 (`/keuangan` tergenerasi).
+- Belum teruji: browser authed 360/768/1440 dan smoke ke API staging (butuh sesi user aktif + data finance sintetis).
+- Butuh dari Farros: konfirmasi endpoint void entri `KARYA` tanpa `replacement` memang `409`/`422` (UI sudah memblokir koreksi non-`MANUAL`), dan smoke staging setelah merge.
+- Butuh review: Farros (aturan uang, idempotensi, void/proyeksi, privasi kartu judi), Satria (tata letak + copy, kesiapan skinning `D-030`).
+
 
