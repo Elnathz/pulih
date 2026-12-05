@@ -8,8 +8,10 @@ import { queryKeys } from "@/lib/api/query-keys";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import type {
   CreatePartnerJobInput,
+  KaryaAssignment,
   KaryaJob,
   KaryaReasonCode,
+  KaryaReviewDecision,
   PartnerProfile,
   UpdatePartnerJobInput,
 } from "../constants";
@@ -182,6 +184,89 @@ export function useClosePartnerJob(userId: string | null, jobId: string) {
     onSuccess: async () => {
       keys.reset();
       await invalidatePartner(queryClient, userId);
+    },
+  });
+}
+
+/**
+ * Partner reviews the latest submission (`POST /karya/submissions/:id/review`).
+ * `REVISE`/`REJECT` need a reason; the API enforces it and returns `422`.
+ */
+export function useReviewSubmission(userId: string | null) {
+  const queryClient = useQueryClient();
+  const keys = useIdempotencyKeys();
+  return useMutation({
+    mutationFn: async (input: {
+      submissionId: string;
+      assignmentId: string;
+      decision: KaryaReviewDecision;
+      reason?: string;
+    }) => {
+      const response = await apiRequest<KaryaAssignment>(
+        `/karya/submissions/${encodeURIComponent(input.submissionId)}/review`,
+        {
+          method: "POST",
+          body: { decision: input.decision, reason: input.reason },
+          idempotencyKey: keys.keyFor(
+            JSON.stringify([input.submissionId, input.decision, input.reason ?? ""]),
+          ),
+          accessToken: await accessToken(),
+        },
+      );
+      return response.data;
+    },
+    onSuccess: async () => {
+      keys.reset();
+      if (!userId) return;
+      await Promise.all([
+        invalidatePartner(queryClient, userId),
+        queryClient.invalidateQueries({
+          queryKey: ["user", userId, "karya", "assignments"],
+        }),
+      ]);
+    },
+  });
+}
+
+/**
+ * Partner sends payment proof (`POST /karya/assignments/:id/payment-proof`).
+ * `amountIdr` must equal `rewardSnapshot`; the form locks it read-only.
+ */
+export function useSubmitPaymentProof(userId: string | null) {
+  const queryClient = useQueryClient();
+  const keys = useIdempotencyKeys();
+  return useMutation({
+    mutationFn: async (input: {
+      assignmentId: string;
+      proofObjectKey: string;
+      amountIdr: string;
+    }) => {
+      const response = await apiRequest<KaryaAssignment>(
+        `/karya/assignments/${encodeURIComponent(input.assignmentId)}/payment-proof`,
+        {
+          method: "POST",
+          body: {
+            proofObjectKey: input.proofObjectKey,
+            amountIdr: input.amountIdr,
+          },
+          idempotencyKey: keys.keyFor(
+            JSON.stringify([
+              input.assignmentId,
+              input.proofObjectKey,
+              input.amountIdr,
+            ]),
+          ),
+          accessToken: await accessToken(),
+        },
+      );
+      return response.data;
+    },
+    onSuccess: async () => {
+      keys.reset();
+      if (!userId) return;
+      await queryClient.invalidateQueries({
+        queryKey: ["user", userId, "karya", "assignments"],
+      });
     },
   });
 }

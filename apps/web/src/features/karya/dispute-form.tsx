@@ -9,7 +9,6 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { FieldMessage } from "@/components/ui/field-message";
 import { FormField } from "@/components/ui/form-field";
 import { Textarea } from "@/components/ui/textarea";
 import { type KaryaAssignment } from "./constants";
@@ -78,7 +77,7 @@ export function DisputeForm({ assignment, userId, onOpened }: DisputeFormProps) 
         <FormField
           id="dispute-reason"
           label="Alasan sengketa"
-          hint={`${reason.trim().length}/${MIN_REASON} karakter minimal.`}
+          hint={`${reason.trim().length} dari ${MIN_REASON} karakter.`}
           error={formError ?? undefined}
         >
           <Textarea
@@ -91,12 +90,6 @@ export function DisputeForm({ assignment, userId, onOpened }: DisputeFormProps) 
             onChange={(event) => setReason(event.target.value)}
           />
         </FormField>
-
-        {formError ? (
-          <FieldMessage invalid role="alert">
-            {formError}
-          </FieldMessage>
-        ) : null}
 
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button
@@ -114,7 +107,7 @@ export function DisputeForm({ assignment, userId, onOpened }: DisputeFormProps) 
             disabled={openDispute.isPending}
             onClick={submit}
           >
-            {openDispute.isPending ? "Mengirim..." : "Ajukan sengketa"}
+            {openDispute.isPending ? "Mengirim..." : "Kirim sengketa"}
           </Button>
         </div>
       </DialogContent>
