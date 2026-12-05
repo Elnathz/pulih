@@ -15,12 +15,15 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { useSession } from "@/features/auth/use-session";
 import { PUBLIC_NAV_ITEMS } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
 export function PublicHeader() {
   const pathname = usePathname();
   const [open, setOpen] = React.useState(false);
+  const session = useSession();
+  const signedIn = session.status === "masuk";
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/70 bg-background/95 backdrop-blur-xs">
@@ -66,13 +69,28 @@ export function PublicHeader() {
         </nav>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          <Button
-            asChild
-            variant="outline"
-            className="hidden min-h-11 rounded-full bg-card px-4 font-medium text-foreground hover:bg-muted md:inline-flex"
-          >
-            <Link href="/login">Masuk</Link>
-          </Button>
+          {session.loading ? (
+            <span
+              className="hidden h-11 w-28 animate-pulse rounded-full bg-muted md:block"
+              aria-hidden="true"
+            />
+          ) : signedIn ? (
+            <Button
+              asChild
+              variant="outline"
+              className="hidden min-h-11 rounded-full bg-card px-4 font-medium text-foreground hover:bg-muted md:inline-flex"
+            >
+              <Link href="/dashboard">Buka Dashboard</Link>
+            </Button>
+          ) : (
+            <Button
+              asChild
+              variant="outline"
+              className="hidden min-h-11 rounded-full bg-card px-4 font-medium text-foreground hover:bg-muted md:inline-flex"
+            >
+              <Link href="/login">Masuk</Link>
+            </Button>
+          )}
           <HelpCta
             label="Butuh Jeda"
             className="min-h-11 rounded-full px-4 text-xs sm:px-5 sm:text-sm"
@@ -129,16 +147,31 @@ export function PublicHeader() {
                 </Link>
               </nav>
               <div className="mt-6 flex flex-col gap-2">
-                <Button asChild className="w-full">
-                  <Link href="/login" onClick={() => setOpen(false)}>
-                    Masuk
-                  </Link>
-                </Button>
-                <Button asChild variant="outline" className="w-full">
-                  <Link href="/register" onClick={() => setOpen(false)}>
-                    Daftar Akun
-                  </Link>
-                </Button>
+                {session.loading ? (
+                  <span
+                    className="h-11 w-full animate-pulse rounded-md bg-muted"
+                    aria-hidden="true"
+                  />
+                ) : signedIn ? (
+                  <Button asChild className="w-full">
+                    <Link href="/dashboard" onClick={() => setOpen(false)}>
+                      Buka Dashboard
+                    </Link>
+                  </Button>
+                ) : (
+                  <>
+                    <Button asChild className="w-full">
+                      <Link href="/login" onClick={() => setOpen(false)}>
+                        Masuk
+                      </Link>
+                    </Button>
+                    <Button asChild variant="outline" className="w-full">
+                      <Link href="/register" onClick={() => setOpen(false)}>
+                        Daftar Akun
+                      </Link>
+                    </Button>
+                  </>
+                )}
               </div>
             </SheetContent>
           </Sheet>
