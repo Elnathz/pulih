@@ -1539,6 +1539,7 @@ export class FinanceService {
             demoOnlySnapshot: payment.assignment.demoOnlySnapshot,
             canImport:
               !payment.assignment.demoOnlySnapshot &&
+              payment.amountIdr > 0n &&
               importedTransactionId === null,
             importedTransactionId,
           };

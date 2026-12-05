@@ -761,7 +761,7 @@ export class FinanceKaryaImportItemDto {
   @ApiProperty({ type: Boolean })
   canImport!: boolean;
 
-  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true })
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
   importedTransactionId!: string | null;
 }
 
