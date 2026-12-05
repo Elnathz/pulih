@@ -23,7 +23,7 @@ Untuk seluruh lingkungan demo dan penilaian TECHCOMFEST 2027, modul Karya resmi 
 3. Label `Sandbox Demo (Simulasi)` dan pemberitahuan berikut wajib selalu tampil di kartu daftar, halaman detail, workspace pekerja, dan workspace mitra:
    - Pemberitahuan sandbox: `Pekerjaan SANDBOX (demo simulasi): tidak menjanjikan pembayaran uang sungguhan dan terpisah penuh dari pekerjaan live.`
    - Pemberitahuan bukan escrow: `Pendanaan terkonfirmasi adalah hasil verifikasi komitmen mitra, bukan saldo dompet digital atau escrow Pulih. Pembayaran dilakukan langsung oleh mitra dan dikonfirmasi oleh pekerja.`
-4. Tidak ada klaim pendapatan nyata, tidak ada dompet digital, dan tidak ada penarikan dana. Sesuai `TDD.md` bagian 4.5 (pemisahan penuh saldo sandbox dari live) dan WBS 4.9, pembayaran pekerjaan sandbox (`demoOnly: true`) ditolak (`422`) untuk diimpor ke modul Keuangan (`POST /finance/import-karya`), sehingga angka simulasi tidak pernah tercampur ke catatan keuangan nyata. Impor satu kali ke Keuangan hanya aktif untuk pembayaran pekerjaan live (`CONFIRMED`) atas persetujuan eksplisit pekerja.
+4. Tidak ada klaim pendapatan nyata, tidak ada dompet digital, dan tidak ada penarikan dana. Sesuai `TDD.md` bagian 4.5 (pemisahan penuh saldo sandbox dari live) dan rencana WBS 4.9 (PR #45, menunggu merge ke `develop`), pembayaran pekerjaan sandbox (`demoOnly: true`) ditolak (`422`) untuk diimpor ke modul Keuangan (`POST /finance/import-karya/:paymentId`), sehingga angka simulasi tidak pernah tercampur ke catatan keuangan nyata. Impor satu kali ke Keuangan hanya aktif untuk pembayaran pekerjaan live (`CONFIRMED`) atas persetujuan eksplisit pekerja.
 
 ### 1.3 Checklist aktivasi mitra nyata (pasca-lomba atau bila mitra nyata tersedia)
 
@@ -49,13 +49,17 @@ Aturan ini menjadi panduan admin saat meninjau pengajuan mitra (`/admin` tab Mit
 
 ### 2.2 Pekerjaan yang wajib ditolak
 
-Admin wajib menolak (`REQUEST_CHANGES` atau `CANCEL`) dan backend otomatis memblokir (`422`) pekerjaan yang mengandung salah satu unsur berikut:
+Penegakan larangan dibagi menjadi dua lapisan agar tidak ada asumsi berlebih terhadap filter otomatis:
 
-- Permintaan deposit, biaya pendaftaran, uang jaminan, atau transfer di muka dari pekerja.
-- Skema referral berbayar, rekrutmen berjenjang, atau promosi situs/layanan judi online.
-- Manipulasi ulasan palsu, pembelian bintang 5, komentar bot, atau penipuan konsumen.
-- Paksaan mengungkap identitas asli di luar kebutuhan pembayaran sah atau paksaan mengaku pernah berjudi.
-- Konten SARA, pornografi, tautan promosi komersial yang melanggar aturan lomba, atau markup HTML mentah (`<`, `>`).
+1. **Blokir otomatis oleh backend (`422`)** sesuai `rawHtmlPattern` dan `prohibitedKaryaPattern` di `apps/api/src/modules/karya/karya-rules.ts`:
+   - Markup HTML mentah (`<`, `>`).
+   - Frasa terlarang spesifik: `wajib deposit`, `deposit dulu`, `biaya pendaftaran`, `biaya daftar`, `uang jaminan`, `transfer deposit`, `referral berbayar`, `review palsu`, `ulasan palsu`, `manipulasi ulasan`, `beli bintang 5`, `slot gacor`, `link alternatif`, `bonus deposit`, `joki balik modal`, `wajib mengaku pernah berjudi`, dan `pengakuan judi wajib`.
+2. **Kurasi wajib manual oleh admin (`REQUEST_CHANGES` atau `CANCEL` saat status `REVIEW`)** karena tidak dideteksi otomatis oleh regex backend dan dapat lolos ke `OPEN` bila tidak diperiksa admin:
+   - Permintaan deposit, biaya pendaftaran, potongan, uang jaminan, atau transfer di muka dari pekerja yang memakai redaksi di luar daftar frasa otomatis di atas.
+   - Skema referral berbayar, rekrutmen berjenjang, atau promosi situs/layanan judi online secara umum.
+   - Manipulasi ulasan palsu, pembelian rating, komentar bot, atau penipuan konsumen dalam bentuk apa pun.
+   - Paksaan mengungkap identitas asli di luar kebutuhan pembayaran sah atau paksaan mengaku pernah berjudi.
+   - Konten SARA, pornografi, atau tautan promosi komersial yang melanggar aturan lomba.
 
 ---
 
@@ -84,6 +88,8 @@ Seluruh contoh di bawah memakai profil mitra sintetis dan enam kode keterampilan
 | KRY-06 | Susun 8 Templat Balasan Ramah untuk Pertanyaan Pelanggan | `CUSTOMER_SUPPORT` (1) | `TEXT` | 40 menit | `35000` | 3 | 2 |
 
 Catatan kuota uji race condition (TDD 5.2 / WBS 4.12): `KRY-04` sengaja memiliki `quota: 1` agar mudah dipakai menguji skenario perebutan slot terakhir (`201` untuk pemenang pertama dan `409 SLOT_UNAVAILABLE` untuk permintaan bersamaan kedua).
+
+Catatan `skillRequirements` dan `minLevel` (acuan UAT WBS 4.12): `minLevel` pada `skillRequirements` (contohnya `KRY-04` dengan `VIDEO_EDITING` level 2) saat ini hanya bersifat label informatif. Backend belum menegakkan syarat level keterampilan saat pekerja mengklaim pekerjaan karena tabel `user_skills` baru masuk WBS 5.1 (P1), sehingga skenario UAT WBS 4.12 tidak boleh mengharapkan penolakan klaim karena level.
 
 ### 3.3 Rincian lengkap dan rubrik penerimaan per contoh pekerjaan
 
@@ -184,14 +190,19 @@ flowchart LR
   B -->|APPROVE + Funding Gate| C["OPEN (Tayang)"]
   C -->|Klaim Atomik| D["ASSIGNED / IN_PROGRESS"]
   D -->|Kirim Hasil| E["SUBMITTED / UNDER_REVIEW"]
-  E -->|REVISE dalam batas| D
+  E -->|REVISE dalam batas| R["REVISION_REQUESTED"]
+  R -->|Kirim Revisi| E
+  E -->|REJECT| J["CANCELLED"]
   E -->|APPROVE| F["AWAITING_PAYMENT"]
   F -->|Mitra unggah bukti| G["PROOF_SUBMITTED"]
   G -->|Pekerja konfirmasi| H["PAID (Selesai)"]
   E -->|Buka sengketa| I["DISPUTED"]
+  R -->|Buka sengketa| I
   F -->|Buka sengketa| I
   G -->|Buka sengketa| I
-  I -->|Admin putuskan| F
+  I -->|Admin: PREVIOUS| K["Status Sebelumnya"]
+  I -->|Admin: AWAITING_PAYMENT| F
+  I -->|Admin: CANCELLED| J
 ```
 
 ### 4.1 Tahap publikasi dan klaim
@@ -215,7 +226,7 @@ flowchart LR
 3. Mitra meninjau versi terbaru dalam batas SLA usulan **2 hari kerja** sejak `SUBMITTED`:
    - `APPROVE`: hasil diterima; sistem memindahkan assignment ke `APPROVED -> AWAITING_PAYMENT` dan membuat baris `job_payments` (`AWAITING`) secara atomik dalam transaksi yang sama.
    - `REVISE`: hanya boleh bila `revisionsUsed < revisionLimitSnapshot` dan wajib disertai alasan 5 sampai 1.000 karakter yang merujuk ke rubrik penerimaan.
-   - `REJECT`: hanya bila hasil tidak memenuhi kriteria atau melanggar aturan, wajib disertai alasan 5 sampai 1.000 karakter; pekerja tetap berhak membuka sengketa jika merasa penolakan tidak adil.
+   - `REJECT`: hanya bila hasil tidak memenuhi kriteria atau melanggar aturan, wajib disertai alasan 5 sampai 1.000 karakter. Pada implementasi MVP saat ini (`apps/api/src/modules/karya/karya.service.ts`), `REJECT` langsung memindahkan assignment ke `CANCELLED`, dan status `CANCELLED` tidak termasuk dalam `disputableStatuses` sehingga pekerja belum dapat membuka sengketa di dalam sistem setelah penolakan. Catatan terbuka untuk keputusan Farros (pemilik state machine): apakah jalur `REJECT` perlu diubah di iterasi lanjutan agar pekerja bisa menyengketakan penolakan, atau cukup ditangani lewat eskalasi manual ke admin.
 
 ### 4.3 SOP pembayaran manual dan verifikasi bukti bayar (Proof Workflow)
 
@@ -230,17 +241,17 @@ Pulih tidak menyimpan saldo, tidak memproses transfer otomatis, dan tidak menyed
    - Pekerja memeriksa mutasi rekening atau kanal penerimaan di luar Pulih (atau memeriksa alur simulasi pada mode Sandbox), lalu menekan konfirmasi penerimaan di workspace `/karya/saya`.
    - Konfirmasi pekerja memindahkan status assignment ke `PAID` dan status `job_payments` ke `CONFIRMED` secara atomik.
    - Status `PAID` bersifat permanen dan tidak pernah dicabut bila pengguna mengalami relapse di modul pemulihan.
-4. **Impor opsional ke modul Keuangan (`FR-04.4`, `TDD.md` bagian 4.5 dan 5.2)**:
-   - Hanya berlaku untuk pembayaran pekerjaan **live** (`demoOnly: false`, `fundingStatus: CONFIRMED`) yang sudah berstatus `PAID`. Pembayaran pekerjaan **Sandbox** (`demoOnly: true`) ditolak (`422`) oleh `POST /finance/import-karya` agar saldo sintetis tidak pernah muncul sebagai pemasukan nyata di buku Keuangan.
+4. **Impor opsional ke modul Keuangan (`FR-04.4`, `TDD.md` bagian 4.5 dan 5.2, rencana WBS 4.9 / PR #45)**:
+   - Hanya berlaku untuk pembayaran pekerjaan **live** (`demoOnly: false`, `fundingStatus: CONFIRMED`) yang sudah berstatus `PAID`. Pembayaran pekerjaan **Sandbox** (`demoOnly: true`) ditolak (`422`) oleh `POST /finance/import-karya/:paymentId` (direncanakan di WBS 4.9 / PR #45, menunggu merge ke `develop`) agar saldo sintetis tidak pernah muncul sebagai pemasukan nyata di buku Keuangan.
    - Atas persetujuan eksplisit pekerja (`confirmImport: true`), nominal tersebut dapat dicatat satu kali sebagai pemasukan di `/keuangan`. Sistem menjamin idempotensi lewat kunci unik `user_id + source_type (KARYA) + source_id` sehingga satu pembayaran tidak bisa diimpor dua kali.
 
 ### 4.4 SOP penanganan sengketa (Dispute Workflow)
 
-1. **Kapan sengketa boleh dibuka**: Baik pekerja maupun mitra dapat membuka sengketa (`DISPUTED`) pada status `SUBMITTED`, `UNDER_REVIEW`, `REVISION_REQUESTED`, `AWAITING_PAYMENT`, atau `PROOF_SUBMITTED` dengan alasan minimal 10 karakter (maksimal 2.000 karakter).
+1. **Kapan sengketa boleh dibuka**: Baik pekerja maupun mitra dapat membuka sengketa (`DISPUTED`) pada status `SUBMITTED`, `UNDER_REVIEW`, `REVISION_REQUESTED`, `AWAITING_PAYMENT`, atau `PROOF_SUBMITTED` dengan alasan minimal 10 karakter (maksimal 2.000 karakter). Status `CANCELLED` (termasuk setelah keputusan `REJECT` mitra) tidak termasuk status yang dapat membuka sengketa di sistem pada MVP saat ini.
 2. **Kasus umum sengketa**:
    - Mitra melewati SLA pembayaran 3 hari kerja tanpa bukti valid.
    - Bukti transfer yang diunggah tidak sesuai nominal `rewardSnapshot` atau dana belum diterima pekerja.
-   - Penolakan hasil kerja dianggap tidak sesuai rubrik penerimaan yang dikunci di snapshot.
+   - Permintaan revisi (`REVISION_REQUESTED`) dianggap tidak sesuai rubrik penerimaan yang dikunci di snapshot, atau peninjauan tertahan melewati batas SLA pada status `SUBMITTED`/`UNDER_REVIEW`.
    - Mitra tiba-tiba meminta deposit, potongan, atau informasi sensitif di luar ketentuan.
 3. **Pembekuan saat sengketa aktif**: Hanya boleh ada satu sengketa `OPEN` per assignment. Selama `DISPUTED`, aksi destruktif dan perubahan status sepihak dibekukan sampai admin meninjau bukti dan riwayat event.
 4. **Resolusi oleh admin**:
@@ -256,6 +267,6 @@ Pulih tidak menyimpan saldo, tidak memproses transfer otomatis, dan tidak menyed
 2. **Keamanan berkas**: Seluruh berkas kiriman dan bukti pembayaran disimpan di bucket privat (`pulih-private-uploads`), diakses melalui signed URL berjangka pendek setelah pemeriksaan kepemilikan di backend, dan tidak pernah dipublikasikan lewat URL permanen.
 3. **Kejelasan status SLA**: Batas 2 hari kerja review dan 3 hari kerja pembayaran pada dokumen ini adalah usulan operasional baseline sesuai `PRD.md` (`FR-04.3`) yang akan disepakati tertulis dengan mitra nyata bila suatu saat mode live diaktifkan.
 4. **Tindak lanjut handoff**:
-   - **Farros**: Tinjau keputusan Gate G03 (fallback Sandbox terlabel) dan 6 contoh pekerjaan pada Bagian 3; jika disetujui, catat keputusan G03 di `docs/decisions.md` bila diperlukan dan pakai 6 contoh ini sebagai acuan seed dev/staging Karya.
+   - **Farros**: Tinjau keputusan Gate G03 (fallback Sandbox terlabel), catatan terbuka state machine `REJECT -> CANCELLED` terhadap hak sengketa pekerja pada Bagian 4.2, dan 6 contoh pekerjaan pada Bagian 3; catat keputusan G03 di `docs/decisions.md` pada PR lanjutan dan pakai 6 contoh ini sebagai acuan seed dev/staging Karya.
    - **Iqbal**: Pastikan teks label sandbox dan bukan escrow pada UI Karya (WBS 4.5 dan 4.6) tetap menampilkan `fundingLabel` dan `nonEscrowNotice` dari backend tanpa disembunyikan.
    - **Satria (lanjutan WBS 4.12)**: Gunakan 6 contoh pekerjaan (`KRY-01` sampai `KRY-06`) dan alur SOP Bagian 4 sebagai dasar skenario UAT lintas peran serta bahan demo sintetis.
