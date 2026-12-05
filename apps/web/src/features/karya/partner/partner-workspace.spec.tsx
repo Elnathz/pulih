@@ -7,6 +7,7 @@ import {
   supabaseDouble,
 } from "@/test/supabase-double";
 import type { KaryaJob, PartnerProfile } from "../constants";
+import { makeAssignment } from "@/test/karya-fixture";
 import { PartnerWorkspace } from "./partner-workspace";
 
 vi.mock("@/lib/supabase/client", () => ({
@@ -470,5 +471,49 @@ describe("PartnerWorkspace", () => {
     await waitFor(() => expect(screen.queryByLabelText("Judul")).toBeNull());
     await waitFor(() => expect(submit().disabled).toBe(false));
     expect(close().disabled).toBe(false);
+  });
+
+  it("lists incoming results and offers the review action", async () => {
+    stubAuthenticatedUser();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/partner/profile")) {
+          return jsonResponse({ data: makeProfile() });
+        }
+        if (url.includes("/karya/skills")) return jsonResponse({ data: SKILLS });
+        if (url.includes("/karya/assignments")) {
+          return jsonResponse({
+            data: [
+              makeAssignment({
+                status: "SUBMITTED",
+                submissions: [
+                  {
+                    id: "sub-1",
+                    version: 1,
+                    textBody: "hasil pertama",
+                    submittedAt: "2026-12-04T00:00:00.000Z",
+                    files: [],
+                    review: null,
+                  },
+                ],
+              }),
+            ],
+          });
+        }
+        if (url.includes("/partner/jobs")) return jsonResponse({ data: [] });
+        throw new Error(`Unexpected request: ${url}`);
+      }),
+    );
+
+    renderWithQueryClient(<PartnerWorkspace />);
+
+    expect(await screen.findByText("Hasil masuk")).toBeTruthy();
+    expect(
+      await screen.findByText("Tulis ringkasan artikel"),
+    ).toBeTruthy();
+    expect(screen.getByText(/Pekerja pekerja_uji/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Tinjau hasil/i })).toBeTruthy();
   });
 });
