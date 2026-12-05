@@ -307,8 +307,12 @@ function QueueCard({
   onSanction,
 }: QueueCardProps) {
   const isReport = item.scope === "REPORT";
-  const hasDecision =
-    !isReport && decisionOptionsFor(item.status).length > 0;
+  // A report is only actionable while it is still OPEN and its target content
+  // still accepts a decision; otherwise the dialog would open with no options.
+  const targetStatus = isReport ? (item.targetStatus ?? "") : item.status;
+  const canReview =
+    decisionOptionsFor(targetStatus).length > 0 &&
+    (!isReport || (Boolean(item.targetType) && item.status === "OPEN"));
   const canDismiss =
     isReport && dismissalAllowed(item.status) === true;
 
@@ -340,7 +344,7 @@ function QueueCard({
           ) : null}
           <div className="flex flex-col gap-1 text-sm">
             <p className="text-muted-foreground">
-              Konten dilaporkan oleh{" "}
+              Konten milik{" "}
               <span className="font-medium text-foreground">
                 {item.targetAuthorUsername ?? "pengguna"}
               </span>{" "}
@@ -381,7 +385,7 @@ function QueueCard({
       )}
 
       <div className="flex flex-wrap gap-2 border-t border-border pt-3">
-        {hasDecision || (isReport && Boolean(item.targetType)) ? (
+        {canReview ? (
           <Button
             type="button"
             size="sm"
