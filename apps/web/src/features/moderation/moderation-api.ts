@@ -7,6 +7,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { apiRequest, ApiClientError } from "@/lib/api/client";
+import { useIdempotencyKeys } from "@/lib/api/idempotency";
 import { queryKeys } from "@/lib/api/query-keys";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import {
@@ -44,10 +45,6 @@ function shouldRetryQuery(failureCount: number, error: unknown): boolean {
     return false;
   }
   return failureCount < 1;
-}
-
-function idempotencyKey(): string {
-  return crypto.randomUUID();
 }
 
 function invalidateModeration(
@@ -90,6 +87,7 @@ export function useModerationQueue(
 
 export function useDecideCase(userId: string | null) {
   const queryClient = useQueryClient();
+  const keys = useIdempotencyKeys();
   return useMutation({
     mutationFn: async (payload: {
       targetType: ModerationTargetType;
@@ -111,13 +109,14 @@ export function useDecideCase(userId: string | null) {
         {
           method: "POST",
           body,
-          idempotencyKey: idempotencyKey(),
+          idempotencyKey: keys.keyFor(JSON.stringify(body)),
           accessToken: await accessToken(),
         },
       );
       return response.data;
     },
     onSuccess: async () => {
+      keys.reset();
       await invalidateModeration(queryClient, userId);
     },
   });
@@ -125,27 +124,32 @@ export function useDecideCase(userId: string | null) {
 
 export function useDismissReport(userId: string | null) {
   const queryClient = useQueryClient();
+  const keys = useIdempotencyKeys();
   return useMutation({
     mutationFn: async (payload: {
       reportId: string;
       reasonCode: ModerationReasonCode;
       note?: string;
     }) => {
+      const body = {
+        reasonCode: payload.reasonCode,
+        ...(payload.note ? { note: payload.note } : {}),
+      };
       const response = await apiRequest<{ id: string; status: string }>(
         `/moderation/reports/${encodeURIComponent(payload.reportId)}/dismiss`,
         {
           method: "POST",
-          body: {
-            reasonCode: payload.reasonCode,
-            ...(payload.note ? { note: payload.note } : {}),
-          },
-          idempotencyKey: idempotencyKey(),
+          body,
+          idempotencyKey: keys.keyFor(
+            JSON.stringify([payload.reportId, body]),
+          ),
           accessToken: await accessToken(),
         },
       );
       return response.data;
     },
     onSuccess: async () => {
+      keys.reset();
       await invalidateModeration(queryClient, userId);
     },
   });
@@ -179,6 +183,7 @@ export function useSanctions(
 
 export function useCreateSanction(userId: string | null) {
   const queryClient = useQueryClient();
+  const keys = useIdempotencyKeys();
   return useMutation({
     mutationFn: async (payload: {
       userId: string;
@@ -186,22 +191,24 @@ export function useCreateSanction(userId: string | null) {
       reasonCode: ModerationReasonCode;
       durationHours?: number;
     }) => {
+      const body = {
+        userId: payload.userId,
+        action: payload.action,
+        reasonCode: payload.reasonCode,
+        ...(payload.durationHours !== undefined
+          ? { durationHours: payload.durationHours }
+          : {}),
+      };
       const response = await apiRequest<SanctionItem>("/moderation/sanctions", {
         method: "POST",
-        body: {
-          userId: payload.userId,
-          action: payload.action,
-          reasonCode: payload.reasonCode,
-          ...(payload.durationHours !== undefined
-            ? { durationHours: payload.durationHours }
-            : {}),
-        },
-        idempotencyKey: idempotencyKey(),
+        body,
+        idempotencyKey: keys.keyFor(JSON.stringify(body)),
         accessToken: await accessToken(),
       });
       return response.data;
     },
     onSuccess: async () => {
+      keys.reset();
       await invalidateModeration(queryClient, userId);
     },
   });
@@ -209,23 +216,28 @@ export function useCreateSanction(userId: string | null) {
 
 export function useRevokeSanction(userId: string | null) {
   const queryClient = useQueryClient();
+  const keys = useIdempotencyKeys();
   return useMutation({
     mutationFn: async (payload: {
       sanctionId: string;
       reasonCode: ModerationReasonCode;
     }) => {
+      const body = { reasonCode: payload.reasonCode };
       const response = await apiRequest<SanctionItem>(
         `/moderation/sanctions/${encodeURIComponent(payload.sanctionId)}/revoke`,
         {
           method: "POST",
-          body: { reasonCode: payload.reasonCode },
-          idempotencyKey: idempotencyKey(),
+          body,
+          idempotencyKey: keys.keyFor(
+            JSON.stringify([payload.sanctionId, body]),
+          ),
           accessToken: await accessToken(),
         },
       );
       return response.data;
     },
     onSuccess: async () => {
+      keys.reset();
       await invalidateModeration(queryClient, userId);
     },
   });
@@ -248,23 +260,26 @@ export function useCommunityWriteFlag(userId: string | null, enabled = true) {
 
 export function useUpdateCommunityWriteFlag(userId: string | null) {
   const queryClient = useQueryClient();
+  const keys = useIdempotencyKeys();
   return useMutation({
     mutationFn: async (payload: {
       enabled: boolean;
       reasonCode: ModerationReasonCode;
     }) => {
+      const body = { enabled: payload.enabled, reasonCode: payload.reasonCode };
       const response = await apiRequest<CommunityWriteFlag>(
         "/moderation/feature-flags/community-write",
         {
           method: "PUT",
-          body: { enabled: payload.enabled, reasonCode: payload.reasonCode },
-          idempotencyKey: idempotencyKey(),
+          body,
+          idempotencyKey: keys.keyFor(JSON.stringify(body)),
           accessToken: await accessToken(),
         },
       );
       return response.data;
     },
     onSuccess: async () => {
+      keys.reset();
       await invalidateModeration(queryClient, userId);
     },
   });

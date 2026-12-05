@@ -7,6 +7,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { apiRequest, ApiClientError } from "@/lib/api/client";
+import { useIdempotencyKeys } from "@/lib/api/idempotency";
 import { queryKeys } from "@/lib/api/query-keys";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import {
@@ -45,10 +46,6 @@ function shouldRetryQuery(failureCount: number, error: unknown): boolean {
   return failureCount < 1;
 }
 
-function idempotencyKey(): string {
-  return crypto.randomUUID();
-}
-
 function invalidateAdmin(
   queryClient: ReturnType<typeof useQueryClient>,
   userId: string | null,
@@ -85,24 +82,32 @@ export function useAdminPartners(userId: string | null, status: string) {
 
 export function useDecidePartner(userId: string | null) {
   const queryClient = useQueryClient();
+  const keys = useIdempotencyKeys();
   return useMutation({
     mutationFn: async (payload: {
       partnerId: string;
       decision: PartnerDecision;
       reasonCode: KaryaReasonCode;
     }) => {
+      const body = {
+        decision: payload.decision,
+        reasonCode: payload.reasonCode,
+      };
       const response = await apiRequest<PartnerProfile>(
         `/admin/partners/${encodeURIComponent(payload.partnerId)}/decision`,
         {
           method: "POST",
-          body: { decision: payload.decision, reasonCode: payload.reasonCode },
-          idempotencyKey: idempotencyKey(),
+          body,
+          idempotencyKey: keys.keyFor(
+            JSON.stringify([payload.partnerId, body]),
+          ),
           accessToken: await accessToken(),
         },
       );
       return response.data;
     },
     onSuccess: async () => {
+      keys.reset();
       await invalidateAdmin(queryClient, userId, "partners");
     },
   });
@@ -126,6 +131,7 @@ export function useAdminJobs(userId: string | null, status: string) {
 
 export function useDecideJob(userId: string | null) {
   const queryClient = useQueryClient();
+  const keys = useIdempotencyKeys();
   return useMutation({
     mutationFn: async (payload: {
       jobId: string;
@@ -145,13 +151,14 @@ export function useDecideJob(userId: string | null) {
         {
           method: "POST",
           body,
-          idempotencyKey: idempotencyKey(),
+          idempotencyKey: keys.keyFor(JSON.stringify([payload.jobId, body])),
           accessToken: await accessToken(),
         },
       );
       return response.data;
     },
     onSuccess: async () => {
+      keys.reset();
       await invalidateAdmin(queryClient, userId, "jobs");
     },
   });
@@ -175,27 +182,30 @@ export function useAdminDisputes(userId: string | null, status: string) {
 
 export function useResolveDispute(userId: string | null) {
   const queryClient = useQueryClient();
+  const keys = useIdempotencyKeys();
   return useMutation({
     mutationFn: async (payload: {
       disputeId: string;
       targetStatus: DisputeTargetStatus;
       resolution: string;
     }) => {
+      const body = {
+        targetStatus: payload.targetStatus,
+        resolution: payload.resolution,
+      };
       const response = await apiRequest<AdminDispute>(
         `/admin/disputes/${encodeURIComponent(payload.disputeId)}/resolve`,
         {
           method: "POST",
-          body: {
-            targetStatus: payload.targetStatus,
-            resolution: payload.resolution,
-          },
-          idempotencyKey: idempotencyKey(),
+          body,
+          idempotencyKey: keys.keyFor(JSON.stringify([payload.disputeId, body])),
           accessToken: await accessToken(),
         },
       );
       return response.data;
     },
     onSuccess: async () => {
+      keys.reset();
       await invalidateAdmin(queryClient, userId, "disputes");
     },
   });

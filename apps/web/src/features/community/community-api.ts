@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-query";
 import type { components } from "@pulih/contracts";
 import { apiRequest, ApiClientError } from "@/lib/api/client";
+import { useIdempotencyKeys } from "@/lib/api/idempotency";
 import { queryKeys } from "@/lib/api/query-keys";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import {
@@ -52,11 +53,6 @@ function shouldRetryQuery(failureCount: number, error: unknown): boolean {
     return false;
   }
   return failureCount < 1;
-}
-
-/** Random UUID for `Idempotency-Key`; the API rejects anything non-UUID. */
-function idempotencyKey(): string {
-  return crypto.randomUUID();
 }
 
 function invalidateCommunity(
@@ -200,6 +196,7 @@ export function useCommunityComments(
 
 export function useCreatePost(userId: string | null) {
   const queryClient = useQueryClient();
+  const keys = useIdempotencyKeys();
   return useMutation({
     mutationFn: async (payload: {
       category: CommunityPostCategory;
@@ -208,12 +205,15 @@ export function useCreatePost(userId: string | null) {
       const response = await apiRequest<PostBody>("/community/posts", {
         method: "POST",
         body: { category: payload.category, body: payload.body },
-        idempotencyKey: idempotencyKey(),
+        idempotencyKey: keys.keyFor(
+          JSON.stringify([payload.category, payload.body]),
+        ),
         accessToken: await accessToken(),
       });
       return response.data;
     },
     onSuccess: async () => {
+      keys.reset();
       await invalidateCommunity(queryClient, userId);
     },
   });
@@ -266,6 +266,7 @@ export function useDeletePost(userId: string | null) {
 
 export function useCreateComment(userId: string | null, postId: string) {
   const queryClient = useQueryClient();
+  const keys = useIdempotencyKeys();
   return useMutation({
     mutationFn: async (payload: {
       body: string;
@@ -280,13 +281,14 @@ export function useCreateComment(userId: string | null, postId: string) {
         {
           method: "POST",
           body,
-          idempotencyKey: idempotencyKey(),
+          idempotencyKey: keys.keyFor(JSON.stringify([postId, body])),
           accessToken: await accessToken(),
         },
       );
       return response.data;
     },
     onSuccess: async () => {
+      keys.reset();
       await invalidateCommunity(queryClient, userId);
     },
   });
@@ -369,6 +371,7 @@ export function useBlockUser(userId: string | null) {
 
 export function useReportContent(userId: string | null) {
   const queryClient = useQueryClient();
+  const keys = useIdempotencyKeys();
   return useMutation({
     mutationFn: async (payload: {
       targetType: "POST" | "COMMENT";
@@ -376,23 +379,25 @@ export function useReportContent(userId: string | null) {
       reasonCode: ReportReasonCode;
       note?: string;
     }) => {
+      const body = {
+        targetType: payload.targetType,
+        targetId: payload.targetId,
+        reasonCode: payload.reasonCode,
+        ...(payload.note ? { note: payload.note } : {}),
+      };
       const response = await apiRequest<ReportBody>(
         "/community/reports",
         {
           method: "POST",
-          body: {
-            targetType: payload.targetType,
-            targetId: payload.targetId,
-            reasonCode: payload.reasonCode,
-            ...(payload.note ? { note: payload.note } : {}),
-          },
-          idempotencyKey: idempotencyKey(),
+          body,
+          idempotencyKey: keys.keyFor(JSON.stringify(body)),
           accessToken: await accessToken(),
         },
       );
       return response.data;
     },
     onSuccess: async () => {
+      keys.reset();
       await invalidateCommunity(queryClient, userId);
     },
   });
