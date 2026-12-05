@@ -77,13 +77,15 @@ function defaultClientFactory(
 /**
  * Rejects cross-site form posts to the confirmation endpoint. A browser adds
  * `Origin` (and `Sec-Fetch-Site`) to POSTs; anything explicitly cross-origin is
- * refused. A missing header is allowed because a non-browser client cannot be
- * tricked into a CSRF post (it has no ambient cookies to abuse).
+ * refused. A POST with neither header did not come from a normal same-origin
+ * form, so it is refused too: a non-browser client has no ambient cookies to
+ * abuse, so there is no legitimate reason to reach `verifyOtp` without them.
  */
 export function isSameOriginPost(request: NextRequest, origin: string): boolean {
   const site = request.headers.get("sec-fetch-site");
-  if (site !== null && site !== "same-origin") return false;
   const requestOrigin = request.headers.get("origin");
+  if (site === null && requestOrigin === null) return false;
+  if (site !== null && site !== "same-origin") return false;
   if (requestOrigin !== null && requestOrigin !== origin) return false;
   return true;
 }
@@ -125,6 +127,21 @@ function applyCookies(
 }
 
 /**
+ * Redirects without letting any cache keep the answer. `GET` sends the
+ * `token_hash` on to `/konfirmasi`, and `POST` sets the session cookie, so a
+ * cached redirect would replay a single-use token or a stale session.
+ */
+function redirectTo(
+  origin: string,
+  target: string | URL,
+  status: 303 | 307 = 307,
+): NextResponse {
+  const response = NextResponse.redirect(new URL(target, origin), status);
+  response.headers.set("Cache-Control", "no-store");
+  return response;
+}
+
+/**
  * Handles `GET /auth/callback`.
  *
  * A PKCE `code` (OAuth / magic link with verifier) is exchanged here as before.
@@ -141,7 +158,7 @@ export async function handleAuthCallback(
   const origin = resolveRequestOrigin(request);
 
   if (!env) {
-    return NextResponse.redirect(new URL("/login", origin));
+    return redirectTo(origin, "/login");
   }
 
   const searchParams = request.nextUrl.searchParams;
@@ -154,7 +171,7 @@ export async function handleAuthCallback(
   const paths = resolveCallbackPaths(type, next);
 
   if (authError) {
-    return NextResponse.redirect(new URL(paths.failurePath, origin));
+    return redirectTo(origin, paths.failurePath);
   }
 
   if (tokenHash && isEmailOtpType(type)) {
@@ -162,11 +179,11 @@ export async function handleAuthCallback(
     confirm.searchParams.set("token_hash", tokenHash);
     confirm.searchParams.set("type", type);
     confirm.searchParams.set("next", paths.successPath);
-    return NextResponse.redirect(confirm);
+    return redirectTo(origin, confirm);
   }
 
   if (!code) {
-    return NextResponse.redirect(new URL(paths.incompletePath, origin));
+    return redirectTo(origin, paths.incompletePath);
   }
 
   const { supabase, pendingCookies } = createCallbackClient(
@@ -180,7 +197,7 @@ export async function handleAuthCallback(
     error ? paths.failurePath : paths.successPath,
     origin,
   );
-  const response = NextResponse.redirect(destination);
+  const response = redirectTo(origin, destination);
   if (!error) applyCookies(response, pendingCookies);
   return response;
 }
@@ -198,7 +215,7 @@ export async function handleAuthCallbackPost(
   const origin = resolveRequestOrigin(request);
 
   if (!env) {
-    return NextResponse.redirect(new URL("/login", origin), 303);
+    return redirectTo(origin, "/login", 303);
   }
 
   if (!isSameOriginPost(request, origin)) {
@@ -218,7 +235,7 @@ export async function handleAuthCallbackPost(
   const paths = resolveCallbackPaths(type, next);
 
   if (!tokenHash || !isEmailOtpType(type)) {
-    return NextResponse.redirect(new URL(paths.incompletePath, origin), 303);
+    return redirectTo(origin, paths.incompletePath, 303);
   }
 
   const { supabase, pendingCookies } = createCallbackClient(
@@ -235,7 +252,7 @@ export async function handleAuthCallbackPost(
     error ? paths.failurePath : paths.successPath,
     origin,
   );
-  const response = NextResponse.redirect(destination, 303);
+  const response = redirectTo(origin, destination, 303);
   if (!error) applyCookies(response, pendingCookies);
   return response;
 }
