@@ -78,6 +78,20 @@ export function sanitizeFinanceText(raw: string, maxLength: number): string {
   return cleaned;
 }
 
+export function buildDefaultKaryaImportNote(titleSnapshot: string): string {
+  const cleaned = titleSnapshot
+    .normalize('NFKC')
+    .replace(invisibleChars, '')
+    .replace(/[<>]/g, '')
+    .trim();
+  if (cleaned.length === 0) {
+    return 'Impor pendapatan Karya';
+  }
+  const prefix = 'Impor Karya: ';
+  const maxTitleLength = 500 - prefix.length;
+  return `${prefix}${cleaned.slice(0, maxTitleLength)}`;
+}
+
 export interface FinanceSummaryInputRow {
   direction: TransactionDirection;
   amountIdr: bigint;

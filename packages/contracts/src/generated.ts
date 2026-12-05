@@ -1071,6 +1071,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/import-karya": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceController_listImportableKaryaPayments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/import-karya/{paymentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FinanceController_importKaryaPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/finance/summary": {
         parameters: {
             query?: never;
@@ -2602,6 +2634,45 @@ export interface components {
         };
         VoidTransactionEnvelopeDto: {
             data: components["schemas"]["VoidTransactionResultDto"];
+        };
+        FinanceKaryaImportItemDto: {
+            /** Format: uuid */
+            paymentId: string;
+            /** Format: uuid */
+            assignmentId: string;
+            titleSnapshot: string;
+            /** @example 150000 */
+            amountIdr: string;
+            /** Format: date-time */
+            confirmedAt: string;
+            demoOnlySnapshot: boolean;
+            canImport: boolean;
+            /** Format: uuid */
+            importedTransactionId?: string | null;
+        };
+        FinanceKaryaImportListEnvelopeDto: {
+            data: components["schemas"]["FinanceKaryaImportItemDto"][];
+        };
+        ImportKaryaPaymentDto: {
+            /** @description Konfirmasi eksplisit pekerja untuk mengimpor pembayaran Karya terkonfirmasi ke catatan keuangan pribadi. Wajib true. */
+            confirmImport: boolean;
+            /**
+             * Format: date
+             * @example 2026-12-04
+             */
+            occurredOn?: string;
+            note?: string;
+        };
+        ImportKaryaPaymentResultDto: {
+            transaction: components["schemas"]["FinanceTransactionItemDto"];
+            /** Format: uuid */
+            paymentId: string;
+            /** Format: uuid */
+            assignmentId: string;
+            alreadyImported: boolean;
+        };
+        ImportKaryaPaymentEnvelopeDto: {
+            data: components["schemas"]["ImportKaryaPaymentResultDto"];
         };
         FinanceCategorySummaryDto: {
             /** Format: uuid */
@@ -4806,6 +4877,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VoidTransactionEnvelopeDto"];
+                };
+            };
+        };
+    };
+    FinanceController_listImportableKaryaPayments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceKaryaImportListEnvelopeDto"];
+                };
+            };
+        };
+    };
+    FinanceController_importKaryaPayment: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                paymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportKaryaPaymentDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportKaryaPaymentEnvelopeDto"];
                 };
             };
         };

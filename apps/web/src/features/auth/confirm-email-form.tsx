@@ -15,12 +15,19 @@ import { Button } from "@/components/ui/button";
  *
  * Native `method="post"` is deliberate: it needs no client JS to fire, and a
  * form submit is not prefetched the way a link is.
+ *
+ * `type=recovery` reaches this same page, so the copy and the recovery links
+ * follow the flow: a password reset must not offer "resend verification email".
  */
 export function ConfirmEmailForm() {
   const params = useSearchParams();
   const tokenHash = params.get("token_hash");
   const type = params.get("type");
   const next = params.get("next");
+  const [submitting, setSubmitting] = React.useState(false);
+
+  const isRecovery =
+    type === "recovery" || (next?.startsWith("/atur-ulang-password") ?? false);
 
   if (!tokenHash || !type) {
     return (
@@ -28,14 +35,21 @@ export function ConfirmEmailForm() {
         <Alert variant="destructive">
           <AlertTitle>Tautan belum lengkap</AlertTitle>
           <AlertDescription>
-            Tautan konfirmasi ini tidak memuat data yang dibutuhkan. Buka kembali
-            tautan asli dari email, atau kirim ulang tautan verifikasi.
+            {isRecovery
+              ? "Tautan atur ulang ini tidak memuat data yang dibutuhkan. Minta tautan baru, lalu buka dari email."
+              : "Tautan konfirmasi ini tidak memuat data yang dibutuhkan. Buka kembali tautan asli dari email, atau kirim ulang tautan verifikasi."}
           </AlertDescription>
         </Alert>
         <div className="flex flex-col gap-2">
-          <Button asChild variant="outline" className="w-full">
-            <Link href="/verifikasi-email">Kirim ulang tautan verifikasi</Link>
-          </Button>
+          {isRecovery ? (
+            <Button asChild variant="outline" className="w-full">
+              <Link href="/lupa-password">Minta tautan atur ulang baru</Link>
+            </Button>
+          ) : (
+            <Button asChild variant="outline" className="w-full">
+              <Link href="/verifikasi-email">Kirim ulang tautan verifikasi</Link>
+            </Button>
+          )}
           <Button asChild variant="ghost" className="w-full">
             <Link href="/login">Kembali ke masuk</Link>
           </Button>
@@ -45,16 +59,22 @@ export function ConfirmEmailForm() {
   }
 
   return (
-    <form method="post" action="/auth/callback" className="flex flex-col gap-4">
+    <form
+      method="post"
+      action="/auth/callback"
+      className="flex flex-col gap-4"
+      onSubmit={() => setSubmitting(true)}
+    >
       <input type="hidden" name="token_hash" value={tokenHash} />
       <input type="hidden" name="type" value={type} />
       {next ? <input type="hidden" name="next" value={next} /> : null}
-      <Button type="submit" className="w-full">
-        Konfirmasi email sekarang
+      <Button type="submit" className="w-full" disabled={submitting}>
+        {isRecovery ? "Lanjut atur ulang kata sandi" : "Konfirmasi email sekarang"}
       </Button>
       <p className="text-sm text-muted-foreground">
-        Tombol ini memastikan hanya kamu yang menyelesaikan konfirmasi. Tautan
-        email tidak akan terpakai sendiri oleh pratinjau di aplikasi email.
+        {isRecovery
+          ? "Tombol ini memastikan hanya kamu yang membuka tautan atur ulang. Tautan email tidak akan terpakai sendiri oleh pratinjau di aplikasi email."
+          : "Tombol ini memastikan hanya kamu yang menyelesaikan konfirmasi. Tautan email tidak akan terpakai sendiri oleh pratinjau di aplikasi email."}
       </p>
     </form>
   );

@@ -3,10 +3,15 @@
 Pemilik: Satria (UI/UX Designer dan DevOps). Branch kerja: `dev-satria`.
 Hanya Satria dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: 1 Des 2026
+Terakhir diperbarui: 5 Des 2026
 
 ## Status terakhir
 
+- WBS 4.12 / Checklist 4.12.1 (`Skenario UAT, fixture dan materi demo sintetis`):
+  - Paket lengkap ditulis di `docs/design/uat-scenarios-and-demo-pack.md` beserta 2 berkas CSV siap unggah (`docs/design/uat-fixtures/kry02-katalog-umkm-sintetis.csv` dan `docs/design/uat-fixtures/kry05-jadwal-bulanan-sintetis.csv`), mencakup 7 persona/akun sintetis lintas peran (`Guest`, `User`, `Partner`, `Moderator`, `Admin`), fixture data terverifikasi terhadap migrasi dan aturan backend `develop`, matriks 15 skenario UAT terpetakan ke `TDD 11` (`T00`..`T16`), naskah usability testing untuk WBS 6.3, dan shot list video demo sintetis 90 detik (`PRD 8.1`) untuk WBS 7.4.
+- WBS 3.6 / Checklist 3.6.1 / Gate G03 (`Validasi pekerjaan nyata dan SOP pembayaran`):
+  - PR #46 (`d9ce5e7`) sudah di-approve Farros dan Iqbal serta di-merge ke `develop`. Paket validasi dan SOP berada di `docs/design/karya-validation-sop.md` (menetapkan jalur fallback resmi **Mode Sandbox Terlabel** `demoOnly: true` / `SANDBOX_FUNDED`, 6 contoh pekerjaan `KRY-01`..`KRY-06`, dan SOP pembayaran manual serta sengketa).
+- Figma (`PULIH-TECHOMFEST`): halaman baru `Email Templates` (`node-id=399-2`) selesai dibuat berisi master component `Email/Header` (Hijau Pulih `#1b5e4a` + logo putih di tengah) dan `Email/Footer` (600px) beserta 2 preview email autentikasi (`Verifikasi Email` dan `Reset Kata Sandi`).
 - Lingkungan lokal: branch `dev-satria` sudah disinkronkan dengan `origin/develop`, `pnpm install --frozen-lockfile` sudah berjalan, `.env` lokal (`apps/api/.env` dan `apps/web/.env.local`) sudah disiapkan, pasangan SSH key `ed25519` lokal untuk VPS DEPA sudah dibuat (private key hanya di laptop lokal), Docker Desktop lokal dan GitHub CLI (`gh`) sudah terpasang.
 - Figma (`PULIH-TECHOMFEST`, URL utama: https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST):
   - WBS 1.2: 2 arah visual pembanding selesai di halaman `Scrapping Design` (Arah A Tenang & Taktil: https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=100-51, Arah B Terukur & Bersih: https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=101-51). Arah A + Logo Konsep 2 (Jeda & Napas) dipilih sementara untuk direview tim.

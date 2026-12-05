@@ -3,7 +3,25 @@
 Pemilik: Farros (Project Lead dan Backend Engineer). Branch kerja: `dev-eln`.
 Hanya Farros dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: 4 Des 2026.
+Terakhir diperbarui: 5 Des 2026.
+
+## Sinkronisasi develop dan refresh graphify
+
+- PR #45 (WBS 4.9) sudah di-merge ke `develop` sebagai merge commit `df7a16f` setelah APPROVED oleh Satria dan Iqbal serta tiga CI hijau. `dev-eln` di-fast-forward ke `df7a16f`, jadi sekarang sama dengan `develop` (termasuk PR #46 dan PR #47 yang sudah masuk).
+- `graphify update .` dijalankan pada `df7a16f`: 4178 node, 11768 edge, 240 komunitas. `graphify-out/graph.json` dan `graphify-out/GRAPH_REPORT.md` sudah di-commit di PR #50. Ekstraksi semantik dokumen belum diulang karena tidak ada kunci Gemini, jadi nama komunitas baru memakai nama hub.
+- WBS 6.1.1 dan 6.1.2 masuk PR #50 (`[6.1] Security hardening suites and P0 concurrency verification`) dengan tiga suite baru di `apps/api/test/`: `security-hardening.e2e-spec.ts`, `security-database.integration.spec.ts`, dan `p0.concurrency.integration.spec.ts`. Hasil yang benar-benar dijalankan: e2e keamanan 4 tes lulus, integrasi P0 dan database 7 tes lulus dalam 34,68 detik pada Supabase dev, `lint` dan `typecheck` exit 0. Status PR masih menunggu review dan CI.
+
+## Serah terima F04+F05 Impor Opsional Pembayaran Karya ke Keuangan WBS 4.9
+
+- WBS 4.9.1 (impor opsional pembayaran Karya `PAID` ke ledger keuangan pribadi dengan konfirmasi eksplisit dan idempotensi sumber) selesai diimplementasikan di `dev-eln` sesuai `PRD FR-04.4 / FR-05.1 / AC-05` dan `TDD 4.5 / 4.6 / 5.2 / 6.2` (tanpa migrasi DB baru; memakai indeks unik parsial `transactions_active_source_uidx` dan kategori sistem `KARYA` dari migrasi `20261204033000_finance_ledger`):
+  - Kontrak API baru di `@pulih/contracts` (`@Roles('USER')`, `no-store`):
+    - `GET /finance/import-karya`: daftar pembayaran Karya terkonfirmasi (`CONFIRMED` / `PAID`) milik pekerja sendiri (maks 50) beserta `demoOnlySnapshot`, `canImport`, dan `importedTransactionId` (`null` jika belum diimpor atau sudah di-void). Privat per pekerja dan tidak pernah dibuka ke mitra.
+    - `POST /finance/import-karya/:paymentId` (`Idempotency-Key` UUID): body `confirmImport: true` (wajib `true`, selain itu `422`), opsional `occurredOn` (default tanggal lokal `confirmedAt` sesuai timezone profil, tolak masa depan `422`), dan opsional `note` (dienkripsi AES-256-GCM, default `Impor Karya: <titleSnapshot>`). Kunci `job_payments` `FOR UPDATE`, tolak asing (`404`), tolak sandbox `demoOnlySnapshot = true` (`422`), tolak belum `CONFIRMED`/`PAID` (`409`). Retry dengan `Idempotency-Key` sama maupun key baru saat transaksi masih aktif mengembalikan transaksi yang sama dengan `alreadyImported: true` tanpa duplikasi.
+  - Hardening tambahan dari catatan review PR #38 dan PR #39:
+    - `POST /finance/transactions/:id/void` kini menolak `replacement` pada transaksi bersumber `KARYA` (`422`) untuk mencegah hitung ganda jika pekerja mengimpor ulang `paymentId` yang sama setelah void polos.
+    - Replay idempotency pada `recordDebtPayment` dan `voidDebtPayment` kini ikut memeriksa kecocokan `payment.debtId === debt.id`.
+  - Iqbal (WBS 4.6 & 4.10 UI): di `/keuangan` (atau panel konfirmasi bayar `/karya/saya`), panggil `GET /finance/import-karya` untuk menampilkan daftar pembayaran Karya terkonfirmasi milik user; nonaktifkan tombol impor untuk item `demoOnlySnapshot === true` (beri label jujur bahwa pekerjaan sandbox tidak masuk catatan keuangan nyata) dan item yang sudah punya `importedTransactionId`; selalu minta centang/konfirmasi eksplisit user sebelum mengirim `{ confirmImport: true }` ke `POST /finance/import-karya/:paymentId`; bila ingin memperbaiki tanggal/catatan transaksi bersumber `KARYA`, arahkan user void tanpa `replacement` lalu impor ulang.
+- Seluruh backend P0 Karya dan Keuangan (WBS 4.1–4.4, 4.7–4.9) selesai. Lanjutan berikutnya: hardening, review PR frontend/infra, dan kesiapan M3 / M4 (termasuk tes konkurensi PostgreSQL nyata di `6.1.2`).
 
 ## Serah terima F05 Keuangan Debt Planner, Pembayaran Atomik, Proyeksi, dan Goal WBS 4.8
 

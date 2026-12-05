@@ -101,6 +101,7 @@ describe("GET /auth/callback", () => {
     expect(location.searchParams.get("token_hash")).toBe("hash-1");
     expect(location.searchParams.get("type")).toBe("email");
     expect(location.searchParams.get("next")).toBe("/dashboard");
+    expect(res.headers.get("cache-control")).toBe("no-store");
   });
 
   it("keeps the recovery destination when forwarding a recovery token", async () => {
@@ -247,6 +248,7 @@ describe("POST /auth/callback", () => {
     expect(res.status).toBe(303);
     expect(res.headers.get("location")).toBe("http://localhost:3000/onboarding");
     expect(res.cookies.get("sb-session")?.value).toBe("cookie-val");
+    expect(res.headers.get("cache-control")).toBe("no-store");
   });
 
   it("routes an expired token to the kedaluwarsa recovery page", async () => {
@@ -282,6 +284,24 @@ describe("POST /auth/callback", () => {
       { token_hash: "hash-3", type: "email" },
       { origin: "https://evil.example", "sec-fetch-site": "cross-site" },
     );
+    const res = await handleAuthCallbackPost(req, factory);
+    expect(res.status).toBe(403);
+    expect(verifyOtp).not.toHaveBeenCalled();
+  });
+
+  it("refuses a post with neither Origin nor Sec-Fetch-Site before touching the token", async () => {
+    const verifyOtp = vi.fn();
+    const factory: CallbackClientFactory = () => ({
+      auth: {
+        exchangeCodeForSession: vi.fn(),
+        verifyOtp,
+      },
+    });
+
+    const req = formRequest("http://localhost:3000/auth/callback", {
+      token_hash: "hash-4",
+      type: "email",
+    });
     const res = await handleAuthCallbackPost(req, factory);
     expect(res.status).toBe(403);
     expect(verifyOtp).not.toHaveBeenCalled();

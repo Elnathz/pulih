@@ -12,6 +12,8 @@ import type { Prisma } from '../../generated/prisma/client.js';
 import type {
   DebtStatus,
   FinancialGoalStatus,
+  JobAssignmentStatus,
+  JobPaymentStatus,
   TransactionDirection,
   TransactionSourceType,
 } from '../../generated/prisma/enums.js';
@@ -26,6 +28,7 @@ import {
 } from './finance-crypto.js';
 import {
   assertOccurredOnAllowed,
+  buildDefaultKaryaImportNote,
   computeDebtProjection,
   computeFinanceSummary,
   computeGoalProgress,
@@ -51,6 +54,7 @@ import type {
   FinanceCategoryItemDto,
   FinanceDebtsQueryDto,
   FinanceGoalsQueryDto,
+  FinanceKaryaImportItemDto,
   FinanceSummaryDto,
   FinanceSummaryQueryDto,
   FinanceTransactionItemDto,
@@ -59,6 +63,8 @@ import type {
   FinancialGoalItemDto,
   GoalAllocationActionResultDto,
   GoalAllocationItemDto,
+  ImportKaryaPaymentDto,
+  ImportKaryaPaymentResultDto,
   RecordDebtPaymentDto,
   RecordGoalAllocationDto,
   UpdateFinancialGoalDto,
@@ -119,6 +125,19 @@ interface LockedGoalRow {
   id: string;
   user_id: string;
   status: FinancialGoalStatus;
+}
+
+interface LockedJobPaymentImportRow {
+  id: string;
+  assignment_id: string;
+  amount_idr: bigint;
+  status: JobPaymentStatus;
+  confirmed_at: Date | null;
+  receiver_id: string;
+  worker_id: string;
+  assignment_status: JobAssignmentStatus;
+  title_snapshot: string;
+  demo_only_snapshot: boolean;
 }
 
 interface DebtPaymentRow {
@@ -457,6 +476,9 @@ export class FinanceService {
         if (locked.source_type === 'DEBT') {
           throw new ConflictException();
         }
+        if (locked.source_type === 'KARYA' && replacement) {
+          throw new UnprocessableEntityException();
+        }
 
         if (replacement) {
           await this.assertValidCategory(
@@ -762,7 +784,12 @@ export class FinanceService {
             where: { id: debtId },
             include: debtInclude,
           });
-          if (!payment || !debt || debt.userId !== actor.profileId) {
+          if (
+            !payment ||
+            !debt ||
+            debt.userId !== actor.profileId ||
+            payment.debtId !== debt.id
+          ) {
             throw new ConflictException();
           }
           return {
@@ -909,7 +936,12 @@ export class FinanceService {
             where: { id: debtId },
             include: debtInclude,
           });
-          if (!payment || !debt || debt.userId !== actor.profileId) {
+          if (
+            !payment ||
+            !debt ||
+            debt.userId !== actor.profileId ||
+            payment.debtId !== debt.id
+          ) {
             throw new ConflictException();
           }
           return {
@@ -1441,6 +1473,287 @@ export class FinanceService {
     );
   }
 
+  async listImportableKaryaPayments(
+    actor: FinanceActor,
+  ): Promise<FinanceKaryaImportItemDto[]> {
+    return this.withDatabase(async () => {
+      const client = this.prisma.getClient();
+      const payments = await client.jobPayment.findMany({
+        where: {
+          receiverId: actor.profileId,
+          status: 'CONFIRMED',
+          assignment: {
+            workerId: actor.profileId,
+            status: 'PAID',
+          },
+        },
+        select: {
+          id: true,
+          assignmentId: true,
+          amountIdr: true,
+          confirmedAt: true,
+          assignment: {
+            select: {
+              titleSnapshot: true,
+              demoOnlySnapshot: true,
+            },
+          },
+        },
+        orderBy: [{ confirmedAt: 'desc' }, { id: 'desc' }],
+        take: 50,
+      });
+
+      const paymentIds = payments.map((p) => p.id);
+      const imported =
+        paymentIds.length > 0
+          ? await client.transaction.findMany({
+              where: {
+                userId: actor.profileId,
+                sourceType: 'KARYA',
+                sourceId: { in: paymentIds },
+                voidedAt: null,
+              },
+              select: {
+                id: true,
+                sourceId: true,
+              },
+            })
+          : [];
+      const importedByPayment = new Map<string, string>();
+      for (const txRow of imported) {
+        if (txRow.sourceId) {
+          importedByPayment.set(txRow.sourceId, txRow.id);
+        }
+      }
+
+      return payments
+        .filter((p): p is typeof p & { confirmedAt: Date } => p.confirmedAt !== null)
+        .map((payment) => {
+          const importedTransactionId = importedByPayment.get(payment.id) ?? null;
+          return {
+            paymentId: payment.id,
+            assignmentId: payment.assignmentId,
+            titleSnapshot: payment.assignment.titleSnapshot,
+            amountIdr: payment.amountIdr.toString(),
+            confirmedAt: payment.confirmedAt.toISOString(),
+            demoOnlySnapshot: payment.assignment.demoOnlySnapshot,
+            canImport:
+              !payment.assignment.demoOnlySnapshot &&
+              importedTransactionId === null,
+            importedTransactionId,
+          };
+        });
+    });
+  }
+
+  async importKaryaPayment(
+    paymentId: string,
+    actor: FinanceActor,
+    input: ImportKaryaPaymentDto,
+    idempotencyKey: string,
+  ): Promise<ImportKaryaPaymentResultDto> {
+    if (input.confirmImport !== true) {
+      throw new UnprocessableEntityException();
+    }
+
+    const now = new Date();
+    const today = localToday(actor.timezone, now);
+    const requestedOccurredOn =
+      input.occurredOn !== undefined ? civilDate(input.occurredOn) : null;
+    if (requestedOccurredOn !== null) {
+      assertOccurredOnAllowed(requestedOccurredOn, today);
+    }
+
+    const trimmedNote = input.note?.trim();
+    const explicitNote =
+      trimmedNote && trimmedNote.length > 0
+        ? sanitizeFinanceText(trimmedNote, 500)
+        : null;
+
+    const requestHash = financeRequestHash([
+      'finance.karya.import',
+      actor.profileId,
+      paymentId,
+      input.confirmImport,
+      requestedOccurredOn ? dateLabel(requestedOccurredOn) : null,
+      explicitNote,
+    ]);
+
+    return this.withDatabase(() =>
+      this.prisma.getClient().$transaction(async (tx) => {
+        const replay = await this.findIdempotentReplay(
+          tx,
+          actor.profileId,
+          idempotencyKey,
+          'finance.karya.import',
+          requestHash,
+          now,
+        );
+        if (replay) {
+          const existing = await tx.transaction.findUnique({
+            where: { id: replay.resourceId },
+            include: { category: { select: categorySelect } },
+          });
+          const payment = await tx.jobPayment.findUnique({
+            where: { id: paymentId },
+            select: { id: true, assignmentId: true, receiverId: true },
+          });
+          if (
+            !existing ||
+            existing.userId !== actor.profileId ||
+            existing.sourceType !== 'KARYA' ||
+            existing.sourceId !== paymentId ||
+            !payment ||
+            payment.receiverId !== actor.profileId
+          ) {
+            throw new ConflictException();
+          }
+          return {
+            transaction: this.toTransactionDto(existing),
+            paymentId: payment.id,
+            assignmentId: payment.assignmentId,
+            alreadyImported: true,
+          };
+        }
+
+        const locked = await this.lockJobPaymentForImport(tx, paymentId);
+        if (
+          !locked ||
+          locked.receiver_id !== actor.profileId ||
+          locked.worker_id !== actor.profileId
+        ) {
+          throw new NotFoundException();
+        }
+        if (locked.demo_only_snapshot) {
+          throw new UnprocessableEntityException();
+        }
+        if (
+          locked.status !== 'CONFIRMED' ||
+          locked.assignment_status !== 'PAID' ||
+          locked.confirmed_at === null
+        ) {
+          throw new ConflictException();
+        }
+        if (locked.amount_idr <= 0n) {
+          throw new UnprocessableEntityException();
+        }
+
+        const existingActive = await tx.transaction.findFirst({
+          where: {
+            userId: actor.profileId,
+            sourceType: 'KARYA',
+            sourceId: locked.id,
+            voidedAt: null,
+          },
+          include: { category: { select: categorySelect } },
+        });
+        if (existingActive) {
+          await tx.idempotencyKey.create({
+            data: {
+              userId: actor.profileId,
+              operation: 'finance.karya.import',
+              key: idempotencyKey,
+              requestHash,
+              resourceId: existingActive.id,
+              resultStatus: 201,
+              expiresAt: new Date(now.getTime() + idempotencyLifetime),
+            },
+          });
+          return {
+            transaction: this.toTransactionDto(existingActive),
+            paymentId: locked.id,
+            assignmentId: locked.assignment_id,
+            alreadyImported: true,
+          };
+        }
+
+        const karyaCategory = await tx.transactionCategory.findFirst({
+          where: {
+            userId: null,
+            code: 'KARYA',
+            direction: 'INCOME',
+            active: true,
+          },
+        });
+        if (!karyaCategory) {
+          throw new ServiceUnavailableException();
+        }
+
+        const confirmedLocalDate = localToday(
+          actor.timezone,
+          locked.confirmed_at,
+        );
+        const effectiveOccurredOn =
+          requestedOccurredOn ??
+          (confirmedLocalDate.getTime() > today.getTime()
+            ? today
+            : confirmedLocalDate);
+        assertOccurredOnAllowed(effectiveOccurredOn, today);
+
+        const transactionId = randomUUID();
+        const effectiveNote =
+          explicitNote ?? buildDefaultKaryaImportNote(locked.title_snapshot);
+        const noteCiphertext = encryptFinanceNote(
+          effectiveNote,
+          actor.profileId,
+          transactionId,
+        );
+
+        const created = await tx.transaction.create({
+          data: {
+            id: transactionId,
+            userId: actor.profileId,
+            categoryId: karyaCategory.id,
+            direction: 'INCOME',
+            amountIdr: locked.amount_idr,
+            occurredOn: effectiveOccurredOn,
+            noteCiphertext,
+            sourceType: 'KARYA',
+            sourceId: locked.id,
+            replacementOf: null,
+          },
+          include: { category: { select: categorySelect } },
+        });
+
+        await tx.idempotencyKey.create({
+          data: {
+            userId: actor.profileId,
+            operation: 'finance.karya.import',
+            key: idempotencyKey,
+            requestHash,
+            resourceId: created.id,
+            resultStatus: 201,
+            expiresAt: new Date(now.getTime() + idempotencyLifetime),
+          },
+        });
+
+        await tx.auditLog.create({
+          data: {
+            actorId: actor.profileId,
+            action: 'finance.karya.imported',
+            entityType: 'transaction',
+            entityId: created.id,
+            requestId: actor.requestId,
+            occurredAt: now,
+            metadata: {
+              paymentId: locked.id,
+              assignmentId: locked.assignment_id,
+              sourceType: 'KARYA',
+              confirmImport: true,
+            },
+          },
+        });
+
+        return {
+          transaction: this.toTransactionDto(created),
+          paymentId: locked.id,
+          assignmentId: locked.assignment_id,
+          alreadyImported: false,
+        };
+      }),
+    );
+  }
+
   private validateCreateInput(input: CreateTransactionDto, today: Date) {
     const amountIdr = parsePositiveIdr(input.amountIdr);
     const occurredOn = civilDate(input.occurredOn);
@@ -1526,6 +1839,30 @@ export class FinanceService {
       FROM pulih_private.financial_goals g
       WHERE g.id = ${goalId}::uuid
       FOR UPDATE OF g
+    `;
+    return rows[0] ?? null;
+  }
+
+  private async lockJobPaymentForImport(
+    tx: Prisma.TransactionClient,
+    paymentId: string,
+  ): Promise<LockedJobPaymentImportRow | null> {
+    const rows = await tx.$queryRaw<LockedJobPaymentImportRow[]>`
+      SELECT
+        jp.id,
+        jp.assignment_id,
+        jp.amount_idr,
+        jp.status,
+        jp.confirmed_at,
+        jp.receiver_id,
+        ja.worker_id,
+        ja.status AS assignment_status,
+        ja.title_snapshot,
+        ja.demo_only_snapshot
+      FROM pulih_private.job_payments jp
+      JOIN pulih_private.job_assignments ja ON ja.id = jp.assignment_id
+      WHERE jp.id = ${paymentId}::uuid
+      FOR UPDATE OF jp
     `;
     return rows[0] ?? null;
   }

@@ -14,8 +14,8 @@ export default function KonfirmasiEmailPage() {
           Satu langkah lagi
         </h1>
         <p className="text-sm text-muted-foreground">
-          Tekan tombol di bawah untuk menyelesaikan verifikasi akun dan masuk ke
-          Pulih.
+          Tekan tombol di bawah untuk melanjutkan. Verifikasi akun dan atur ulang
+          kata sandi sama-sama lewat halaman ini.
         </p>
       </div>
 
