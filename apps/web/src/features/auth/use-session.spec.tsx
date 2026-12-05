@@ -86,4 +86,22 @@ describe("useSession", () => {
     expect(result.current.status).toBe("keluar");
     expect(result.current.accessToken).toBeNull();
   });
+
+  it("falls back to keluar instead of hanging on memuat when getUser fails", async () => {
+    getUser.mockRejectedValue(new Error("network"));
+    getSession.mockResolvedValue({ data: { session: null } });
+    const { result } = renderHook(() => useSession());
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.status).toBe("keluar");
+  });
+
+  it("falls back to keluar when the session read fails after a user is found", async () => {
+    getUser.mockResolvedValue({ data: { user: USER } });
+    getSession.mockRejectedValue(new Error("network"));
+    const { result } = renderHook(() => useSession());
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.status).toBe("keluar");
+  });
 });
