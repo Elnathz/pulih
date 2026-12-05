@@ -15,6 +15,11 @@ import { getSignedDownloadUrl } from "./upload";
 
 interface SubmissionHistoryProps {
   assignment: KaryaAssignment;
+  /**
+   * Whose view this trail is shown in. The empty copy and review wording differ
+   * for the partner panel (`WBS 4.6`); data itself is identical.
+   */
+  perspective?: "worker" | "partner";
 }
 
 function formatBytes(value: string): string {
@@ -29,17 +34,25 @@ function formatBytes(value: string): string {
  * Versioned submission trail with the partner's decision per version. Signed
  * download links are minted on click and never stored (`TDD 8`, `AGENTS 10`).
  */
-export function SubmissionHistory({ assignment }: SubmissionHistoryProps) {
+export function SubmissionHistory({
+  assignment,
+  perspective = "worker",
+}: SubmissionHistoryProps) {
   const submissions = assignment.submissions ?? [];
   const [pendingKey, setPendingKey] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
+  const isPartner = perspective === "partner";
 
   if (submissions.length === 0) {
     return (
       <EmptyState
         icon={<FileText className="h-5 w-5" aria-hidden="true" />}
         title="Belum ada hasil terkirim"
-        description="Hasil yang kamu kirim akan tercatat di sini beserta catatan tinjauan mitra."
+        description={
+          isPartner
+            ? "Hasil pekerja muncul di sini setelah mereka mengirim pekerjaan."
+            : "Hasil yang kamu kirim akan tercatat di sini beserta catatan tinjauan mitra."
+        }
       />
     );
   }
@@ -105,7 +118,7 @@ export function SubmissionHistory({ assignment }: SubmissionHistoryProps) {
                         type="button"
                         variant="ghost"
                         size="sm"
-                        className="min-h-9"
+                        className="min-h-11"
                         disabled={pendingKey === key}
                         onClick={() => void openFile(file.objectKey, key)}
                       >
@@ -121,7 +134,7 @@ export function SubmissionHistory({ assignment }: SubmissionHistoryProps) {
             {submission.review ? (
               <div className="flex flex-col gap-1 rounded-md border border-border bg-secondary px-3 py-2 text-secondary-foreground">
                 <p className="flex flex-wrap items-center gap-2 text-xs font-medium">
-                  Tinjauan mitra
+                  {isPartner ? "Tinjauanmu" : "Tinjauan mitra"}
                   <Badge variant="outline">
                     {reviewDecisionLabel(submission.review.decision)}
                   </Badge>
@@ -135,7 +148,7 @@ export function SubmissionHistory({ assignment }: SubmissionHistoryProps) {
               </div>
             ) : (
               <p className="text-xs text-muted-foreground">
-                Menunggu tinjauan mitra.
+                {isPartner ? "Belum kamu tinjau." : "Menunggu tinjauan mitra."}
               </p>
             )}
           </li>

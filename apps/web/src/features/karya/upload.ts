@@ -23,8 +23,16 @@ export interface UploadedFile {
 
 function limitsFor(purpose: UploadPurpose) {
   return purpose === "KARYA_SUBMISSION"
-    ? { maxBytes: SUBMISSION_MAX_BYTES, allowed: SUBMISSION_MIMES }
-    : { maxBytes: PAYMENT_PROOF_MAX_BYTES, allowed: PAYMENT_PROOF_MIMES };
+    ? {
+        maxBytes: SUBMISSION_MAX_BYTES,
+        allowed: SUBMISSION_MIMES,
+        formatHint: "PDF, PNG, JPEG, TXT, atau CSV",
+      }
+    : {
+        maxBytes: PAYMENT_PROOF_MAX_BYTES,
+        allowed: PAYMENT_PROOF_MIMES,
+        formatHint: "PDF, PNG, atau JPEG",
+      };
 }
 
 /**
@@ -35,10 +43,10 @@ export function uploadValidationError(
   purpose: UploadPurpose,
   file: File,
 ): string | null {
-  const { maxBytes, allowed } = limitsFor(purpose);
+  const { maxBytes, allowed, formatHint } = limitsFor(purpose);
   const mime = file.type.toLowerCase();
   if (!allowed.includes(mime)) {
-    return "Jenis berkas tidak didukung. Pakai PDF, PNG, JPEG, TXT, atau CSV sesuai jenis berkas.";
+    return `Jenis berkas tidak didukung. Pakai ${formatHint} sesuai jenis berkas.`;
   }
   if (file.size < 1) {
     return "Berkas kosong, pilih berkas lain.";

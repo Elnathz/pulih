@@ -160,7 +160,7 @@ export function AssignmentWorkspace() {
 
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="outline">{assignment.fundingLabel}</Badge>
-                  {assignment.fundingStatusSnapshot === "SANDBOX_FUNDED" ? (
+                  {assignment.demoOnlySnapshot ? (
                     <Badge variant="outline">Sandbox demo</Badge>
                   ) : null}
                 </div>

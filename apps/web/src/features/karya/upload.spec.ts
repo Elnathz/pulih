@@ -46,6 +46,22 @@ describe("upload validation", () => {
     );
   });
 
+  it("names only the formats each purpose actually accepts", () => {
+    const submission = uploadValidationError(
+      "KARYA_SUBMISSION",
+      makeFile("hasil.exe", "application/x-msdownload"),
+    );
+    expect(submission).toContain("PDF, PNG, JPEG, TXT, atau CSV");
+    expect(submission).not.toContain("PDF, PNG, atau JPEG");
+
+    const proof = uploadValidationError(
+      "KARYA_PAYMENT_PROOF",
+      makeFile("bukti.gif", "image/gif"),
+    );
+    expect(proof).toContain("PDF, PNG, atau JPEG");
+    expect(proof).not.toContain("TXT");
+  });
+
   it("rejects files over the per-purpose size cap", () => {
     const bigSubmission = makeFile("hasil.pdf", "application/pdf", 10_485_761);
     expect(
