@@ -14,9 +14,11 @@ Kondisi aktual per 6 Desember 2026 (diverifikasi lewat `supabase_mcp`):
 - Region saat ini: `ap-northeast-1` (Tokyo).
 - Migrasi terpasang: `0` (masih kosong sepenuhnya).
 
-Keputusan yang wajib disepakati Farros dan Satria sebelum migrasi pertama:
-- Hasil WBS `6.5` membuktikan sisa latensi p95 di staging (`1,35s` read / `2,13s` mutasi) berasal dari RTT lintas benua VPS DEPA ke Supabase Sydney (`ap-southeast-2`).
-- Satria perlu mengukur RTT dari VPS DEPA ke `db.nhcyqfrwahpmjenxcdbp.supabase.co` (Tokyo) sebelum WBS `7.2`. Karena `pulih-production` masih `0` migrasi, bila RTT Tokyo di atas `60 ms` dan kuota proyek memungkinkan, buat proyek produksi baru di `ap-southeast-1` (Singapura) sebelum menjalankan migrasi pertama.
+Keputusan region (diverifikasi pengukuran TCP connect 3 sampel per host dari VPS DEPA pada 6 Desember 2026 oleh Satria di Issue #58, port pooler `6543`):
+- `Pooler Sydney 6543` (`pulih-development`, staging): `min 124,1 ms` / `avg 126,2 ms`.
+- `Pooler Tokyo 6543` (`pulih-production` saat ini, `0` migrasi): `min 97,7 ms` / `avg 107,9 ms` (melewati ambang `60 ms`).
+- `Pooler Singapore 6543` (`ap-southeast-1`): `min 30,4 ms` / `avg 74,3 ms` (>3x lebih cepat dari Tokyo dan ~4x dari Sydney).
+- Keputusan resmi (`D-033`, Issue #58): pindah proyek produksi baru ke **`ap-southeast-1` (Singapura)** sebelum migrasi pertama WBS `7.2` dijalankan (hapus proyek Tokyo yang masih `0` migrasi jika kuota proyek gratis terbatas).
 
 ## 2. Inventaris 15 Migrasi Prisma yang Diaudit (Urutan Wajib)
 
@@ -63,9 +65,9 @@ Status penguncian per 6 Desember 2026:
 - [x] Gate G02 (`F09 Kenali Diri`): resmi dikunci pada `REFLECTION_ONLY` tanpa skor klinis (`D-032`, Issue #51, PR #53 & PR #55).
 - [x] Gate G03 (`F04 Karya`): resmi dikunci pada Mode Sandbox Terlabel (`demoOnly: true`, `SANDBOX_FUNDED`, impor ke Keuangan ditolak `422`, `D-031`, PR #46 & PR #55).
 - [x] Gagasan Asisten FAQ AI: resmi ditolak dari scope kompetisi dan ditutup ke pasca-final (Issue #54).
-- [ ] Scope freeze P1: konfirmasi akhir bahwa seluruh item P1 (`WBS 5.1`, `5.3`, `5.4`, `5.7`, `5.9`, `5.11`, serta Google OAuth #35 bila belum teruji penuh) dibekukan di luar submission 18 Desember 2026 agar fokus 100% pada kualitas P0.
+- [x] Scope freeze P1 (`D-033`, Issue #58): seluruh item P1 (`WBS 5.1`, `5.3`, `5.4`, `5.7`, `5.9`, `5.11`, serta Google OAuth #35 bila belum teruji penuh sebelum freeze) resmi dibekukan di luar submission 18 Desember 2026 agar kapasitas tim 100% fokus pada kualitas P0 (`WBS 4.10`, `4.11`, `6.2`-`6.4`, `7.1`-`7.5`).
 - [ ] Kill switch `pulih_private.feature_flags.community_write_enabled`: tetap `false` secara bawaan saat deploy awal; hanya boleh diaktifkan jika petugas moderator tim aktif memantau antrean (`PRD 3.2`, `AGENTS 9`).
-- [ ] Finalisasi naskah legal (`2026-11-30-v1` atau versi rilis): ubah `statusNote` dari `"Draf untuk review tim"` menjadi status aktif di `docs/legal/*.md` dan `apps/web/src/features/legal/legal-documents.ts` secara serentak, lalu setel `CONSENT_CURRENT_VERSIONS` produksi memakai URL HTTPS domain produksi final.
+- [x] Finalisasi naskah legal (`2026-11-30-v1`): `statusNote` diubah dari draf menjadi aktif untuk demo kompetisi TECHCOMFEST 2027 dan bagian retensi diselaraskan dengan `TDD 8.1` di `docs/legal/*.md` serta `apps/web/src/features/legal/legal-documents.ts` lengkap dengan tes sinkronisasi otomatis. Tinggal menyetel `CONSENT_CURRENT_VERSIONS` produksi memakai URL HTTPS domain produksi final saat WBS `7.2`.
 
 ## 5. Checklist Approval Rilis (`develop` -> `main`) dan Rollback
 
@@ -75,6 +77,7 @@ Prasyarat wajib hijau sebelum Farros menandatangani persetujuan rilis WBS `7.1`:
 - [ ] WBS `6.2` (Playwright E2E P0, Iqbal) lulus.
 - [ ] WBS `6.3` (UAT 5 penguji sintetis, Satria): nol bug kritikal terbuka.
 - [ ] WBS `6.4` (Backup terenkripsi, restore terisolasi, dan uji rollback image digest sebelumnya di VPS DEPA, Satria) selesai dengan bukti tertulis.
-- [ ] Issue #42 dan Issue #44 tertutup dengan bukti uji registrasi + consent live di staging.
-- [ ] Rahasia produksi terpisah total dari dev/staging (`DATABASE_URL`, `DIRECT_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `APP_ENCRYPTION_KEY`, `APP_HMAC_KEY`, `CORS_ORIGIN`, `NEXT_PUBLIC_*`), tidak ada secret di repo atau bundle klien (`PRD NFR-06`).
+- [x] Issue #42 tertutup dengan bukti uji registrasi + consent live di staging (WBS `1.9` disetujui `Selesai`).
+- [ ] Follow-up #56 (prefill nama samaran, auto-detect zona waktu tanpa dropdown jam, dan copy panduan akses tanpa akun usia di bawah 18 tahun) selesai sesudah WBS `4.10`, plus verifikasi ulang proyek produksi `ap-southeast-1` oleh Satria pada WBS `7.2`.
+- [ ] Rahasia produksi terpisah total dari dev/staging (`DATABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `APP_ENCRYPTION_KEY`, `REPORT_HMAC_KEY`, `CORS_ORIGINS`, `NEXT_PUBLIC_*`), tidak ada secret di repo atau bundle klien (`PRD NFR-06`). `DIRECT_URL` hanya dipakai pada langkah migrasi terkendali dan tidak dimasukkan ke `/opt/pulih/api.env` milik container runtime (`D-014`).
 - [ ] Rencana rollback produksi tercatat dan teruji: rollback container ke image digest GHCR sebelumnya via `compose.prod.yml` dan restore backup PostgreSQL bila terjadi insiden pasca-cutover (migrasi 1-15 bersifat additive/expand-only).

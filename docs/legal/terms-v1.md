@@ -1,7 +1,7 @@
 # Ketentuan Layanan Pulih
 
 Versi: `2026-11-30-v1`
-Status: Draf untuk review tim. Tanggal berlaku ditetapkan saat versi ini diaktifkan.
+Status: Aktif untuk demo dan evaluasi kompetisi TECHCOMFEST 2027 (berlaku sejak 6 Desember 2026).
 
 Dokumen ini mengatur penggunaan demo Pulih. Setelah memverifikasi email, kamu dapat membuka Ketentuan Layanan dan Kebijakan Privasi sebelum memberikan persetujuan untuk masing-masing dokumen saat menyiapkan akun.
 
@@ -15,7 +15,7 @@ Pulih pada tahap ini disiapkan untuk demo kompetisi TECHCOMFEST 2027. Gunakan na
 
 Pulih bukan layanan medis, bukan alat diagnosis, bukan layanan terapi psikologis, dan bukan pengganti dokter, psikolog, psikiater, atau tenaga kesehatan profesional.
 
-- Jeda memakai panduan berbasis aturan yang harus ditinjau sebelum fitur dibuka. Pulih tidak menggunakan AI untuk memberi diagnosis atau terapi.
+- Jeda memakai panduan bantu diri non-klinis dasar berbasis aturan deterministik dengan penanda eksplisit belum ditinjau profesional klinis (D-026). Pulih tidak menggunakan AI untuk memberi diagnosis atau terapi.
 - Fitur Skrining membantu refleksi diri. Skrining anonim diproses di perangkat pengguna dan tidak menghasilkan diagnosis medis. Tanpa instrumen dan tinjauan profesional yang disetujui, sistem hanya menampilkan refleksi tanpa skor klinis dan rujukan resmi.
 - Dalam keadaan darurat atau krisis berat, segera hubungi layanan darurat atau kanal bantuan resmi yang tersedia di wilayahmu.
 
