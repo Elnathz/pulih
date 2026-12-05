@@ -41,6 +41,21 @@ const SUSPEND_REASONS = KARYA_REASONS.filter((reason) =>
   ),
 );
 
+/**
+ * Which decisions the API accepts from each partner status (`decidePartner` in
+ * `karya.service.ts`). Offering a same-status decision would only produce a 409,
+ * and a `VERIFIED` partner could otherwise never be suspended.
+ */
+function decisionsForStatus(status: string | undefined): PartnerDecision[] {
+  if (status === "VERIFIED") return ["SUSPEND"];
+  if (status === "SUSPENDED") return ["APPROVE"];
+  return ["APPROVE", "SUSPEND"];
+}
+
+function defaultReasonForDecision(decision: PartnerDecision): KaryaReasonCode {
+  return decision === "APPROVE" ? "PARTNER_VERIFIED" : "PARTNER_SUSPENDED";
+}
+
 interface PartnerPanelProps {
   userId: string | null;
 }
@@ -147,21 +162,19 @@ export function PartnerPanel({ userId }: PartnerPanelProps) {
                     Alasan terakhir: {karyaReasonLabel(partner.reviewReasonCode)}
                   </p>
                 ) : null}
-                {partner.status !== "VERIFIED" ? (
-                  <div className="border-t border-border pt-3">
-                    <Button
-                      type="button"
-                      size="sm"
-                      className="min-h-11"
-                      onClick={() => {
-                        decide.reset();
-                        setTarget(partner);
-                      }}
-                    >
-                      Tinjau mitra
-                    </Button>
-                  </div>
-                ) : null}
+                <div className="border-t border-border pt-3">
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="min-h-11"
+                    onClick={() => {
+                      decide.reset();
+                      setTarget(partner);
+                    }}
+                  >
+                    {partner.status === "VERIFIED" ? "Suspend mitra" : "Tinjau mitra"}
+                  </Button>
+                </div>
               </article>
             </li>
           ))}
@@ -222,12 +235,17 @@ function PartnerDecisionDialog({
   errorMessage,
   onSubmit,
 }: PartnerDecisionDialogProps) {
-  const [decision, setDecision] = React.useState<PartnerDecision>("APPROVE");
+  const decisions = React.useMemo(
+    () => decisionsForStatus(partner?.status),
+    [partner?.status],
+  );
+  const [decision, setDecision] = React.useState<PartnerDecision>(decisions[0] ?? "APPROVE");
   const [reasonCode, setReasonCode] = React.useState<KaryaReasonCode>(
-    "PARTNER_VERIFIED",
+    defaultReasonForDecision(decisions[0] ?? "APPROVE"),
   );
 
   const reasons = decision === "APPROVE" ? APPROVE_REASONS : SUSPEND_REASONS;
+  const suspendOnly = decisions.length === 1 && decisions[0] === "SUSPEND";
 
   return (
     <Dialog
@@ -238,7 +256,7 @@ function PartnerDecisionDialog({
     >
       <DialogContent>
         <div className="flex flex-col gap-1">
-          <DialogTitle>Tinjau mitra</DialogTitle>
+          <DialogTitle>{suspendOnly ? "Suspend mitra" : "Tinjau mitra"}</DialogTitle>
           <DialogDescription>
             {partner
               ? `${partner.displayName} · status sekarang ${partnerStatusLabel(partner.status)}. Keputusan tercatat di audit log.`
@@ -261,15 +279,26 @@ function PartnerDecisionDialog({
             <Select
               id="partner-decision"
               value={decision}
+              disabled={decisions.length === 1}
               onChange={(event) => {
                 const next = event.target.value as PartnerDecision;
                 setDecision(next);
-                setReasonCode(next === "APPROVE" ? "PARTNER_VERIFIED" : "PARTNER_SUSPENDED");
+                setReasonCode(defaultReasonForDecision(next));
               }}
             >
-              <option value="APPROVE">Setujui sebagai mitra</option>
-              <option value="SUSPEND">Suspend mitra</option>
+              {decisions.map((value) => (
+                <option key={value} value={value}>
+                  {value === "APPROVE" ? "Setujui sebagai mitra" : "Suspend mitra"}
+                </option>
+              ))}
             </Select>
+            {decisions.length === 1 ? (
+              <p className="text-xs text-muted-foreground">
+                {suspendOnly
+                  ? "Mitra ini sudah terverifikasi. Satu-satunya perubahan status yang tersedia adalah suspend."
+                  : "Mitra ini sedang disuspend. Satu-satunya perubahan status yang tersedia adalah menyetujui kembali."}
+              </p>
+            ) : null}
           </div>
 
           <div className="flex flex-col gap-1.5">
