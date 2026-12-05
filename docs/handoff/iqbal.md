@@ -289,7 +289,7 @@ Commit `98064d9` di `dev-iqbal`. Melengkapi placeholder `/admin` dengan empat al
 
 ## WBS 4.5.1 Daftar & Detail Karya (`/karya`, `/karya/[id]`) — 5 Des
 
-Commit `3781e4c` di `dev-iqbal`. UI sendiri sesuai `D-030`, tanpa perubahan kontrak API.
+Commit `021d6e0` di `dev-iqbal` (PR #41). UI sendiri sesuai `D-030`, tanpa perubahan kontrak API.
 
 - `apps/web/src/lib/api/idempotency.ts`: helper `useIdempotencyKeys` (satu UUID per signature payload, `reset()` setelah sukses) — pola yang sama dipakai form check-in, sekarang dipakai bersama.
 - `apps/web/src/features/karya/`:
@@ -306,7 +306,7 @@ Commit `3781e4c` di `dev-iqbal`. UI sendiri sesuai `D-030`, tanpa perubahan kont
 
 ## WBS 4.5.2 Editor Pekerjaan Mitra (`/partner`) — 5 Des
 
-Commit `ddb7234` di `dev-iqbal`.
+Commit `38dc224` di `dev-iqbal` (PR #41).
 
 - `apps/web/src/features/karya/partner/`:
   - `partner-schema.ts`: mirror `CreatePartnerJobDto`/`UpdatePartnerJobDto` (batas `JOB_LIMITS`), konversi `datetime-local` WIB `<->` RFC3339 (`+07:00`), `toCreatePayload`, `toUpdatePayload` (kirim `revision`, tanpa `demoOnly`).
