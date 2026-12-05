@@ -31,7 +31,7 @@ export const TERMS_DOCUMENT: LegalDocumentContent = {
   title: "Ketentuan Layanan Pulih",
   version: "2026-11-30-v1",
   statusNote:
-    "Draf untuk review tim. Tanggal berlaku ditetapkan saat versi ini diaktifkan.",
+    "Aktif untuk demo dan evaluasi kompetisi TECHCOMFEST 2027 (berlaku sejak 6 Desember 2026).",
   intro:
     "Dokumen ini mengatur penggunaan demo Pulih. Setelah memverifikasi email, kamu dapat membuka Ketentuan Layanan dan Kebijakan Privasi sebelum memberikan persetujuan untuk masing-masing dokumen saat menyiapkan akun.",
   siblingHref: "/privasi",
@@ -52,7 +52,7 @@ export const TERMS_DOCUMENT: LegalDocumentContent = {
         "Pulih bukan layanan medis, bukan alat diagnosis, bukan layanan terapi psikologis, dan bukan pengganti dokter, psikolog, psikiater, atau tenaga kesehatan profesional.",
       ],
       bullets: [
-        "Jeda memakai panduan berbasis aturan yang harus ditinjau sebelum fitur dibuka. Pulih tidak menggunakan AI untuk memberi diagnosis atau terapi.",
+        "Jeda memakai panduan bantu diri non-klinis dasar berbasis aturan deterministik dengan penanda eksplisit belum ditinjau profesional klinis (D-026). Pulih tidak menggunakan AI untuk memberi diagnosis atau terapi.",
         "Fitur Skrining membantu refleksi diri. Skrining anonim diproses di perangkat pengguna dan tidak menghasilkan diagnosis medis. Tanpa instrumen dan tinjauan profesional yang disetujui, sistem hanya menampilkan refleksi tanpa skor klinis dan rujukan resmi.",
         "Dalam keadaan darurat atau krisis berat, segera hubungi layanan darurat atau kanal bantuan resmi yang tersedia di wilayahmu.",
       ],
@@ -144,7 +144,7 @@ export const PRIVACY_DOCUMENT: LegalDocumentContent = {
   title: "Kebijakan Privasi Pulih",
   version: "2026-11-30-v1",
   statusNote:
-    "Draf untuk review tim. Tanggal berlaku ditetapkan saat versi ini diaktifkan.",
+    "Aktif untuk demo dan evaluasi kompetisi TECHCOMFEST 2027 (berlaku sejak 6 Desember 2026).",
   intro:
     "Kebijakan Privasi ini menjelaskan data apa saja yang dikumpulkan Pulih, bagaimana data tersebut digunakan dan dilindungi, serta hak pengguna atas datanya.",
   siblingHref: "/ketentuan",
@@ -243,9 +243,9 @@ export const PRIVACY_DOCUMENT: LegalDocumentContent = {
       id: "penyimpanan-penghapusan",
       heading: "7. Penyimpanan dan penghapusan",
       paragraphs: [
-        "Pulih memakai data akun demo untuk menjalankan dan memeriksa alur akun. Riwayat persetujuan digunakan untuk audit dan bisa memerlukan masa simpan yang berbeda dari data profil. Permintaan hapus ditangani dengan memperhatikan kebutuhan audit dan kewajiban penyimpanan yang berlaku.",
+        "Pulih memakai data sintetis akun demo untuk menjalankan dan menguji alur aplikasi kompetisi TECHCOMFEST 2027. Data skrining anonim hanya diproses di memori peramban tanpa catatan server. Data pemulihan dan keuangan personal disimpan sampai pengguna mengajukan permintaan penghapusan terverifikasi (target pembersihan maksimal 30 hari), sedangkan metadata audit dan moderasi tanpa teks sensitif disimpan paling lama 180 hari (default rekayasa pilot sintetis, TDD bagian 8.1).",
       ],
-      note: "Sebelum aktivasi, pengelola perlu mengonfirmasi dasar pemrosesan, jangka waktu pemrosesan dan retensi data akun serta audit, daftar penyedia yang aktif, dan prosedur penanganan permintaan sesuai usulan teknis (TDD bagian 8.1).",
+      note: "Setelah periode evaluasi dan final kompetisi TECHCOMFEST 2027 selesai, data uji sintetis pada lingkungan demo dapat dibersihkan secara berkala oleh pengelola.",
     },
     {
       id: "perubahan-kontak",

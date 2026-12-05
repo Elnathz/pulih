@@ -12,6 +12,12 @@ Terakhir diperbarui: 6 Des 2026.
   - `public_reads_mix`: `192,0 rps` (+64%), `p95 = 232,6 ms` (-44%, lulus `< 500 ms`).
   - `authed_reads_mix`: `32,6 rps` (+196%), `p50 = 444,6 ms` (-74%), `p95 = 1.348,6 ms` (-45%).
   - `authed_finance_mutation`: `13,0 rps` (+113%), `p50 = 1.270,9 ms` (-58%), `p95 = 2.129,3 ms` (-44%).
+- PR #57 (hasil ukur ulang WBS 6.5 dan checklist WBS 7.1) sudah `APPROVED` Satria dan di-merge ke `develop` (`79d4c47`); Issue #42 dan Issue #44 sudah ditutup dan WBS `1.9` disetujui ke `Selesai` untuk diperbarui Iqbal di sheet.
+- Tindak lanjut WBS `7.1` dan `7.5` pada `dev-eln`:
+  - `D-033` dicatat di `docs/decisions.md` (Scope Freeze P1 + keputusan pindah `pulih-production` ke `ap-southeast-1` Singapura berdasarkan RTT nyata VPS DEPA di Issue #58: Sydney `124 ms`, Tokyo `98 ms`, Singapura `30 ms`).
+  - `docs/release/wbs-7-1-production-readiness.md` diperbarui dengan angka RTT nyata dan perbaikan nama env (`REPORT_HMAC_KEY`, `CORS_ORIGINS`, `DIRECT_URL` tidak masuk runtime).
+  - Naskah legal (`docs/legal/terms-v1.md`, `docs/legal/privacy-v1.md`, `apps/web/src/features/legal/legal-documents.ts`) difinalisasi dari status draf ke aktif kompetisi TECHCOMFEST 2027 (selaras `D-026` dan `TDD 8.1`) dengan tes sinkronisasi otomatis baru di `apps/web/src/app/(public)/legal-routes.spec.tsx`.
+  - `README.md` root diperbarui menyeluruh dari versi WBS 1.5 menjadi dokumentasi siap-juri (`WBS 7.5`, dengan placeholder jujur untuk URL produksi WBS 7.2 dan video demo WBS 7.4).
 - Checklist kesiapan produksi, audit 15 migrasi Prisma, audit `pulih-production` (`nhcyqfrwahpmjenxcdbp`), tindak lanjut Security Advisor, dan gerbang scope freeze P0 untuk WBS `7.1` ditulis di `docs/release/wbs-7-1-production-readiness.md`.
 - Keputusan tim di GitHub:
   - Issue #54 (Gagasan Asisten FAQ AI): ditutup dengan konsensus bulat ditunda ke pasca-final (setelah 27 Januari 2027).
