@@ -36,6 +36,7 @@ import {
   FinanceCategoryListEnvelopeDto,
   FinanceDebtsQueryDto,
   FinanceGoalsQueryDto,
+  FinanceKaryaImportListEnvelopeDto,
   FinanceSummaryEnvelopeDto,
   FinanceSummaryQueryDto,
   FinanceTransactionEnvelopeDto,
@@ -44,6 +45,8 @@ import {
   FinancialGoalEnvelopeDto,
   FinancialGoalListEnvelopeDto,
   GoalAllocationActionEnvelopeDto,
+  ImportKaryaPaymentDto,
+  ImportKaryaPaymentEnvelopeDto,
   RecordDebtPaymentDto,
   RecordGoalAllocationDto,
   UpdateFinancialGoalDto,
@@ -140,6 +143,39 @@ export class FinanceController {
     return {
       data: await this.finance.voidTransaction(
         id,
+        actorOf(request),
+        input,
+        requireIdempotencyKey(key),
+      ),
+    };
+  }
+
+  @Get('import-karya')
+  @ApiOkResponse({ type: FinanceKaryaImportListEnvelopeDto })
+  async listImportableKaryaPayments(
+    @Req() request: FinanceRequest,
+  ): Promise<FinanceKaryaImportListEnvelopeDto> {
+    return {
+      data: await this.finance.listImportableKaryaPayments(actorOf(request)),
+    };
+  }
+
+  @Post('import-karya/:paymentId')
+  @ApiHeader({
+    name: 'Idempotency-Key',
+    required: true,
+    schema: { type: 'string', format: 'uuid' },
+  })
+  @ApiCreatedResponse({ type: ImportKaryaPaymentEnvelopeDto })
+  async importKaryaPayment(
+    @Param('paymentId', ParseUUIDPipe) paymentId: string,
+    @Req() request: FinanceRequest,
+    @Headers('idempotency-key') key: string | undefined,
+    @Body() input: ImportKaryaPaymentDto,
+  ): Promise<ImportKaryaPaymentEnvelopeDto> {
+    return {
+      data: await this.finance.importKaryaPayment(
+        paymentId,
         actorOf(request),
         input,
         requireIdempotencyKey(key),

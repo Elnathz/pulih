@@ -698,3 +698,74 @@ export class GoalAllocationActionEnvelopeDto {
   @ApiProperty({ type: () => GoalAllocationActionResultDto })
   data!: GoalAllocationActionResultDto;
 }
+
+export class ImportKaryaPaymentDto {
+  @ApiProperty({
+    type: Boolean,
+    description:
+      'Konfirmasi eksplisit pekerja untuk mengimpor pembayaran Karya terkonfirmasi ke catatan keuangan pribadi. Wajib true.',
+  })
+  @IsBoolean()
+  confirmImport!: boolean;
+
+  @ApiPropertyOptional({ type: String, format: 'date', example: '2026-12-04' })
+  @IsOptional()
+  @Matches(datePattern)
+  occurredOn?: string;
+
+  @ApiPropertyOptional({ type: String, maxLength: 500 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  note?: string;
+}
+
+export class ImportKaryaPaymentResultDto {
+  @ApiProperty({ type: () => FinanceTransactionItemDto })
+  transaction!: FinanceTransactionItemDto;
+
+  @ApiProperty({ type: String, format: 'uuid' })
+  paymentId!: string;
+
+  @ApiProperty({ type: String, format: 'uuid' })
+  assignmentId!: string;
+
+  @ApiProperty({ type: Boolean })
+  alreadyImported!: boolean;
+}
+
+export class ImportKaryaPaymentEnvelopeDto {
+  @ApiProperty({ type: () => ImportKaryaPaymentResultDto })
+  data!: ImportKaryaPaymentResultDto;
+}
+
+export class FinanceKaryaImportItemDto {
+  @ApiProperty({ type: String, format: 'uuid' })
+  paymentId!: string;
+
+  @ApiProperty({ type: String, format: 'uuid' })
+  assignmentId!: string;
+
+  @ApiProperty({ type: String })
+  titleSnapshot!: string;
+
+  @ApiProperty({ type: String, example: '150000' })
+  amountIdr!: string;
+
+  @ApiProperty({ type: String, format: 'date-time' })
+  confirmedAt!: string;
+
+  @ApiProperty({ type: Boolean })
+  demoOnlySnapshot!: boolean;
+
+  @ApiProperty({ type: Boolean })
+  canImport!: boolean;
+
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true })
+  importedTransactionId!: string | null;
+}
+
+export class FinanceKaryaImportListEnvelopeDto {
+  @ApiProperty({ type: () => [FinanceKaryaImportItemDto] })
+  data!: FinanceKaryaImportItemDto[];
+}
