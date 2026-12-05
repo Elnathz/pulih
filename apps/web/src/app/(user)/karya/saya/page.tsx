@@ -1,12 +1,12 @@
-import { ModuleShellPage } from "@/components/shell/module-shell-page";
+import type { Metadata } from "next";
+import { AssignmentWorkspace } from "@/features/karya/assignment-workspace";
 
+export const metadata: Metadata = {
+  title: "Tugas Saya di Karya — Pulih",
+  robots: { index: false, follow: false },
+};
+
+/** Protected worker assignment list (`WBS 4.6`, TDD 6.2). */
 export default function KaryaSayaPage() {
-  return (
-    <ModuleShellPage
-      title="Tugas Saya di Karya"
-      description="Workspace pekerja untuk pengiriman hasil, revisi, bukti pembayaran, dan konfirmasi penerimaan."
-      wbsRef="WBS 4.6"
-      frRef="F04"
-    />
-  );
+  return <AssignmentWorkspace />;
 }

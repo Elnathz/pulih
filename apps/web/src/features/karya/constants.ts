@@ -158,6 +158,22 @@ const ASSIGNMENT_STATUS_LABELS: Readonly<Record<KaryaAssignmentStatus, string>> 
   CANCELLED: "Dibatalkan",
 };
 
+/** Assignment flow order, used for filters and status summaries. */
+export const ASSIGNMENT_STATUSES: readonly KaryaAssignmentStatus[] = [
+  "ASSIGNED",
+  "IN_PROGRESS",
+  "SUBMITTED",
+  "UNDER_REVIEW",
+  "REVISION_REQUESTED",
+  "APPROVED",
+  "AWAITING_PAYMENT",
+  "PROOF_SUBMITTED",
+  "PAID",
+  "DISPUTED",
+  "EXPIRED",
+  "CANCELLED",
+];
+
 const PAYMENT_STATUS_LABELS: Readonly<Record<KaryaPaymentStatus, string>> = {
   AWAITING: "Menunggu bukti bayar",
   PROOF_SUBMITTED: "Menunggu konfirmasi pekerja",
