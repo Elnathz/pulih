@@ -3,12 +3,15 @@
 Pemilik: Satria (UI/UX Designer dan DevOps). Branch kerja: `dev-satria`.
 Hanya Satria dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: 5 Des 2026
+Terakhir diperbarui: 6 Des 2026
 
 ## Status terakhir
 
+- WBS 2.12 / Checklist 2.12.1 / Gate G02 (`Review instrument, bantuan resmi, privacy copy`):
+  - Sesuai konfirmasi tertulis pada GitHub Issue #51, submission TECHCOMFEST 2027 (18 Desember 2026) resmi dikunci pada Jalur B (`REFLECTION_ONLY` tanpa skor klinis) karena belum ada catatan tinjauan tertulis dari psikolog berizin.
+  - Inventaris lengkap audit copy aktual di `develop` (`f512d52`) ditulis di `docs/design/copy-and-referral-review.md`, mencakup 6 pertanyaan refleksi `/skrining`, 5 panduan bantu diri `/jeda`, teks kekambuhan Nyala, direktori `/bantuan` (`Healing119`, `AduanKonten`, `CekRekening`, `Sikapi Uangmu` dengan 1 catatan minor non-blocking di `help-directory.tsx` L35), serta `/privasi` dan `/ketentuan` (`2026-11-30-v1`).
 - WBS 4.12 / Checklist 4.12.1 (`Skenario UAT, fixture dan materi demo sintetis`):
-  - Paket lengkap ditulis di `docs/design/uat-scenarios-and-demo-pack.md` beserta 2 berkas CSV siap unggah (`docs/design/uat-fixtures/kry02-katalog-umkm-sintetis.csv` dan `docs/design/uat-fixtures/kry05-jadwal-bulanan-sintetis.csv`), mencakup 7 persona/akun sintetis lintas peran (`Guest`, `User`, `Partner`, `Moderator`, `Admin`), fixture data terverifikasi terhadap migrasi dan aturan backend `develop`, matriks 15 skenario UAT terpetakan ke `TDD 11` (`T00`..`T16`), naskah usability testing untuk WBS 6.3, dan shot list video demo sintetis 90 detik (`PRD 8.1`) untuk WBS 7.4.
+  - PR #49 (`c38861f`) sudah di-merge ke `develop`. Berkas berada di `docs/design/uat-scenarios-and-demo-pack.md` beserta 2 berkas CSV siap unggah (`docs/design/uat-fixtures/kry02-katalog-umkm-sintetis.csv` dan `docs/design/uat-fixtures/kry05-jadwal-bulanan-sintetis.csv`).
 - WBS 3.6 / Checklist 3.6.1 / Gate G03 (`Validasi pekerjaan nyata dan SOP pembayaran`):
   - PR #46 (`d9ce5e7`) sudah di-approve Farros dan Iqbal serta di-merge ke `develop`. Paket validasi dan SOP berada di `docs/design/karya-validation-sop.md` (menetapkan jalur fallback resmi **Mode Sandbox Terlabel** `demoOnly: true` / `SANDBOX_FUNDED`, 6 contoh pekerjaan `KRY-01`..`KRY-06`, dan SOP pembayaran manual serta sengketa).
 - Figma (`PULIH-TECHOMFEST`): halaman baru `Email Templates` (`node-id=399-2`) selesai dibuat berisi master component `Email/Header` (Hijau Pulih `#1b5e4a` + logo putih di tengah) dan `Email/Footer` (600px) beserta 2 preview email autentikasi (`Verifikasi Email` dan `Reset Kata Sandi`).
