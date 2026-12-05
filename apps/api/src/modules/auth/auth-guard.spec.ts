@@ -81,4 +81,16 @@ describe('AuthGuard', () => {
     await expect(guard.canActivate(context)).resolves.toBe(true);
     expect(auth.assertRequiredConsents).not.toHaveBeenCalled();
   });
+
+  it('uses preloaded consent status from authenticate without a second DB query', async () => {
+    const allowed = setup('read', 'GET', { ...active, hasRequiredConsents: true });
+    await expect(allowed.guard.canActivate(allowed.context)).resolves.toBe(true);
+    expect(allowed.auth.assertRequiredConsents).not.toHaveBeenCalled();
+
+    const denied = setup('read', 'GET', { ...active, hasRequiredConsents: false });
+    await expect(denied.guard.canActivate(denied.context)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    expect(denied.auth.assertRequiredConsents).not.toHaveBeenCalled();
+  });
 });

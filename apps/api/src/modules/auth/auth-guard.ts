@@ -37,7 +37,12 @@ export class AuthGuard implements CanActivate {
         throw new ForbiddenException();
       }
       if (!this.reflector.getAllAndOverride<boolean>(ALLOW_CONSENT_SETUP, targets)) {
-        await this.auth.assertRequiredConsents(identity.profile.id);
+        if (identity.hasRequiredConsents === false) {
+          throw new ForbiddenException();
+        }
+        if (identity.hasRequiredConsents !== true) {
+          await this.auth.assertRequiredConsents(identity.profile.id);
+        }
       }
       if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
         if (identity.profile.status !== 'ACTIVE' || !identity.profile.adultConfirmed) throw new ForbiddenException();
