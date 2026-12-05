@@ -362,4 +362,25 @@ Farros `CHANGES_REQUESTED` lagi di `3f23671`: kunci hanya mengikuti ID editor ak
 - `partner-workspace.spec.tsx`: tes dua draf dengan `PATCH` pertama ditunda (baris tersimpan tetap terkunci, editor lain tak bisa dibuka, lalu terbuka lagi setelah selesai), plus `Date` dibekukan di `beforeEach` karena fixture memakai tenggat tetap 2027.
 - Verifikasi penuh: `lint` 0, `typecheck` 0, `test` 58 berkas / 277 tes, `build` 0.
 
+## WBS 4.6 Alur Tugas Karya (pekerja + panel hasil mitra) — 5 Des
+
+UI sendiri sesuai `D-030`, memakai endpoint Karya yang sudah ada di `develop`, tanpa perubahan kontrak API. Empat commit di `dev-iqbal`: `8f2bc84`, `c67b64c`, `9a0062e`, `1aead4f`.
+
+- `apps/web/src/features/karya/`:
+  - `constants.ts` ditambah: tipe `KaryaAssignment`/submission/payment/dispute dari `@pulih/contracts`, label status assignment/pembayaran/sengketa/keputusan tinjauan, batas unggah `D-029` (`SUBMISSION_MAX_BYTES` 10 MiB / `PAYMENT_PROOF_MAX_BYTES` 5 MiB, mime allowlist), predikat state machine `canStartAssignment`/`canSubmitAssignment`/`canReviewAssignment`/`canRequestRevision`/`canDisputeAssignment`/`canSubmitPaymentProof`/`canConfirmPayment`, `latestSubmission`.
+  - `upload.ts`: `signAndUpload` (`POST /uploads/sign` lalu `PUT` ke signed URL, hanya `objectKey` yang dikembalikan), `getSignedDownloadUrl`, `uploadValidationError` (validasi tipe+kosong+batas sebelum request).
+  - `assignment-api.ts`: `useKaryaAssignments` (infinite, `roleView` + cursor), `useKaryaAssignment`, `useStartAssignment`, `useCreateSubmission`, `useOpenDispute`, `useConfirmPayment`, `assignmentErrorMessage`. Semua mutasi `Idempotency-Key`.
+  - `assignment-workspace.tsx` (daftar pekerja, filter status, empty/error/loading), `assignment-detail.tsx` (state machine pekerja + history + aksi), `submission-form.tsx` (`TEXT`/`FILE`/`TEXT_AND_FILE` per `deliverableTypeSnapshot`), `submission-history.tsx`, `dispute-form.tsx`.
+  - `partner/partner-api.ts` ditambah `useReviewSubmission` + `useSubmitPaymentProof`.
+  - `partner/review-dialog.tsx`: APPROVE/REVISE/REJECT, alasan wajib min 5 untuk REVISE/REJECT, REVISE nonaktif saat jatah habis atau tenggat lewat.
+  - `partner/payment-proof-form.tsx`: `amountIdr` terkunci ke `rewardSnapshot` (tanpa input nominal), unggah `KARYA_PAYMENT_PROOF`; bukti bukan status Paid (pekerja tetap mengonfirmasi lewat `confirm-payment`).
+  - `partner/partner-workspace.tsx`: panel baru "Hasil masuk" (`roleView=PARTNER`), tombol tinjau/bukti bayar/sengketa per baris.
+- Route: `app/(user)/karya/saya/page.tsx` + `app/(user)/karya/saya/[id]/page.tsx` (baru, `export const instant = false`).
+- `apps/web/src/test/karya-fixture.ts`: fixture assignment sintetis dipakai lintas spec.
+- Tes: `constants.spec.ts` (label + predikat state machine + `latestSubmission`), `upload.spec.ts` (validasi, `signAndUpload` PUT, signature ganda tidak terpanggil), `assignment-workspace.spec.tsx`, `assignment-detail.spec.tsx` (start, submit + `Idempotency-Key`, wajib berkas `FILE`, catatan revisi, konfirmasi bayar, sengketa min 10, `409` reload, `404`), `partner/review-dialog.spec.tsx`, `partner/payment-proof-form.spec.tsx`, `partner/partner-workspace.spec.tsx` (panel hasil masuk).
+- Verifikasi penuh: `lint` 0, `typecheck` 0, `test` 63 berkas / 310 tes, `build` 0 (`/karya/saya`, `/karya/saya/[id]` tergenerasi).
+- Belum teruji: browser authed 360/768/1440 dan unggah storage nyata (butuh bucket `pulih-private-uploads` + `SUPABASE_SERVICE_ROLE_KEY`); aksi ke DB nyata (menunggu assignment pekerja dev dengan mitra `VERIFIED`).
+- Butuh dari Farros: akun pekerja + assignment dev untuk smoke, konfirmasi `Idempotency-Key` wajib di `POST /karya/submissions/:id/review`, `POST /:id/disputes`, `POST /:id/payment-proof`, `POST /:id/confirm-payment`.
+- Butuh review: Farros (state machine assignment, uang/bukti bayar, privasi berkas pekerja), Satria (tata letak workspace pekerja + panel hasil mitra, copy, kesiapan skinning `D-030`).
+
 

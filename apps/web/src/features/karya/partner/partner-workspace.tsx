@@ -17,17 +17,29 @@ import { FieldMessage } from "@/components/ui/field-message";
 import { Select } from "@/components/ui/select";
 import { useSession } from "@/features/auth/use-session";
 import {
+  assignmentStatusLabel,
+  canDisputeAssignment,
+  canReviewAssignment,
+  canSubmitPaymentProof,
   deliverableLabel,
   formatDeadline,
   formatIdr,
   jobStatusLabel,
   partnerStatusLabel,
   reasonLabel,
+  type KaryaAssignment,
   type KaryaJob,
   type KaryaReasonCode,
   type KaryaSkill,
   type PartnerProfile,
 } from "../constants";
+import {
+  assignmentErrorMessage,
+  useKaryaAssignment,
+  useKaryaAssignments,
+} from "../assignment-api";
+import { DisputeForm } from "../dispute-form";
+import { SubmissionHistory } from "../submission-history";
 import { useKaryaSkills } from "../karya-api";
 import {
   partnerErrorMessage,
@@ -41,6 +53,8 @@ import {
 } from "./partner-api";
 import { JobEditor } from "./job-editor";
 import { PartnerApplyForm } from "./partner-apply";
+import { PaymentProofForm } from "./payment-proof-form";
+import { ReviewDialog } from "./review-dialog";
 import {
   toCreatePayload,
   toUpdatePayload,
@@ -348,6 +362,174 @@ function PendingPartnerNotice({ profile }: { profile: PartnerProfile }) {
   );
 }
 
+function IncomingAssignmentRow({
+  assignment,
+  userId,
+  onNoticed,
+}: {
+  assignment: KaryaAssignment;
+  userId: string | null;
+  onNoticed: (message: string) => void;
+}) {
+  // `GET /karya/assignments` omits `submissions`, `payment`, and `disputes`
+  // (`toAssignmentDto(row, false)`), so the row must read the detail endpoint
+  // before it can show the trail or offer review/payment actions.
+  const detailQuery = useKaryaAssignment(userId, assignment.id);
+  const detail = detailQuery.data ?? null;
+  const current = detail ?? assignment;
+  const needsReview = canReviewAssignment(current);
+  const needsProof = canSubmitPaymentProof(current);
+
+  return (
+    <article className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex min-w-0 flex-col gap-1">
+          <h3 className="text-base font-semibold text-foreground">
+            {assignment.titleSnapshot}
+          </h3>
+          <p className="text-xs text-muted-foreground">
+            Pekerja {assignment.workerUsername} ·{" "}
+            {formatIdr(assignment.rewardSnapshot)}
+          </p>
+        </div>
+        <Badge variant="secondary">
+          {assignmentStatusLabel(current.status)}
+        </Badge>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        <span>Tenggat {formatDeadline(assignment.deadlineSnapshot)}</span>
+        <span>
+          Revisi {assignment.revisionsUsed}/{assignment.revisionLimitSnapshot}
+        </span>
+        {current.payment ? (
+          <span>Pembayaran {formatIdr(current.payment.amountIdr)}</span>
+        ) : null}
+      </div>
+
+      {detailQuery.isLoading ? (
+        <LoadingState label="Memuat detail hasil..." rows={2} />
+      ) : detailQuery.isError ? (
+        <ErrorState
+          title="Detail hasil gagal dimuat"
+          description={assignmentErrorMessage(detailQuery.error)}
+          onRetry={() => void detailQuery.refetch()}
+        />
+      ) : (
+        <SubmissionHistory assignment={current} perspective="partner" />
+      )}
+
+      {needsReview || canDisputeAssignment(current) ? (
+        <div className="flex flex-wrap items-start gap-2 border-t border-border pt-2">
+          {needsReview ? (
+            <ReviewDialog
+              assignment={current}
+              userId={userId}
+              onReviewed={onNoticed}
+            />
+          ) : null}
+          {canDisputeAssignment(current) ? (
+            <DisputeForm
+              assignment={current}
+              userId={userId}
+              onOpened={onNoticed}
+            />
+          ) : null}
+        </div>
+      ) : null}
+
+      {needsProof ? (
+        <div className="flex flex-col gap-2 border-t border-border pt-2">
+          <h4 className="text-sm font-semibold text-foreground">
+            Kirim bukti pembayaran
+          </h4>
+          <PaymentProofForm
+            assignment={current}
+            userId={userId}
+            onSubmitted={onNoticed}
+          />
+        </div>
+      ) : null}
+    </article>
+  );
+}
+
+/**
+ * Partner "Hasil masuk" panel (`WBS 4.6`, PRD F04). Lists assignments from the
+ * partner's own jobs; the API scopes `roleView=PARTNER` to this profile.
+ */
+function IncomingResultsPanel({
+  userId,
+  enabled,
+  onNoticed,
+}: {
+  userId: string | null;
+  enabled: boolean;
+  onNoticed: (message: string) => void;
+}) {
+  const assignmentsQuery = useKaryaAssignments(
+    userId,
+    { roleView: "PARTNER" },
+    enabled,
+  );
+
+  const assignments = React.useMemo(
+    () => assignmentsQuery.data?.pages.flatMap((page) => page.items) ?? [],
+    [assignmentsQuery.data],
+  );
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <h2 className="text-lg font-semibold text-foreground">Hasil masuk</h2>
+        <p className="text-sm text-muted-foreground">
+          Tinjau hasil pekerja, minta revisi bila perlu, lalu kirim bukti
+          pembayaran setelah menyetujui.
+        </p>
+      </div>
+
+      {assignmentsQuery.isLoading ? (
+        <LoadingState label="Memuat hasil masuk..." rows={3} />
+      ) : assignmentsQuery.isError ? (
+        <ErrorState
+          title="Hasil masuk gagal dimuat"
+          description={partnerErrorMessage(assignmentsQuery.error)}
+          onRetry={() => void assignmentsQuery.refetch()}
+        />
+      ) : assignments.length === 0 ? (
+        <EmptyState
+          title="Belum ada hasil masuk"
+          description="Hasil pekerja muncul di sini setelah mereka mengirim pekerjaan dari tugas yang kamu pasang."
+        />
+      ) : (
+        <ul className="flex list-none flex-col gap-4">
+          {assignments.map((assignment) => (
+            <li key={assignment.id} className="min-w-0">
+              <IncomingAssignmentRow
+                assignment={assignment}
+                userId={userId}
+                onNoticed={onNoticed}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {assignmentsQuery.hasNextPage ? (
+        <Button
+          type="button"
+          variant="outline"
+          className="min-h-11 w-full"
+          disabled={assignmentsQuery.isFetchingNextPage}
+          onClick={() => void assignmentsQuery.fetchNextPage()}
+        >
+          {assignmentsQuery.isFetchingNextPage ? "Memuat..." : "Muat hasil lain"}
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
 /**
  * Partner workspace (`WBS 4.5.2`, PRD F04). Draft-only job editing, manual admin
  * review, and read-only funding labels. Nothing here touches worker recovery,
@@ -524,6 +706,14 @@ export function PartnerWorkspace() {
             </ul>
           )}
         </div>
+      ) : null}
+
+      {verified ? (
+        <IncomingResultsPanel
+          userId={userId}
+          enabled={enabled}
+          onNoticed={handleSaved}
+        />
       ) : null}
     </div>
   );
