@@ -4,6 +4,9 @@ import LoginPage, { metadata as loginMetadata } from "./login/page";
 import RegisterPage, { metadata as registerMetadata } from "./register/page";
 import LupaPasswordPage from "./lupa-password/page";
 import OnboardingPage from "./onboarding/page";
+import KonfirmasiEmailPage, {
+  metadata as konfirmasiMetadata,
+} from "./konfirmasi/page";
 import VerifikasiEmailPage from "./verifikasi-email/page";
 import AturUlangPasswordPage from "./atur-ulang-password/page";
 
@@ -24,6 +27,10 @@ describe("(auth) route group", () => {
       { component: RegisterPage, title: "Daftar | Pulih" },
       { component: LupaPasswordPage, title: "Lupa kata sandi | Pulih" },
       { component: OnboardingPage, title: "Lengkapi akun | Pulih" },
+      {
+        component: KonfirmasiEmailPage,
+        title: "Konfirmasi email | Pulih",
+      },
       { component: VerifikasiEmailPage, title: "Verifikasi email | Pulih" },
       {
         component: AturUlangPasswordPage,
@@ -36,5 +43,6 @@ describe("(auth) route group", () => {
     }
     expect(loginMetadata.title).toBe(pages[0].title);
     expect(registerMetadata.title).toBe(pages[1].title);
+    expect(konfirmasiMetadata.title).toBe("Konfirmasi email | Pulih");
   });
 });
