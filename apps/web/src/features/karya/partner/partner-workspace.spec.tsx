@@ -473,35 +473,42 @@ describe("PartnerWorkspace", () => {
     expect(close().disabled).toBe(false);
   });
 
-  it("lists incoming results and offers the review action", async () => {
+  it("loads assignment detail before offering review actions from the list", async () => {
     stubAuthenticatedUser();
+    const ASSIGNMENT_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
         const url = String(input);
+        // The list endpoint omits submissions/payment/disputes, so the row must
+        // read the detail endpoint before it can show review actions.
+        if (url.endsWith(`/karya/assignments/${ASSIGNMENT_ID}`)) {
+          return jsonResponse({
+            data: makeAssignment({
+              id: ASSIGNMENT_ID,
+              status: "SUBMITTED",
+              submissions: [
+                {
+                  id: "sub-1",
+                  version: 1,
+                  textBody: "hasil pertama",
+                  submittedAt: "2026-12-04T00:00:00.000Z",
+                  files: [],
+                  review: null,
+                },
+              ],
+            }),
+          });
+        }
+        if (url.includes("/karya/assignments")) {
+          return jsonResponse({
+            data: [makeAssignment({ id: ASSIGNMENT_ID, status: "SUBMITTED" })],
+          });
+        }
         if (url.includes("/partner/profile")) {
           return jsonResponse({ data: makeProfile() });
         }
         if (url.includes("/karya/skills")) return jsonResponse({ data: SKILLS });
-        if (url.includes("/karya/assignments")) {
-          return jsonResponse({
-            data: [
-              makeAssignment({
-                status: "SUBMITTED",
-                submissions: [
-                  {
-                    id: "sub-1",
-                    version: 1,
-                    textBody: "hasil pertama",
-                    submittedAt: "2026-12-04T00:00:00.000Z",
-                    files: [],
-                    review: null,
-                  },
-                ],
-              }),
-            ],
-          });
-        }
         if (url.includes("/partner/jobs")) return jsonResponse({ data: [] });
         throw new Error(`Unexpected request: ${url}`);
       }),
@@ -510,10 +517,94 @@ describe("PartnerWorkspace", () => {
     renderWithQueryClient(<PartnerWorkspace />);
 
     expect(await screen.findByText("Hasil masuk")).toBeTruthy();
-    expect(
-      await screen.findByText("Tulis ringkasan artikel"),
-    ).toBeTruthy();
+    expect(await screen.findByText("Tulis ringkasan artikel")).toBeTruthy();
     expect(screen.getByText(/Pekerja pekerja_uji/)).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Tinjau hasil/i })).toBeTruthy();
+    expect(
+      await screen.findByRole("button", { name: /Tinjau hasil/i }),
+    ).toBeTruthy();
+  });
+
+  it("offers the payment proof form when the detail says it is awaiting payment", async () => {
+    stubAuthenticatedUser();
+    const ASSIGNMENT_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith(`/karya/assignments/${ASSIGNMENT_ID}`)) {
+          return jsonResponse({
+            data: makeAssignment({
+              id: ASSIGNMENT_ID,
+              status: "AWAITING_PAYMENT",
+              payment: {
+                id: "pay-1",
+                amountIdr: "20000",
+                status: "AWAITING",
+                proofObjectKey: null,
+                paidClaimedAt: null,
+                confirmedAt: null,
+                createdAt: "2026-12-04T00:00:00.000Z",
+                updatedAt: "2026-12-04T00:00:00.000Z",
+              },
+            }),
+          });
+        }
+        if (url.includes("/karya/assignments")) {
+          return jsonResponse({
+            data: [
+              makeAssignment({ id: ASSIGNMENT_ID, status: "AWAITING_PAYMENT" }),
+            ],
+          });
+        }
+        if (url.includes("/partner/profile")) {
+          return jsonResponse({ data: makeProfile() });
+        }
+        if (url.includes("/karya/skills")) return jsonResponse({ data: SKILLS });
+        if (url.includes("/partner/jobs")) return jsonResponse({ data: [] });
+        throw new Error(`Unexpected request: ${url}`);
+      }),
+    );
+
+    renderWithQueryClient(<PartnerWorkspace />);
+
+    expect(
+      await screen.findByRole("heading", { name: /Kirim bukti pembayaran/i }),
+    ).toBeTruthy();
+    expect(screen.getByText("Rp 20.000")).toBeTruthy();
+  });
+
+  it("uses partner perspective copy when a detail has no submissions yet", async () => {
+    stubAuthenticatedUser();
+    const ASSIGNMENT_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith(`/karya/assignments/${ASSIGNMENT_ID}`)) {
+          return jsonResponse({
+            data: makeAssignment({ id: ASSIGNMENT_ID, status: "ASSIGNED" }),
+          });
+        }
+        if (url.includes("/karya/assignments")) {
+          return jsonResponse({
+            data: [makeAssignment({ id: ASSIGNMENT_ID, status: "ASSIGNED" })],
+          });
+        }
+        if (url.includes("/partner/profile")) {
+          return jsonResponse({ data: makeProfile() });
+        }
+        if (url.includes("/karya/skills")) return jsonResponse({ data: SKILLS });
+        if (url.includes("/partner/jobs")) return jsonResponse({ data: [] });
+        throw new Error(`Unexpected request: ${url}`);
+      }),
+    );
+
+    renderWithQueryClient(<PartnerWorkspace />);
+
+    expect(
+      await screen.findByText(
+        /Hasil pekerja muncul di sini setelah mereka mengirim pekerjaan/i,
+      ),
+    ).toBeTruthy();
   });
 });

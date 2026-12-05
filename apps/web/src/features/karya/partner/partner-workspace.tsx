@@ -25,7 +25,6 @@ import {
   formatDeadline,
   formatIdr,
   jobStatusLabel,
-  latestSubmission,
   partnerStatusLabel,
   reasonLabel,
   type KaryaAssignment,
@@ -34,7 +33,11 @@ import {
   type KaryaSkill,
   type PartnerProfile,
 } from "../constants";
-import { useKaryaAssignments } from "../assignment-api";
+import {
+  assignmentErrorMessage,
+  useKaryaAssignment,
+  useKaryaAssignments,
+} from "../assignment-api";
 import { DisputeForm } from "../dispute-form";
 import { SubmissionHistory } from "../submission-history";
 import { useKaryaSkills } from "../karya-api";
@@ -368,9 +371,14 @@ function IncomingAssignmentRow({
   userId: string | null;
   onNoticed: (message: string) => void;
 }) {
-  const latest = latestSubmission(assignment);
-  const needsReview = canReviewAssignment(assignment);
-  const needsProof = canSubmitPaymentProof(assignment);
+  // `GET /karya/assignments` omits `submissions`, `payment`, and `disputes`
+  // (`toAssignmentDto(row, false)`), so the row must read the detail endpoint
+  // before it can show the trail or offer review/payment actions.
+  const detailQuery = useKaryaAssignment(userId, assignment.id);
+  const detail = detailQuery.data ?? null;
+  const current = detail ?? assignment;
+  const needsReview = canReviewAssignment(current);
+  const needsProof = canSubmitPaymentProof(current);
 
   return (
     <article className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-4">
@@ -385,7 +393,7 @@ function IncomingAssignmentRow({
           </p>
         </div>
         <Badge variant="secondary">
-          {assignmentStatusLabel(assignment.status)}
+          {assignmentStatusLabel(current.status)}
         </Badge>
       </div>
 
@@ -394,43 +402,35 @@ function IncomingAssignmentRow({
         <span>
           Revisi {assignment.revisionsUsed}/{assignment.revisionLimitSnapshot}
         </span>
-        {assignment.payment ? (
-          <span>
-            Pembayaran {formatIdr(assignment.payment.amountIdr)}
-          </span>
+        {current.payment ? (
+          <span>Pembayaran {formatIdr(current.payment.amountIdr)}</span>
         ) : null}
       </div>
 
-      {latest ? (
-        <div className="flex flex-col gap-1 rounded-md border border-border bg-muted px-3 py-2">
-          <p className="text-xs font-medium text-foreground">
-            Hasil versi {latest.version} · {formatDeadline(latest.submittedAt)}
-          </p>
-          {latest.textBody ? (
-            <p className="line-clamp-3 whitespace-pre-line break-words text-xs text-muted-foreground">
-              {latest.textBody}
-            </p>
-          ) : null}
-          <p className="text-xs text-muted-foreground">
-            {latest.files.length} berkas terlampir
-          </p>
-        </div>
-      ) : null}
+      {detailQuery.isLoading ? (
+        <LoadingState label="Memuat detail hasil..." rows={2} />
+      ) : detailQuery.isError ? (
+        <ErrorState
+          title="Detail hasil gagal dimuat"
+          description={assignmentErrorMessage(detailQuery.error)}
+          onRetry={() => void detailQuery.refetch()}
+        />
+      ) : (
+        <SubmissionHistory assignment={current} perspective="partner" />
+      )}
 
-      <SubmissionHistory assignment={assignment} />
-
-      {needsReview || needsProof || canDisputeAssignment(assignment) ? (
+      {needsReview || canDisputeAssignment(current) ? (
         <div className="flex flex-wrap items-start gap-2 border-t border-border pt-2">
           {needsReview ? (
             <ReviewDialog
-              assignment={assignment}
+              assignment={current}
               userId={userId}
               onReviewed={onNoticed}
             />
           ) : null}
-          {canDisputeAssignment(assignment) ? (
+          {canDisputeAssignment(current) ? (
             <DisputeForm
-              assignment={assignment}
+              assignment={current}
               userId={userId}
               onOpened={onNoticed}
             />
@@ -444,7 +444,7 @@ function IncomingAssignmentRow({
             Kirim bukti pembayaran
           </h4>
           <PaymentProofForm
-            assignment={assignment}
+            assignment={current}
             userId={userId}
             onSubmitted={onNoticed}
           />

@@ -223,6 +223,9 @@ export function useReviewSubmission(userId: string | null) {
         queryClient.invalidateQueries({
           queryKey: ["user", userId, "karya", "assignments"],
         }),
+        queryClient.invalidateQueries({
+          queryKey: ["user", userId, "karya", "assignment"],
+        }),
       ]);
     },
   });
@@ -264,9 +267,14 @@ export function useSubmitPaymentProof(userId: string | null) {
     onSuccess: async () => {
       keys.reset();
       if (!userId) return;
-      await queryClient.invalidateQueries({
-        queryKey: ["user", userId, "karya", "assignments"],
-      });
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["user", userId, "karya", "assignments"],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["user", userId, "karya", "assignment"],
+        }),
+      ]);
     },
   });
 }
