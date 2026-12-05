@@ -3,10 +3,16 @@
 Pemilik: Satria (UI/UX Designer dan DevOps). Branch kerja: `dev-satria`.
 Hanya Satria dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: 1 Des 2026
+Terakhir diperbarui: 5 Des 2026
 
 ## Status terakhir
 
+- WBS 3.6 / Checklist 3.6.1 / Gate G03 (`Validasi pekerjaan nyata dan SOP pembayaran`):
+  - Paket validasi dan SOP sudah ditulis di `docs/design/karya-validation-sop.md` (menunggu persetujuan Farros).
+  - Keputusan Gate G03: karena tim belum memiliki mitra nyata berdana untuk TECHCOMFEST 2027, Karya menetapkan jalur fallback resmi mode **Sandbox terlabel** (`demoOnly: true`, `fundingStatus: SANDBOX_FUNDED`, tanpa janji uang sungguhan), lengkap dengan checklist syarat aktivasi mitra nyata untuk pasca-lomba.
+  - Berisi 6 contoh pekerjaan sintetis realistis (`KRY-01` sampai `KRY-06`) yang mencakup seluruh 6 kode keterampilan migrasi (`CONTENT_WRITING`, `DATA_ENTRY`, `GRAPHIC_DESIGN`, `VIDEO_EDITING`, `ADMIN_SUPPORT`, `CUSTOMER_SUPPORT`) dan ketiga tipe hasil (`TEXT`, `FILE`, `TEXT_AND_FILE`), termasuk `KRY-04` berkuota 1 untuk uji race condition slot terakhir.
+  - Berisi SOP lengkap review, revisi terbatas, pembayaran manual + bukti bayar privat (`AWAITING_PAYMENT -> PROOF_SUBMITTED -> PAID`), usulan SLA (review 2 hari kerja, bayar 3 hari kerja), sengketa tanpa `PAID` otomatis, impor satu kali ke Keuangan, dan isolasi privasi pekerja.
+- Figma (`PULIH-TECHOMFEST`): halaman baru `Email Templates` (`node-id=399-2`) selesai dibuat berisi master component `Email/Header` (Hijau Pulih `#1b5e4a` + logo putih di tengah) dan `Email/Footer` (600px) beserta 2 preview email autentikasi (`Verifikasi Email` dan `Reset Kata Sandi`).
 - Lingkungan lokal: branch `dev-satria` sudah disinkronkan dengan `origin/develop`, `pnpm install --frozen-lockfile` sudah berjalan, `.env` lokal (`apps/api/.env` dan `apps/web/.env.local`) sudah disiapkan, pasangan SSH key `ed25519` lokal untuk VPS DEPA sudah dibuat (private key hanya di laptop lokal), Docker Desktop lokal dan GitHub CLI (`gh`) sudah terpasang.
 - Figma (`PULIH-TECHOMFEST`, URL utama: https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST):
   - WBS 1.2: 2 arah visual pembanding selesai di halaman `Scrapping Design` (Arah A Tenang & Taktil: https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=100-51, Arah B Terukur & Bersih: https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=101-51). Arah A + Logo Konsep 2 (Jeda & Napas) dipilih sementara untuk direview tim.
