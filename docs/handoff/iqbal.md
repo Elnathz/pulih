@@ -3,7 +3,7 @@
 Pemilik: Iqbal (Frontend Engineer). Branch kerja: `dev-iqbal`.
 Hanya Iqbal dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: 4 Des 2026
+Terakhir diperbarui: 5 Des 2026
 
 ## Status terakhir
 
@@ -325,4 +325,19 @@ Commit `38dc224` di `dev-iqbal` (PR #41).
 - Belum teruji: browser authed 360/768/1440 dan aksi ke DB nyata (belum ada akun PARTNER `VERIFIED` + seed pekerjaan, dan `dev-iqbal` belum boleh push selama PR #40 terbuka).
 - Butuh dari Farros: akun mitra dev `VERIFIED` + seed pekerjaan `OPEN`/`SANDBOX_FUNDED` untuk smoke; konfirmasi `Idempotency-Key` wajib di `POST /partner/jobs` dan `POST /karya/jobs/:id/claim`.
 - Butuh review: Farros (4.5.1: kontrak klaim, kuota, privasi data pekerja), Satria (4.5.2: tata letak editor, hierarki kartu, kesiapan skinning `D-030`).
+
+## PR #41 Perbaikan Review Satria — 5 Des
+
+Menindaklanjuti `CHANGES_REQUESTED` dari Satria di PR #41. Commit `78e6e61` dan `ce2acbd` di `dev-iqbal`. Tanpa perubahan kontrak API.
+
+- `EditJobPanel` diberi `key` `${job.id}-${job.revision}` sehingga berpindah draf memaksa remount dan isi draf lama tidak terbawa ke `PATCH` job lain.
+- `toUpdatePayload` selalu mengirim `skillRequirements`, termasuk `[]`, jadi menghapus semua keterampilan benar-benar tersimpan (backend hanya membersihkan bila nilainya dikirim).
+- Galat `Tutup pekerjaan` dirender di dalam `DialogContent` dan state mutasi direset tiap dialog dibuka.
+- `/karya/[id]` menampilkan `paymentCommitment`; `claimBlockedReason` memeriksa `isClaimable` sebagai pengaman terakhir setelah cek status/kuota/tenggat.
+- Draft pencarian dinaikkan ke `KaryaWorkspace` (`query` + `onQueryChange`), jadi `Hapus filter` di form maupun `EmptyState` membersihkan kotak cari. `useEffect` dihindari karena lint `react-hooks/set-state-in-effect`.
+- Minor: pesan sukses sunting memakai `updated.title`; `/karya` `robots: noindex`; `formatDeadline` re-export `formatDateTimeId`; checkbox sandbox terkunci saat profil mitra `demoOnly`.
+- Ditunda: `usePartnerJobs` masih halaman pertama (`useInfiniteQuery` belum perlu, belum ada mitra dengan >20 pekerjaan).
+- Tes: `partner-schema.spec.ts` (skill kosong pada PATCH), `partner-workspace.spec.tsx` (PATCH `skillRequirements: []`, pesan judul hasil respons, pindah draf, galat tutup di dialog), `constants.spec.ts` (`isClaimable`), `job-detail.spec.tsx` (komitmen bayar, tombol mati saat `isClaimable: false`), `karya-workspace.spec.tsx` (reset membersihkan pencarian).
+- Verifikasi penuh: `lint` 0, `typecheck` 0, `test` 58 berkas / 275 tes, `build` 0.
+- Belum teruji: uji browser authed dengan DB nyata di head ini.
 
