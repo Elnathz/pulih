@@ -52,22 +52,34 @@ export function useSession() {
 
     let active = true;
 
-    void supabase.auth.getUser().then(({ data }) => {
-      if (!active) return;
-      if (!data.user) {
-        setState(SIGNED_OUT);
-        return;
-      }
-      void supabase.auth.getSession().then(({ data: session }) => {
+    void supabase.auth
+      .getUser()
+      .then(({ data }) => {
         if (!active) return;
-        setState({
-          status: "masuk",
-          userId: data.user.id,
-          accessToken: session.session?.access_token ?? null,
-          profile: null,
-        });
+        if (!data.user) {
+          setState(SIGNED_OUT);
+          return;
+        }
+        void supabase.auth
+          .getSession()
+          .then(({ data: session }) => {
+            if (!active) return;
+            setState({
+              status: "masuk",
+              userId: data.user.id,
+              accessToken: session.session?.access_token ?? null,
+              profile: null,
+            });
+          })
+          // A failed session read must not pin the shell on "memuat" forever;
+          // fall back to signed-out so the sign-in path stays reachable.
+          .catch(() => {
+            if (active) setState(SIGNED_OUT);
+          });
+      })
+      .catch(() => {
+        if (active) setState(SIGNED_OUT);
       });
-    });
 
     // Fires on sign-in, sign-out, and token refresh. `SIGNED_OUT` must reset
     // the state so a stale pseudonym never survives a logout.
