@@ -65,19 +65,23 @@ function CreateJobPanel({
   demoOnlyLocked,
   onSaved,
   onDone,
+  onSavingChange,
 }: SavedHandler & {
   userId: string | null;
   skills: readonly KaryaSkill[];
   demoOnlyLocked: boolean;
+  onSavingChange: (saving: boolean) => void;
 }) {
   const createJob = useCreatePartnerJob(userId);
 
   function submit(values: JobFormValues) {
+    onSavingChange(true);
     createJob.mutate(toCreatePayload(values), {
       onSuccess: (job) => {
         onSaved(`Draf "${job.title}" dibuat. Kirim untuk ditinjau jika sudah siap.`);
         onDone();
       },
+      onSettled: () => onSavingChange(false),
     });
   }
 
@@ -100,19 +104,23 @@ function EditJobPanel({
   skills,
   onSaved,
   onDone,
+  onSavingChange,
 }: SavedHandler & {
   userId: string | null;
   job: KaryaJob;
   skills: readonly KaryaSkill[];
+  onSavingChange: (saving: boolean) => void;
 }) {
   const updateJob = useUpdatePartnerJob(userId, job.id);
 
   function submit(values: JobFormValues) {
+    onSavingChange(true);
     updateJob.mutate(toUpdatePayload(values, job.revision), {
       onSuccess: (updated) => {
         onSaved(`Draf "${updated.title}" diperbarui.`);
         onDone();
       },
+      onSettled: () => onSavingChange(false),
     });
   }
 
@@ -137,7 +145,7 @@ function PartnerJobRow({
 }: {
   userId: string | null;
   job: KaryaJob;
-  /** True while this draft is open in the editor (or its save is in flight). */
+  /** True while this draft is open in the editor or any draft save is running. */
   locked: boolean;
   onEdit: (job: KaryaJob) => void;
 }) {
@@ -158,7 +166,7 @@ function PartnerJobRow({
   const reviewFeedback = reasonLabel(job.reviewReasonCode);
   const actionsBusy = submitReview.isPending || closeJob.isPending || locked;
   const lockNotice = locked
-    ? "Tutup editor draf ini dulu sebelum mengirim untuk ditinjau atau menutup pekerjaan."
+    ? "Selesaikan penyuntingan atau penyimpanan draf dulu sebelum mengirim untuk ditinjau atau menutup pekerjaan."
     : null;
 
   return (
@@ -361,6 +369,12 @@ export function PartnerWorkspace() {
   const [editor, setEditor] = React.useState<
     { mode: "create" } | { mode: "edit"; job: KaryaJob } | null
   >(null);
+  /**
+   * True while a draft create/update is in flight. Kept in the workspace so
+   * other drafts cannot be opened mid-save: switching editors while the first
+   * `PATCH` is still running used to unlock the row that was being saved.
+   */
+  const [saving, setSaving] = React.useState(false);
   const [notice, setNotice] = React.useState<string | null>(null);
 
   const jobs = jobsQuery.data ?? [];
@@ -463,6 +477,7 @@ export function PartnerWorkspace() {
               demoOnlyLocked={profile?.demoOnly ?? false}
               onSaved={handleSaved}
               onDone={closeEditor}
+              onSavingChange={setSaving}
             />
           ) : null}
 
@@ -474,6 +489,7 @@ export function PartnerWorkspace() {
               skills={skillsQuery.data ?? []}
               onSaved={handleSaved}
               onDone={closeEditor}
+              onSavingChange={setSaving}
             />
           ) : null}
 
@@ -498,7 +514,9 @@ export function PartnerWorkspace() {
                   <PartnerJobRow
                     userId={userId}
                     job={job}
-                    locked={editingJobId === job.id}
+                    locked={
+                      saving || editingJobId === job.id
+                    }
                     onEdit={(target) => setEditor({ mode: "edit", job: target })}
                   />
                 </li>

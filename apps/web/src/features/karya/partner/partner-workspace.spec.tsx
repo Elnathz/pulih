@@ -97,10 +97,15 @@ const SKILLS = [
 ];
 
 beforeEach(() => {
+  // Freeze only `Date`: fixtures use fixed 2027 deadlines and the draft form
+  // rejects deadlines in the past, so the suite must not depend on real time.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-05T08:00:00.000Z"));
   setSupabaseDouble(null);
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   cleanup();
@@ -353,6 +358,63 @@ describe("PartnerWorkspace", () => {
     expect(
       await within(dialog).findByText(/sudah berubah atau statusnya/i),
     ).toBeTruthy();
+  });
+
+  it("keeps the saving draft locked and blocks opening another draft until the save lands", async () => {
+    stubAuthenticatedUser();
+    const otherId = "88888888-8888-4888-8888-888888888888";
+    let releasePatch: (() => void) | null = null;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        const method = init?.method ?? "GET";
+        if (url.includes("/partner/profile")) {
+          return jsonResponse({ data: makeProfile() });
+        }
+        if (url.includes("/karya/skills")) return jsonResponse({ data: SKILLS });
+        if (url.includes(`/partner/jobs/${JOB_ID}`) && method === "PATCH") {
+          await new Promise<void>((resolve) => {
+            releasePatch = resolve;
+          });
+          return jsonResponse({ data: makeJob({ revision: 6 }) });
+        }
+        if (url.includes("/partner/jobs")) {
+          return jsonResponse({
+            data: [
+              makeJob({ title: "Draf pertama" }),
+              makeJob({ id: otherId, title: "Draf kedua" }),
+            ],
+          });
+        }
+        throw new Error(`Unexpected request: ${url}`);
+      }),
+    );
+
+    renderWithQueryClient(<PartnerWorkspace />);
+
+    await screen.findByText("Draf pertama");
+    const editButtons = () =>
+      screen.getAllByRole("button", {
+        name: /Sunting draf/i,
+      }) as HTMLButtonElement[];
+    const submitButtons = () =>
+      screen.getAllByRole("button", {
+        name: /Kirim untuk ditinjau/i,
+      }) as HTMLButtonElement[];
+
+    // Save the first draft, then its row must stay locked even after we open
+    // the second draft's editor.
+    fireEvent.click(editButtons()[0]!);
+    fireEvent.click(screen.getByRole("button", { name: /^Simpan draf$/ }));
+    await waitFor(() => expect(releasePatch).not.toBeNull());
+    expect(editButtons()[1]!.disabled).toBe(true);
+    expect(submitButtons()[0]!.disabled).toBe(true);
+
+    releasePatch!();
+    await waitFor(() => expect(screen.queryByLabelText("Judul")).toBeNull());
+    await waitFor(() => expect(editButtons()[1]!.disabled).toBe(false));
+    expect(submitButtons()[0]!.disabled).toBe(false);
   });
 
   it("locks status actions for the draft that is open in the editor until the save lands", async () => {
