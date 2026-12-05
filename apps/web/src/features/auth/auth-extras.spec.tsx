@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { searchParamsDouble } from "@/test/setup";
 import { makeAuthDouble, setSupabaseDouble, supabaseDouble } from "@/test/supabase-double";
 import { ApiErrorNotice } from "./api-error-notice";
+import { ConfirmEmailForm } from "./confirm-email-form";
 import { ExpiredLinkSlot } from "./expired-link-slot";
 import { ResendVerificationSlot } from "./resend-verification-slot";
 import { ResetPasswordForm } from "./reset-password-form";
@@ -154,5 +155,50 @@ describe("ExpiredLinkSlot", () => {
     searchParamsDouble.value = new URLSearchParams("tautan=kedaluwarsa");
     rerender(<ExpiredLinkSlot message="Tautan kedaluwarsa." />);
     expect(screen.getByRole("alert").textContent).toContain("Tautan kedaluwarsa.");
+  });
+
+  it("distinguishes a broken link (tidak-lengkap) from an expired one", () => {
+    searchParamsDouble.value = new URLSearchParams("tautan=tidak-lengkap");
+    render(
+      <ExpiredLinkSlot
+        title="Tautan tidak berlaku"
+        message="kedaluwarsa"
+        incompleteTitle="Tautan belum lengkap"
+        incompleteMessage="tidak lengkap"
+      />,
+    );
+    const alert = screen.getByRole("alert").textContent ?? "";
+    expect(alert).toContain("Tautan belum lengkap");
+    expect(alert).toContain("tidak lengkap");
+    expect(alert).not.toContain("kedaluwarsa");
+  });
+});
+
+describe("ConfirmEmailForm", () => {
+  it("renders a POST form carrying the token when the link is complete", () => {
+    searchParamsDouble.value = new URLSearchParams({
+      token_hash: "hash-9",
+      type: "email",
+      next: "/dashboard",
+    });
+    const { container } = render(<ConfirmEmailForm />);
+
+    const form = container.querySelector("form");
+    expect(form?.getAttribute("method")).toBe("post");
+    expect(form?.getAttribute("action")).toBe("/auth/callback");
+    expect(
+      (container.querySelector("input[name=token_hash]") as HTMLInputElement)
+        ?.value,
+    ).toBe("hash-9");
+    expect(
+      screen.getByRole("button", { name: "Konfirmasi email sekarang" }),
+    ).toBeTruthy();
+  });
+
+  it("explains a link with no token instead of posting", () => {
+    searchParamsDouble.value = new URLSearchParams({ type: "email" });
+    const { container } = render(<ConfirmEmailForm />);
+    expect(container.querySelector("form")).toBeNull();
+    expect(screen.getByRole("alert").textContent).toContain("Tautan belum lengkap");
   });
 });

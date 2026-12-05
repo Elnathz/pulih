@@ -24,6 +24,8 @@ export default function AturUlangPasswordPage() {
         <ExpiredLinkSlot
           title="Tautan atur ulang tidak berlaku"
           message="Tautan atur ulang sudah tidak berlaku. Minta tautan baru dari halaman lupa kata sandi."
+          incompleteTitle="Tautan atur ulang belum lengkap"
+          incompleteMessage="Tautan atur ulang yang kamu buka tidak memuat data yang diperlukan. Minta tautan baru dari halaman lupa kata sandi."
         />
       </Suspense>
 

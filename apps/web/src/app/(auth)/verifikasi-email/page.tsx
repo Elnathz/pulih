@@ -26,7 +26,9 @@ export default function VerifikasiEmailPage() {
       <Suspense fallback={null}>
         <ExpiredLinkSlot
           title="Tautan verifikasi tidak berlaku"
-          message="Tautan verifikasi sudah kedaluwarsa atau pernah dipakai. Kirim ulang tautan baru di bawah."
+          message="Tautan verifikasi sudah kedaluwarsa atau pernah dipakai. Kalau akunmu sudah sempat terkonfirmasi, coba langsung masuk; kalau belum, kirim ulang tautan baru di bawah."
+          incompleteTitle="Tautan verifikasi belum lengkap"
+          incompleteMessage="Tautan verifikasi yang kamu buka tidak memuat data yang diperlukan. Kirim ulang tautan baru di bawah, lalu buka dari email."
         />
       </Suspense>
 
