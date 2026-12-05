@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithQueryClient } from "@/test/render";
 import {
@@ -276,5 +276,82 @@ describe("PartnerWorkspace", () => {
     expect(patchBodies[0]?.revision).toBe(5);
     expect(patchBodies[0]?.title).toBe("Judul draf yang diperbarui");
     expect("demoOnly" in (patchBodies[0] ?? {})).toBe(false);
+    expect(patchBodies[0]?.skillRequirements).toEqual([]);
+    expect(
+      await screen.findByText(/Draf "Draf pekerjaan contoh" diperbarui/),
+    ).toBeTruthy();
+  });
+
+  it("loads the draft for each job when switching editors", async () => {
+    stubAuthenticatedUser();
+    const otherId = "88888888-8888-4888-8888-888888888888";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/partner/profile")) {
+          return jsonResponse({ data: makeProfile() });
+        }
+        if (url.includes("/karya/skills")) return jsonResponse({ data: SKILLS });
+        if (url.includes("/partner/jobs")) {
+          return jsonResponse({
+            data: [
+              makeJob({ title: "Draf pertama" }),
+              makeJob({ id: otherId, title: "Draf kedua" }),
+            ],
+          });
+        }
+        throw new Error(`Unexpected request: ${url}`);
+      }),
+    );
+
+    renderWithQueryClient(<PartnerWorkspace />);
+
+    await screen.findByText("Draf pertama");
+    const editButtons = screen.getAllByRole("button", { name: /Sunting draf/i });
+
+    fireEvent.click(editButtons[0]!);
+    fireEvent.change(screen.getByLabelText("Judul"), {
+      target: { value: "Judul sementara" },
+    });
+
+    fireEvent.click(editButtons[1]!);
+    expect(
+      (screen.getByLabelText("Judul") as HTMLInputElement).value,
+    ).toBe("Draf kedua");
+  });
+
+  it("shows a close-job error inside the dialog", async () => {
+    stubAuthenticatedUser();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        const method = init?.method ?? "GET";
+        if (url.includes("/partner/profile")) {
+          return jsonResponse({ data: makeProfile() });
+        }
+        if (url.includes("/karya/skills")) return jsonResponse({ data: SKILLS });
+        if (url.endsWith("/close") && method === "POST") {
+          return errorResponse("CONFLICT", 409);
+        }
+        if (url.includes("/partner/jobs")) return jsonResponse({ data: [makeJob()] });
+        throw new Error(`Unexpected request: ${url}`);
+      }),
+    );
+
+    renderWithQueryClient(<PartnerWorkspace />);
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Tutup pekerjaan/i }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: /Tutup pekerjaan/i }),
+    );
+
+    expect(
+      await within(dialog).findByText(/sudah berubah atau statusnya/i),
+    ).toBeTruthy();
   });
 });

@@ -62,9 +62,14 @@ interface SavedHandler {
 function CreateJobPanel({
   userId,
   skills,
+  demoOnlyLocked,
   onSaved,
   onDone,
-}: SavedHandler & { userId: string | null; skills: readonly KaryaSkill[] }) {
+}: SavedHandler & {
+  userId: string | null;
+  skills: readonly KaryaSkill[];
+  demoOnlyLocked: boolean;
+}) {
   const createJob = useCreatePartnerJob(userId);
 
   function submit(values: JobFormValues) {
@@ -82,6 +87,7 @@ function CreateJobPanel({
       skills={skills}
       submitting={createJob.isPending}
       errorMessage={createJob.isError ? partnerErrorMessage(createJob.error) : null}
+      demoOnlyLocked={demoOnlyLocked}
       onSubmit={submit}
       onCancel={onDone}
     />
@@ -103,8 +109,8 @@ function EditJobPanel({
 
   function submit(values: JobFormValues) {
     updateJob.mutate(toUpdatePayload(values, job.revision), {
-      onSuccess: () => {
-        onSaved(`Draf "${job.title}" diperbarui.`);
+      onSuccess: (updated) => {
+        onSaved(`Draf "${updated.title}" diperbarui.`);
         onDone();
       },
     });
@@ -142,9 +148,10 @@ function PartnerJobRow({
   const canClose = job.status === "DRAFT" || job.status === "REVIEW" || job.status === "OPEN";
   const actionError = submitReview.isError
     ? partnerErrorMessage(submitReview.error)
-    : closeJob.isError
-      ? partnerErrorMessage(closeJob.error)
-      : null;
+    : null;
+  const closeError = closeJob.isError
+    ? partnerErrorMessage(closeJob.error)
+    : null;
   const reviewFeedback = reasonLabel(job.reviewReasonCode);
 
   return (
@@ -226,7 +233,10 @@ function PartnerJobRow({
               size="sm"
               className="min-h-11"
               disabled={submitReview.isPending || closeJob.isPending}
-              onClick={() => setCloseOpen(true)}
+              onClick={() => {
+                closeJob.reset();
+                setCloseOpen(true);
+              }}
             >
               Tutup pekerjaan
             </Button>
@@ -263,6 +273,11 @@ function PartnerJobRow({
               ))}
             </Select>
           </div>
+          {closeError ? (
+            <FieldMessage invalid role="alert">
+              {closeError}
+            </FieldMessage>
+          ) : null}
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button
               type="button"
@@ -434,6 +449,7 @@ export function PartnerWorkspace() {
             <CreateJobPanel
               userId={userId}
               skills={skillsQuery.data ?? []}
+              demoOnlyLocked={profile?.demoOnly ?? false}
               onSaved={handleSaved}
               onDone={closeEditor}
             />
@@ -441,6 +457,7 @@ export function PartnerWorkspace() {
 
           {editor?.mode === "edit" ? (
             <EditJobPanel
+              key={`${editor.job.id}-${editor.job.revision}`}
               userId={userId}
               job={editor.job}
               skills={skillsQuery.data ?? []}

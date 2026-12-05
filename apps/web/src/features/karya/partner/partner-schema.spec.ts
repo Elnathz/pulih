@@ -70,6 +70,11 @@ describe("partner job schema", () => {
     expect(payload.title).toBe(VALID.title);
   });
 
+  it("keeps an empty skill list on PATCH so clearing skills persists", () => {
+    const payload = toUpdatePayload({ ...VALID, skillRequirements: [] }, 4);
+    expect(payload.skillRequirements).toEqual([]);
+  });
+
   it("round-trips an instant through the WIB helper", () => {
     expect(toWibInput("2027-01-10T10:00:00.000Z")).toBe("2027-01-10T17:00");
     expect(fromWibInput("2027-01-10T17:00")).toBe("2027-01-10T17:00:00+07:00");

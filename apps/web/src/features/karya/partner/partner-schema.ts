@@ -131,5 +131,6 @@ export function toUpdatePayload(
 ): UpdatePartnerJobInput {
   const { demoOnly, ...rest } = toCreatePayload(values);
   void demoOnly;
-  return { revision, ...rest };
+  // Always send skills on PATCH so clearing every skill also persists (`[]`).
+  return { revision, ...rest, skillRequirements: values.skillRequirements };
 }

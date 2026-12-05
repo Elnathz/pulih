@@ -28,6 +28,8 @@ interface JobEditorProps {
   skills: readonly KaryaSkill[];
   submitting: boolean;
   errorMessage: string | null;
+  /** Demo-only partner: sandbox stays forced on, so the checkbox is locked. */
+  demoOnlyLocked?: boolean;
   onSubmit: (values: JobFormValues) => void;
   onCancel: () => void;
 }
@@ -59,6 +61,7 @@ export function JobEditor({
   skills,
   submitting,
   errorMessage,
+  demoOnlyLocked = false,
   onSubmit,
   onCancel,
 }: JobEditorProps) {
@@ -385,7 +388,7 @@ export function JobEditor({
         <input
           type="checkbox"
           className="h-4 w-4 rounded border-input"
-          disabled={mode === "edit"}
+          disabled={mode === "edit" || demoOnlyLocked}
           {...form.register("demoOnly")}
         />
         Pekerjaan sandbox (tanpa uang sungguhan)
@@ -393,6 +396,10 @@ export function JobEditor({
       {mode === "edit" ? (
         <FieldMessage>
           Status sandbox terkunci setelah pekerjaan dibuat.
+        </FieldMessage>
+      ) : demoOnlyLocked ? (
+        <FieldMessage>
+          Profil mitra ini khusus demo, jadi pekerjaan selalu berstatus sandbox.
         </FieldMessage>
       ) : null}
 
