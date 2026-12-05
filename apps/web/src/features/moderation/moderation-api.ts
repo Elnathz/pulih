@@ -109,7 +109,7 @@ export function useDecideCase(userId: string | null) {
         {
           method: "POST",
           body,
-          idempotencyKey: keys.keyFor(JSON.stringify(body)),
+          idempotencyKey: keys.keyFor(JSON.stringify([payload.targetId, body])),
           accessToken: await accessToken(),
         },
       );
