@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   claimBlockedReason,
   deliverableLabel,
@@ -9,6 +9,20 @@ import {
   reasonLabel,
   type KaryaJob,
 } from "./constants";
+
+/**
+ * Freeze only `Date` so deadline checks stay deterministic past 31 Dec 2026.
+ * Timers are left real so `waitFor` (component specs) keeps working.
+ */
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-05T08:00:00.000Z"));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 
 function makeJob(partial: Partial<KaryaJob> = {}): KaryaJob {
   return {

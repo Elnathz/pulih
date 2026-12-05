@@ -71,10 +71,15 @@ const SKILLS = [
 ];
 
 beforeEach(() => {
+  // Freeze only `Date` so the fixed 31 Dec 2026 fixture deadline stays in the
+  // future however late the suite runs.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-05T08:00:00.000Z"));
   setSupabaseDouble(null);
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   cleanup();

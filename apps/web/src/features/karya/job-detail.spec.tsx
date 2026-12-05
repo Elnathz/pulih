@@ -69,10 +69,15 @@ function makeJob(partial: Partial<KaryaJob> = {}): KaryaJob {
 }
 
 beforeEach(() => {
+  // Freeze only `Date` so the fixed 31 Dec 2026 fixture deadline keeps the
+  // claim flow "not expired" regardless of when the suite runs.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-05T08:00:00.000Z"));
   setSupabaseDouble(null);
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   cleanup();

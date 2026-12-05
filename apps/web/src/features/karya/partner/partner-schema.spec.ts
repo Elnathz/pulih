@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   fromWibInput,
   jobFormSchema,
@@ -7,6 +7,17 @@ import {
   toWibInput,
   type JobFormValues,
 } from "./partner-schema";
+
+// Freeze only `Date`: the form schema rejects deadlines in the past, so a fixed
+// 2027 fixture must not drift into "past" as real time advances.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-05T08:00:00.000Z"));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 const VALID: JobFormValues = {
   title: "Tulis ringkasan artikel",
