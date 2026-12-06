@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import Link from "next/link";
 import {
   ShieldCheck,
   TrendingDown,
@@ -63,6 +64,55 @@ function AmountTile({
   );
 }
 
+function CategoryBars({ rows }: { rows: FinanceSummary["byCategory"] }) {
+  // Ratios only, so integer division keeps money out of float math (AGENTS 7.4).
+  const zero = BigInt(0);
+  const hundred = BigInt(100);
+  const totals = rows.map((row) => BigInt(row.totalIdr));
+  const max = totals.reduce((acc, value) => (value > acc ? value : acc), zero);
+
+  return (
+    <ul className="flex list-none flex-col divide-y divide-border rounded-lg border border-border">
+      {rows.map((row, index) => {
+        const percent =
+          max > zero ? Number((totals[index]! * hundred) / max) : 0;
+        return (
+          <li
+            key={row.categoryId}
+            className="flex flex-col gap-2 px-4 py-3"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <span className="flex min-w-0 flex-col">
+                <span className="truncate text-sm text-foreground">
+                  {row.categoryLabel}
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  {DIRECTION_LABELS[row.direction]} · {row.count} transaksi
+                  {row.isGamblingRelated ? " · privat" : ""}
+                </span>
+              </span>
+              <span className="tabular-nums-idr shrink-0 text-sm font-medium text-foreground">
+                {formatIdr(row.totalIdr)}
+              </span>
+            </div>
+            <div
+              aria-hidden="true"
+              className="h-2 w-full overflow-hidden rounded-full bg-muted"
+            >
+              <div
+                className={`h-full rounded-full ${
+                  row.direction === "INCOME" ? "bg-primary" : "bg-destructive"
+                }`}
+                style={{ width: `${percent}%` }}
+              />
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function SummaryBody({ summary }: { summary: FinanceSummary }) {
   return (
     <div className="flex flex-col gap-4">
@@ -91,7 +141,14 @@ function SummaryBody({ summary }: { summary: FinanceSummary }) {
         <Alert variant="destructive">
           <AlertDescription>
             Pengeluaran tercatat melebihi pemasukan pada periode ini. Angka
-            defisit ditampilkan jujur apa adanya pada catatanmu.
+            defisit ditampilkan jujur apa adanya pada catatanmu.{" "}
+            <Link
+              href="/bantuan"
+              className="font-medium underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              Lihat kanal bantuan resmi
+            </Link>
+            .
           </AlertDescription>
         </Alert>
       ) : null}
@@ -117,27 +174,7 @@ function SummaryBody({ summary }: { summary: FinanceSummary }) {
           <h3 className="text-sm font-medium text-foreground">
             Rincian per kategori
           </h3>
-          <ul className="flex list-none flex-col divide-y divide-border rounded-lg border border-border">
-            {summary.byCategory.map((row) => (
-              <li
-                key={row.categoryId}
-                className="flex items-center justify-between gap-3 px-4 py-3"
-              >
-                <span className="flex min-w-0 flex-col">
-                  <span className="truncate text-sm text-foreground">
-                    {row.categoryLabel}
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    {DIRECTION_LABELS[row.direction]} · {row.count} transaksi
-                    {row.isGamblingRelated ? " · privat" : ""}
-                  </span>
-                </span>
-                <span className="tabular-nums-idr shrink-0 text-sm font-medium text-foreground">
-                  {formatIdr(row.totalIdr)}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <CategoryBars rows={summary.byCategory} />
         </div>
       ) : (
         <p className="text-sm text-muted-foreground">
