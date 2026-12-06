@@ -34,9 +34,13 @@ pnpm --filter @pulih/web typecheck   -> exit 0
 pnpm --filter @pulih/web lint        -> exit 0
 pnpm --filter @pulih/web test        -> 67 berkas, 352 tes lulus
 pnpm --filter @pulih/web build       -> exit 0 (setelah hapus apps/web/.next)
-PLAYWRIGHT_BASE_URL=https://dev.mulaipulih.my.id pnpm --filter @pulih/web test:e2e
-                                     -> 23 lulus, 7 skip, 0 gagal, 19.0 detik
+PLAYWRIGHT_BASE_URL=https://dev.mulaipulih.my.id \
+  E2E_USER_EMAIL=... E2E_USER_PASSWORD=... \
+  pnpm --filter @pulih/web test:e2e
+                                     -> 30 lulus, 0 skip, 0 gagal, 40.5 detik
 ```
+
+Akun E2E: `e2e.wbs62@pulih.test` (`username: e2e_wbs62`, role `USER`, consent `terms` + `privacy` `2026-11-30-v1` aktif), disiapkan Farros di `pulih-development`. Kata sandi tidak masuk repo.
 
 ## Yang dibuktikan spec anonim
 
@@ -47,18 +51,25 @@ PLAYWRIGHT_BASE_URL=https://dev.mulaipulih.my.id pnpm --filter @pulih/web test:e
 | `auth.spec.ts` | Anonim yang membuka `/dashboard`, `/keuangan`, `/check-in`, `/admin`, `/moderation` mendarat di `/login` dengan `sesi=kedaluwarsa` dan `lanjut` berupa path same-origin. |
 | `responsive.spec.ts` | `/`, `/bantuan`, `/jeda`, `/skrining`, `/edukasi` tanpa overflow horizontal (`scrollWidth <= clientWidth + 1`) pada 360, 768, dan 1440 px. |
 
-## Yang di-skip
+## Yang dibuktikan spec bersesi
 
-7 tes skip karena tidak ada akun E2E (`E2E_USER_EMAIL` dan `E2E_USER_PASSWORD` kosong):
+Tujuh tes yang sebelumnya skip kini berjalan lawan staging dengan akun sintetis:
 
-- `auth.spec.ts`: login/logout lewat form, penolakan user biasa di `/admin` dan `/moderation`.
-- `checkin.spec.ts`: form check-in tampil dengan dua streak terpisah.
-- `keuangan.spec.ts`: tab Catatan, Utang, Tujuan dapat dibuka.
-- `responsive.spec.ts`: `/keuangan` pada 360, 768, 1440 px.
+| Spec | Bukti |
+|---|---|
+| `auth.spec.ts` | Login lewat form asli membuka `/dashboard` dengan heading "Ringkasan Pemulihan"; tombol Keluar benar-benar mengakhiri sesi karena `/dashboard` kembali melempar ke `/login?sesi=kedaluwarsa`. |
+| `auth.spec.ts` | User biasa ditolak di `/admin` dan `/moderation` dengan "Akses terbatas" (role `USER` tanpa admin/moderator). |
+| `checkin.spec.ts` | `/check-in` menampilkan heading "Nyala · Check-in Harian", legend "Status kondisi hari ini", tombol "Tidak berjudi", dan tombol "Simpan". |
+| `keuangan.spec.ts` | Tab `role="tab"` Catatan, Utang, dan Tujuan bisa dibuka satu per satu (`aria-selected="true"`), dan halaman menyatakan ledger "bukan saldo bank". |
+| `responsive.spec.ts` | `/keuangan` tanpa overflow horizontal di 360, 768, dan 1440 px. |
 
-Skip-guard sengaja eksplisit: `test.skip(!hasE2ECredentials(), "<alasan>")`, jadi run di mesin tanpa kredensial tetap hijau dan laporan menyebut jumlah skip, bukan mengaku lulus.
+Tidak ada tes yang menulis data: check-in hanya memeriksa form tampil, keuangan hanya membuka tab dan membaca teks.
 
-**Gate 6.2 belum tertutup penuh.** Enam alur P0 bersesi belum diuji end-to-end. Perlu akun sintetis staging (`E2E_USER_EMAIL`, `E2E_USER_PASSWORD`) dari Farros, lalu jalankan ulang perintah yang sama. Akun uji dev `uji.wbs19@pulih.test` tidak dipakai karena disisakan untuk seeding UAT 6.3.
+**Gate 6.2 tertutup.** 30 tes P0 lulus penuh lawan staging tanpa skip.
+
+## Perbaikan selector saat run bersesi
+
+Run pertama dengan kredensial menghasilkan 29 lulus dan 1 gagal. Penyebabnya selector spec, bukan aplikasi: `getByRole("heading", { name: /Nyala/ })` cocok ke tiga heading sekaligus ("Nyala · Check-in Harian", "Kalender Nyala", "Milestone Nyala") sehingga Playwright strict mode menolak. Selector dipersempit ke `/Check-in Harian/`, lalu run ulang 30/30 lulus.
 
 ## Privasi
 
