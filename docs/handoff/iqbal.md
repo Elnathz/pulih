@@ -426,9 +426,21 @@ Mengganti stub `ModuleShellPage` `/keuangan` menjadi halaman kerja nyata di atas
 - Perilaku kunci: nominal selalu string integer (`"250000"`), desimal/koma ditolak; `summary.disclaimer`/`goal.disclaimer`/`projection.disclaimer` selalu dirender; defisit (`summary.isDeficit`, `projection.isDeficit`) diberi lencana tegas; `gamblingExpenseIdr` hanya di kartu privat sendiri; proyeksi sembunyikan estimasi bulan saat `INTEREST_NOT_PROJECTED`, tampilkan `supportReferral` saat defisit; void pembayaran utang lewat `/finance/debts/:id/payments/:paymentId/void` dengan alasan; koreksi (`replacement`) hanya untuk entri `MANUAL`, entri `DEBT` tanpa tombol Batalkan (backend `409`); impor Karya butuh centang eksplisit, nonaktif untuk `demoOnlySnapshot` & yang sudah diimpor.
 - Diubah: `apps/web/src/app/(user)/keuangan/page.tsx` (pakai `KeuanganWorkspace`), `apps/web/src/lib/api/query-keys.ts` (+6 kunci finance), `query-keys.spec.ts`.
 - Tes: `constants.spec.ts` (normalisasi IDR, periode, tanggal lokal), `keuangan-workspace.spec.tsx` (disclaimer + defisit + kartu judi, ledger kosong, sandbox Karya nonaktif, aksi koreksi hanya entri `MANUAL`), `keuangan-route.spec.tsx` (`/keuangan` terlindungi + tab), `query-keys.spec.ts` (kunci finance dibersihkan saat logout).
-- Verifikasi penuh: `lint` 0, `typecheck` 0, `test` 67 berkas / 349 tes, `build` 0 (`/keuangan` tergenerasi).
+- Verifikasi penuh: `lint` 0, `typecheck` 0, `test` 67 berkas / 352 tes, `build` 0 (`/keuangan` tergenerasi).
 - Belum teruji: browser authed 360/768/1440 dan smoke ke API staging (butuh sesi user aktif + data finance sintetis).
 - Butuh dari Farros: konfirmasi endpoint void entri `KARYA` tanpa `replacement` memang `409`/`422` (UI sudah memblokir koreksi non-`MANUAL`), dan smoke staging setelah merge.
 - Butuh review: Farros (aturan uang, idempotensi, void/proyeksi, privasi kartu judi), Satria (tata letak + copy, kesiapan skinning `D-030`).
+
+### Tindak lanjut review Satria (`Jo9looo`, 6 Des)
+
+Review `CHANGES_REQUESTED` pada PR #60 (`12b160f`) ditindaklanjuti di 5 commit `dev-iqbal`: `720d096`, `783fa03`, `df8a566`, `8405566`, `877ddea`.
+
+- P0 build: `/keuangan` kini di-`Suspense` di `app/(user)/keuangan/page.tsx` supaya `todayIsoDate()` tidak dibaca saat prerender (`cacheComponents`). `pnpm build` hijau di `.next` bersih; `/keuangan` tergenerasi.
+- P1 a11y: `debt-panel.tsx` `ProjectionCalculator` memakai `id` berprefix `debt.id` sehingga 2 utang aktif tidak lagi menduplikasi 5 HTML `id`; label `htmlFor` tetap unik. Sekalian: input tidak valid (desimal/koma) kini menampilkan pesan validasi, bukan diam-diam jadi `undefined`.
+- P1 copy: `karya-import-panel.tsx` empty state menyebut pekerja sebagai yang mengonfirmasi penerimaan (`PRD FR-04.3`, `TDD 5.2`).
+- P1 grafik: `finance-summary-panel.tsx` menambah bar kategori proporsional (`bg-primary` masuk, `bg-destructive` keluar, `aria-hidden` pada bar, nominal tabular jadi teks alternatif). Rasio memakai `BigInt` (bukan float). Banner defisit menambah tautan `/bantuan`.
+- Minor ditunda: `TransactionForm` `categoryId` controlled (edge-case, non-blocking).
+- Tes naik ke 67 berkas / 352 tes (baru: bar kategori + teks alternatif, tautan `/bantuan`, id proyeksi unik, copy Karya).
+- Sisa: re-review Satria + review Farros; browser authed 360/768/1440 + smoke staging belum dijalankan.
 
 
