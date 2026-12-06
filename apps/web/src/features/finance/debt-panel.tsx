@@ -432,6 +432,12 @@ function ProjectionCalculator({
     mandatoryObligationsIdr: "",
   });
   const [applied, setApplied] = React.useState<typeof inputs | null>(null);
+  const [errors, setErrors] = React.useState<
+    Partial<Record<keyof typeof inputs, string>>
+  >({});
+  // Each debt card renders its own calculator, so the DOM ids must be unique
+  // per debt to keep `<label for>` and screen-reader associations intact.
+  const idPrefix = `proj-${debt.id}`;
 
   const normalized = React.useMemo(
     () => ({
@@ -459,18 +465,48 @@ function ProjectionCalculator({
     label: string,
     placeholder: string,
   ) => (
-    <FormField id={`proj-${id}`} label={label}>
+    <FormField id={`${idPrefix}-${id}`} label={label} error={errors[id]}>
       <Input
-        id={`proj-${id}`}
+        id={`${idPrefix}-${id}`}
         inputMode="numeric"
         placeholder={placeholder}
+        aria-invalid={errors[id] ? true : undefined}
+        aria-describedby={errors[id] ? `${idPrefix}-${id}-error` : undefined}
         value={inputs[id]}
-        onChange={(event) =>
-          setInputs((current) => ({ ...current, [id]: event.target.value }))
-        }
+        onChange={(event) => {
+          const value = event.target.value;
+          setInputs((current) => ({ ...current, [id]: value }));
+          setErrors((current) => {
+            if (!current[id]) return current;
+            const next = { ...current };
+            delete next[id];
+            return next;
+          });
+        }}
       />
     </FormField>
   );
+
+  function applyInputs() {
+    const invalid = (
+      Object.keys(inputs) as Array<keyof typeof inputs>
+    ).filter(
+      (key) =>
+        inputs[key].trim() !== "" && toIdrPayload(inputs[key], true) === null,
+    );
+    if (invalid.length > 0) {
+      setErrors((current) => {
+        const next = { ...current };
+        for (const key of invalid) {
+          next[key] = "Gunakan angka bulat tanpa desimal atau koma.";
+        }
+        return next;
+      });
+      return;
+    }
+    setErrors({});
+    setApplied(inputs);
+  }
 
   return (
     <div className="flex flex-col gap-4 rounded-lg border border-border bg-muted/30 p-4">
@@ -498,7 +534,7 @@ function ProjectionCalculator({
           type="button"
           variant="outline"
           className="min-h-11"
-          onClick={() => setApplied(inputs)}
+          onClick={applyInputs}
         >
           Hitung proyeksi
         </Button>
