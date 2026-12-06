@@ -7,6 +7,7 @@ Terakhir diperbarui: 7 Des 2026
 
 ## Status terakhir
 
+- **PR #62 (WBS 6.2 Playwright E2E P0) terbuka** ke `develop`, reviewer Satria dan Farros, CI berjalan. E2E anonim 23 lulus / 0 gagal; 7 tes bersesi skip karena belum ada akun sintetis staging. Lihat bagian "WBS 6.2 Playwright E2E P0" di bawah.
 - WBS 1.6 (Checklist 1.6.1 dan 1.6.2) **Selesai** dan sudah masuk `dev-iqbal` lewat PR #6 (`69aa094`) dan PR #7 (`127f21a`), keduanya sudah merge.
 - WBS 1.9 (Login, registrasi, profil, consent, session UI) **Berjalan**. Kode dan uji otomatis lengkap, dan uji live staging tuntas 5 Des (lihat bagian "Uji live staging WBS 1.9" di bawah). Tinggal keputusan status `Selesai` dari Farros di #42.
   - Primitif di `apps/web/src/components/ui/`: `select`, `checkbox`, `field-message`, `form-field`, `dialog`, `sheet`, `tabs`, `alert`, `badge`, `button`, `card`, `input`, `separator`, `skeleton`.
@@ -45,8 +46,9 @@ Terakhir diperbarui: 7 Des 2026
 
 ## Langkah berikutnya
 
-1. Uji E2E penuh `/onboarding` (`POST /me/consents` -> `/dashboard`) **selesai 5 Des di staging** (bukti di #42); `CONSENT_CURRENT_VERSIONS` dev/staging sudah terpasang (Farros + Satria).
-2. Setelah token Satria disetujui (`docs/design/tokens.md`): ganti `globals.css` ke palet final, lalu cek ulang kontras di ketiga breakpoint.
+1. Tunggu review dan CI PR #62 (WBS 6.2). Setelah akun sintetis staging tersedia, isi `E2E_USER_EMAIL`/`E2E_USER_PASSWORD` lalu jalankan ulang `pnpm --filter @pulih/web test:e2e` untuk menutup 7 tes bersesi.
+2. Uji E2E penuh `/onboarding` (`POST /me/consents` -> `/dashboard`) **selesai 5 Des di staging** (bukti di #42); `CONSENT_CURRENT_VERSIONS` dev/staging sudah terpasang (Farros + Satria).
+3. Setelah token Satria disetujui (`docs/design/tokens.md`): ganti `globals.css` ke palet final, lalu cek ulang kontras di ketiga breakpoint.
 3. Lanjut WBS 2.10 (Dashboard User `/dashboard` setelah PR #20 merge), WBS 2.2.1 (Landing, `/bantuan`, FAQ sesuai frame Satria), serta PR terpisah sinkronisasi `legal-documents.ts` Bagian 5 (`VPS DEPA` & `Cloudflare`) dan `focus-visible` footer.
 
 ## WBS 2.4 Nyala UI (`/check-in`, Checklist 2.4.1 & 2.4.2) — 3 Des
@@ -161,6 +163,7 @@ Terakhir diperbarui: 7 Des 2026
 
 - Farros: isi `CONSENT_CURRENT_VERSIONS` (`{"terms":{"version":...,"documentUrl":"https://..."},"privacy":{...}}`) di dev supaya uji browser end-to-end PR #9 lolos sampai `/dashboard`, terapkan migrasi `20261130150000_education_editorial` di dev untuk WBS 2.2, serta rotasi rahasia/password dev sebelum dipakai bersama/produksi.
 - Farros: konfirmasi status WBS 1.6 (sheet menulis Selesai, UI-UX-Brief bagian 3 mendaftar 20 komponen, repo punya 14 primitif).
+- Farros: sediakan satu akun sintetis staging (email + kata sandi, sudah onboarding dan consent terms/privacy) untuk `E2E_USER_EMAIL`/`E2E_USER_PASSWORD`. Tanpa itu 7 tes E2E bersesi di PR #62 tetap skip dan gate 6.2 belum tertutup.
 - Satria: review tampilan form auth, `/onboarding`, dan `/pengaturan` terhadap frame 2.11.1 dan 2.11.2, lalu kirim `docs/design/tokens.md` dari WBS 1.4, serta siapkan DKIM/DMARC Brevo saat domain final ditetapkan.
 
 ## Figma Public Redesign (`feat/figma-public-design`) — 4 Des
@@ -453,6 +456,19 @@ Tindak lanjut catatan minor audit Satria (`docs/design/copy-and-referral-review.
 - Commit `6ece828` di branch sementara `dev-iqbal-followup` (base `origin/develop` `e022ced`). Tes: `lint` 0, `typecheck` 0, `test` 64 berkas / 335 tes, `build` 0.
 - **Merged 7 Des**: PR #61 di-approve Satria + Farros, CI hijau, merge commit `dcf333f` ke `develop`.
 - Sisa: verifikasi visual final Satria (Design QA 4.11) di staging.
-- Catatan branch: branch sementara `dev-iqbal-followup` dipertahankan untuk Fase B (WBS 6.2 Playwright E2E), sesuai izin branch sementara Farros. Dihapus setelah 6.2 selesai.
+- Catatan branch: `dev-iqbal-followup` hanya dipakai untuk PR #60 dan #61. Setelah keduanya merge, branch dihapus lokal dan remote (7 Des) sesuai `AGENTS 11.1`. WBS 6.2 dikerjakan di `dev-iqbal`, bukan di branch sementara.
+
+## WBS 6.2 Playwright E2E P0 — 7 Des
+
+Gate rilis `docs/release/wbs-7-1-production-readiness.md` bagian 6.2, dijalankan lawan staging karena middleware, API, dan sesi Supabase hanya berperilaku seperti produksi di sana.
+
+- Baru di `apps/web`: `playwright.config.ts`, `e2e/helpers.ts`, `e2e/public.spec.ts`, `e2e/screening.spec.ts`, `e2e/auth.spec.ts`, `e2e/responsive.spec.ts`, `e2e/checkin.spec.ts`, `e2e/keuangan.spec.ts`.
+- `apps/web/package.json`: `@playwright/test` 1.65.2 (tidak punya install script, jadi `pnpm install` tidak mengunduh browser) dan skrip `test:e2e`. Root `pnpm test:e2e` tetap milik API, jadi CI tidak berubah.
+- Config: satu project chromium 1440x900, `workers: 1`, `retries: 0`, `forbidOnly: true`, `screenshot`/`video`/`trace` `off` karena halaman uji memuat jawaban refleksi dan catatan keuangan privat (`AGENTS 10`).
+- Hasil nyata 7 Des lawan `https://dev.mulaipulih.my.id`: 23 lulus, 7 skip, 0 gagal, 19.0 detik. `typecheck` 0, `lint` 0, `test` 67 berkas / 352 tes, `build` 0 setelah `.next` dihapus.
+- Yang lulus: Jeda satu klik dari beranda, `/bantuan` tanpa klaim `24 jam` dan semua tautan luar `rel="noopener noreferrer"`, refleksi anonim tuntas tanpa satu pun request membawa jawaban (T06/T09), redirect anonim ke `/login?sesi=kedaluwarsa&lanjut=...` untuk 5 route terlindungi, dan tanpa overflow horizontal di 360/768/1440 pada 5 route publik.
+- 7 skip karena `E2E_USER_EMAIL`/`E2E_USER_PASSWORD` kosong: login/logout, penolakan user biasa di `/admin` dan `/moderation`, form check-in, tab keuangan, dan responsif `/keuangan`. **Gate 6.2 belum tertutup penuh.** Butuh akun sintetis staging dari Farros, lalu jalankan ulang perintah yang sama.
+- Commit `5e09fdb` (kode) dan `b0d5cdd` (laporan) di `dev-iqbal`. PR #62 ke `develop`, reviewer Satria dan Farros. Laporan: `docs/release/wbs-6-2-e2e-report.md`.
+- Catatan untuk Satria: `@playwright/test` ikut terpasang di tahap builder `apps/web/Dockerfile` (tidak masuk runtime standalone), dan Playwright belum jalan di CI. `.dockerignore` dan workflow tidak diubah.
 
 
