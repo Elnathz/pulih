@@ -104,7 +104,7 @@ describe("Public routes WBS 2.2.1 (/, /bantuan, FAQ, skip link)", () => {
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: /bantuan resmi yang siap mendengarkan, kapan pun dibutuhkan/i,
+        name: /bantuan resmi dan rujukan tepercaya saat kamu membutuhkannya/i,
       }),
     ).toBeTruthy();
 
@@ -116,6 +116,11 @@ describe("Public routes WBS 2.2.1 (/, /bantuan, FAQ, skip link)", () => {
     ]) {
       expect(screen.getByText(label)).toBeTruthy();
     }
+
+    // Healing119 card surfaces the honest operating-hours summary (PRD FR-06.1).
+    expect(
+      screen.getByText(/jam operasional mengikuti ketentuan resmi penyelenggara/i),
+    ).toBeTruthy();
 
     expect(
       screen.getByText(/direktori konselor terverifikasi di dalam pulih belum dibuka/i),
