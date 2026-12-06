@@ -14,7 +14,7 @@ test.describe("Nyala check-in harian", () => {
     await page.goto("/check-in");
 
     await expect(
-      page.getByRole("heading", { name: /Nyala/ }),
+      page.getByRole("heading", { name: /Check-in Harian/ }),
     ).toBeVisible();
 
     // AGENTS 9: reported-free and check-in streaks are separate, and today's
