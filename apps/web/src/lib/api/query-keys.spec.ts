@@ -24,6 +24,10 @@ describe("queryKeys and clearPrivateQueryCache", () => {
     queryClient.setQueryData(queryKeys.recoverySummary("user-1"), {
       totalCheckins: 1,
     });
+    queryClient.setQueryData(queryKeys.financeSummary("user-1", "2026-12-01:2026-12-06"), {
+      netCashflowIdr: "0",
+    });
+    queryClient.setQueryData(queryKeys.financeKaryaImports("user-1"), []);
 
     clearPrivateQueryCache(queryClient);
 
@@ -51,6 +55,14 @@ describe("queryKeys and clearPrivateQueryCache", () => {
     ).toBeUndefined();
     expect(
       queryClient.getQueryData(queryKeys.recoverySummary("user-1")),
+    ).toBeUndefined();
+    expect(
+      queryClient.getQueryData(
+        queryKeys.financeSummary("user-1", "2026-12-01:2026-12-06"),
+      ),
+    ).toBeUndefined();
+    expect(
+      queryClient.getQueryData(queryKeys.financeKaryaImports("user-1")),
     ).toBeUndefined();
   });
 });

@@ -50,6 +50,18 @@ export const queryKeys = {
     ["user", userId, "partner", "jobs"] as const,
   financeSummary: (userId: string, period: string) =>
     ["user", userId, "finance", "summary", period] as const,
+  financeCategories: (userId: string, directionKey: string) =>
+    ["user", userId, "finance", "categories", directionKey] as const,
+  financeTransactions: (userId: string, filterKey: string) =>
+    ["user", userId, "finance", "transactions", filterKey] as const,
+  financeDebts: (userId: string, statusKey: string) =>
+    ["user", userId, "finance", "debts", statusKey] as const,
+  financeDebtProjection: (userId: string, debtId: string, inputKey: string) =>
+    ["user", userId, "finance", "debts", debtId, "projection", inputKey] as const,
+  financeGoals: (userId: string, statusKey: string) =>
+    ["user", userId, "finance", "goals", statusKey] as const,
+  financeKaryaImports: (userId: string) =>
+    ["user", userId, "finance", "karya-imports"] as const,
   communityStatus: (userId: string) =>
     ["user", userId, "community", "status"] as const,
   communityFeed: (userId: string, filterKey: string) =>

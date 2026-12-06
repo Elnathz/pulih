@@ -3,12 +3,12 @@
 Pemilik: Iqbal (Frontend Engineer). Branch kerja: `dev-iqbal`.
 Hanya Iqbal dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: 5 Des 2026
+Terakhir diperbarui: 6 Des 2026
 
 ## Status terakhir
 
 - WBS 1.6 (Checklist 1.6.1 dan 1.6.2) **Selesai** dan sudah masuk `dev-iqbal` lewat PR #6 (`69aa094`) dan PR #7 (`127f21a`), keduanya sudah merge.
-- WBS 1.9 (Login, registrasi, profil, consent, session UI) **Berjalan**.
+- WBS 1.9 (Login, registrasi, profil, consent, session UI) **Berjalan**. Kode dan uji otomatis lengkap, dan uji live staging tuntas 5 Des (lihat bagian "Uji live staging WBS 1.9" di bawah). Tinggal keputusan status `Selesai` dari Farros di #42.
   - Primitif di `apps/web/src/components/ui/`: `select`, `checkbox`, `field-message`, `form-field`, `dialog`, `sheet`, `tabs`, `alert`, `badge`, `button`, `card`, `input`, `separator`, `skeleton`.
   - Fitur di `apps/web/src/features/auth/`: `schema.ts` (Zod), `field-errors.ts`, `auth-errors.ts`, `auth-error-notice.tsx`, `expired-link-slot.tsx`, `login-form`, `register-form`, `onboarding-flow`, `onboarding-gate`, `password-reset-form`, `reset-password-form`, `resend-verification-slot`, `profile-form`, `consent-panel`, `confirm-dialog`, `settings-tabs`, `api-error-notice`, `session-controls`, `session-expired-notice`, `session-expired-slot`, `use-session`.
   - Halaman & route: `/login`, `/register`, `/onboarding`, `/lupa-password`, `/verifikasi-email`, `/atur-ulang-password` di grup `(auth)`; `/auth/callback` route handler untuk pertukaran `code` PKCE dan `token_hash` OTP; `/pengaturan` di grup `(user)` memakai tabs Profil / Persetujuan / Data saya; `(user)/layout.tsx` dijaga `OnboardingGate`.
@@ -23,7 +23,7 @@ Terakhir diperbarui: 5 Des 2026
     - Tanpa sesi: middleware mengarahkan `/dashboard` dan `/pengaturan` ke `/login?sesi=kedaluwarsa&lanjut=...`, `/` dan `/jeda` tetap terbuka, `360px` bebas overflow, dan `/login` memanggil Supabase Auth (`invalid_credentials` → `"Email atau kata sandi tidak cocok."`) tanpa galat konsol/CORS. Bug inline `process.env.NEXT_PUBLIC_*` di `lib/supabase/env.ts` ditemukan dan diperbaiki (`process.env` wajib dibaca statis untuk bundle browser).
     - `/register` & `/verifikasi-email`: `signUp` `@example.com` ditolak Supabase (`400 email_address_invalid`), memicu perbaikan pesan error `/register` dan penghapusan teks stale `WBS 1.8` di `/verifikasi-email`. Percobaan berulang mengenai batas laju email bawaan Supabase (`429`). Menindaklanjuti review Farros pada PR #9 (poin 3), query `?email=` dihapus dari redirect `/verifikasi-email` dan form kirim ulang meminta pengguna mengetik emailnya kembali.
     - Terautentikasi (akun uji sintetis dev `uji.wbs19@pulih.test` / `uji_wbs19`, dikonfirmasi lewat Admin API, lalu `POST /me/bootstrap` → `200`): `/login` berhasil → `/dashboard` tetap terbuka, `GET /me` → `200` menampilkan `uji_wbs19` di sidebar → `/pengaturan` memuat profil (`uji_wbs19`, `Asia/Jakarta`) dan `GET /me/consents` → `200` (6 switch nonaktif karena `CONSENT_VERSIONS` null) → `PATCH /me` ditolak `403` sesuai `D-019` (consent wajib belum aktif) dengan alert `"Akun belum boleh memakai fitur ini."` → `Keluar` membersihkan sesi sehingga `/dashboard` kembali redirect ke `/login?sesi=kedaluwarsa`.
-    - Terakhir belum diuji live: `PATCH /me` sukses `200`, `POST /me/consents` (`201`/`409`), dan onboarding pasca-verifikasi email karena menunggu poin 1 & 2 dari Farros (`PROFILE_NOT_INITIALIZED` + dokumen & versi `CONSENT_CURRENT_VERSIONS`).
+    - Uji live staging (5 Des) menutup sisa ini: `POST /me/bootstrap` `200`, `POST /me/consents` `200` (dua kali, bukan `201`; controller memang `@HttpCode(200)`), `PATCH /me` `200`, logout bersih. Lihat bagian "Uji live staging WBS 1.9".
   - WBS 1.9 di sheet ada di `Berjalan` (WBS F13, Checklist J39 `Review`, K39 PR #9).
 - **Audit aksesibilitas 1.9 (30 Nov)**. Enam cacat diperbaiki, empat tes baru ditambah.
   - Switch consent: `data-state` dipindah ke track dan knob memakai `group-data-[state=on]:translate-x-5`. Sebelumnya knob tidak pernah bergeser karena varian dipasang pada elemen yang tidak membawa `data-state`.
@@ -45,7 +45,7 @@ Terakhir diperbarui: 5 Des 2026
 
 ## Langkah berikutnya
 
-1. Isi `CONSENT_CURRENT_VERSIONS` (HTTPS) di env dev/staging oleh Farros mengarah ke `/ketentuan` dan `/privasi` untuk uji E2E penuh `/onboarding` (`POST /me/consents` -> `/dashboard`) dengan akun baru + verifikasi email Brevo + `/auth/callback`.
+1. Uji E2E penuh `/onboarding` (`POST /me/consents` -> `/dashboard`) **selesai 5 Des di staging** (bukti di #42); `CONSENT_CURRENT_VERSIONS` dev/staging sudah terpasang (Farros + Satria).
 2. Setelah token Satria disetujui (`docs/design/tokens.md`): ganti `globals.css` ke palet final, lalu cek ulang kontras di ketiga breakpoint.
 3. Lanjut WBS 2.10 (Dashboard User `/dashboard` setelah PR #20 merge), WBS 2.2.1 (Landing, `/bantuan`, FAQ sesuai frame Satria), serta PR terpisah sinkronisasi `legal-documents.ts` Bagian 5 (`VPS DEPA` & `Cloudflare`) dan `focus-visible` footer.
 
@@ -385,26 +385,62 @@ UI sendiri sesuai `D-030`, memakai endpoint Karya yang sudah ada di `develop`, t
 
 ## Issue #44 Tautan Verifikasi Email — 5 Des
 
-Dua gejala terpisah dari satu laporan. PR A sudah dibuka sebagai PR #48 (`42fa961` di `dev-iqbal`, base `develop`), PR B masih lokal.
+Dua gejala terpisah dari satu laporan. Keduanya sudah merge ke `develop`.
 
-### PR A — token tidak lagi habis oleh prefetch (`42fa961`, PR #48)
+### PR A — token tidak lagi habis oleh prefetch (PR #48, merged `f512d52`)
 
 - Akar masalah: `GET /auth/callback` langsung memanggil `verifyOtp`, jadi pratinjau tautan atau scanner di klien email menghabiskan token sekali pakai sebelum tab asli membukanya. Bukti di issue: akun `7cc77b9c` verify sukses lalu `403 otp_expired` beberapa detik kemudian, tetapi login manual berhasil.
-- `apps/web/src/app/auth/callback/route.ts`: `GET` hanya menukar `code` PKCE. `token_hash` diteruskan ke `/konfirmasi?token_hash=…&type=…&next=…` tanpa `verifyOtp`. `POST` baru di route yang sama menjalankan `verifyOtp` di balik cek same-origin (`Origin` dan `Sec-Fetch-Site`), menulis cookie sesi, lalu membalas `303`.
-- `apps/web/src/app/(auth)/konfirmasi/page.tsx` + `apps/web/src/features/auth/confirm-email-form.tsx`: form POST biasa (`method="post"`), jadi submit manusia tidak pernah di-prefetch. Tautan tanpa parameter menampilkan penjelasan dan jalan keluar, bukan form.
+- `apps/web/src/app/auth/callback/route.ts`: `GET` hanya menukar `code` PKCE. `token_hash` diteruskan ke `/konfirmasi?token_hash=…&type=…&next=…` tanpa `verifyOtp`. `POST` baru di route yang sama menjalankan `verifyOtp` di balik cek same-origin (`Origin` dan `Sec-Fetch-Site`), menulis cookie sesi, lalu membalas `303`. Semua redirect `GET`/`POST` membawa `Cache-Control: no-store`; POST tanpa `Origin` dan tanpa `Sec-Fetch-Site` ditolak `403`.
+- `apps/web/src/app/(auth)/konfirmasi/page.tsx` + `apps/web/src/features/auth/confirm-email-form.tsx`: form POST biasa (`method="post"`), jadi submit manusia tidak pernah di-prefetch. Tautan tanpa parameter menampilkan penjelasan dan jalan keluar, bukan form. `type=recovery` memakai copy dan tombol sendiri ("Lanjut atur ulang kata sandi") serta fallback ke `/lupa-password`; tombol submit nonaktif setelah ditekan agar klik ganda tidak memakai token dua kali.
 - `expired-link-slot.tsx` digeneralisasi: `?tautan=kedaluwarsa` (token mati, ada hint coba masuk dulu di `/verifikasi-email`) dan `?tautan=tidak-lengkap` (tautan datang tanpa parameter). Halaman `/atur-ulang-password` memakai penanda yang sama dengan copy sendiri.
 - Template email Supabase dan `emailRedirectTo` tidak diubah, jadi email lama ikut terperbaiki.
-- Tes: `route.spec.ts` ditulis ulang (GET: forward `token_hash`, PKCE tetap exchange, `error=` → `kedaluwarsa`, tanpa parameter → `tidak-lengkap`, origin proxy; POST: verify + cookie + `303`, token kedaluwarsa, tolak cross-site `403`, parameter kurang, tujuan recovery), `auth-extras.spec.tsx` (slot dua penanda, form konfirmasi), `auth-routes.spec.tsx` (metadata `/konfirmasi`).
-- Verifikasi penuh: `lint` 0, `typecheck` 0, `test` 64 berkas / 324 tes, `build` 0 (`/konfirmasi` statis).
-- Belum teruji: email sungguhan di staging; menunggu env staging.
-- Butuh review: Farros (keamanan POST, cek same-origin, penulisan cookie), Satria (copy dan tata letak `/konfirmasi`).
+- Tes: `route.spec.ts` (GET: forward `token_hash`, PKCE tetap exchange, `error=` -> `kedaluwarsa`, tanpa parameter -> `tidak-lengkap`, origin proxy, header `no-store`; POST: verify + cookie + `303`, token kedaluwarsa, tolak cross-site `403`, tolak POST tanpa header origin, parameter kurang, tujuan recovery), `auth-extras.spec.tsx` (slot dua penanda, form konfirmasi, varian recovery, tombol nonaktif), `auth-routes.spec.tsx` (metadata `/konfirmasi`).
+- Verifikasi penuh: `lint` 0, `typecheck` 0, `test` 63 berkas / 328 tes, `build` 0 (`/konfirmasi` statis).
 
-### PR B — indikator sesi di header publik (`de7ebff`, belum di-push)
+### PR B — indikator sesi di header publik (PR #52, merged `1ea2161`)
 
-- `PublicHeader` selalu merender `Masuk`/`Daftar Akun`, jadi pengguna yang sudah login di halaman publik tetap diberi tahu bahwa dirinya belum masuk. Sekarang header membaca `useSession`: pengguna masuk melihat `Buka Dashboard` di desktop dan di drawer mobile, sedangkan tautan tamu disembunyikan. Selagi `session.loading`, placeholder berukuran tetap mencegah kedip tamu → masuk.
-- `OnboardingGate` tetap sumber kebenaran redirect; header hanya menampilkan label, tanpa mendeteksi status onboarding.
-- Tes baru `public-header.spec.tsx` (4 tes): tamu, pengguna masuk, state loading, drawer mobile.
-- Verifikasi penuh di head `de7ebff`: `lint` 0, `typecheck` 0, `test` 64 berkas / 328 tes, `build` 0.
-- Ditahan sampai PR #48 merge karena `dev-iqbal` dipakai bergantian untuk dua PR.
+- `PublicHeader` selalu merender `Masuk`/`Daftar Akun`, jadi pengguna yang sudah login di halaman publik tetap diberi tahu bahwa dirinya belum masuk. Sekarang header membaca `useSession`: pengguna masuk melihat `Buka Dashboard` di desktop dan di drawer mobile, sedangkan tautan tamu disembunyikan. Selagi `session.loading`, placeholder berukuran tetap mencegah kedip tamu -> masuk, dan placeholder menghormati `prefers-reduced-motion` (`motion-reduce:animate-none`).
+- `useSession` kini punya jalur gagal: `getUser()`/`getSession()` yang reject jatuh ke `keluar`, jadi header tidak tertahan di placeholder saat Supabase Auth tak terjangkau.
+- `OnboardingGate` tetap sumber kebenaran redirect; header hanya menampilkan label, tanpa mendeteksi status onboarding (disetujui kedua reviewer).
+- Tes `public-header.spec.tsx` (tamu, pengguna masuk, state loading, drawer mobile) dan dua tes baru di `use-session.spec.tsx` untuk jalur gagal.
+- Verifikasi penuh di head `3e5dd91`: `lint` 0, `typecheck` 0, `test` 64 berkas / 334 tes, `build` 0.
+
+### Sisa untuk menutup #44
+
+- Uji live Gmail di staging (klik pertama, status konfirmasi, login, onboarding). Butuh `CONSENT_CURRENT_VERSIONS` terpasang di staging (#42).
+
+## Uji live staging WBS 1.9 (#42) — 5 Des
+
+- Konfigurasi staging (`CONSENT_CURRENT_VERSIONS` versi `2026-11-30-v1` untuk `terms`/`privacy`, `intervention` `2026-12-01-v1`) terpasang oleh Satria; dicek ulang: `https://api-dev.mulaipulih.my.id/api/v1/health` `200`, `/ketentuan` & `/privasi` `200`, `GET /me/consent-versions` tanpa sesi `401`.
+- Alur live di `https://dev.mulaipulih.my.id` dengan akun sintetis baru: `/register` -> `/verifikasi-email` -> login -> `/onboarding` (`409 PROFILE_SETUP_REQUIRED`) -> `POST /me/bootstrap` `200` -> Langkah 2 membuka kedua dokumen (`documentUrl` `https://dev.mulaipulih.my.id/ketentuan` dan `/privasi`, kedua `200`) -> `POST /me/consents` `200` (terms + privacy) -> `/dashboard` -> `PATCH /me` ubah zona waktu `200` -> logout ke `/login`, lalu `/dashboard` balik `?sesi=kedaluwarsa`.
+- Bukti DB (`pulih_private`): profil `2047f072-be41-4d5e-956e-e9ac0fc4803b` (`uji_wbs19_18915`, `Asia/Makassar`, `ACTIVE`), `consents` terms & privacy `v2026-11-30-v1` aktif, `audit_logs` `consent_granted` x2. Laporan lengkap ada di komentar #42.
+- Catatan: `POST /me/consents` mengembalikan `200` (controller `@HttpCode(200)`), bukan `201` seperti di teks komentar #42.
+- Catatan: `SUPABASE_SERVICE_ROLE_KEY` di `apps/api/.env` lokal `401` ke `auth/v1/admin/*`, jadi konfirmasi email akun uji diset lewat `DIRECT_URL` (setara aksi Admin API). Perlu service role key dev yang aktif untuk uji admin berikutnya.
+- Akun uji `uji.wbs19.1796496118915@pulih.test` (auth id `2784d3ea-045f-4ffc-af73-d7c2b52875ef`) dan `uji.wbs19@pulih.test` masih ada, menunggu konfirmasi untuk dibersihkan.
+
+## WBS 4.10 F05 Keuangan UI (`/keuangan`) — 6 Des
+
+Mengganti stub `ModuleShellPage` `/keuangan` menjadi halaman kerja nyata di atas kontrak Finance `@pulih/contracts` (tanpa perubahan API; WBS 4.7/4.8/4.9 sudah di `develop`). Rancangan: `docs/superpowers/specs/2026-12-06-wbs-4-10-keuangan-ui-design.md`. Lima commit di `dev-iqbal`: `bfce784`, `f8cc608`, `69d41ed`, `f8bd299`, `731bb0f`.
+
+- `apps/web/src/features/finance/`: `constants.ts` (tipe kontrak, `normalizeIdrInput`/`toIdrPayload`, `resolveFinancePeriod`, `todayIsoDate`), `schema.ts` (Zod), `finance-api.ts` (semua hook TanStack Query finance, mutasi ber-`Idempotency-Key`, invalidasi area `finance` + `dashboard`), `finance-summary-panel.tsx`, `transaction-form.tsx`, `transaction-panel.tsx`, `void-reason-dialog.tsx` (gerbang alasan bersama semua void), `debt-panel.tsx`, `goal-panel.tsx`, `karya-import-panel.tsx`, `keuangan-workspace.tsx` (gerbang sesi + ringkasan + tab Catatan/Utang/Tujuan).
+- Perilaku kunci: nominal selalu string integer (`"250000"`), desimal/koma ditolak; `summary.disclaimer`/`goal.disclaimer`/`projection.disclaimer` selalu dirender; defisit (`summary.isDeficit`, `projection.isDeficit`) diberi lencana tegas; `gamblingExpenseIdr` hanya di kartu privat sendiri; proyeksi sembunyikan estimasi bulan saat `INTEREST_NOT_PROJECTED`, tampilkan `supportReferral` saat defisit; void pembayaran utang lewat `/finance/debts/:id/payments/:paymentId/void` dengan alasan; koreksi (`replacement`) hanya untuk entri `MANUAL`, entri `DEBT` tanpa tombol Batalkan (backend `409`); impor Karya butuh centang eksplisit, nonaktif untuk `demoOnlySnapshot` & yang sudah diimpor.
+- Diubah: `apps/web/src/app/(user)/keuangan/page.tsx` (pakai `KeuanganWorkspace`), `apps/web/src/lib/api/query-keys.ts` (+6 kunci finance), `query-keys.spec.ts`.
+- Tes: `constants.spec.ts` (normalisasi IDR, periode, tanggal lokal), `keuangan-workspace.spec.tsx` (disclaimer + defisit + kartu judi, ledger kosong, sandbox Karya nonaktif, aksi koreksi hanya entri `MANUAL`), `keuangan-route.spec.tsx` (`/keuangan` terlindungi + tab), `query-keys.spec.ts` (kunci finance dibersihkan saat logout).
+- Verifikasi penuh: `lint` 0, `typecheck` 0, `test` 67 berkas / 352 tes, `build` 0 (`/keuangan` tergenerasi).
+- Belum teruji: browser authed 360/768/1440 dan smoke ke API staging (butuh sesi user aktif + data finance sintetis).
+- Butuh dari Farros: konfirmasi endpoint void entri `KARYA` tanpa `replacement` memang `409`/`422` (UI sudah memblokir koreksi non-`MANUAL`), dan smoke staging setelah merge.
+- Butuh review: Farros (aturan uang, idempotensi, void/proyeksi, privasi kartu judi), Satria (tata letak + copy, kesiapan skinning `D-030`).
+
+### Tindak lanjut review Satria (`Jo9looo`, 6 Des)
+
+Review `CHANGES_REQUESTED` pada PR #60 (`12b160f`) ditindaklanjuti di 5 commit `dev-iqbal`: `720d096`, `783fa03`, `df8a566`, `8405566`, `877ddea`.
+
+- P0 build: `/keuangan` kini di-`Suspense` di `app/(user)/keuangan/page.tsx` supaya `todayIsoDate()` tidak dibaca saat prerender (`cacheComponents`). `pnpm build` hijau di `.next` bersih; `/keuangan` tergenerasi.
+- P1 a11y: `debt-panel.tsx` `ProjectionCalculator` memakai `id` berprefix `debt.id` sehingga 2 utang aktif tidak lagi menduplikasi 5 HTML `id`; label `htmlFor` tetap unik. Sekalian: input tidak valid (desimal/koma) kini menampilkan pesan validasi, bukan diam-diam jadi `undefined`.
+- P1 copy: `karya-import-panel.tsx` empty state menyebut pekerja sebagai yang mengonfirmasi penerimaan (`PRD FR-04.3`, `TDD 5.2`).
+- P1 grafik: `finance-summary-panel.tsx` menambah bar kategori proporsional (`bg-primary` masuk, `bg-destructive` keluar, `aria-hidden` pada bar, nominal tabular jadi teks alternatif). Rasio memakai `BigInt` (bukan float). Banner defisit menambah tautan `/bantuan`.
+- Minor ditunda: `TransactionForm` `categoryId` controlled (edge-case, non-blocking).
+- Tes naik ke 67 berkas / 352 tes (baru: bar kategori + teks alternatif, tautan `/bantuan`, id proyeksi unik, copy Karya).
+- Sisa: re-review Satria + review Farros; browser authed 360/768/1440 + smoke staging belum dijalankan.
 
 

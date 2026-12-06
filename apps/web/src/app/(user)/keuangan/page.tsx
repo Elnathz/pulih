@@ -1,12 +1,16 @@
-import { ModuleShellPage } from "@/components/shell/module-shell-page";
+import { Suspense } from "react";
+import { LoadingState } from "@/components/shared/loading-state";
+import { KeuanganWorkspace } from "@/features/finance/keuangan-workspace";
 
+/**
+ * Protected finance route (`WBS 4.10`, `PRD F05`). The workspace reads the
+ * client clock for its default date range, so it is wrapped in `Suspense` to
+ * keep that read out of the static prerender (`cacheComponents`).
+ */
 export default function KeuanganPage() {
   return (
-    <ModuleShellPage
-      title="Pemulihan Keuangan"
-      description="Buku catatan transaksi manual privat, pelunasan pokok utang, tujuan tabungan, dan impor Karya opsional."
-      wbsRef="WBS 4.10"
-      frRef="F05"
-    />
+    <Suspense fallback={<LoadingState label="Memuat catatan keuangan..." />}>
+      <KeuanganWorkspace />
+    </Suspense>
   );
 }
