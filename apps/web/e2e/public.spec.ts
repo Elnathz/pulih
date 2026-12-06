@@ -1,0 +1,43 @@
+import { expect, test } from "@playwright/test";
+
+test.describe("beranda publik", () => {
+  test("menampilkan identitas produk dan Jeda dalam satu klik", async ({ page }) => {
+    await page.goto("/");
+
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(
+      "bukan taruhan",
+    );
+
+    // AGENTS 9: Jeda reachable from the homepage in at most two actions.
+    await page.getByRole("link", { name: "Butuh Jeda sekarang" }).click();
+    await expect(page).toHaveURL(/\/jeda$/);
+    await expect(
+      page.getByRole("heading", { name: "Jeda Sejenak" }),
+    ).toBeVisible();
+  });
+
+  test("/bantuan memakai rujukan resmi tanpa klaim berlebih", async ({ page }) => {
+    await page.goto("/bantuan");
+
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(
+      "Bantuan resmi dan rujukan tepercaya",
+    );
+    await expect(
+      page.getByText("Layanan informasi dan dukungan kesehatan jiwa resmi"),
+    ).toBeVisible();
+
+    // No unverified availability or superiority claims (D-025, AGENTS 17).
+    const body = await page.locator("body").innerText();
+    expect(body).not.toMatch(/24\s*\/\s*7|24 jam|pertama di dunia/i);
+
+    // Every outbound referral opens safely.
+    const external = page.locator('a[target="_blank"]');
+    const count = await external.count();
+    expect(count).toBeGreaterThan(0);
+    for (let index = 0; index < count; index += 1) {
+      const rel = (await external.nth(index).getAttribute("rel")) ?? "";
+      expect(rel).toContain("noopener");
+      expect(rel).toContain("noreferrer");
+    }
+  });
+});
