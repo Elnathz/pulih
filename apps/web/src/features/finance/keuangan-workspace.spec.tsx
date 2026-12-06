@@ -7,6 +7,7 @@ import {
   supabaseDouble,
 } from "@/test/supabase-double";
 import type {
+  Debt,
   FinanceSummary,
   FinanceTransaction,
   KaryaImportItem,
@@ -85,6 +86,22 @@ function makeTransaction(
   };
 }
 
+function makeDebt(overrides: Partial<Debt> & Pick<Debt, "id">): Debt {
+  return {
+    creditorAlias: "Koperasi Tetangga",
+    initialAmountIdr: "2000000",
+    outstandingIdr: "1500000",
+    interestBps: null,
+    feesIdr: null,
+    dueOn: null,
+    status: "ACTIVE",
+    payments: [],
+    createdAt: "2026-12-01T03:00:00.000Z",
+    updatedAt: "2026-12-01T03:00:00.000Z",
+    ...overrides,
+  };
+}
+
 function baseFetch(overrides: Record<string, unknown> = {}) {
   return vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
@@ -96,7 +113,8 @@ function baseFetch(overrides: Record<string, unknown> = {}) {
       });
     if (url.includes("/finance/import-karya"))
       return jsonResponse({ data: overrides.imports ?? [] });
-    if (url.includes("/finance/debts")) return jsonResponse({ data: [] });
+    if (url.includes("/finance/debts"))
+      return jsonResponse({ data: overrides.debts ?? [] });
     if (url.includes("/finance/goals")) return jsonResponse({ data: [] });
     throw new Error(`Unexpected request: ${url}`);
   });
@@ -122,6 +140,10 @@ describe("KeuanganWorkspace", () => {
     expect(
       await screen.findByText(/melebihi pemasukan pada periode ini/i),
     ).toBeTruthy();
+    // Deficit guidance links to the official support directory (Figma W27).
+    expect(
+      screen.getByRole("link", { name: /Lihat kanal bantuan resmi/i }).getAttribute("href"),
+    ).toBe("/bantuan");
     expect(
       screen.getByText("Ringkasan ini hanya mencakup transaksi manualmu."),
     ).toBeTruthy();
@@ -129,6 +151,18 @@ describe("KeuanganWorkspace", () => {
       screen.getByText(/Pengeluaran terkait judi \(privat\)/i),
     ).toBeTruthy();
     expect(screen.getByText(/Hanya terlihat olehmu/i)).toBeTruthy();
+  });
+
+  it("renders each category with an accessible text alternative", async () => {
+    stubAuthenticatedUser();
+    vi.stubGlobal("fetch", baseFetch({ summary: DEFICIT_SUMMARY }));
+
+    renderWithQueryClient(<KeuanganWorkspace />);
+
+    // The bar itself is aria-hidden; the label, count, and nominal are the
+    // accessible text alternative for the chart.
+    expect(await screen.findByText("Judi online")).toBeTruthy();
+    expect(screen.getByText(/1 transaksi/)).toBeTruthy();
   });
 
   it("lists an empty ledger with a guided empty state", async () => {
@@ -139,6 +173,12 @@ describe("KeuanganWorkspace", () => {
 
     expect(
       await screen.findByText("Belum ada transaksi pada periode ini"),
+    ).toBeTruthy();
+    // The Karya import empty state names the worker as the confirming actor.
+    expect(
+      screen.getByText(
+        /Setelah kamu mengonfirmasi penerimaan pembayaran Karya/i,
+      ),
     ).toBeTruthy();
   });
 
@@ -198,5 +238,25 @@ describe("KeuanganWorkspace", () => {
     expect(
       screen.getAllByRole("button", { name: /^Batalkan$/i }),
     ).toHaveLength(1);
+  });
+
+  it("gives every debt projection input a unique DOM id", async () => {
+    stubAuthenticatedUser();
+    vi.stubGlobal(
+      "fetch",
+      baseFetch({
+        summary: DEFICIT_SUMMARY,
+        debts: [makeDebt({ id: "debt-a" }), makeDebt({ id: "debt-b" })],
+      }),
+    );
+
+    renderWithQueryClient(<KeuanganWorkspace />);
+
+    const allocations = await screen.findAllByPlaceholderText("750000");
+    expect(allocations).toHaveLength(2);
+    const ids = allocations.map((input) => input.id);
+    expect(ids[0]).not.toBe(ids[1]);
+    // Each label resolves to exactly its own input, not a duplicated id.
+    expect(screen.getAllByLabelText("Alokasi per bulan (Rp)")).toHaveLength(2);
   });
 });
