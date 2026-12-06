@@ -32,7 +32,7 @@ export function HelpDirectory() {
         <div className="flex flex-col gap-5 lg:col-span-8">
           <SectionLabel>Bantuan resmi &amp; rujukan</SectionLabel>
           <h1 className="text-[2.5rem] font-bold leading-[1.05] tracking-[-0.02em] text-foreground sm:text-[3.5rem]">
-            Bantuan resmi yang siap mendengarkan, kapan pun dibutuhkan.
+            Bantuan resmi dan rujukan tepercaya saat kamu membutuhkannya.
           </h1>
           <p className="max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
             Ketika kondisi terasa berat atau mendesak, kamu dapat langsung
@@ -75,6 +75,9 @@ export function HelpDirectory() {
             </p>
             <p className="text-sm text-primary-foreground/80">
               {healingChannel.institution}
+            </p>
+            <p className="text-sm leading-relaxed text-primary-foreground/80">
+              {healingChannel.summary}
             </p>
             <Button
               asChild
