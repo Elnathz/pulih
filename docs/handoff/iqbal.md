@@ -3,7 +3,7 @@
 Pemilik: Iqbal (Frontend Engineer). Branch kerja: `dev-iqbal`.
 Hanya Iqbal dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: 6 Des 2026
+Terakhir diperbarui: 7 Des 2026
 
 ## Status terakhir
 
@@ -441,6 +441,18 @@ Review `CHANGES_REQUESTED` pada PR #60 (`12b160f`) ditindaklanjuti di 5 commit `
 - P1 grafik: `finance-summary-panel.tsx` menambah bar kategori proporsional (`bg-primary` masuk, `bg-destructive` keluar, `aria-hidden` pada bar, nominal tabular jadi teks alternatif). Rasio memakai `BigInt` (bukan float). Banner defisit menambah tautan `/bantuan`.
 - Minor ditunda: `TransactionForm` `categoryId` controlled (edge-case, non-blocking).
 - Tes naik ke 67 berkas / 352 tes (baru: bar kategori + teks alternatif, tautan `/bantuan`, id proyeksi unik, copy Karya).
-- Sisa: re-review Satria + review Farros; browser authed 360/768/1440 + smoke staging belum dijalankan.
+- **Merged 7 Des**: PR #60 (head `d6ceef4`) di-approve Satria + Farros, CI hijau, merge commit `08d6efb` ke `develop`.
+- Sisa: browser authed 360/768/1440 + smoke staging belum dijalankan (rencana WBS 4.11 setelah tampil di staging).
+
+## WBS 4.11 Design QA dan copy minor `/bantuan` — 7 Des
+
+Tindak lanjut catatan minor audit Satria (`docs/design/copy-and-referral-review.md` L32, L51) pada `/bantuan` (`PRD FR-06.1`).
+
+- `apps/web/src/features/public/help-directory.tsx`: headline diganti jadi "Bantuan resmi dan rujukan tepercaya saat kamu membutuhkannya." (menghapus frasa "kapan pun dibutuhkan" yang berpotensi dibaca sebagai janji siaga 24 jam); kartu utama Healing119 kini menampilkan `healingChannel.summary` yang jujur menyatakan jam operasional mengikuti penyelenggara.
+- `apps/web/src/app/(public)/public-routes.spec.tsx`: regex heading baru + assertion teks summary Healing119.
+- Commit `6ece828` di branch sementara `dev-iqbal-followup` (base `origin/develop` `e022ced`). Tes: `lint` 0, `typecheck` 0, `test` 64 berkas / 335 tes, `build` 0.
+- **Merged 7 Des**: PR #61 di-approve Satria + Farros, CI hijau, merge commit `dcf333f` ke `develop`.
+- Sisa: verifikasi visual final Satria (Design QA 4.11) di staging.
+- Catatan branch: branch sementara `dev-iqbal-followup` dipertahankan untuk Fase B (WBS 6.2 Playwright E2E), sesuai izin branch sementara Farros. Dihapus setelah 6.2 selesai.
 
 
