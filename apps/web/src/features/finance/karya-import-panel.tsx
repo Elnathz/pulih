@@ -180,7 +180,7 @@ export function KaryaImportPanel({
       ) : items.length === 0 ? (
         <EmptyState
           title="Belum ada pendapatan Karya untuk diimpor"
-          description="Setelah mitra mengonfirmasi pembayaran, itemnya muncul di sini untuk kamu impor secara opsional."
+          description="Setelah kamu mengonfirmasi penerimaan pembayaran Karya, itemnya muncul di sini untuk diimpor secara opsional."
         />
       ) : (
         <ul className="flex list-none flex-col divide-y divide-border rounded-lg border border-border">
