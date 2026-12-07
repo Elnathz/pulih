@@ -215,6 +215,34 @@ describe("OnboardingFlow (D-025)", () => {
 
     expect(await screen.findByText("Nama samaran sudah dipakai.")).toBeTruthy();
   });
+
+  it("prefills the pseudonym from sign-up metadata and hides the timezone dropdown", async () => {
+    setSupabaseDouble(
+      makeAuthDouble({
+        getUser: vi.fn().mockResolvedValue({
+          data: {
+            user: { id: "u1", user_metadata: { username: "langit_biru" } },
+          },
+        }),
+      }),
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        apiError(409, "PROFILE_SETUP_REQUIRED", "Lengkapi profil."),
+      ),
+    );
+
+    renderWithQueryClient(<OnboardingFlow />);
+
+    const nameInput = (await screen.findByLabelText(
+      "Nama samaran",
+    )) as HTMLInputElement;
+    expect(nameInput.value).toBe("langit_biru");
+    // The zone is auto-detected, so no dropdown asks the user to choose again.
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.getByText(/Terdeteksi otomatis/)).toBeTruthy();
+  });
 });
 
 describe("OnboardingGate", () => {

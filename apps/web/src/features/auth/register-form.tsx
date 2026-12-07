@@ -31,6 +31,14 @@ const FIELDS = [
   "isAdult",
 ] as const;
 
+/** Account-free entry points offered to visitors under 18 (AGENTS 9). */
+const UNDERAGE_LINKS = [
+  { href: "/edukasi", label: "Edukasi Kenali Judol" },
+  { href: "/jeda", label: "Jeda" },
+  { href: "/skrining", label: "Refleksi anonim" },
+  { href: "/bantuan", label: "Bantuan resmi" },
+] as const;
+
 export function RegisterForm() {
   const router = useRouter();
   const [formError, setFormError] = React.useState<string | null>(null);
@@ -261,6 +269,27 @@ export function RegisterForm() {
           Ketentuan Layanan dan Kebijakan Privasi ditampilkan untuk disetujui
           setelah email diverifikasi (D-025).
         </p>
+      </div>
+
+      <div className="rounded-md border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
+        <p>
+          Belum berusia 18 tahun? Kamu tetap bisa memakai sebagian besar Pulih
+          tanpa membuat akun, tanpa menyimpan data pribadi.
+        </p>
+        <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm">
+          {UNDERAGE_LINKS.map((item) => (
+            <li key={item.href}>
+              <a
+                href={item.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-foreground underline underline-offset-4"
+              >
+                {item.label}
+              </a>
+            </li>
+          ))}
+        </ul>
       </div>
 
       {formError ? <AuthErrorNotice message={formError} /> : null}

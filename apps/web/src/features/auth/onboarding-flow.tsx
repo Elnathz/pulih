@@ -14,7 +14,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { FieldMessage } from "@/components/ui/field-message";
 import { FormField, describedBy } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
 import { apiRequest, ApiClientError } from "@/lib/api/client";
 import { clearPrivateQueryCache, queryKeys } from "@/lib/api/query-keys";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -33,7 +32,6 @@ import { useProfile } from "./profile-form";
 import {
   bootstrapProfileSchema,
   CONSENT_PURPOSES,
-  TIMEZONES,
   type BootstrapProfileInput,
 } from "./schema";
 import { useSession } from "./use-session";
@@ -43,9 +41,7 @@ const BOOTSTRAP_FIELDS = ["pseudonym", "timezone", "adultConsent"] as const;
 function defaultTimezone(): string {
   try {
     const resolved = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if ((TIMEZONES as readonly string[]).includes(resolved)) {
-      return resolved;
-    }
+    if (resolved) return resolved;
   } catch {
     // Fall back to Asia/Jakarta when browser Intl API is unavailable.
   }
@@ -108,8 +104,10 @@ function OnboardingSignOutButton() {
 
 function BootstrapProfileStep({
   userId,
+  suggestedPseudonym,
 }: {
   userId: string;
+  suggestedPseudonym: string | null;
 }) {
   const queryClient = useQueryClient();
   const [apiError, setApiError] = React.useState<{
@@ -117,6 +115,8 @@ function BootstrapProfileStep({
     requestId?: string;
   } | null>(null);
   const [formError, setFormError] = React.useState<string | null>(null);
+
+  const detectedTimezone = React.useMemo(() => defaultTimezone(), []);
 
   const {
     register,
@@ -126,8 +126,8 @@ function BootstrapProfileStep({
   } = useForm<BootstrapProfileInput>({
     resolver: zodResolver(bootstrapProfileSchema),
     defaultValues: {
-      pseudonym: "",
-      timezone: defaultTimezone(),
+      pseudonym: suggestedPseudonym ?? "",
+      timezone: detectedTimezone,
       adultConsent: false,
     },
   });
@@ -214,28 +214,23 @@ function BootstrapProfileStep({
         />
       </FormField>
 
-      <FormField
-        id="onboarding-timezone"
-        label="Zona waktu"
-        error={errors.timezone?.message}
-        hint="Dipakai untuk menentukan awal hari pada check-in Nyala."
-      >
-        <Select
-          id="onboarding-timezone"
-          aria-invalid={errors.timezone ? true : undefined}
-          aria-describedby={describedBy(
-            "onboarding-timezone-hint",
-            errors.timezone ? "onboarding-timezone-error" : undefined,
-          )}
-          {...register("timezone")}
-        >
-          {TIMEZONES.map((zone) => (
-            <option key={zone} value={zone}>
-              {zone}
-            </option>
-          ))}
-        </Select>
-      </FormField>
+      <div className="flex flex-col gap-1.5">
+        <p className="text-sm font-medium text-foreground">Zona waktu</p>
+        <p className="text-sm text-muted-foreground">
+          Terdeteksi otomatis:{" "}
+          <span className="text-foreground">{detectedTimezone}</span>. Dipakai
+          untuk menentukan awal hari pada check-in Nyala. Bisa diubah di halaman
+          Pengaturan setelah profil tersimpan.
+        </p>
+        {/* Read-only here: the value comes from the browser and is editable later
+            in /pengaturan, so a tiny dropdown would only add friction. */}
+        <input type="hidden" {...register("timezone")} />
+        {errors.timezone?.message ? (
+          <FieldMessage id="onboarding-timezone-error" invalid role="alert">
+            {errors.timezone.message}
+          </FieldMessage>
+        ) : null}
+      </div>
 
       <div className="flex flex-col gap-2">
         <label
@@ -532,7 +527,10 @@ export function OnboardingFlow() {
   if (isProfileSetupRequiredError(profile.error)) {
     return (
       <div className="flex flex-col gap-4">
-        <BootstrapProfileStep userId={session.userId} />
+        <BootstrapProfileStep
+          userId={session.userId}
+          suggestedPseudonym={session.username}
+        />
         <OnboardingSignOutButton />
       </div>
     );

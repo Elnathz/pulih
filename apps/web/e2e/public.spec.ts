@@ -40,4 +40,24 @@ test.describe("beranda publik", () => {
       expect(rel).toContain("noreferrer");
     }
   });
+
+  test("/register menawarkan akses tanpa akun untuk pengunjung bawah 18 tahun", async ({
+    page,
+  }) => {
+    await page.goto("/register");
+
+    // No account needed: each entry point stays reachable from the signup screen.
+    for (const name of [
+      "Edukasi Kenali Judol",
+      "Jeda",
+      "Refleksi anonim",
+      "Bantuan resmi",
+    ]) {
+      await expect(
+        page.getByRole("link", { name, exact: true }),
+      ).toBeVisible();
+    }
+
+    await expect(page.getByText("Belum berusia 18 tahun?")).toBeVisible();
+  });
 });

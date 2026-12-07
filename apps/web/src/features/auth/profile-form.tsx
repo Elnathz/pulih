@@ -72,6 +72,16 @@ export function ProfileForm({ userId }: { userId?: string | null }) {
     reset({ pseudonym: profile.data.username, timezone: profile.data.timezone });
   }, [profile.data, reset]);
 
+  // Show the active zone even when it is outside the curated list, otherwise the
+  // browser would display a different option than the value actually submitted.
+  const timezoneOptions = React.useMemo(() => {
+    const current = profile.data?.timezone;
+    if (current && !(TIMEZONES as readonly string[]).includes(current)) {
+      return [...TIMEZONES, current];
+    }
+    return [...TIMEZONES];
+  }, [profile.data?.timezone]);
+
   const mutation = useMutation({
     mutationFn: async (values: ProfileInput) => {
       const accessToken = await getAccessToken();
@@ -153,7 +163,7 @@ export function ProfileForm({ userId }: { userId?: string | null }) {
           )}
           {...register("timezone")}
         >
-          {TIMEZONES.map((zone) => (
+          {timezoneOptions.map((zone) => (
             <option key={zone} value={zone}>
               {zone}
             </option>
