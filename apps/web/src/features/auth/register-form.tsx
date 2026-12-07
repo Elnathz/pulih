@@ -273,8 +273,9 @@ export function RegisterForm() {
 
       <div className="rounded-md border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
         <p>
-          Belum berusia 18 tahun? Kamu tetap bisa memakai sebagian besar Pulih
-          tanpa membuat akun, tanpa menyimpan data pribadi.
+          Belum berusia 18 tahun? Layanan edukasi, Jeda, refleksi anonim, dan
+          bantuan resmi bisa dipakai tanpa membuat akun, tanpa menyimpan data
+          pribadi.
         </p>
         <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm">
           {UNDERAGE_LINKS.map((item) => (
