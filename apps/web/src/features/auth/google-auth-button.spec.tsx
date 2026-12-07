@@ -124,4 +124,13 @@ describe("GoogleAuthButton (Issue #35, D-034)", () => {
     expect(mark?.getAttribute("focusable")).toBe("false");
     expect(container.querySelectorAll("svg")).toHaveLength(1);
   });
+
+  it("tells the person that Google data is not stored", () => {
+    setSupabaseDouble(makeAuthDouble());
+    render(<GoogleAuthButton />);
+
+    expect(
+      screen.getByText(/Nama asli dan foto profil Google tidak disimpan/),
+    ).toBeTruthy();
+  });
 });

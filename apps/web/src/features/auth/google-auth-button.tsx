@@ -57,6 +57,10 @@ export function GoogleAuthButton({ next }: { next?: string | null }) {
         <GoogleMark className="size-[18px]" />
         {isPending ? "Mengalihkan ke Google…" : "Lanjutkan dengan Google"}
       </Button>
+      <p className="text-xs text-muted-foreground">
+        Nama asli dan foto profil Google tidak disimpan. Nama samaran tetap
+        kamu pilih sendiri di langkah berikutnya.
+      </p>
       {error ? <AuthErrorNotice message={error} /> : null}
     </div>
   );
