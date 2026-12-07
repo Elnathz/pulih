@@ -1,6 +1,6 @@
 import { ApiClientError } from "@/lib/api/client";
 
-export type AuthErrorContext = "login" | "register" | "oauth";
+export type AuthErrorContext = "login" | "register" | "oauth" | "reset";
 
 /**
  * Indonesian message for a failed auth step.
@@ -38,13 +38,31 @@ export function authErrorMessage(
     return error.message;
   }
 
-  const message = error instanceof Error ? error.message : String(error);
+  const status =
+    typeof error === "object" && error !== null && "status" in error && typeof error.status === "number"
+      ? error.status
+      : undefined;
+  const code =
+    typeof error === "object" && error !== null && "code" in error && typeof error.code === "string"
+      ? error.code.toLowerCase()
+      : "";
+  const message =
+    error instanceof Error
+      ? error.message
+      : typeof error === "object" && error !== null && "message" in error && typeof error.message === "string"
+        ? error.message
+        : String(error);
   const lower = message.toLowerCase();
 
   if (lower.includes("email not confirmed") || lower.includes("not confirmed")) {
     return "Email belum diverifikasi. Buka tautan di kotak masukmu, lalu masuk lagi.";
   }
-  if (lower.includes("rate limit") || lower.includes("too many")) {
+  if (
+    status === 429 ||
+    code.includes("rate_limit") ||
+    lower.includes("rate limit") ||
+    lower.includes("too many")
+  ) {
     return "Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.";
   }
   if (lower.includes("password") && lower.includes("least")) {
@@ -52,6 +70,18 @@ export function authErrorMessage(
   }
   if (lower.includes("fetch") || lower.includes("network")) {
     return "Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.";
+  }
+
+  if (context === "reset") {
+    if (
+      (status !== undefined && status >= 500) ||
+      code === "unexpected_failure" ||
+      lower.includes("smtp") ||
+      lower.includes("error sending")
+    ) {
+      return "Layanan pengiriman email sedang bermasalah. Coba lagi beberapa saat.";
+    }
+    return "Permintaan atur ulang belum dapat diproses saat ini. Coba lagi beberapa saat.";
   }
 
   if (context === "oauth") {
