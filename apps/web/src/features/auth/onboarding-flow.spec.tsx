@@ -60,6 +60,7 @@ describe("OnboardingFlow (D-025)", () => {
 
   afterEach(() => {
     cleanup();
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
     setSupabaseDouble(null);
   });
@@ -242,6 +243,29 @@ describe("OnboardingFlow (D-025)", () => {
     // The zone is auto-detected, so no dropdown asks the user to choose again.
     expect(screen.queryByRole("combobox")).toBeNull();
     expect(screen.getByText(/Terdeteksi otomatis/)).toBeTruthy();
+  });
+
+  it("falls back to Asia/Jakarta when the browser reports a non-IANA zone", async () => {
+    const original = Intl.DateTimeFormat.prototype.resolvedOptions;
+    vi.spyOn(
+      Intl.DateTimeFormat.prototype,
+      "resolvedOptions",
+    ).mockImplementation(function (this: Intl.DateTimeFormat) {
+      return { ...original.call(this), timeZone: "GMT" };
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        apiError(409, "PROFILE_SETUP_REQUIRED", "Lengkapi profil."),
+      ),
+    );
+
+    renderWithQueryClient(<OnboardingFlow />);
+
+    // "GMT" fails the schema regex, and the field is a hidden input, so the
+    // user cannot fix it here. The fallback must not strand them on submit.
+    expect(await screen.findByText(/Terdeteksi otomatis/)).toBeTruthy();
+    expect(screen.getByText("Asia/Jakarta")).toBeTruthy();
   });
 });
 

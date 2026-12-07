@@ -41,7 +41,12 @@ const BOOTSTRAP_FIELDS = ["pseudonym", "timezone", "adultConsent"] as const;
 function defaultTimezone(): string {
   try {
     const resolved = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (resolved) return resolved;
+    // The zone field is a hidden input, so a value the schema rejects would
+    // strand the user with no way to fix it on this screen. Accept only what
+    // the schema accepts, otherwise fall back to Asia/Jakarta.
+    if (bootstrapProfileSchema.shape.timezone.safeParse(resolved).success) {
+      return resolved;
+    }
   } catch {
     // Fall back to Asia/Jakarta when browser Intl API is unavailable.
   }
