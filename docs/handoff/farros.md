@@ -3,7 +3,15 @@
 Pemilik: Farros (Project Lead dan Backend Engineer). Branch kerja: `dev-eln`.
 Hanya Farros dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: 7 Des 2026.
+Terakhir diperbarui: 7 Des 2026 (sore).
+
+## Pembaruan 7 Des 2026 (Sore): Tahap B Produksi Selesai, PR #63-#66 Merged, dan Review PR #67
+
+- PR #62 (`WBS 6.2`, `35efdf1`), PR #63 (`D-034` & graphify, `0520258`), PR #64 (`#56` onboarding & akses bawah 18 tahun, `a7171c9`), PR #65 (`WBS 6.4` backup/restore, rollback digest, uptime monitor), dan PR #66 (`#35` Google OAuth opsional + callback batal/gagal + privasi `2026-12-07-v2`, `bf2c6f5`) seluruhnya sudah `APPROVED` dan merged ke `develop`.
+- Keputusan `D-025` untuk #35: versi Kebijakan Privasi dinaikkan ke `2026-12-07-v2` (sementara `terms` tetap `2026-11-30-v1`). Update consent `e2e_wbs62` di `pulih-development` sengaja ditahan sampai Satria menaikkan `CONSENT_CURRENT_VERSIONS` staging ke `2026-12-07-v2` karena unique index `consents_one_active_per_purpose` hanya mengizinkan satu versi aktif per tujuan.
+- Google Cloud Console (`pulih-516718`, status Audience `In production` External): perbaikan typo Authorized redirect URI dev (`callbac` -> `callback`) dan pendaftaran redirect URI produksi Singapura (`https://eblintpbhbzmifkswgxd.supabase.co/auth/v1/callback`) sudah disimpan.
+- Tahap B pada `pulih-production` (`eblintpbhbzmifkswgxd`, Singapura) selesai dan terverifikasi penuh via `supabase_mcp`: `41/41` tabel `pulih_private`, `15/15` migrasi Prisma (`0` rollback), `5/5` role dasar ter-seed, `feature_flags.community_write_enabled = false`, least-privilege `pulih_runtime` terverifikasi (`audit_logs` & `consents` tanpa `DELETE`, `profiles` tanpa `DELETE`, `0` akses `anon`/`authenticated`/`PUBLIC`), `get_advisors(security)` = `0` ERROR / `0` WARN, password `postgres` dirotasi, `Confirm email` aktif, `Minimum password length = 8`, `URL Configuration` `https://mulaipulih.my.id`, template email anti-prefetch `token_hash`, Custom SMTP Brevo, dan provider Google OAuth produksi aktif. `Leaked Password Protection` terkonfirmasi terkunci Pro Plan pada Free Tier (`D-033`). Laporan dikirim ke Issue #58 dan #35 agar Satria siap masuk WBS `7.2`.
+- PR #67 (Iqbal, `[F00]` kartu dan header halaman auth) sudah direview dengan `CHANGES_REQUESTED` pada 1 kalimat copy di `google-auth-button.tsx` (`"tidak disimpan"` -> `"tidak dipakai untuk profil Pulih"` agar akurat terhadap `auth.users.raw_user_meta_data` dan `docs/legal/privacy-v1.md`).
 
 ## Pembaruan 7 Des 2026: Produksi Singapura, D-034, PR #60-#62, dan Refresh Graphify
 
