@@ -490,4 +490,18 @@ Keputusan Farros 5 Des (Pilihan A, adopsi usulan `@norelac`). Semua frontend; ta
 - Review Satria (7 Des, `APPROVED` di head `31773b6`): copy blok bawah 18 tahun dinilai pas dan tidak menyaingi CTA utama (`D-030`), zona read-only jelas, `timezoneOptions` konsisten. Satu saran non-blocking untuk PR berikutnya: tambahkan `focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring rounded-sm` pada 4 tautan bawah 18 tahun agar seragam dengan `/bantuan` dan `/keuangan`.
 - Merge 7 Des: PR #64 **merged** ke `develop` (`a7171c9`, 07:31:02Z, `--merge`, tanpa hapus `dev-iqbal`). `dev-iqbal` fast-forward ke `a7171c9` lalu di-push, jadi branch kerja = `develop`.
 
+## Issue #35 Google OAuth Opsional (D-034) — 7 Des
+
+P1 khusus dibuka `D-034` (wajib teruji live staging + produksi sebelum 13 Des). Sisi kode tombol dikerjakan lebih dulu; naskah privasi menunggu keputusan Farros soal versi consent (pertanyaan di Issue #35).
+
+- `apps/web/src/features/auth/google-auth-button.tsx` (baru): tombol "Lanjutkan dengan Google" memanggil `supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo } })`; `redirectTo` = `${origin}/auth/callback` plus `?next=` bila ada target lanjutan. State loading ("Mengalihkan ke Google…", tombol nonaktif) dan pesan galat. Tidak memakai nama atau avatar Google sebagai nama samaran; onboarding tetap wajib.
+- `apps/web/src/features/auth/auth-errors.ts`: `AuthErrorContext` menambah `"oauth"` dengan pesan khusus ("Masuk dengan Google belum aktif di lingkungan ini…"), bukan pesan login generik.
+- `apps/web/src/features/auth/login-form.tsx` dan `register-form.tsx`: tombol OAuth sekunder (`variant="outline"`) di bawah tombol utama, dipisah garis "atau". Di `/login` target lanjut diteruskan.
+- `apps/web/src/features/auth/register-form.tsx`: saran Satria dipakai di PR ini, 4 tautan bawah 18 tahun kini punya `focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring` (commit terpisah `c46018b`).
+- `apps/web/src/app/auth/callback/route.ts`: **tidak diubah**; sudah menukar PKCE `code` (`exchangeCodeForSession`) dan akun baru tetap `409 PROFILE_SETUP_REQUIRED` -> `/onboarding`. Perlu diverifikasi live, bukan diasumsikan.
+- Tes: `google-auth-button.spec.tsx` (OAuth dipicu dengan `provider: "google"`, `next` diteruskan, pesan provider nonaktif, tombol nonaktif saat proses, env kosong), `auth-forms.spec.tsx` (tombol ada di `/login` dan `/register`), `supabase-double.ts` menambah `signInWithOAuth`, `e2e/public.spec.ts` (tombol ada tanpa mengganti form email).
+- Commit: `f3eade0` (feat) dan `c46018b` (style).
+- Verifikasi 7 Des: `typecheck` 0, `lint` 0, `test` 68 berkas / **364 tes lulus**, `build` 0, E2E lokal `Google|bawah 18` **2 lulus**.
+- Belum: naskah `docs/legal/privacy-v1.md` + `legal-documents.ts` (menunggu keputusan versi consent Farros), uji live staging + produksi, aktivasi provider Google produksi (Farros).
+
 
