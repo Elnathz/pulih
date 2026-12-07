@@ -285,7 +285,7 @@ export function RegisterForm() {
                 href={item.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-medium text-foreground underline underline-offset-4"
+                className="inline-block rounded-sm py-0.5 font-medium text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 {item.label}
               </a>
