@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
+import { UsernameTakenException } from '../../common/api-exception.filter.js';
 import type { PrismaService } from '../database/prisma.service.js';
 import { UsersService } from './users.service.js';
 
@@ -53,17 +54,24 @@ describe('UsersService bootstrap', () => {
     };
     const service = new UsersService({ getClient: () => client } as unknown as PrismaService);
     await expect(service.bootstrap(subject, input, requestId)).resolves.toEqual(expected);
-    await expect(service.bootstrap(subject, { ...input, username: 'different' }, requestId))
-      .rejects.toBeInstanceOf(ConflictException);
+    const mismatch = await service.bootstrap(subject, { ...input, username: 'different' }, requestId).catch((error: unknown) => error);
+    expect(mismatch).toBeInstanceOf(ConflictException);
+    expect(mismatch).not.toBeInstanceOf(UsernameTakenException);
   });
 
-  it('does not reveal a conflicting username or database failure', async () => {
+  it('signals a safe username conflict without revealing the input value or database error', async () => {
     const client = {
-      $transaction: vi.fn().mockRejectedValue({ code: 'P2002' }),
+      $transaction: vi.fn().mockRejectedValue({ code: 'P2002', meta: { target: ['profiles_username_lower_key'] } }),
       profile: { findUnique: vi.fn().mockResolvedValue(null) },
     };
     const service = new UsersService({ getClient: () => client } as unknown as PrismaService);
-    await expect(service.bootstrap(subject, input, requestId)).rejects.toBeInstanceOf(ConflictException);
+    const error = await service.bootstrap(subject, { ...input, username: 'rahasia_uji' }, requestId).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(UsernameTakenException);
+    expect((error as UsernameTakenException).fields).toEqual([
+      { field: 'username', message: 'Nama samaran sudah dipakai.' },
+    ]);
+    expect(JSON.stringify(error)).not.toContain('rahasia_uji');
+    expect(JSON.stringify(error)).not.toContain('profiles_username_lower_key');
   });
 });
 
@@ -105,5 +113,17 @@ describe('UsersService updateProfile', () => {
     const service = new UsersService({ getClient: () => ({ $transaction: (fn: (value: typeof tx) => unknown) => fn(tx) }) } as unknown as PrismaService);
     await expect(service.updateProfile(subject, profileId, { timezone: 'Asia/Jakarta' })).rejects.toBeInstanceOf(ForbiddenException);
     expect(tx.profile.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('signals a safe username conflict when updating to a taken username', async () => {
+    const service = new UsersService({
+      getClient: () => ({ $transaction: vi.fn().mockRejectedValue({ code: 'P2002' }) }),
+    } as unknown as PrismaService);
+    const error = await service.updateProfile(subject, profileId, { username: 'sudah_ada' }).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(UsernameTakenException);
+    expect((error as UsernameTakenException).fields).toEqual([
+      { field: 'username', message: 'Nama samaran sudah dipakai.' },
+    ]);
+    expect(JSON.stringify(error)).not.toContain('sudah_ada');
   });
 });
