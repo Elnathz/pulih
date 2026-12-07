@@ -427,7 +427,7 @@ function RequiredConsentsStep({
                   href={doc.documentUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-xs font-medium underline underline-offset-4 hover:text-foreground"
+                  className="rounded-sm text-xs font-medium underline underline-offset-4 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   Baca dokumen
                 </a>
