@@ -7,7 +7,8 @@ Terakhir diperbarui: 7 Des 2026
 
 ## Status terakhir
 
-- **PR #62 (WBS 6.2 Playwright E2E P0) terbuka** ke `develop`, reviewer Satria dan Farros, CI berjalan. E2E **30 lulus / 0 skip / 0 gagal** lawan staging memakai akun sintetis `e2e.wbs62@pulih.test`. Lihat bagian "WBS 6.2 Playwright E2E P0" di bawah.
+- **PR #62 (WBS 6.2 Playwright E2E P0) sudah merge** ke `develop` (merge commit `35efdf1`, 7 Des, tanpa hapus `dev-iqbal`). E2E **30 lulus / 0 skip / 0 gagal** lawan staging memakai akun sintetis `e2e.wbs62@pulih.test`. **Gate 6.2 tertutup.**
+- **Issue #56 (penyederhanaan onboarding + copy akses tanpa akun) dikerjakan** di `dev-iqbal`, siap PR. Semua frontend, tanpa migrasi dan tanpa perubahan kontrak. Lihat bagian "Issue #56" di bawah.
 - WBS 1.6 (Checklist 1.6.1 dan 1.6.2) **Selesai** dan sudah masuk `dev-iqbal` lewat PR #6 (`69aa094`) dan PR #7 (`127f21a`), keduanya sudah merge.
 - WBS 1.9 (Login, registrasi, profil, consent, session UI) **Berjalan**. Kode dan uji otomatis lengkap, dan uji live staging tuntas 5 Des (lihat bagian "Uji live staging WBS 1.9" di bawah). Tinggal keputusan status `Selesai` dari Farros di #42.
   - Primitif di `apps/web/src/components/ui/`: `select`, `checkbox`, `field-message`, `form-field`, `dialog`, `sheet`, `tabs`, `alert`, `badge`, `button`, `card`, `input`, `separator`, `skeleton`.
@@ -46,10 +47,10 @@ Terakhir diperbarui: 7 Des 2026
 
 ## Langkah berikutnya
 
-1. Tunggu review dan CI PR #62 (WBS 6.2). E2E staging sudah 30/30 lulus dengan akun sintetis `e2e.wbs62@pulih.test`; tinggal `APPROVED` Farros lalu merge.
-2. Uji E2E penuh `/onboarding` (`POST /me/consents` -> `/dashboard`) **selesai 5 Des di staging** (bukti di #42); `CONSENT_CURRENT_VERSIONS` dev/staging sudah terpasang (Farros + Satria).
-3. Setelah token Satria disetujui (`docs/design/tokens.md`): ganti `globals.css` ke palet final, lalu cek ulang kontras di ketiga breakpoint.
-3. Lanjut WBS 2.10 (Dashboard User `/dashboard` setelah PR #20 merge), WBS 2.2.1 (Landing, `/bantuan`, FAQ sesuai frame Satria), serta PR terpisah sinkronisasi `legal-documents.ts` Bagian 5 (`VPS DEPA` & `Cloudflare`) dan `focus-visible` footer.
+1. Ajukan PR #56 ke `develop`, minta review Farros (data/role/privasi) dan Satria (komponen UI).
+2. Setelah #56 merge: kerjakan Issue #35 (Google OAuth opsional) sebagai PR terpisah. Syarat Farros: teruji live staging **dan** produksi sebelum 13 Des. Tunggu entri `D-034` resmi dan aktivasi provider Google produksi (Farros).
+3. Enam item P1 lain (`WBS 5.1`, `5.3`, `5.4`, `5.7`, `5.9`, `5.11`) tetap ditahan sampai seluruh P0 tuntas (`D-033`).
+4. Token desain Satria (`docs/design/tokens.md`) sudah terpasang; pemetaan yang belum selesai hanyalah verifikasi visual final di staging.
 
 ## WBS 2.4 Nyala UI (`/check-in`, Checklist 2.4.1 & 2.4.2) — 3 Des
 
@@ -468,7 +469,21 @@ Gate rilis `docs/release/wbs-7-1-production-readiness.md` bagian 6.2, dijalankan
 - Hasil nyata 7 Des lawan `https://dev.mulaipulih.my.id`: **30 lulus, 0 skip, 0 gagal**, 40.5 detik. `typecheck` 0, `lint` 0, `test` 67 berkas / 352 tes, `build` 0 setelah `.next` dihapus. Akun E2E `e2e.wbs62@pulih.test` (role `USER`).
 - Yang lulus: Jeda satu klik dari beranda, `/bantuan` tanpa klaim `24 jam` dan semua tautan luar `rel="noopener noreferrer"`, refleksi anonim tuntas tanpa satu pun request membawa jawaban (T06/T09), redirect anonim ke `/login?sesi=kedaluwarsa&lanjut=...` untuk 5 route terlindungi, dan tanpa overflow horizontal di 360/768/1440 pada 5 route publik.
 - 30 tes lulus, 0 skip, 0 gagal lawan staging dengan akun sintetis `e2e.wbs62@pulih.test`. **Gate 6.2 tertutup.** Run pertama 29/30 karena selector `getByRole("heading", { name: /Nyala/ })` kena 3 heading (strict mode); dipersempit ke `/Check-in Harian/` lalu 30/30.
-- Commit `5e09fdb` (kode) dan `b0d5cdd` (laporan) di `dev-iqbal`. PR #62 ke `develop`, reviewer Satria dan Farros. Laporan: `docs/release/wbs-6-2-e2e-report.md`.
+- Commit `5e09fdb` (kode) dan `b0d5cdd` (laporan) di `dev-iqbal`. **PR #62 merge ke `develop` 7 Des (merge commit `35efdf1`, tanpa hapus `dev-iqbal`).** Laporan: `docs/release/wbs-6-2-e2e-report.md`.
 - Catatan untuk Satria: `@playwright/test` ikut terpasang di tahap builder `apps/web/Dockerfile` (tidak masuk runtime standalone), dan Playwright belum jalan di CI. `.dockerignore` dan workflow tidak diubah.
+
+## Issue #56 Penyederhanaan Onboarding dan Copy Akses Tanpa Akun — 7 Des
+
+Keputusan Farros 5 Des (Pilihan A, adopsi usulan `@norelac`). Semua frontend; tanpa migrasi DB dan tanpa perubahan kontrak backend. Dikerjakan di `dev-iqbal` tepat setelah PR #62 merge.
+
+- `apps/web/src/features/auth/register-form.tsx`: blok baru di dekat centang 18+ yang menawarkan akses tanpa akun untuk pengunjung di bawah 18 tahun lewat empat tautan `target="_blank" rel="noopener noreferrer"` (`/edukasi`, `/jeda`, `/skrining`, `/bantuan`). Consent Terms/Privacy tetap di `/onboarding` (`D-025`), tidak dipindah.
+- `apps/web/src/features/auth/use-session.ts`: `SessionState` menambah `username` dari `user_metadata.username` (hint lintas tab/perangkat, tanpa `sessionStorage`), `null` saat `keluar`. Hanya petunjuk prefill; profil backend tetap sumber kebenaran.
+- `apps/web/src/features/auth/onboarding-flow.tsx`: `BootstrapProfileStep` mengisi nama samaran dari metadata; dropdown zona waktu dibuang dan diganti info read-only zona terdeteksi (`Intl.DateTimeFormat().resolvedOptions().timeZone`, fallback `Asia/Jakarta`) plus input hidden; zona bisa diubah di `/pengaturan`.
+- `apps/web/src/features/auth/schema.ts`: regex zona dilonggarkan jadi `/^(?:UTC|[A-Za-z_]+(?:\/[A-Za-z0-9_+-]+)+)$/` supaya zona multi-segmen (`America/Argentina/Buenos_Aires`) dan `UTC` diterima; backend `@IsTimeZone()` (Intl) tetap sumber kebenaran. `TIMEZONES` tetap dipakai `/pengaturan`.
+- `apps/web/src/features/auth/profile-form.tsx`: `Select` zona memuat zona aktif walau di luar `TIMEZONES`, agar tampilan tidak menampilkan opsi berbeda dari nilai tersimpan.
+- `apps/web/e2e/public.spec.ts`: satu tes anonim baru untuk blok akses bawah 18 tahun.
+- Tes: `schema.spec.ts` (zona multi-segmen/UTC diterima, non-IANA ditolak), `use-session.spec.tsx` (`username` dari metadata, `null` saat keluar), `onboarding-flow.spec.tsx` (prefill pseudonym, tanpa combobox), `auth-forms.spec.tsx` (4 tautan + `rel` aman).
+- Verifikasi 7 Des: `lint` 0, `typecheck` 0, `test` 67 berkas / **356 tes lulus**, `build` 0. Tes E2E baru lulus lokal (`1 passed`, 1.2s). Regresi E2E staging tanpa tes baru **30/30 lulus** (56s). Tes E2E baru **belum** dijalankan lawan staging karena `develop` belum memuat perubahan ini; dijalankan setelah deploy staging.
+- Butuh review: Farros (privasi metadata, role/consent) dan Satria (komponen UI + copy blok bawah 18 tahun, hierarki visual).
 
 
