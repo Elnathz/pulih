@@ -24,12 +24,15 @@ export function GoogleAuthButton({ next }: { next?: string | null }) {
       return;
     }
     setIsPending(true);
-    const target = `${window.location.origin}/auth/callback${
-      next ? `?next=${encodeURIComponent(next)}` : ""
-    }`;
+    // `alur=oauth` marks the callback source, so a cancelled or failed Google
+    // hop returns to /login with an OAuth message instead of the email-link
+    // "verification expired" page (route.ts reads it).
+    const target = new URL("/auth/callback", window.location.origin);
+    target.searchParams.set("alur", "oauth");
+    if (next) target.searchParams.set("next", next);
     const { error: oauthError } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: target },
+      options: { redirectTo: target.toString() },
     });
     if (oauthError) {
       // On success the browser leaves for Google, so only failures re-enable.

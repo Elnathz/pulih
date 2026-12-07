@@ -38,6 +38,7 @@ describe("GoogleAuthButton (Issue #35, D-034)", () => {
       .calls[0] as [OAuthArgs];
     expect(args.provider).toBe("google");
     expect(args.options.redirectTo).toContain("/auth/callback");
+    expect(args.options.redirectTo).toContain("alur=oauth");
   });
 
   it("passes the continuation target through the callback redirect", async () => {
