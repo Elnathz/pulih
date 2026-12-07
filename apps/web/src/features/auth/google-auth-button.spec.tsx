@@ -124,4 +124,15 @@ describe("GoogleAuthButton (Issue #35, D-034)", () => {
     expect(mark?.getAttribute("focusable")).toBe("false");
     expect(container.querySelectorAll("svg")).toHaveLength(1);
   });
+
+  it("tells the person that Google data is not used for the profile", () => {
+    setSupabaseDouble(makeAuthDouble());
+    render(<GoogleAuthButton />);
+
+    expect(
+      screen.getByText(
+        /Nama asli dan foto profil Google tidak dipakai untuk profil Pulih/,
+      ),
+    ).toBeTruthy();
+  });
 });

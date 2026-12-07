@@ -7,7 +7,15 @@ const VIEWPORTS = [
   { width: 1440, height: 900 },
 ];
 
-const PUBLIC_ROUTES = ["/", "/bantuan", "/jeda", "/skrining", "/edukasi"];
+const PUBLIC_ROUTES = [
+  "/",
+  "/bantuan",
+  "/jeda",
+  "/skrining",
+  "/edukasi",
+  "/login",
+  "/register",
+];
 
 for (const viewport of VIEWPORTS) {
   test.describe(`lebar ${viewport.width}px`, () => {
