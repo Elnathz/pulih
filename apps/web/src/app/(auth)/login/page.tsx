@@ -35,25 +35,18 @@ export default function LoginPage() {
         <LoginForm />
       </Suspense>
 
-      <div className="flex flex-col gap-2 text-sm">
-        <Link
-          href="/lupa-password"
-          className="w-fit underline underline-offset-4"
-        >
-          Lupa kata sandi?
-        </Link>
+      {/* "Buka Jeda" lives in the header, so the footer keeps only the two
+          links that move the person forward. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
         <p>
           Belum punya akun?{" "}
           <Link href="/register" className="underline underline-offset-4">
             Daftar
           </Link>
         </p>
-        <p className="text-muted-foreground">
-          Butuh bantuan sekarang?{" "}
-          <Link href="/jeda" className="underline underline-offset-4">
-            Buka Jeda tanpa login
-          </Link>
-        </p>
+        <Link href="/lupa-password" className="underline underline-offset-4">
+          Lupa kata sandi?
+        </Link>
       </div>
     </div>
   );
