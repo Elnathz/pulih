@@ -58,4 +58,89 @@ describe("PasswordResetForm", () => {
     });
     expect(screen.getByRole("status").textContent).toContain("tautan atur ulang sudah dikirim");
   });
+
+  it("shows rate-limit error instead of false success when Supabase returns 429", async () => {
+    const client = makeAuthDouble({
+      resetPasswordForEmail: vi.fn().mockResolvedValue({
+        data: {},
+        error: { status: 429, code: "over_email_send_rate_limit", message: "Email rate limit exceeded" },
+      }),
+    });
+    setSupabaseDouble(client);
+
+    render(<PasswordResetForm />);
+    fireEvent.change(screen.getByLabelText("Email akun"), {
+      target: { value: "budi@pulih.id" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Kirim tautan atur ulang" }),
+    );
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Terlalu banyak percobaan");
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("shows service error instead of false success when SMTP fails (500)", async () => {
+    const client = makeAuthDouble({
+      resetPasswordForEmail: vi.fn().mockResolvedValue({
+        data: {},
+        error: { status: 500, code: "unexpected_failure", message: "Error sending recovery email" },
+      }),
+    });
+    setSupabaseDouble(client);
+
+    render(<PasswordResetForm />);
+    fireEvent.change(screen.getByLabelText("Email akun"), {
+      target: { value: "budi@pulih.id" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Kirim tautan atur ulang" }),
+    );
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Layanan pengiriman email sedang bermasalah");
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("shows network error when resetPasswordForEmail rejects", async () => {
+    const client = makeAuthDouble({
+      resetPasswordForEmail: vi.fn().mockRejectedValue(new TypeError("Failed to fetch")),
+    });
+    setSupabaseDouble(client);
+
+    render(<PasswordResetForm />);
+    fireEvent.change(screen.getByLabelText("Email akun"), {
+      target: { value: "budi@pulih.id" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Kirim tautan atur ulang" }),
+    );
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Tidak dapat terhubung ke server");
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("keeps generic status for account-enumeration errors like user_not_found", async () => {
+    const client = makeAuthDouble({
+      resetPasswordForEmail: vi.fn().mockResolvedValue({
+        data: {},
+        error: { status: 400, code: "user_not_found", message: "User not found" },
+      }),
+    });
+    setSupabaseDouble(client);
+
+    render(<PasswordResetForm />);
+    fireEvent.change(screen.getByLabelText("Email akun"), {
+      target: { value: "tidak-ada@pulih.id" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Kirim tautan atur ulang" }),
+    );
+
+    const status = await screen.findByRole("status");
+    expect(status.textContent).toContain("tautan atur ulang sudah dikirim");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
 });

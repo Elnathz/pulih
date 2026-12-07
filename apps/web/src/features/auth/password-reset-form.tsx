@@ -7,12 +7,24 @@ import { Button } from "@/components/ui/button";
 import { FormField, describedBy } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
-import { AUTH_UNAVAILABLE_MESSAGE } from "./auth-errors";
+import { AUTH_UNAVAILABLE_MESSAGE, authErrorMessage } from "./auth-errors";
 import { AuthErrorNotice } from "./auth-error-notice";
 import {
   requestPasswordResetSchema,
   type RequestPasswordResetInput,
 } from "./schema";
+
+function isEnumerationLikeResetError(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) return false;
+  const code = "code" in error && typeof error.code === "string" ? error.code.toLowerCase() : "";
+  const message =
+    "message" in error && typeof error.message === "string" ? error.message.toLowerCase() : "";
+  return (
+    code === "user_not_found" ||
+    message.includes("user not found") ||
+    message.includes("email not found")
+  );
+}
 
 export function PasswordResetForm() {
   const [sent, setSent] = React.useState(false);
@@ -28,18 +40,28 @@ export function PasswordResetForm() {
 
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null);
+    setSent(false);
     const supabase = getSupabaseBrowserClient();
     if (!supabase) {
       setFormError(AUTH_UNAVAILABLE_MESSAGE);
       return;
     }
 
-    // Never report the outcome: an "email not found" error would turn this
-    // form into an account-enumeration oracle.
-    await supabase.auth.resetPasswordForEmail(values.email, {
-      redirectTo: `${window.location.origin}/auth/callback?next=/atur-ulang-password`,
-    });
-    setSent(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(values.email, {
+        redirectTo: `${window.location.origin}/auth/callback?next=/atur-ulang-password`,
+      });
+      // Never report account non-existence: an "email not found" error would
+      // turn this form into an account-enumeration oracle. Only surface clear
+      // infrastructure/rate-limit/service errors so failures do not look sent.
+      if (error && !isEnumerationLikeResetError(error)) {
+        setFormError(authErrorMessage(error, "reset"));
+        return;
+      }
+      setSent(true);
+    } catch (error) {
+      setFormError(authErrorMessage(error, "reset"));
+    }
   });
 
   return (
