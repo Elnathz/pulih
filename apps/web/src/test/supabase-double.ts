@@ -18,6 +18,7 @@ export function makeAuthDouble(overrides: Record<string, unknown> = {}) {
   return {
     auth: {
       signInWithPassword: vi.fn().mockResolvedValue({ data: {}, error: null }),
+      signInWithOAuth: vi.fn().mockResolvedValue({ data: {}, error: null }),
       signUp: vi.fn().mockResolvedValue({
         data: { session: { access_token: "token" }, user: { id: "u1" } },
         error: null,

@@ -1,6 +1,6 @@
 import { ApiClientError } from "@/lib/api/client";
 
-export type AuthErrorContext = "login" | "register";
+export type AuthErrorContext = "login" | "register" | "oauth";
 
 /**
  * Indonesian message for a failed auth step.
@@ -52,6 +52,13 @@ export function authErrorMessage(
   }
   if (lower.includes("fetch") || lower.includes("network")) {
     return "Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.";
+  }
+
+  if (context === "oauth") {
+    if (lower.includes("provider") || lower.includes("not enabled")) {
+      return "Masuk dengan Google belum aktif di lingkungan ini. Pakai email dan kata sandi.";
+    }
+    return "Masuk dengan Google belum berhasil. Coba lagi atau pakai email dan kata sandi.";
   }
 
   if (context === "register") {

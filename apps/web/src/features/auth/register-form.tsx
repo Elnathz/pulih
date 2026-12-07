@@ -14,6 +14,7 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { AUTH_UNAVAILABLE_MESSAGE, authErrorMessage } from "./auth-errors";
 import { AuthErrorNotice } from "./auth-error-notice";
 import { applyFieldErrors } from "./field-errors";
+import { GoogleAuthButton } from "./google-auth-button";
 import {
   PASSWORD_MIN,
   registerSchema,
@@ -298,6 +299,8 @@ export function RegisterForm() {
       <Button type="submit" disabled={isSubmitting}>
         {isSubmitting ? "Membuat akun…" : "Buat akun"}
       </Button>
+
+      <GoogleAuthButton />
     </form>
   );
 }

@@ -11,6 +11,7 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { resolveContinueTarget } from "@/lib/supabase/redirect";
 import { AUTH_UNAVAILABLE_MESSAGE, authErrorMessage } from "./auth-errors";
 import { AuthErrorNotice } from "./auth-error-notice";
+import { GoogleAuthButton } from "./google-auth-button";
 import { loginSchema, type LoginInput } from "./schema";
 
 export { resolveContinueTarget };
@@ -84,6 +85,8 @@ export function LoginForm() {
       <Button type="submit" disabled={isSubmitting}>
         {isSubmitting ? "Memproses…" : "Masuk"}
       </Button>
+
+      <GoogleAuthButton next={searchParams.get("lanjut")} />
     </form>
   );
 }
