@@ -78,4 +78,20 @@ test.describe("beranda publik", () => {
       await expect(page.getByLabel("Kata sandi", { exact: true })).toBeVisible();
     }
   });
+
+  test("/login menjelaskan pembatalan masuk Google alih-alih tautan email kedaluwarsa", async ({
+    page,
+  }) => {
+    await page.goto("/login?masuk=batal");
+
+    // A cancelled Google hop must not read as an expired verification link.
+    await expect(
+      page.getByText("Masuk dengan Google dibatalkan"),
+    ).toBeVisible();
+    const body = await page.locator("body").innerText();
+    expect(body).not.toMatch(/tautan verifikasi/i);
+
+    await page.goto("/login?masuk=gagal");
+    await expect(page.getByText("Masuk dengan Google gagal")).toBeVisible();
+  });
 });
