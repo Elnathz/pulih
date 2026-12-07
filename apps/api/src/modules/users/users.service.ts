@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import type { UserProfile } from '@pulih/contracts';
+import { UsernameTakenException } from '../../common/api-exception.filter.js';
 import { PrismaService } from '../database/prisma.service.js';
 import type { BootstrapProfileDto } from './dto/bootstrap-profile.dto.js';
 import type { UpdateProfileDto } from './dto/update-profile.dto.js';
@@ -69,7 +70,7 @@ export class UsersService {
           if (retryError instanceof ConflictException) throw retryError;
           throw new ServiceUnavailableException();
         }
-        throw new ConflictException();
+        throw new UsernameTakenException();
       }
       throw new ServiceUnavailableException();
     }
@@ -105,7 +106,7 @@ export class UsersService {
     } catch (error) {
       if (error instanceof NotFoundException || error instanceof ForbiddenException) throw error;
       if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2002') {
-        throw new ConflictException();
+        throw new UsernameTakenException();
       }
       throw new ServiceUnavailableException();
     }

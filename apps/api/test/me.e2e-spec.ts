@@ -5,6 +5,7 @@ import type { App } from 'supertest/types.js';
 import { vi } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
+import { UsernameTakenException } from '../src/common/api-exception.filter.js';
 import { AuthService } from '../src/modules/auth/auth.service.js';
 import { UsersService } from '../src/modules/users/users.service.js';
 import { ConsentService } from '../src/modules/consent/consent.service.js';
@@ -16,8 +17,13 @@ const profile = {
 
 describe('profile endpoint (e2e)', () => {
   let app: INestApplication<App>;
+  let usersService: { bootstrap: ReturnType<typeof vi.fn>; updateProfile: ReturnType<typeof vi.fn> };
 
   beforeAll(async () => {
+    usersService = {
+      bootstrap: vi.fn().mockResolvedValue(profile),
+      updateProfile: vi.fn().mockResolvedValue(profile),
+    };
     const auth = {
       authenticate: vi.fn((token: string) => Promise.resolve({
         authUserId: '11111111-1111-4111-8111-111111111111',
@@ -30,10 +36,7 @@ describe('profile endpoint (e2e)', () => {
     };
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(AuthService).useValue(auth)
-      .overrideProvider(UsersService).useValue({
-        bootstrap: vi.fn().mockResolvedValue(profile),
-        updateProfile: vi.fn().mockResolvedValue(profile),
-      })
+      .overrideProvider(UsersService).useValue(usersService)
       .overrideProvider(ConsentService).useValue({ list: vi.fn().mockResolvedValue([]), record: vi.fn().mockResolvedValue({
         id: '44444444-4444-4444-8444-444444444444', purpose: 'privacy', version: 'v1',
         grantedAt: '2026-11-29T00:00:00.000Z', revokedAt: null,
@@ -204,5 +207,29 @@ describe('profile endpoint (e2e)', () => {
     expect(response.body.error.fields).toEqual([{ field: '_form', message: expect.any(String) }]);
     expect(JSON.stringify(response.body)).not.toContain(field);
     expect(JSON.stringify(response.body)).not.toContain('synthetic-private-value');
+  });
+
+  it('returns 409 USERNAME_TAKEN with field error when bootstrap or update username collides', async () => {
+    usersService.bootstrap.mockRejectedValueOnce(new UsernameTakenException());
+    const bootstrapRes = await request(app.getHttpServer()).post('/api/v1/me/bootstrap')
+      .set('Authorization', 'Bearer synthetic-token')
+      .send({ username: 'sudah_dipakai', timezone: 'Asia/Jakarta', adultConsent: true }).expect(409);
+    expect(bootstrapRes.body.error).toMatchObject({
+      code: 'USERNAME_TAKEN',
+      message: 'Nama samaran sudah dipakai.',
+      fields: [{ field: 'username', message: 'Nama samaran sudah dipakai.' }],
+    });
+    expect(JSON.stringify(bootstrapRes.body)).not.toContain('sudah_dipakai');
+
+    usersService.updateProfile.mockRejectedValueOnce(new UsernameTakenException());
+    const patchRes = await request(app.getHttpServer()).patch('/api/v1/me')
+      .set('Authorization', 'Bearer synthetic-token')
+      .send({ username: 'sudah_dipakai' }).expect(409);
+    expect(patchRes.body.error).toMatchObject({
+      code: 'USERNAME_TAKEN',
+      message: 'Nama samaran sudah dipakai.',
+      fields: [{ field: 'username', message: 'Nama samaran sudah dipakai.' }],
+    });
+    expect(JSON.stringify(patchRes.body)).not.toContain('sudah_dipakai');
   });
 });
