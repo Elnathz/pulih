@@ -22,7 +22,10 @@ export default function LupaPasswordPage() {
 
       <p className="text-sm">
         Ingat kata sandi?{" "}
-        <Link href="/login" className="underline underline-offset-4">
+        <Link
+          href="/login"
+          className="rounded-sm underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
           Kembali ke masuk
         </Link>
       </p>

@@ -40,11 +40,17 @@ export default function LoginPage() {
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
         <p>
           Belum punya akun?{" "}
-          <Link href="/register" className="underline underline-offset-4">
+          <Link
+            href="/register"
+            className="rounded-sm underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
             Daftar
           </Link>
         </p>
-        <Link href="/lupa-password" className="underline underline-offset-4">
+        <Link
+          href="/lupa-password"
+          className="rounded-sm underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
           Lupa kata sandi?
         </Link>
       </div>

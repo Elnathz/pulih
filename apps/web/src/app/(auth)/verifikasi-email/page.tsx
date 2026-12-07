@@ -46,7 +46,10 @@ export default function VerifikasiEmailPage() {
         <Button asChild variant="outline" className="w-full">
           <Link href="/login">Kembali ke masuk</Link>
         </Button>
-        <Link href="/jeda" className="w-fit underline underline-offset-4">
+        <Link
+          href="/jeda"
+          className="w-fit rounded-sm underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
           Buka Jeda tanpa login
         </Link>
       </div>

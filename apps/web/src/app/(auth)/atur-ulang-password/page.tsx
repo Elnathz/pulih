@@ -33,7 +33,10 @@ export default function AturUlangPasswordPage() {
 
       <p className="text-sm">
         Tautan sudah kedaluwarsa?{" "}
-        <Link href="/lupa-password" className="underline underline-offset-4">
+        <Link
+          href="/lupa-password"
+          className="rounded-sm underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
           Minta tautan baru
         </Link>
       </p>

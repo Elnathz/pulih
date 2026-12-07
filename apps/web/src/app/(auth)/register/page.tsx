@@ -21,7 +21,10 @@ export default function RegisterPage() {
 
       <p className="text-sm">
         Sudah punya akun?{" "}
-        <Link href="/login" className="underline underline-offset-4">
+        <Link
+          href="/login"
+          className="rounded-sm underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
           Masuk
         </Link>
       </p>
