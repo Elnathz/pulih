@@ -3,7 +3,15 @@
 Pemilik: Farros (Project Lead dan Backend Engineer). Branch kerja: `dev-eln`.
 Hanya Farros dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: 6 Des 2026.
+Terakhir diperbarui: 7 Des 2026.
+
+## Pembaruan 7 Des 2026: Produksi Singapura, D-034, PR #60-#62, dan Refresh Graphify
+
+- PR #60 (`WBS 4.10` Keuangan UI) dan PR #61 (`WBS 4.11` copy `/bantuan`) sudah `APPROVED` dan merged ke `develop` (`dcf333f`); `dev-iqbal-followup` sudah dihapus bersih sehingga repo kembali 5 branch standar.
+- PR #62 (`WBS 6.2` Playwright E2E P0 lawan staging): akun sintetis `e2e.wbs62@pulih.test` disiapkan di `pulih-development`, Iqbal menjalankan 30/30 lulus / 0 skip / 0 gagal (`fd202ff`), 3 CI hijau, dan PR #62 sudah `APPROVED` menunggu merge Iqbal.
+- Proyek produksi Supabase baru `pulih-production` (`eblintpbhbzmifkswgxd`) sudah aktif di `ap-southeast-1` (Singapura, proyek Tokyo lama dihapus). Tahap A selesai & terverifikasi: role login `pulih_runtime` produksi aktif, `REVOKE EXECUTE ON FUNCTION public.rls_auto_enable() FROM PUBLIC, anon, authenticated` menghasilkan `0` temuan Security Advisor, dan bucket privat `pulih-private-uploads` terbuat. Menunggu Tahap B (`db:migrate` 15 migrasi + `db:seed` 5 role oleh Farros memakai `DIRECT_URL` sementara) serta aktivasi `Leaked Password Protection`.
+- `D-034` dicatat di `docs/decisions.md` dan Issue #35: membuka khusus Google OAuth (#35) setelah PR #62 dan #56 dengan batas keras teruji live sebelum 13 Des 2026, sementara 6 item P1 berat menunggu P0 tuntas penuh.
+- `graphify update .` dijalankan ulang pada `dcf333f` (`D-009`, memuat seluruh P0 termasuk F05 Keuangan UI): `4.412` node, `12.672` edge, `243` komunitas.
 
 ## Persiapan WBS 7.1 Kesiapan Produksi dan Penutupan WBS 6.5
 

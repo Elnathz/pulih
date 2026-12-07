@@ -3,16 +3,17 @@
 Tanggal mulai: 6 Desember 2026
 Penanggung jawab: Farros (Project Lead dan Backend Engineer, `dev-eln`)
 Serah terima ke: Satria (DevOps, WBS `7.2` Production deploy) dan Iqbal (Frontend, WBS `7.3` Production smoke)
-Acuan: `PRD 3`, `PRD 6`, `TDD 4`, `TDD 8`, `TDD 10`, `AGENTS 4`, `AGENTS 7.6`, `D-027`, `D-031`, `D-032`, WBS `7.1` / `7.1.1`
+Acuan: `PRD 3`, `PRD 6`, `TDD 4`, `TDD 8`, `TDD 10`, `AGENTS 4`, `AGENTS 7.6`, `D-027`, `D-031`, `D-032`, `D-033`, `D-034`, WBS `7.1` / `7.1.1`
 
 Dokumen ini adalah gerbang prasyarat sebelum `develop` di-merge ke `main` dan sebelum migrasi pertama dijalankan ke database produksi. Belum ada migrasi atau deploy produksi yang dieksekusi tanpa persetujuan eksplisit Farros.
 
 ## 1. Keputusan Region dan Status Database Produksi (`pulih-production`)
 
-Kondisi aktual per 6 Desember 2026 (diverifikasi lewat `supabase_mcp`):
-- Proyek saat ini: `pulih-production` (`nhcyqfrwahpmjenxcdbp`), Postgres `17.12.0.002`, status `ACTIVE_HEALTHY`.
-- Region saat ini: `ap-northeast-1` (Tokyo).
-- Migrasi terpasang: `0` (masih kosong sepenuhnya).
+Kondisi aktual per 7 Desember 2026 (diverifikasi lewat `supabase_mcp`):
+- Proyek lama Tokyo (`nhcyqfrwahpmjenxcdbp`, `0` migrasi) sudah dihapus bersih.
+- Proyek produksi baru: **`pulih-production` (`eblintpbhbzmifkswgxd`)**, Postgres `17.12.0.002`, status `ACTIVE_HEALTHY`, region **`ap-southeast-1` (Southeast Asia - Singapore)**.
+- Status Tahap A (selesai 7 Desember 2026): role login `pulih_runtime` khusus produksi aktif (`rolcanlogin: true`, tanpa hak superuser/createdb/createrole), `REVOKE EXECUTE ON FUNCTION public.rls_auto_enable() FROM PUBLIC, anon, authenticated` diterapkan (`0` temuan Security Advisor), dan bucket privat `pulih-private-uploads` (`public = false`, maks 10 MiB, allowlist PDF/JPEG/PNG/TXT/CSV) sudah dibuat.
+- Status Tahap B (menunggu eksekusi PowerShell lokal oleh Farros memakai `DIRECT_URL` sementara): `0` migrasi Prisma terpasang (`pulih_private` belum dibuat sampai `db:migrate` + `db:seed` dijalankan).
 
 Keputusan region (diverifikasi pengukuran TCP connect 3 sampel per host dari VPS DEPA pada 6 Desember 2026 oleh Satria di Issue #58, port pooler `6543`):
 - `Pooler Sydney 6543` (`pulih-development`, staging): `min 124,1 ms` / `avg 126,2 ms`.
@@ -51,13 +52,13 @@ Urutan eksekusi saat cutover produksi (WBS `7.2`, hanya setelah approval Farros)
 
 ## 3. Remediations Supabase Security Advisor (Wajib Sebelum Go-Live)
 
-Diverifikasi langsung pada `pulih-production` (`nhcyqfrwahpmjenxcdbp`) tanggal 6 Desember 2026:
-- [ ] Cabut hak eksekusi fungsi platform `public.rls_auto_enable()` (`SECURITY DEFINER`) dari role publik (`anon`, `authenticated`) via SQL migrasi/provisioning produksi:
-  `REVOKE EXECUTE ON FUNCTION public.rls_auto_enable() FROM anon, authenticated;`
+Diverifikasi langsung pada `pulih-production` baru Singapura (`eblintpbhbzmifkswgxd`) tanggal 7 Desember 2026:
+- [x] Cabut hak eksekusi fungsi platform `public.rls_auto_enable()` (`SECURITY DEFINER`) dari role publik (`PUBLIC`, `anon`, `authenticated`) via SQL provisioning produksi:
+  `REVOKE EXECUTE ON FUNCTION public.rls_auto_enable() FROM PUBLIC, anon, authenticated;` (`get_advisors` mengembalikan `0` temuan / `lints: []`).
 - [ ] Aktifkan `Leaked Password Protection` (`HaveIBeenPwned`) pada dashboard Supabase Auth produksi.
 - [ ] Pastikan `Confirm email` aktif, `Site URL` menunjuk domain produksi HTTPS final, dan `Redirect URLs` hanya memuat `https://<domain-produksi>/auth/callback` (tanpa `localhost` dan tanpa host staging).
 - [ ] Verifikasi Custom SMTP Brevo produksi memakai domain resmi dengan record DKIM, SPF, dan DMARC valid di Cloudflare agar email verifikasi tidak masuk Spam.
-- [ ] Jalankan ulang `get_advisors` (`security`) pada produksi sesudah migrasi untuk memastikan `0` error/warn kritis.
+- [ ] Jalankan ulang `get_advisors` (`security`) pada produksi sesudah 15 migrasi diterapkan untuk memastikan `0` error/warn kritis.
 
 ## 4. Scope Freeze, Feature Flags, dan Gate Keputusan (Submission 18 Des 2026)
 
@@ -65,16 +66,16 @@ Status penguncian per 6 Desember 2026:
 - [x] Gate G02 (`F09 Kenali Diri`): resmi dikunci pada `REFLECTION_ONLY` tanpa skor klinis (`D-032`, Issue #51, PR #53 & PR #55).
 - [x] Gate G03 (`F04 Karya`): resmi dikunci pada Mode Sandbox Terlabel (`demoOnly: true`, `SANDBOX_FUNDED`, impor ke Keuangan ditolak `422`, `D-031`, PR #46 & PR #55).
 - [x] Gagasan Asisten FAQ AI: resmi ditolak dari scope kompetisi dan ditutup ke pasca-final (Issue #54).
-- [x] Scope freeze P1 (`D-033`, Issue #58): seluruh item P1 (`WBS 5.1`, `5.3`, `5.4`, `5.7`, `5.9`, `5.11`, serta Google OAuth #35 bila belum teruji penuh sebelum freeze) resmi dibekukan di luar submission 18 Desember 2026 agar kapasitas tim 100% fokus pada kualitas P0 (`WBS 4.10`, `4.11`, `6.2`-`6.4`, `7.1`-`7.5`).
+- [x] Scope freeze P1 (`D-033`, `D-034`, Issue #58 & #35): 6 item P1 berat (`WBS 5.1`, `5.3`, `5.4`, `5.7`, `5.9`, `5.11`) dibekukan sampai seluruh P0 (`6.2`-`6.4` dan kesiapan produksi `7.1`) tuntas tanpa bug kritikal. Pengecualian khusus `D-034`: Issue #35 (Google OAuth opsional) dibuka sesudah PR #62 (`WBS 6.2`) dan #56 dengan syarat keras teruji live sebelum 13 Desember 2026 untuk video demo `WBS 7.4`.
 - [ ] Kill switch `pulih_private.feature_flags.community_write_enabled`: tetap `false` secara bawaan saat deploy awal; hanya boleh diaktifkan jika petugas moderator tim aktif memantau antrean (`PRD 3.2`, `AGENTS 9`).
 - [x] Finalisasi naskah legal (`2026-11-30-v1`): `statusNote` diubah dari draf menjadi aktif untuk demo kompetisi TECHCOMFEST 2027 dan bagian retensi diselaraskan dengan `TDD 8.1` di `docs/legal/*.md` serta `apps/web/src/features/legal/legal-documents.ts` lengkap dengan tes sinkronisasi otomatis. Tinggal menyetel `CONSENT_CURRENT_VERSIONS` produksi memakai URL HTTPS domain produksi final saat WBS `7.2`.
 
 ## 5. Checklist Approval Rilis (`develop` -> `main`) dan Rollback
 
 Prasyarat wajib hijau sebelum Farros menandatangani persetujuan rilis WBS `7.1`:
-- [ ] WBS `4.10` (Keuangan UI, Iqbal) merged ke `develop` dan lulus CI.
-- [ ] WBS `4.11` (Design QA & copy minor `/bantuan`, Satria/Iqbal) selesai.
-- [ ] WBS `6.2` (Playwright E2E P0, Iqbal) lulus.
+- [x] WBS `4.10` (Keuangan UI, Iqbal) merged ke `develop` (PR #60 `08d6efb`) dan lulus CI.
+- [ ] WBS `4.11` (Design QA & copy minor `/bantuan`, Satria/Iqbal): PR #61 copy `/bantuan` merged (`dcf333f`), menunggu verifikasi visual akhir & smoke staging bersama Satria.
+- [ ] WBS `6.2` (Playwright E2E P0, Iqbal): 30/30 lulus di PR #62 (`fd202ff`, `APPROVED` Farros, 3 CI hijau), menunggu merge Iqbal ke `develop`.
 - [ ] WBS `6.3` (UAT 5 penguji sintetis, Satria): nol bug kritikal terbuka.
 - [ ] WBS `6.4` (Backup terenkripsi, restore terisolasi, dan uji rollback image digest sebelumnya di VPS DEPA, Satria) selesai dengan bukti tertulis.
 - [x] Issue #42 tertutup dengan bukti uji registrasi + consent live di staging (WBS `1.9` disetujui `Selesai`).
