@@ -20,7 +20,8 @@ Cutover produksi **dilarang** dijalankan sebelum seluruh gerbang di bawah ini te
 - [x] `WBS 6.4` (Backup terenkripsi AES-256, restore terisolasi 41/41 tabel dalam 26 dtk, rollback digest 8-9 dtk, dan `uptime-monitor.yml`) lulus (PR #65).
 - [x] `WBS 6.5` (Load test P0 & keputusan region Singapura) lulus (PR #55, #57).
 - [x] `WBS 7.1` Tahap A & B pada `pulih-production` Singapura (`eblintpbhbzmifkswgxd`) tuntas: 15 migrasi, 41 tabel `pulih_private`, 5 role dasar, `pulih_runtime` least-privilege, bucket privat `pulih-private-uploads`, `0` ERROR/WARN Security Advisor, Auth `https://mulaipulih.my.id`, template email anti-prefetch `token_hash`, Custom SMTP Brevo, dan provider Google OAuth aktif (PR #68, Issue #58 & #35).
-- [ ] `WBS 4.11` & `WBS 6.3` (Design QA 51/51 & UAT lintas 6 peran): Tahap 1 & 2 lulus dengan 0 bug kritis (`P0`) di `docs/release/wbs-6-3-uat-triage-and-release-checklist.md`; menunggu review PR serta penutupan akhir `Tester-04`/`Tester-05` atau keputusan Farros.
+- [ ] `WBS 4.11` & `WBS 6.3` (Design QA 51/51 & UAT lintas 6 peran): Tahap 1 & 2 lulus dengan 0 bug kritis (`P0`) di `docs/release/wbs-6-3-uat-triage-and-release-checklist.md`; `Tester-04`/`Tester-05` disetujui Farros berjalan paralel pasca `WBS 7.2` live.
+- [ ] Issue #74 (`Site URL` `pulih-development` tidak lagi mengarah ke `localhost`) dan Issue #73 (`/lupa-password` terkonfirmasi masuk inbox dan lulus uji end-to-end pada email terdaftar di staging) selesai dan terverifikasi.
 - [x] Uji live Google OAuth staging (`Issue #35`, `D-034`) lulus pada 7 Desember 2026 (Farros login live lewat `https://dev.mulaipulih.my.id/login`, Issue #35 `#issuecomment-7484649804`); tersisa uji live **produksi** saat cutover WBS `7.2` sebelum 13 Desember 2026.
 - [ ] Persetujuan rilis tertulis dari Farros (`WBS 7.1`) sebelum merge `develop` -> `main`.
 
@@ -39,7 +40,7 @@ Status hasil pengecekan DNS `mulaipulih.my.id` per 7 Desember 2026:
 
 ### 2.2 Verifikasi GitHub Actions Environment `production`
 
-Terverifikasi dan diperbarui oleh Farros (owner repo `Elnathz/pulih`) pada 7 Desember 2026 di **GitHub Actions Environment `production`** (Settings -> Environments -> `production`, sebelumnya masih menunjuk proyek lama Tokyo dan sudah dipindah ke Singapura):
+Terverifikasi dan diisi oleh Farros (owner repo `Elnathz/pulih`) pada 7 Desember 2026 di **GitHub Actions Environment `production`** (Settings -> Environments -> `production`, sebelumnya masih kosong `0` variabel saat dicek lewat `gh variable list --env production` dan kini terisi penuh menunjuk proyek Singapura `eblintpbhbzmifkswgxd`):
 - [x] `NEXT_PUBLIC_API_URL` = `https://api.mulaipulih.my.id/api/v1`
 - [x] `NEXT_PUBLIC_SOCKET_URL` = `https://api.mulaipulih.my.id`
 - [x] `NEXT_PUBLIC_SUPABASE_URL` = `https://eblintpbhbzmifkswgxd.supabase.co`
@@ -63,7 +64,7 @@ Terverifikasi dan diperbarui oleh Farros (owner repo `Elnathz/pulih`) pada 7 Des
 2. Pastikan `/opt/pulih/api.env` (milik `deploy:deploy`, `chmod 600`) memakai kredensial **khusus produksi Singapura** yang diterima dari Farros lewat kanal privat:
    - `NODE_ENV=production`, `PORT=3001`, `CORS_ORIGINS=https://mulaipulih.my.id`
    - `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_JWKS_URL`, `JWT_ISSUER`, `JWT_AUDIENCE`, dan `SUPABASE_SERVICE_ROLE_KEY` milik proyek `eblintpbhbzmifkswgxd`.
-   - `DATABASE_URL` milik role **`pulih_runtime`** pada port **`6543`** Transaction Pooler (`aws-0-ap-southeast-1.pooler.supabase.com:6543`). **Dilarang** memasukkan user `postgres` maupun `DIRECT_URL` ke `/opt/pulih/api.env` (`D-014`).
+   - `DATABASE_URL` milik role **`pulih_runtime`** pada port **`6543`** Transaction Pooler (`aws-1-ap-southeast-1.pooler.supabase.com:6543`). **Dilarang** memasukkan user `postgres` maupun `DIRECT_URL` ke `/opt/pulih/api.env` (`D-014`).
    - `APP_ENCRYPTION_KEY` (32 byte acak baru khusus produksi) dan `KEY_VERSION=1`. Catatan untuk `REPORT_HMAC_KEY`: boleh disiapkan sebagai kunci acak terpisah khusus produksi, tetapi modul pelaporan F08 (`WBS 5.9`) saat ini dibekukan oleh `D-033` sehingga variabel ini belum dibaca kode runtime P0.
    - `CONSENT_CURRENT_VERSIONS`:
      `{"terms":{"version":"2026-11-30-v1","documentUrl":"https://mulaipulih.my.id/ketentuan"},"privacy":{"version":"2026-12-07-v2","documentUrl":"https://mulaipulih.my.id/privasi"},"intervention":"2026-12-01-v1"}`
@@ -90,8 +91,12 @@ Terverifikasi dan diperbarui oleh Farros (owner repo `Elnathz/pulih`) pada 7 Des
    - Jalankan `bash /opt/pulih/scripts/vps-health-check.sh` dengan `PULIH_API_HEALTH_URL=https://api.mulaipulih.my.id/api/v1/health` dan `PULIH_WEB_HEALTH_URL=https://mulaipulih.my.id/`.
 6. Aktifkan pemantauan produksi pada GitHub Actions (`.github/workflows/uptime-monitor.yml`) dengan menyetel repository variable `PROD_MONITOR_ENABLED=true`, lalu jalankan sekali lewat `workflow_dispatch` dan pastikan hijau.
 7. **Uji backup & restore pertama terhadap `pulih-production`**: karena drill WBS `6.4` sebelumnya baru berjalan terhadap `pulih-development`, jalankan satu kali `backup-and-restore-drill.sh` terhadap `/opt/pulih/api.env` produksi (mengikuti perintah Bagian 3.2) tepat setelah cutover `WBS 7.2` sukses untuk memverifikasi jalur `:6543` -> `:5432` dan hak `SELECT` `pulih_runtime` pada seluruh tabel `pulih-production` sebelum benar-benar terjadi insiden.
-8. Laksanakan *smoke test* produksi bersama Iqbal (`WBS 7.3`) dan Farros memakai data sintetis di jendela Incognito (termasuk uji live Google OAuth produksi `D-034`, cek email verifikasi masuk inbox, dan verifikasi `community_write_enabled = false` tetap fail-closed kecuali moderator tim aktif).
-9. Opsional menjelang demo/final: jika ingin menyisakan seluruh headroom RAM 4 GB untuk produksi dengan menghentikan sementara stack staging (`/opt/pulih/staging`: `docker compose -f compose.staging.yml --env-file .env stop`), **wajib menonaktifkan probe staging di `.github/workflows/uptime-monitor.yml` pada waktu yang sama** (misalnya menambahkan guard variabel repo seperti `STAGING_MONITOR_ENABLED`) agar jadwal monitor 3 jam tidak gagal merah terus-menerus selama periode final.
+8. **Pengisian konten awal produksi oleh Farros (wajib sebelum smoke `WBS 7.3` & video demo `WBS 7.4`)**:
+   - Siapkan 2 akun `ADMIN` produksi yang terpisah.
+   - Terbitkan artikel edukasi awal melalui alur editorial *dual-review* resmi (`D-023`, **dilarang** memakai `db:seed:dev-education` di produksi).
+   - Terbitkan 1–2 tugas Karya berlabel **Mode Sandbox Terlabel** (`demoOnly=true`, `SANDBOX_FUNDED`) beserta mitra Sandbox terverifikasi agar halaman `/edukasi` dan `/karya` produksi terisi bersih saat evaluasi juri dan perekaman video demo.
+9. Laksanakan *smoke test* produksi bersama Iqbal (`WBS 7.3`) dan Farros memakai data sintetis di jendela Incognito (termasuk uji live Google OAuth produksi `D-034`, cek email verifikasi dan `/lupa-password` masuk inbox, dan verifikasi `community_write_enabled = false` tetap fail-closed kecuali moderator tim aktif).
+10. Opsional menjelang demo/final: jika ingin menyisakan seluruh headroom RAM 4 GB untuk produksi dengan menghentikan sementara stack staging (`/opt/pulih/staging`: `docker compose -f compose.staging.yml --env-file .env stop`), **wajib menonaktifkan probe staging di `.github/workflows/uptime-monitor.yml` pada waktu yang sama** (misalnya menambahkan guard variabel repo seperti `STAGING_MONITOR_ENABLED`) agar jadwal monitor 3 jam tidak gagal merah terus-menerus selama periode final.
 
 ---
 

@@ -85,7 +85,7 @@ Dokumen ini hanya mencatat hasil pengujian nyata terhadap lingkungan *staging* `
 
 Temuan operasional di luar bug aplikasi yang langsung diselesaikan saat persiapan UAT:
 - `OPS-01` (selesai): Enam akun uji awal yang dibuat via SQL `pgcrypto` ditolak GoTrue `400 invalid_credentials`; Farros mereset/membuat ulang 6 akun `@pulih.test` lewat Supabase Auth Admin API dan seluruh 6/6 akun lulus login live.
-- `OPS-02` (selesai): Empat variabel `NEXT_PUBLIC_*` pada GitHub Actions Environment `production` sempat masih menunjuk proyek Tokyo lama; Farros langsung memindahkannya ke proyek Singapura baru (`eblintpbhbzmifkswgxd`).
+- `OPS-02` (selesai): Empat variabel `NEXT_PUBLIC_*` pada GitHub Actions Environment `production` sebelumnya masih kosong (`0` variabel saat dicek lewat `gh variable list --env production`); Farros langsung mengisinya agar menunjuk proyek produksi Singapura baru (`eblintpbhbzmifkswgxd`).
 - `OPS-03` (selesai): Record `TXT` SPF Brevo (`v=spf1 include:spf.brevo.com ~all`) belum ada di DNS Cloudflare `mulaipulih.my.id`; Satria menambahkannya dan sudah terverifikasi DNS.
 
 ---
@@ -105,4 +105,4 @@ Temuan operasional di luar bug aplikasi yang langsung diselesaikan saat persiapa
 | WBS `6.4` Backup/restore & rollback | `TDD 10`, `T16` | **Selesai** (41/41 tabel 26 dtk, rollback 8-9 dtk, uptime monitor) | PR #65 merged |
 | WBS `6.5` Load test & region Singapura | `NFR`, `D-033` | **Selesai** | PR #55, #57, #63, #68 |
 | WBS `7.1` Tahap A & B produksi | `TDD 10` | **Siap approval final** (DB + Auth Singapura + env `production` + DNS SPF/DKIM/DMARC lengkap) | PR #68 merged, Issue #58 |
-| WBS `6.3` UAT 5 penguji | `TDD 11` | **Tahap 1 & 2 lulus (0 bug P0)**; tinggal lengkapi sesi `Tester-04` & `Tester-05` untuk 5/5 penguji | Dokumen ini |
+| WBS `6.3` UAT 5 penguji | `TDD 11` | **Tahap 1 & 2 lulus (0 bug P0)**; keputusan Project Lead: `Tester-04` & `Tester-05` boleh berjalan paralel pasca `WBS 7.2` live, dengan syarat keras sebelum approval `7.1`: PR #72 merge, Issue #74 (`Site URL` dev) beres & teruji live, dan Issue #73 (`/lupa-password`) masuk inbox & lulus uji end-to-end di staging | Dokumen ini & review PR #72 |
