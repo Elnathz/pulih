@@ -7,8 +7,17 @@ Terakhir diperbarui: 7 Des 2026
 
 ## Status terakhir
 
+- WBS 4.11 (`Design QA per halaman dan accessibility audit`) & WBS 6.3 (`UAT lintas role, triage, retest design dan release checklist`):
+  - Pengujian langsung di staging `https://dev.mulaipulih.my.id` selesai pada 7 Desember 2026 dan dicatat di `docs/release/wbs-6-3-uat-triage-and-release-checklist.md`:
+    - Design QA 51/51 kombinasi rute P0 × viewport (`360x800`, `768x1024`, `1440x900`) lulus `0px` horizontal overflow, `0` console error, `0` HTTP 5xx. Audit keyboard dan fokus grup auth serta consent sudah ditutup penuh lewat PR #69 dan PR #71.
+    - UAT Tahap 1 (publik `UAT-G01`..`G04`, `P1G`) dan Tahap 2 (lintas 6 peran berakun memakai 6 akun sintetis `@pulih.test` dari Farros: `UAT-U01`..`U05`, `P01`, `M01`, `A01`, `S01` IDOR `404`, kill switch `503 COMMUNITY_WRITE_DISABLED`) seluruhnya lulus dengan `0` bug P0/P1/P2.
+  - Sisa penutupan 5 penguji penuh (`Checklist 6.3.1`): `Tester-04` dan `Tester-05` (2 penguji luar sintetis), atau kesepakatan Farros untuk menimbang kecukupan bukti saat ini.
+- WBS 7.2 & WBS 7.7 (`Production cutover` & `Runbook, monitoring, saldo dan uptime final`):
+  - Draf runbook lengkap ditulis di `docs/release/wbs-7-7-production-runbook.md` (menunggu approval rilis WBS `7.1` dari Farros untuk eksekusi cutover `7.2`).
+  - Record DNS Cloudflare `TXT` SPF Brevo (`v=spf1 include:spf.brevo.com ~all`) sudah ditambahkan dan terverifikasi DNS pada 7 Desember 2026 (melengkapi `brevo-code`, DKIM `brevo1`/`brevo2`, dan `_dmarc`).
+  - Audit masa aktif layanan dicatat: domain `mulaipulih.my.id` aktif sampai **1 Desember 2027** (aman melewati final 27 Jan 2027), sedangkan VPS DEPA 30 hari sejak 27 Nov 2026 jatuh tempo **27 Desember 2026** (wajib diperpanjang sebelum 20 Des 2026 minimal +2 siklus agar aktif melewati final 27 Jan 2027).
 - WBS 6.4 / Checklist 6.4.1 (`Backup/restore, rollback, uptime and cost`):
-  - Latihan nyata selesai dan lulus penuh pada 7 Desember 2026 di VPS DEPA, dicatat di `docs/release/wbs-6-4-backup-rollback-monitoring.md`.
+  - **Selesai** dan di-merge ke `develop` lewat PR #65 (`d82c365`). Latihan nyata pada 7 Desember 2026 di VPS DEPA dicatat di `docs/release/wbs-6-4-backup-rollback-monitoring.md`.
   - Rollback & roll-forward digest GHCR immutable di staging lulus untuk Web (`192d71` <-> `bda60b`, 8-9 detik) dan API (`a48497` <-> `f3d197`, 8-9 detik) tanpa mengganggu stack produksi (`pulih-api-1`, `pulih-web-1`, `pulih-caddy-1`).
   - Backup terenkripsi AES-256 (`OpenSSL 3.5.5`, PBKDF2 600k) dan restore terisolasi (`postgres:17-alpine`, `--tmpfs`) lulus 100% paritas (`41/41` tabel, `149/149` baris, total 26 detik vs target pilot RTO 2 jam), termasuk penanganan dependensi FK `profiles.auth_user_id -> auth.users(id)` via restore 3 fase.
   - Skrip operasional dan tes ditambah di `infra/scripts/backup-and-restore-drill.sh` (`7/7` tes lulus), `infra/scripts/vps-health-check.sh` (`VPS_HEALTH_OK`: RAM 29%, disk 25%), dan `.github/workflows/uptime-monitor.yml` (probe eksternal tiap 3 jam untuk web, `/api/v1/health`, DB read `/api/v1/education/categories`, dan `/docs` 404). Siap direview Farros untuk gerbang WBS 7.1 -> 7.2.
@@ -50,27 +59,22 @@ Terakhir diperbarui: 7 Des 2026
 
 ## Langkah berikutnya
 
-1. Commit dan push perbaikan kecil `bootstrap-vps.sh` serta pembaruan bukti WBS 1.10, lalu perbarui judul/deskripsi dan kirim komentar balasan di PR #10 untuk review akhir Farros.
-2. Koordinasikan setup proyek Vercel (`apps/web`, hanya env `NEXT_PUBLIC_*`, Build Command membangun `@pulih/contracts` lebih dulu, daftarkan URL Preview di Redirect URLs Supabase Auth dev) bersama Farros dan Iqbal untuk menutup WBS 1.12.
-3. Jalankan uji konektivitas TCP pooler Supabase dari VPS DEPA dan sepakati nama domain final bersama Farros dan Iqbal.
-4. Setelah PR #10 di-merge ke `develop`, verifikasi job `publish-ghcr` menghasilkan digest immutable di `ghcr.io/elnathz/pulih-api`, lalu uji `compose.prod.yml` di VPS DEPA bersama domain `api.<domain>` untuk menutup WBS 1.10 dan 1.11.
-5. Setelah Arah A dan Logo Konsep 2 disetujui Farros dan Iqbal, ekspor aset logo ke `apps/web/public/brand/`, tulis `docs/design/tokens.md` dan `docs/design/ASSETS.md`, lalu lanjut Paket 2 Figma (WBS 2.11.3 dan 2.11.4: Skrining dan Jeda).
-6. Perbarui status deliverable di tab Checklist WBS setelah review dan bukti nyata lengkap.
+1. Setelah PR laporan `4.11`/`6.3` dan draf runbook `7.7` direview Farros dan Iqbal, lengkapi sesi `Tester-04` dan `Tester-05` (atau selaraskan penutupan `6.3.1` bersama Farros).
+2. Setelah Farros memberi persetujuan rilis `WBS 7.1`, jalankan cutover produksi `WBS 7.2` ke `https://mulaipulih.my.id`, aktifkan `PROD_MONITOR_ENABLED=true`, dan jalankan smoke test produksi bersama Iqbal (`7.3`) serta uji live Google OAuth produksi (`D-034`, batas 13 Des).
+3. Susun storyboard final, rekam, edit, dan ekspor video demo lomba 90 detik (`WBS 7.4`) dari lingkungan produksi.
+4. Finalisasi `docs/release/wbs-7-7-production-runbook.md` pasca-`7.2` dengan digest image rilis, hasil smoke test produksi, bukti uptime monitor aktif, dan bukti perpanjangan VPS DEPA (sebelum 20 Des 2026).
 
 ## Blocker
 
-- Nama domain resmi belum ditetapkan sehingga DNS Cloudflare dan uji HTTPS/WSS nyata pada `api.<domain>` (WBS 1.10 dan 1.11) masih menunggu.
-- Koneksi proyek Vercel untuk preview web (WBS 1.12) membutuhkan konfirmasi kelayakan paket Hobby dan akses repo bersama Farros (`Elnathz/pulih`) serta env frontend dari Iqbal.
-- Ekspor final token (`docs/design/tokens.md`) dan aset logo untuk menutup WBS 1.4 menunggu persetujuan singkat Farros dan Iqbal atas Arah A dan Logo Konsep 2.
+- Eksekusi cutover produksi `WBS 7.2` menunggu persetujuan rilis tertulis `WBS 7.1` dari Farros (plus penutupan akhir `WBS 6.3` dan kredensial `/opt/pulih/api.env` produksi Singapura via kanal privat).
+- Produksi video demo `WBS 7.4` idealnya dijalankan setelah produksi `https://mulaipulih.my.id` aktif (`WBS 7.2`) dan Google OAuth produksi teruji live (`D-034`).
 
 ## Butuh dari anggota lain
 
 - Farros:
-  1. Review keamanan PR WBS 1.10, 1.11, dan 1.12 (`infra/vps-and-dns-plan.md`, `infra/scripts/bootstrap-vps.sh`, `apps/api/Dockerfile`, `compose.prod.yml`, `infra/caddy/Caddyfile`, `.github/workflows/release-api.yml`).
-  2. Kirim public key SSH `ed25519` (`.pub` saja) untuk dipasang sebagai maintainer kedua di VPS DEPA.
-  3. Koordinasi linking repo `Elnathz/pulih` ke Vercel (cek kelayakan paket Hobby) serta proyek Supabase kompetisi terpisah untuk `api.env` VPS.
-  4. Review Arah A, Logo Konsep 2, Sitemap/User Flow (`113-89`), dan Paket 1 Auth/Publik di Figma dari sisi aturan produk dan privasi.
-  5. Sepakati nama domain final serta pastikan jam layanan rujukan `Healing119` sebelum rilis.
+  1. Review PR laporan `4.11`/`6.3` (`docs/release/wbs-6-3-uat-triage-and-release-checklist.md`) dan draf runbook `7.7` (`docs/release/wbs-7-7-production-runbook.md`), serta konfirmasi apakah `Tester-04`/`Tester-05` wajib sebelum persetujuan rilis `WBS 7.1` atau bisa diselesaikan paralel.
+  2. Persetujuan rilis tertulis `WBS 7.1` dan pengiriman kredensial produksi Singapura (`/opt/pulih/api.env` + kunci enkripsi produksi baru) lewat kanal privat untuk eksekusi `WBS 7.2`.
+  3. Bersama-sama memverifikasi smoke test produksi dan uji live Google OAuth produksi (`D-034`) pasca cutover `7.2`.
 - Iqbal:
-  1. Konfirmasi konfigurasi Build Command dan variabel `NEXT_PUBLIC_*` preview Vercel di `infra/deploy-and-ci-guide.md`.
-  2. Review kelayakan komponen WBS 1.4 (`109-51`), pemetaan token `globals.css` (`106-2`), dan 5 layar Auth (`119-261` sampai `119-443`) sebagai bahan handoff WBS 1.9.
+  1. Review laporan Design QA `4.11` & UAT `6.3` di PR ini.
+  2. Persiapan smoke test frontend produksi (`WBS 7.3`) dan walkthrough Incognito (`WBS 7.6`) segera setelah `WBS 7.2` aktif.
