@@ -9,7 +9,7 @@ Terakhir diperbarui: 7 Des 2026
 
 - **PR #62 (WBS 6.2 Playwright E2E P0) sudah merge** ke `develop` (merge commit `35efdf1`, 7 Des, tanpa hapus `dev-iqbal`). E2E **30 lulus / 0 skip / 0 gagal** lawan staging memakai akun sintetis `e2e.wbs62@pulih.test`. **Gate 6.2 tertutup.**
 - **Issue #56 (penyederhanaan onboarding + copy akses tanpa akun) selesai dan merge** lewat **PR #64** ke `develop` (merge commit `a7171c9`, 7 Des, tanpa hapus `dev-iqbal`). Frontend murni, tanpa migrasi dan tanpa perubahan kontrak. Dua catatan review Farros (guard zona non-IANA, copy blok bawah 18 tahun) dibereskan di `28ad261` dan `166714a`. Lihat bagian "Issue #56" di bawah.
-- **Berikutnya: Issue #35 (Google OAuth opsional)** sesuai `D-034`. Menunggu keputusan Farros soal versi consent privasi (naik versi atau tambah catatan tanpa ubah versi). Provider Google sudah aktif di Supabase staging.
+- **Berikutnya: Issue #35 (Google OAuth opsional)** sudah merge ke `develop` lewat PR #66 (`bf2c6f5`, 7 Des). Yang tersisa: uji live staging + produksi sebelum 13 Des (syarat `D-034`), menunggu Satria set `CONSENT_CURRENT_VERSIONS` staging privacy `2026-12-07-v2` dan Farros aktifkan provider Google produksi. Detail di bagian "Issue #35 Google OAuth Opsional".
 - WBS 1.6 (Checklist 1.6.1 dan 1.6.2) **Selesai** dan sudah masuk `dev-iqbal` lewat PR #6 (`69aa094`) dan PR #7 (`127f21a`), keduanya sudah merge.
 - WBS 1.9 (Login, registrasi, profil, consent, session UI) **Berjalan**. Kode dan uji otomatis lengkap, dan uji live staging tuntas 5 Des (lihat bagian "Uji live staging WBS 1.9" di bawah). Tinggal keputusan status `Selesai` dari Farros di #42.
   - Primitif di `apps/web/src/components/ui/`: `select`, `checkbox`, `field-message`, `form-field`, `dialog`, `sheet`, `tabs`, `alert`, `badge`, `button`, `card`, `input`, `separator`, `skeleton`.
@@ -514,5 +514,20 @@ P1 khusus dibuka `D-034` (wajib teruji live staging + produksi sebelum 13 Des). 
 - Merge `origin/develop` 7 Des (`8417e58`, sebelumnya `d82c365`): 3 commit Satria (`.github/workflows/uptime-monitor.yml`, `infra/scripts/*`, `docs/release/wbs-6-4-backup-rollback-monitoring.md`, `docs/handoff/satria.md`). Nol konflik, tidak menyentuh auth. Gerbang setelah merge: `typecheck` 0, `lint` 0, `test` 69 berkas / 373 tes lulus; `build` tidak diulang karena tidak ada perubahan sumber web.
 - Merge ke `develop` 7 Des: PR #66 **merged** (`bf2c6f5`, 09:39:56Z, `--merge`, tanpa hapus `dev-iqbal`). Approve: Farros `Elnathz` di head final `4f5b69e` (09:36Z), Satria `Jo9looo` di `99f7df7` (09:31Z; selisih hanya merge commit `develop` + commit handoff). CI di `4f5b69e` 2 job `SUCCESS`. `dev-iqbal` fast-forward ke `bf2c6f5` lalu di-push, jadi branch kerja = `develop`.
 - Issue #35 tetap `OPEN`. Ditutup setelah uji live staging + produksi lulus (syarat `D-034`), bukan saat merge.
+
+## Redesign kartu auth (opsi A) - 7 Des
+
+Keputusan user: opsi A, header ramping sendiri (bukan `PublicHeader` penuh), supaya grup auth tetap server component tanpa tombol "Masuk" yang no-op. Acuan token: `docs/design/tokens.md` baris 76 (border 1px, tanpa shadow), `--radius` 12px.
+
+- `apps/web/src/app/(auth)/layout.tsx`: header `border-b border-border bg-background`, isi `max-w-[480px]`, brand `PulihMark` + teks `Pulih` warna primary (lockup sama dengan `PublicHeader`, tanpa nav), `HelpCta` kanan. Main `max-w-[480px]`, isi dibungkus `rounded-lg border border-border bg-card p-6 sm:p-8`. Efeknya tujuh halaman grup ikut (login, register, lupa-password, verifikasi-email, konfirmasi, atur-ulang-password, onboarding).
+- `apps/web/src/app/(auth)/login/page.tsx`: tautan "Buka Jeda tanpa login" dihapus (duplikat `HelpCta` di header). "Belum punya akun? Daftar" + "Lupa kata sandi?" jadi satu baris `flex-wrap justify-between`.
+- `apps/web/src/features/auth/session-expired-notice.tsx`: ikon `AlertTriangle` -> `Clock`, teks tidak berubah.
+- `apps/web/src/features/auth/google-auth-button.tsx`: baris `text-xs text-muted-foreground` (saran non-blocking Satria di PR #66) yang menyebut nama asli dan foto profil Google tidak disimpan serta nama samaran tetap dipilih sendiri. Tes baru di `google-auth-button.spec.tsx`.
+- `apps/web/e2e/responsive.spec.ts`: `/login` dan `/register` masuk daftar overflow 360/768/1440.
+- Commit: `7cc1b87` (kartu + header), `6db01e7` (footer login + ikon jam), `775b0be` (baris privasi Google), `27bed52` (E2E responsif).
+- Verifikasi 7 Des: `typecheck` 0, `lint` 0, `test` 69 berkas / 373 lulus (sebelum tes baris privasi; `google-auth-button.spec.tsx` 7 lulus setelahnya), `build` 0 (37 halaman), E2E lokal `public.spec.ts` + `responsive.spec.ts` **26 lulus / 3 skip** (skip = `/keuangan` tanpa kredensial).
+- Visual dicek 360/768/1440 untuk `/login`, `/register`, `/login?masuk=batal` (tangkapan di luar repo, tidak di-commit).
+- Belum: review Satria (visual) + Farros (copy satu baris), dan belum ada PR.
+- Temuan di luar kode: login Google di dev gagal `Error 400: redirect_uri_mismatch` karena `https://lbxwayciquyjskufsyjv.supabase.co/auth/v1/callback` belum terdaftar di OAuth Client ID Google (`835175798930-...`). Bukan bug web. Milik Farros.
 
 
