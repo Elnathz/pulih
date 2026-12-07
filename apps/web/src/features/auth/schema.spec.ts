@@ -97,6 +97,36 @@ describe("bootstrapProfileSchema", () => {
       }).success,
     ).toBe(false);
   });
+
+  it("accepts multi-segment and UTC zones the backend Intl check allows", () => {
+    for (const timezone of [
+      "America/Argentina/Buenos_Aires",
+      "Etc/GMT+7",
+      "UTC",
+    ]) {
+      expect(
+        bootstrapProfileSchema.safeParse({
+          pseudonym: "langit",
+          timezone,
+          adultConsent: true,
+        }).success,
+        timezone,
+      ).toBe(true);
+    }
+  });
+
+  it("rejects a timezone that is not IANA-shaped", () => {
+    for (const timezone of ["WIB", "Not A Zone", "Asia"]) {
+      expect(
+        bootstrapProfileSchema.safeParse({
+          pseudonym: "langit",
+          timezone,
+          adultConsent: true,
+        }).success,
+        timezone,
+      ).toBe(false);
+    }
+  });
 });
 
 describe("profileSchema", () => {

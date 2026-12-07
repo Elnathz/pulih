@@ -92,6 +92,22 @@ describe("RegisterForm", () => {
     ).toBeTruthy();
   });
 
+  it("offers account-free entry points for visitors under 18", () => {
+    render(<RegisterForm />);
+    const links = screen.getAllByRole("link");
+    expect(links.map((el) => el.getAttribute("href"))).toEqual([
+      "/edukasi",
+      "/jeda",
+      "/skrining",
+      "/bantuan",
+    ]);
+    for (const link of links) {
+      expect(link.getAttribute("target")).toBe("_blank");
+      expect(link.getAttribute("rel")).toContain("noopener");
+      expect(link.getAttribute("rel")).toContain("noreferrer");
+    }
+  });
+
   it("explains that auth is not configured after a valid submit", async () => {
     render(<RegisterForm />);
     fill();

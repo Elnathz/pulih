@@ -15,6 +15,12 @@ export interface SessionState {
   accessToken: string | null;
   /** Backend profile from `GET /me`; null until fetched or when absent. */
   profile: UserProfile | null;
+  /**
+   * Pseudonym typed at `/register`, carried in `user_metadata.username` so it
+   * survives the email-confirmation round trip on any tab or device. Only a
+   * prefill hint: the backend profile stays the source of truth.
+   */
+  username: string | null;
 }
 
 const SIGNED_OUT: SessionState = {
@@ -22,6 +28,7 @@ const SIGNED_OUT: SessionState = {
   userId: null,
   accessToken: null,
   profile: null,
+  username: null,
 };
 
 const PENDING: SessionState = {
@@ -29,7 +36,16 @@ const PENDING: SessionState = {
   userId: null,
   accessToken: null,
   profile: null,
+  username: null,
 };
+
+/** Reads the sign-up pseudonym hint without trusting it as profile data. */
+function metadataUsername(user: { user_metadata?: Record<string, unknown> }): string | null {
+  const value = user.user_metadata?.username;
+  return typeof value === "string" && value.trim().length > 0
+    ? value.trim()
+    : null;
+}
 
 /**
  * Client session state from Supabase Auth cookies (TDD 3.2).
@@ -69,6 +85,7 @@ export function useSession() {
               userId: data.user.id,
               accessToken: session.session?.access_token ?? null,
               profile: null,
+              username: metadataUsername(data.user),
             });
           })
           // A failed session read must not pin the shell on "memuat" forever;
@@ -95,6 +112,7 @@ export function useSession() {
           userId: session.user.id,
           accessToken: session.access_token,
           profile: null,
+          username: metadataUsername(session.user),
         });
       }
     });

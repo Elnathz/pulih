@@ -60,10 +60,17 @@ const pseudonym = z
   .max(PSEUDONYM_MAX, `Maksimal ${PSEUDONYM_MAX} karakter`)
   .regex(/^[a-zA-Z0-9_]+$/, "Hanya huruf, angka, dan garis bawah");
 
+// Convenience sanity check only; the backend `@IsTimeZone()` (Intl-backed) is
+// the source of truth (AGENTS 0.5). Accepts multi-segment zones such as
+// `America/Argentina/Buenos_Aires` and the bare `UTC` that Intl can resolve, so
+// an auto-detected browser zone is never rejected into an unfixable client error.
 const timezone = z
   .string()
   .min(1, "Zona waktu wajib dipilih")
-  .regex(/^[A-Za-z]+\/[A-Za-z_+-]+$/, "Format zona waktu IANA, mis. Asia/Jakarta");
+  .regex(
+    /^(?:UTC|[A-Za-z_]+(?:\/[A-Za-z0-9_+-]+)+)$/,
+    "Format zona waktu IANA, mis. Asia/Jakarta",
+  );
 
 const adultConsent = z
   .boolean()

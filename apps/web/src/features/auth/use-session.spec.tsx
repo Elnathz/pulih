@@ -28,7 +28,10 @@ vi.mock("@/lib/supabase/env", () => ({
 
 const { useSession } = await import("./use-session");
 
-const USER = { id: "6a1b0c9e-1111-4a2b-8c3d-4e5f60718293" };
+const USER = {
+  id: "6a1b0c9e-1111-4a2b-8c3d-4e5f60718293",
+  user_metadata: { username: "langit_biru" },
+};
 const TOKEN = "jwt.token.value";
 
 function signedIn() {
@@ -60,6 +63,7 @@ describe("useSession", () => {
     expect(result.current.status).toBe("keluar");
     expect(result.current.userId).toBeNull();
     expect(result.current.accessToken).toBeNull();
+    expect(result.current.username).toBeNull();
   });
 
   it("reports masuk with the user id and bearer token", async () => {
@@ -70,6 +74,8 @@ describe("useSession", () => {
     expect(result.current.userId).toBe(USER.id);
     expect(result.current.accessToken).toBe(TOKEN);
     expect(result.current.loading).toBe(false);
+    // The pseudonym hint rides in user_metadata so /onboarding can prefill it.
+    expect(result.current.username).toBe("langit_biru");
     // The hook never fetches the profile itself; callers own GET /me.
     expect(result.current.profile).toBeNull();
   });
@@ -85,6 +91,7 @@ describe("useSession", () => {
 
     expect(result.current.status).toBe("keluar");
     expect(result.current.accessToken).toBeNull();
+    expect(result.current.username).toBeNull();
   });
 
   it("falls back to keluar instead of hanging on memuat when getUser fails", async () => {
