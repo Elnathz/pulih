@@ -231,7 +231,7 @@ export function ConsentPanel({ userId }: ConsentPanelProps) {
                     href={entry.documentUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                    className="rounded-sm text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
                     Baca dokumen (v{entry.version})
                   </a>
