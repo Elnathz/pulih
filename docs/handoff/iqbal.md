@@ -3,10 +3,11 @@
 Pemilik: Iqbal (Frontend Engineer). Branch kerja: `dev-iqbal`.
 Hanya Iqbal dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: 6 Des 2026
+Terakhir diperbarui: 7 Des 2026
 
 ## Status terakhir
 
+- **PR #62 (WBS 6.2 Playwright E2E P0) terbuka** ke `develop`, reviewer Satria dan Farros, CI berjalan. E2E **30 lulus / 0 skip / 0 gagal** lawan staging memakai akun sintetis `e2e.wbs62@pulih.test`. Lihat bagian "WBS 6.2 Playwright E2E P0" di bawah.
 - WBS 1.6 (Checklist 1.6.1 dan 1.6.2) **Selesai** dan sudah masuk `dev-iqbal` lewat PR #6 (`69aa094`) dan PR #7 (`127f21a`), keduanya sudah merge.
 - WBS 1.9 (Login, registrasi, profil, consent, session UI) **Berjalan**. Kode dan uji otomatis lengkap, dan uji live staging tuntas 5 Des (lihat bagian "Uji live staging WBS 1.9" di bawah). Tinggal keputusan status `Selesai` dari Farros di #42.
   - Primitif di `apps/web/src/components/ui/`: `select`, `checkbox`, `field-message`, `form-field`, `dialog`, `sheet`, `tabs`, `alert`, `badge`, `button`, `card`, `input`, `separator`, `skeleton`.
@@ -45,8 +46,9 @@ Terakhir diperbarui: 6 Des 2026
 
 ## Langkah berikutnya
 
-1. Uji E2E penuh `/onboarding` (`POST /me/consents` -> `/dashboard`) **selesai 5 Des di staging** (bukti di #42); `CONSENT_CURRENT_VERSIONS` dev/staging sudah terpasang (Farros + Satria).
-2. Setelah token Satria disetujui (`docs/design/tokens.md`): ganti `globals.css` ke palet final, lalu cek ulang kontras di ketiga breakpoint.
+1. Tunggu review dan CI PR #62 (WBS 6.2). E2E staging sudah 30/30 lulus dengan akun sintetis `e2e.wbs62@pulih.test`; tinggal `APPROVED` Farros lalu merge.
+2. Uji E2E penuh `/onboarding` (`POST /me/consents` -> `/dashboard`) **selesai 5 Des di staging** (bukti di #42); `CONSENT_CURRENT_VERSIONS` dev/staging sudah terpasang (Farros + Satria).
+3. Setelah token Satria disetujui (`docs/design/tokens.md`): ganti `globals.css` ke palet final, lalu cek ulang kontras di ketiga breakpoint.
 3. Lanjut WBS 2.10 (Dashboard User `/dashboard` setelah PR #20 merge), WBS 2.2.1 (Landing, `/bantuan`, FAQ sesuai frame Satria), serta PR terpisah sinkronisasi `legal-documents.ts` Bagian 5 (`VPS DEPA` & `Cloudflare`) dan `focus-visible` footer.
 
 ## WBS 2.4 Nyala UI (`/check-in`, Checklist 2.4.1 & 2.4.2) — 3 Des
@@ -161,6 +163,7 @@ Terakhir diperbarui: 6 Des 2026
 
 - Farros: isi `CONSENT_CURRENT_VERSIONS` (`{"terms":{"version":...,"documentUrl":"https://..."},"privacy":{...}}`) di dev supaya uji browser end-to-end PR #9 lolos sampai `/dashboard`, terapkan migrasi `20261130150000_education_editorial` di dev untuk WBS 2.2, serta rotasi rahasia/password dev sebelum dipakai bersama/produksi.
 - Farros: konfirmasi status WBS 1.6 (sheet menulis Selesai, UI-UX-Brief bagian 3 mendaftar 20 komponen, repo punya 14 primitif).
+- Farros: ~~sediakan akun sintetis staging~~ sudah selesai. Akun `e2e.wbs62@pulih.test` (`username: e2e_wbs62`, role `USER`, consent active) sudah dipakai E2E 30/30 lulus. Kata sandi akun itu kurotasi 7 Des lewat Supabase Admin API karena sandi aslinya hilang; profil, role, dan consent tidak berubah. Mohon diketahui dan direview di PR #62.
 - Satria: review tampilan form auth, `/onboarding`, dan `/pengaturan` terhadap frame 2.11.1 dan 2.11.2, lalu kirim `docs/design/tokens.md` dari WBS 1.4, serta siapkan DKIM/DMARC Brevo saat domain final ditetapkan.
 
 ## Figma Public Redesign (`feat/figma-public-design`) — 4 Des
@@ -441,6 +444,31 @@ Review `CHANGES_REQUESTED` pada PR #60 (`12b160f`) ditindaklanjuti di 5 commit `
 - P1 grafik: `finance-summary-panel.tsx` menambah bar kategori proporsional (`bg-primary` masuk, `bg-destructive` keluar, `aria-hidden` pada bar, nominal tabular jadi teks alternatif). Rasio memakai `BigInt` (bukan float). Banner defisit menambah tautan `/bantuan`.
 - Minor ditunda: `TransactionForm` `categoryId` controlled (edge-case, non-blocking).
 - Tes naik ke 67 berkas / 352 tes (baru: bar kategori + teks alternatif, tautan `/bantuan`, id proyeksi unik, copy Karya).
-- Sisa: re-review Satria + review Farros; browser authed 360/768/1440 + smoke staging belum dijalankan.
+- **Merged 7 Des**: PR #60 (head `d6ceef4`) di-approve Satria + Farros, CI hijau, merge commit `08d6efb` ke `develop`.
+- Sisa: browser authed 360/768/1440 + smoke staging belum dijalankan (rencana WBS 4.11 setelah tampil di staging).
+
+## WBS 4.11 Design QA dan copy minor `/bantuan` — 7 Des
+
+Tindak lanjut catatan minor audit Satria (`docs/design/copy-and-referral-review.md` L32, L51) pada `/bantuan` (`PRD FR-06.1`).
+
+- `apps/web/src/features/public/help-directory.tsx`: headline diganti jadi "Bantuan resmi dan rujukan tepercaya saat kamu membutuhkannya." (menghapus frasa "kapan pun dibutuhkan" yang berpotensi dibaca sebagai janji siaga 24 jam); kartu utama Healing119 kini menampilkan `healingChannel.summary` yang jujur menyatakan jam operasional mengikuti penyelenggara.
+- `apps/web/src/app/(public)/public-routes.spec.tsx`: regex heading baru + assertion teks summary Healing119.
+- Commit `6ece828` di branch sementara `dev-iqbal-followup` (base `origin/develop` `e022ced`). Tes: `lint` 0, `typecheck` 0, `test` 64 berkas / 335 tes, `build` 0.
+- **Merged 7 Des**: PR #61 di-approve Satria + Farros, CI hijau, merge commit `dcf333f` ke `develop`.
+- Sisa: verifikasi visual final Satria (Design QA 4.11) di staging.
+- Catatan branch: `dev-iqbal-followup` hanya dipakai untuk PR #60 dan #61. Setelah keduanya merge, branch dihapus lokal dan remote (7 Des) sesuai `AGENTS 11.1`. WBS 6.2 dikerjakan di `dev-iqbal`, bukan di branch sementara.
+
+## WBS 6.2 Playwright E2E P0 — 7 Des
+
+Gate rilis `docs/release/wbs-7-1-production-readiness.md` bagian 6.2, dijalankan lawan staging karena middleware, API, dan sesi Supabase hanya berperilaku seperti produksi di sana.
+
+- Baru di `apps/web`: `playwright.config.ts`, `e2e/helpers.ts`, `e2e/public.spec.ts`, `e2e/screening.spec.ts`, `e2e/auth.spec.ts`, `e2e/responsive.spec.ts`, `e2e/checkin.spec.ts`, `e2e/keuangan.spec.ts`.
+- `apps/web/package.json`: `@playwright/test` 1.65.2 (tidak punya install script, jadi `pnpm install` tidak mengunduh browser) dan skrip `test:e2e`. Root `pnpm test:e2e` tetap milik API, jadi CI tidak berubah.
+- Config: satu project chromium 1440x900, `workers: 1`, `retries: 0`, `forbidOnly: true`, `screenshot`/`video`/`trace` `off` karena halaman uji memuat jawaban refleksi dan catatan keuangan privat (`AGENTS 10`).
+- Hasil nyata 7 Des lawan `https://dev.mulaipulih.my.id`: **30 lulus, 0 skip, 0 gagal**, 40.5 detik. `typecheck` 0, `lint` 0, `test` 67 berkas / 352 tes, `build` 0 setelah `.next` dihapus. Akun E2E `e2e.wbs62@pulih.test` (role `USER`).
+- Yang lulus: Jeda satu klik dari beranda, `/bantuan` tanpa klaim `24 jam` dan semua tautan luar `rel="noopener noreferrer"`, refleksi anonim tuntas tanpa satu pun request membawa jawaban (T06/T09), redirect anonim ke `/login?sesi=kedaluwarsa&lanjut=...` untuk 5 route terlindungi, dan tanpa overflow horizontal di 360/768/1440 pada 5 route publik.
+- 30 tes lulus, 0 skip, 0 gagal lawan staging dengan akun sintetis `e2e.wbs62@pulih.test`. **Gate 6.2 tertutup.** Run pertama 29/30 karena selector `getByRole("heading", { name: /Nyala/ })` kena 3 heading (strict mode); dipersempit ke `/Check-in Harian/` lalu 30/30.
+- Commit `5e09fdb` (kode) dan `b0d5cdd` (laporan) di `dev-iqbal`. PR #62 ke `develop`, reviewer Satria dan Farros. Laporan: `docs/release/wbs-6-2-e2e-report.md`.
+- Catatan untuk Satria: `@playwright/test` ikut terpasang di tahap builder `apps/web/Dockerfile` (tidak masuk runtime standalone), dan Playwright belum jalan di CI. `.dockerignore` dan workflow tidak diubah.
 
 
