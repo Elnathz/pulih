@@ -24,7 +24,7 @@ Pulih **bukan** layanan medis, **bukan** alat diagnosis/terapi, **bukan** dompet
 
 | ID | Modul | Ringkasan Fungsionalitas |
 |---|---|---|
-| F00 | Akun, Privasi, Consent | Registrasi anti-prefetch email (`POST /auth/callback`), verifikasi JWT JWKS, RBAC berbasis DB, nama samaran unik, persetujuan Ketentuan dan Privasi berversi (`2026-11-30-v1`), audit log minimal. |
+| F00 | Akun, Privasi, Consent | Registrasi anti-prefetch email (`POST /auth/callback`), opsi masuk Google (`D-034`), verifikasi JWT JWKS, RBAC berbasis DB, nama samaran unik, persetujuan Ketentuan (`2026-11-30-v1`) dan Privasi (`2026-12-07-v2`), audit log minimal. |
 | F01 | Kenali Judol (`/edukasi`) | Daftar & detail artikel editorial ber-slug, pencarian, filter kategori, kalkulator pengeluaran judi, alur editorial admin dual-review (`D-023`). |
 | F02 | Ruang Cerita (`/cerita`) | Feed kronologis teks saja dengan moderasi pra-tayang, filter URL/kontak/promosi tersamarkan, komentar, dukungan, bookmark, blokir, laporan, dan kill switch fail-closed `community_write_enabled`. |
 | F03 | Nyala (`/check-in`) | Check-in harian berbasis tanggal lokal IANA, kalender riwayat, dua streak terpisah (streak check-in vs laporan mandiri bebas judi), koreksi dengan optimistic locking (`revision`) + idempotensi, dan milestone kumulatif permanen. |
@@ -36,7 +36,7 @@ Pulih **bukan** layanan medis, **bukan** alat diagnosis/terapi, **bukan** dompet
 | F11 | Jeda (`/jeda`) | Panduan bantu diri deterministik tanpa AI (`NON_CLINICAL_SELF_HELP`, `D-026`) berbasis pemicu dan intensitas dorongan, rujukan krisis otomatis saat distres tinggi, dan fallback luring. |
 | F14 | Moderation Center (`/moderation`, `/admin`) | Antrean FIFO post/komentar/laporan, keputusan teraudit dengan 13 kode alasan resmi, sanksi & pencabutan, dan kendali kill switch komunitas. |
 
-Item P1 (`WBS 5.1`, `5.3`, `5.4`, `5.7`, `5.9`, `5.11`) resmi dibekukan di luar submission 18 Desember 2026 (`D-033`) agar fokus penuh pada stabilitas P0.
+Enam item P1 berat (`WBS 5.1`, `5.3`, `5.4`, `5.7`, `5.9`, `5.11`) dibekukan di luar submission 18 Desember 2026 (`D-033`) agar fokus penuh pada stabilitas P0, dengan pengecualian khusus `D-034` untuk opsi masuk Google (`#35`) yang wajib teruji live staging dan produksi sebelum 13 Desember 2026.
 
 ## Arsitektur dan Struktur Monorepo
 
