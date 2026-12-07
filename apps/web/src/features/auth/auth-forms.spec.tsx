@@ -52,6 +52,13 @@ describe("LoginForm", () => {
     });
     expect(routerDouble.replace).not.toHaveBeenCalled();
   });
+
+  it("offers optional Google sign-in beside the email form", () => {
+    render(<LoginForm />);
+    expect(
+      screen.getByRole("button", { name: "Lanjutkan dengan Google" }),
+    ).toBeTruthy();
+  });
 });
 
 describe("RegisterForm", () => {
@@ -119,6 +126,13 @@ describe("RegisterForm", () => {
         "Login belum dikonfigurasi",
       );
     });
+  });
+
+  it("offers optional Google sign-up below the email form", () => {
+    render(<RegisterForm />);
+    expect(
+      screen.getByRole("button", { name: "Lanjutkan dengan Google" }),
+    ).toBeTruthy();
   });
 });
 

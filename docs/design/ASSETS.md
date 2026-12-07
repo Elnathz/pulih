@@ -17,6 +17,17 @@ Mark juga digambar inline di `apps/web/src/components/shared/pulih-mark.tsx`
 memakai token semantik, supaya header dan footer tidak bergantung pada permintaan
 gambar tambahan. Varian `solid` dipakai di header, `inverse` di footer hijau.
 
+## Merek pihak ketiga
+
+| Berkas | Isi | Sumber | Lisensi / pemilik |
+|---|---|---|---|
+| `apps/web/src/components/shared/google-mark.tsx` | Glif "G" 4 warna untuk tombol "Lanjutkan dengan Google" | Google Identity, panduan merek "Sign in with Google" | Merek Google, dipakai sesuai panduan Google; bukan milik Pulih |
+
+Glif Google digambar inline (bukan berkas aset) dan hanya muncul di
+`GoogleAuthButton` sebagai dekorasi `aria-hidden`, supaya nama tombol tetap
+terbaca dari teks labelnya. Warna 4 komponen glif adalah warna merek Google yang
+tetap, bukan token tema Pulih.
+
 ## Ilustrasi
 
 | Berkas | Isi | Sumber | Lisensi / pemilik |

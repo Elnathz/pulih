@@ -45,6 +45,20 @@ function resolveCallbackPaths(
   };
 }
 
+/**
+ * Where a failed or cancelled Google hop returns. The email-link pages
+ * ("verification link expired") are wrong for OAuth: the person never had a
+ * verification link. Send them back to /login with a matching flag, keeping a
+ * safe continuation target when the button supplied one.
+ */
+function oauthFailurePath(error: string | null, next: string | null): string {
+  const params = new URLSearchParams();
+  params.set("masuk", error === "access_denied" ? "batal" : "gagal");
+  const safeNext = resolveContinueTarget(next, "");
+  if (safeNext) params.set("lanjut", safeNext);
+  return `/login?${params.toString()}`;
+}
+
 export interface CallbackSupabaseClient {
   auth: {
     exchangeCodeForSession(code: string): Promise<{ error: unknown | null }>;
@@ -167,11 +181,19 @@ export async function handleAuthCallback(
   const type = searchParams.get("type");
   const next = searchParams.get("next");
   const authError = searchParams.get("error");
+  const isOauth = searchParams.get("alur") === "oauth";
 
   const paths = resolveCallbackPaths(type, next);
 
   if (authError) {
-    return redirectTo(origin, paths.failurePath);
+    return redirectTo(
+      origin,
+      isOauth ? oauthFailurePath(authError, next) : paths.failurePath,
+    );
+  }
+
+  if (!code && isOauth) {
+    return redirectTo(origin, oauthFailurePath(null, next));
   }
 
   if (tokenHash && isEmailOtpType(type)) {
@@ -193,8 +215,11 @@ export async function handleAuthCallback(
   );
   const { error } = await supabase.auth.exchangeCodeForSession(code);
 
+  const failureTarget = isOauth
+    ? oauthFailurePath(null, next)
+    : paths.failurePath;
   const destination = new URL(
-    error ? paths.failurePath : paths.successPath,
+    error ? failureTarget : paths.successPath,
     origin,
   );
   const response = redirectTo(origin, destination);

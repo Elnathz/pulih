@@ -60,4 +60,38 @@ test.describe("beranda publik", () => {
 
     await expect(page.getByText("Belum berusia 18 tahun?")).toBeVisible();
   });
+
+  test("/login dan /register menawarkan masuk dengan Google tanpa mengganti form email", async ({
+    page,
+  }) => {
+    for (const route of ["/login", "/register"]) {
+      await page.goto(route);
+
+      // Optional Google sign-in sits beside the form, not instead of it.
+      const googleButton = page.getByRole("button", {
+        name: "Lanjutkan dengan Google",
+      });
+      await expect(googleButton).toBeVisible();
+      // The Google "G" is decoration; the accessible name stays the label.
+      await expect(googleButton.locator('svg[aria-hidden="true"]')).toBeVisible();
+      await expect(page.getByLabel("Email")).toBeVisible();
+      await expect(page.getByLabel("Kata sandi", { exact: true })).toBeVisible();
+    }
+  });
+
+  test("/login menjelaskan pembatalan masuk Google alih-alih tautan email kedaluwarsa", async ({
+    page,
+  }) => {
+    await page.goto("/login?masuk=batal");
+
+    // A cancelled Google hop must not read as an expired verification link.
+    await expect(
+      page.getByText("Masuk dengan Google dibatalkan"),
+    ).toBeVisible();
+    const body = await page.locator("body").innerText();
+    expect(body).not.toMatch(/tautan verifikasi/i);
+
+    await page.goto("/login?masuk=gagal");
+    await expect(page.getByText("Masuk dengan Google gagal")).toBeVisible();
+  });
 });

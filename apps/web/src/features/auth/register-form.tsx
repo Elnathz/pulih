@@ -14,6 +14,7 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { AUTH_UNAVAILABLE_MESSAGE, authErrorMessage } from "./auth-errors";
 import { AuthErrorNotice } from "./auth-error-notice";
 import { applyFieldErrors } from "./field-errors";
+import { GoogleAuthButton } from "./google-auth-button";
 import {
   PASSWORD_MIN,
   registerSchema,
@@ -284,7 +285,7 @@ export function RegisterForm() {
                 href={item.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-medium text-foreground underline underline-offset-4"
+                className="inline-block rounded-sm py-0.5 font-medium text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 {item.label}
               </a>
@@ -298,6 +299,8 @@ export function RegisterForm() {
       <Button type="submit" disabled={isSubmitting}>
         {isSubmitting ? "Membuat akun…" : "Buat akun"}
       </Button>
+
+      <GoogleAuthButton />
     </form>
   );
 }

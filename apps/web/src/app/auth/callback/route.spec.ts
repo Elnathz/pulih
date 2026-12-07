@@ -172,6 +172,80 @@ describe("GET /auth/callback", () => {
     );
   });
 
+  it("sends a cancelled Google hop to /login?masuk=batal, not the email page", async () => {
+    const factory: CallbackClientFactory = () => ({
+      auth: { exchangeCodeForSession: vi.fn(), verifyOtp: vi.fn() },
+    });
+
+    const req = new NextRequest(
+      "http://localhost:3000/auth/callback?alur=oauth&error=access_denied",
+    );
+    const res = await handleAuthCallback(req, factory);
+    expect(res.headers.get("location")).toBe(
+      "http://localhost:3000/login?masuk=batal",
+    );
+  });
+
+  it("keeps a safe continuation target when Google is cancelled", async () => {
+    const factory: CallbackClientFactory = () => ({
+      auth: { exchangeCodeForSession: vi.fn(), verifyOtp: vi.fn() },
+    });
+
+    const req = new NextRequest(
+      "http://localhost:3000/auth/callback?alur=oauth&error=access_denied&next=%2Fpengaturan",
+    );
+    const res = await handleAuthCallback(req, factory);
+    const location = new URL(res.headers.get("location") ?? "");
+    expect(location.pathname).toBe("/login");
+    expect(location.searchParams.get("masuk")).toBe("batal");
+    expect(location.searchParams.get("lanjut")).toBe("/pengaturan");
+  });
+
+  it("drops an unsafe continuation target from the cancelled redirect", async () => {
+    const factory: CallbackClientFactory = () => ({
+      auth: { exchangeCodeForSession: vi.fn(), verifyOtp: vi.fn() },
+    });
+
+    const req = new NextRequest(
+      "http://localhost:3000/auth/callback?alur=oauth&error=access_denied&next=//evil.example",
+    );
+    const res = await handleAuthCallback(req, factory);
+    const location = new URL(res.headers.get("location") ?? "");
+    expect(location.searchParams.get("masuk")).toBe("batal");
+    expect(location.searchParams.get("lanjut")).toBeNull();
+  });
+
+  it("sends a failed Google exchange to /login?masuk=gagal", async () => {
+    const factory: CallbackClientFactory = () => ({
+      auth: {
+        exchangeCodeForSession: vi
+          .fn()
+          .mockResolvedValue({ error: new Error("bad code") }),
+        verifyOtp: vi.fn(),
+      },
+    });
+
+    const req = new NextRequest(
+      "http://localhost:3000/auth/callback?alur=oauth&code=bad",
+    );
+    const res = await handleAuthCallback(req, factory);
+    expect(res.headers.get("location")).toBe(
+      "http://localhost:3000/login?masuk=gagal",
+    );
+  });
+
+  it("treats a Google callback with no code as a failure", async () => {
+    const factory: CallbackClientFactory = () => ({
+      auth: { exchangeCodeForSession: vi.fn(), verifyOtp: vi.fn() },
+    });
+
+    const req = new NextRequest("http://localhost:3000/auth/callback?alur=oauth");
+    const res = await handleAuthCallback(req, factory);
+    expect(res.headers.get("location")).toBe(
+      "http://localhost:3000/login?masuk=gagal",
+    );
+  });
+
   it("uses forwarded public origin instead of 0.0.0.0:3000 behind Caddy proxy on success and error", async () => {
     const factory: CallbackClientFactory = () => ({
       auth: {

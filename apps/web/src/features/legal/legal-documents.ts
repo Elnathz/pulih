@@ -135,14 +135,16 @@ export const TERMS_DOCUMENT: LegalDocumentContent = {
 };
 
 /**
- * Mirrors `docs/legal/privacy-v1.md` (v2026-11-30-v1).
+ * Mirrors `docs/legal/privacy-v1.md` (v2026-12-07-v2). The file name keeps the
+ * `-v1` suffix from its first release; the `version` field is the source of
+ * truth and the consent catalogue reads it, not the path.
  * Stored inside `apps/web/src` because `docs/` is excluded from Docker builds
  * in `.dockerignore` (PR #16).
  */
 export const PRIVACY_DOCUMENT: LegalDocumentContent = {
   slug: "privasi",
   title: "Kebijakan Privasi Pulih",
-  version: "2026-11-30-v1",
+  version: "2026-12-07-v2",
   statusNote:
     "Aktif untuk demo dan evaluasi kompetisi TECHCOMFEST 2027 (berlaku sejak 6 Desember 2026).",
   intro:
@@ -170,6 +172,7 @@ export const PRIVACY_DOCUMENT: LegalDocumentContent = {
           details: [
             "Alamat email (dikelola oleh layanan autentikasi Supabase Auth untuk pendaftaran, verifikasi email, masuk akun, dan atur ulang kata sandi). Alamat email tidak ditampilkan di ruang publik atau feed komunitas.",
             "Nama samaran, zona waktu, bahasa tampilan, dan catatan waktu konfirmasi usia dewasa (18 tahun ke atas).",
+            "Jika kamu memilih masuk atau mendaftar melalui Google (opsional), Supabase Auth menerima identitas akun Google dan alamat email terverifikasi untuk membuat atau menyambungkan sesi. Pulih tidak memakai nama lengkap asli atau foto profil Google untuk profil publik, dan tetap mewajibkan pemilihan nama samaran, konfirmasi usia dewasa (18 tahun ke atas), serta persetujuan dokumen di tahap onboarding.",
           ],
         },
         {
@@ -228,6 +231,7 @@ export const PRIVACY_DOCUMENT: LegalDocumentContent = {
         "Brevo (pengiriman email transaksional untuk verifikasi akun dan atur ulang kata sandi melalui Supabase Auth).",
         "VPS DEPA (hosting aplikasi web Next.js, layanan API, dan reverse proxy Caddy dengan enkripsi HTTPS; lihat D-027).",
         "Cloudflare (pengelolaan DNS domain Pulih).",
+        "Google (penyedia autentikasi OAuth opsional bila kamu memilih masuk atau mendaftar dengan akun Google melalui Supabase Auth).",
       ],
     },
     {

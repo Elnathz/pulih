@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { LoginForm } from "@/features/auth/login-form";
+import { OAuthNoticeSlot } from "@/features/auth/oauth-notice-slot";
 import { SessionExpiredSlot } from "@/features/auth/session-expired-slot";
 
 export const metadata: Metadata = {
@@ -23,6 +24,10 @@ export default function LoginPage() {
 
       <Suspense fallback={null}>
         <SessionExpiredSlot />
+      </Suspense>
+
+      <Suspense fallback={null}>
+        <OAuthNoticeSlot />
       </Suspense>
 
       {/* LoginForm reads `?lanjut=` via useSearchParams, so it needs a boundary. */}
