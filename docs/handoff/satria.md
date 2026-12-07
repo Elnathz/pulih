@@ -3,9 +3,15 @@
 Pemilik: Satria (UI/UX Designer dan DevOps). Branch kerja: `dev-satria`.
 Hanya Satria dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: 6 Des 2026
+Terakhir diperbarui: 7 Des 2026
 
 ## Status terakhir
+
+- WBS 6.4 / Checklist 6.4.1 (`Backup/restore, rollback, uptime and cost`):
+  - Latihan nyata selesai dan lulus penuh pada 7 Desember 2026 di VPS DEPA, dicatat di `docs/release/wbs-6-4-backup-rollback-monitoring.md`.
+  - Rollback & roll-forward digest GHCR immutable di staging lulus untuk Web (`192d71` <-> `bda60b`, 8-9 detik) dan API (`a48497` <-> `f3d197`, 8-9 detik) tanpa mengganggu stack produksi (`pulih-api-1`, `pulih-web-1`, `pulih-caddy-1`).
+  - Backup terenkripsi AES-256 (`OpenSSL 3.5.5`, PBKDF2 600k) dan restore terisolasi (`postgres:17-alpine`, `--tmpfs`) lulus 100% paritas (`41/41` tabel, `149/149` baris, total 26 detik vs target pilot RTO 2 jam), termasuk penanganan dependensi FK `profiles.auth_user_id -> auth.users(id)` via restore 3 fase.
+  - Skrip operasional dan tes ditambah di `infra/scripts/backup-and-restore-drill.sh` (`7/7` tes lulus), `infra/scripts/vps-health-check.sh` (`VPS_HEALTH_OK`: RAM 29%, disk 25%), dan `.github/workflows/uptime-monitor.yml` (probe eksternal tiap 3 jam untuk web, `/api/v1/health`, DB read `/api/v1/education/categories`, dan `/docs` 404). Siap direview Farros untuk gerbang WBS 7.1 -> 7.2.
 
 - WBS 2.12 / Checklist 2.12.1 / Gate G02 (`Review instrument, bantuan resmi, privacy copy`):
   - Sesuai konfirmasi tertulis pada GitHub Issue #51, submission TECHCOMFEST 2027 (18 Desember 2026) resmi dikunci pada Jalur B (`REFLECTION_ONLY` tanpa skor klinis) karena belum ada catatan tinjauan tertulis dari psikolog berizin.
