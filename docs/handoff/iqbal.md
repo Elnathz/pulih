@@ -500,8 +500,9 @@ P1 khusus dibuka `D-034` (wajib teruji live staging + produksi sebelum 13 Des). 
 - `apps/web/src/features/auth/register-form.tsx`: saran Satria dipakai di PR ini, 4 tautan bawah 18 tahun kini punya `focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring` (commit terpisah `c46018b`).
 - `apps/web/src/app/auth/callback/route.ts`: **tidak diubah**; sudah menukar PKCE `code` (`exchangeCodeForSession`) dan akun baru tetap `409 PROFILE_SETUP_REQUIRED` -> `/onboarding`. Perlu diverifikasi live, bukan diasumsikan.
 - Tes: `google-auth-button.spec.tsx` (OAuth dipicu dengan `provider: "google"`, `next` diteruskan, pesan provider nonaktif, tombol nonaktif saat proses, env kosong), `auth-forms.spec.tsx` (tombol ada di `/login` dan `/register`), `supabase-double.ts` menambah `signInWithOAuth`, `e2e/public.spec.ts` (tombol ada tanpa mengganti form email).
-- Commit: `f3eade0` (feat) dan `c46018b` (style).
-- Verifikasi 7 Des: `typecheck` 0, `lint` 0, `test` 68 berkas / **364 tes lulus**, `build` 0, E2E lokal `Google|bawah 18` **2 lulus**.
+- Commit: `f3eade0` (feat), `c46018b` (style), dan `3f37520` (feat mark Google).
+- Mark Google `G` 4 warna (`apps/web/src/components/shared/google-mark.tsx`, inline, `aria-hidden`) dipasang di `google-auth-button.tsx`; warna memakai warna merek Google, bukan token tema, dan dicatat di `docs/design/ASSETS.md` (`AGENTS 8.3`). Nama tombol tetap dari teks label.
+- Verifikasi 7 Des (head `3f37520`): `typecheck` 0, `lint` 0, `test` 68 berkas / **365 tes lulus** (baru: mark hadir, `aria-hidden`, satu `<svg>`), `build` 0, E2E lokal `Google|bawah 18` **2 lulus** (tombol + `svg[aria-hidden="true"]`).
 - Belum: naskah `docs/legal/privacy-v1.md` + `legal-documents.ts` (menunggu keputusan versi consent Farros), uji live staging + produksi, aktivasi provider Google produksi (Farros).
 
 
