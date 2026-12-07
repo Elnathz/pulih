@@ -33,19 +33,22 @@ describe("Public legal pages (/ketentuan and /privasi)", () => {
     ).toBe("/privasi");
   });
 
-  it("renders Kebijakan Privasi v2026-11-30-v1 with sensitive data and no-E2EE disclosures", () => {
+  it("renders Kebijakan Privasi v2026-12-07-v2 with sensitive data and no-E2EE disclosures", () => {
     render(<PrivasiPage />);
 
     expect(
       screen.getByRole("heading", { level: 1, name: "Kebijakan Privasi Pulih" }),
     ).toBeTruthy();
-    expect(screen.getByText("Versi 2026-11-30-v1")).toBeTruthy();
+    expect(screen.getByText("Versi 2026-12-07-v2")).toBeTruthy();
     expect(screen.getByText(/Undang-Undang Pelindungan Data Pribadi/)).toBeTruthy();
     expect(
       screen.getByText(/tidak mengklaim enkripsi ujung-ke-ujung/i),
     ).toBeTruthy();
     expect(screen.getByText(/VPS DEPA/)).toBeTruthy();
     expect(screen.getByText(/Cloudflare/)).toBeTruthy();
+    expect(
+      screen.getByText(/memilih masuk atau mendaftar melalui Google/i),
+    ).toBeTruthy();
     expect(
       screen.getByRole("link", { name: "Baca Ketentuan Layanan" }).getAttribute("href"),
     ).toBe("/ketentuan");

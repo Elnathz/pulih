@@ -1,6 +1,6 @@
 # Kebijakan Privasi Pulih
 
-Versi: `2026-11-30-v1`
+Versi: `2026-12-07-v2`
 Status: Aktif untuk demo dan evaluasi kompetisi TECHCOMFEST 2027 (berlaku sejak 6 Desember 2026).
 
 Kebijakan Privasi ini menjelaskan data apa saja yang dikumpulkan Pulih, bagaimana data tersebut digunakan dan dilindungi, serta hak pengguna atas datanya.
@@ -18,6 +18,7 @@ Pulih membatasi data yang dikumpulkan sesuai kebutuhan fitur yang tersedia.
 1. Data autentikasi dan profil dasar
    - Alamat email (dikelola oleh layanan autentikasi Supabase Auth untuk pendaftaran, verifikasi email, masuk akun, dan atur ulang kata sandi). Alamat email tidak ditampilkan di ruang publik atau feed komunitas.
    - Nama samaran, zona waktu, bahasa tampilan, dan catatan waktu konfirmasi usia dewasa (18 tahun ke atas).
+   - Jika kamu memilih masuk atau mendaftar melalui Google (opsional), Supabase Auth menerima identitas akun Google dan alamat email terverifikasi untuk membuat atau menyambungkan sesi. Pulih tidak memakai nama lengkap asli atau foto profil Google untuk profil publik, dan tetap mewajibkan pemilihan nama samaran, konfirmasi usia dewasa (18 tahun ke atas), serta persetujuan dokumen di tahap onboarding.
 
 2. Data persetujuan (consent) dan log audit
    - Catatan persetujuan per tujuan dan versi dokumen, meliputi tujuan wajib (`terms` dan `privacy`) serta tujuan opsional (`screening`, `intervention`, `partner_summary`, dan `notifications`), lengkap dengan waktu pemberian dan waktu pencabutan.
@@ -54,6 +55,7 @@ Pada lingkungan pengujian dan demo, Pulih menggunakan penyedia berikut untuk men
 - Brevo (pengiriman email transaksional untuk verifikasi akun dan atur ulang kata sandi melalui Supabase Auth).
 - VPS DEPA (hosting aplikasi web Next.js, layanan API, dan reverse proxy Caddy dengan enkripsi HTTPS; lihat D-027).
 - Cloudflare (pengelolaan DNS domain Pulih).
+- Google (penyedia autentikasi OAuth opsional bila kamu memilih masuk atau mendaftar dengan akun Google melalui Supabase Auth).
 
 ## 6. Hak pengguna dan kendali persetujuan
 
