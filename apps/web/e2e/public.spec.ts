@@ -68,9 +68,12 @@ test.describe("beranda publik", () => {
       await page.goto(route);
 
       // Optional Google sign-in sits beside the form, not instead of it.
-      await expect(
-        page.getByRole("button", { name: "Lanjutkan dengan Google" }),
-      ).toBeVisible();
+      const googleButton = page.getByRole("button", {
+        name: "Lanjutkan dengan Google",
+      });
+      await expect(googleButton).toBeVisible();
+      // The Google "G" is decoration; the accessible name stays the label.
+      await expect(googleButton.locator('svg[aria-hidden="true"]')).toBeVisible();
       await expect(page.getByLabel("Email")).toBeVisible();
       await expect(page.getByLabel("Kata sandi", { exact: true })).toBeVisible();
     }

@@ -108,4 +108,19 @@ describe("GoogleAuthButton (Issue #35, D-034)", () => {
       "Login belum dikonfigurasi",
     );
   });
+
+  it("shows the Google mark as decoration so the button name stays the label", () => {
+    setSupabaseDouble(makeAuthDouble());
+    const { container } = render(<GoogleAuthButton />);
+
+    const button = screen.getByRole("button", {
+      name: "Lanjutkan dengan Google",
+    });
+    const mark = button.querySelector("svg");
+
+    expect(mark).not.toBeNull();
+    expect(mark?.getAttribute("aria-hidden")).toBe("true");
+    expect(mark?.getAttribute("focusable")).toBe("false");
+    expect(container.querySelectorAll("svg")).toHaveLength(1);
+  });
 });

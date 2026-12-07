@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { GoogleMark } from "@/components/shared/google-mark";
 import { Button } from "@/components/ui/button";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { AUTH_UNAVAILABLE_MESSAGE, authErrorMessage } from "./auth-errors";
@@ -50,6 +51,7 @@ export function GoogleAuthButton({ next }: { next?: string | null }) {
         onClick={handleClick}
         disabled={isPending}
       >
+        <GoogleMark className="size-[18px]" />
         {isPending ? "Mengalihkan ke Google…" : "Lanjutkan dengan Google"}
       </Button>
       {error ? <AuthErrorNotice message={error} /> : null}
