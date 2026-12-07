@@ -1,0 +1,166 @@
+# Runbook Cutover Produksi, Operasional, Pemulihan Akses, dan Keberlanjutan Layanan (WBS 7.2 & WBS 7.7)
+
+Tanggal penyusunan: 7 Desember 2026
+Pemilik: Satria (DevOps, `dev-satria`)
+Maintainer cadangan & reviewer keamanan: Farros (`dev-eln`)
+Verifikasi rilis web: Iqbal (`dev-iqbal`)
+Status: **Draf siap eksekusi pra-cutover** (kolom digest rilis, bukti smoke produksi, serta tanggal saldo/kedaluwarsa final dilengkapi saat eksekusi WBS `7.2` dan finalisasi WBS `7.7`)
+Acuan: `TDD 10`, `TDD 11 T16`, `SETUP 6` & `7`, `D-027`, `D-031`..`D-034`, `infra/vps-and-dns-plan.md`, `infra/deploy-and-ci-guide.md`, `docs/release/wbs-6-4-backup-rollback-monitoring.md`, `docs/release/wbs-7-1-production-readiness.md`
+
+Dokumen ini menjadi panduan operasional utama untuk menjalankan cutover produksi (`WBS 7.2`) dan menjaga ketersediaan Pulih sejak submission **18 Desember 2026** hingga final luring TECHCOMFEST 2027 di Politeknik Negeri Semarang pada **27 Januari 2027** (`WBS 7.7`). Tidak ada IP publik, kredensial, token, atau password yang disimpan di berkas ini.
+
+---
+
+## 1. Prasyarat Wajib Sebelum Cutover Produksi (`WBS 7.2`)
+
+Cutover produksi **dilarang** dijalankan sebelum seluruh gerbang di bawah ini terpenuhi dan Farros menandatangani persetujuan rilis `WBS 7.1`:
+
+- [x] `WBS 6.1` (Security & concurrency suite 41 tabel) lulus (PR #50).
+- [x] `WBS 6.2` (Playwright E2E P0 staging 39/39 pasca privasi v2) lulus (PR #62, PR #69).
+- [x] `WBS 6.4` (Backup terenkripsi AES-256, restore terisolasi 41/41 tabel dalam 26 dtk, rollback digest 8-9 dtk, dan `uptime-monitor.yml`) lulus (PR #65).
+- [x] `WBS 6.5` (Load test P0 & keputusan region Singapura) lulus (PR #55, #57).
+- [x] `WBS 7.1` Tahap A & B pada `pulih-production` Singapura (`eblintpbhbzmifkswgxd`) tuntas: 15 migrasi, 41 tabel `pulih_private`, 5 role dasar, `pulih_runtime` least-privilege, bucket privat `pulih-private-uploads`, `0` ERROR/WARN Security Advisor, Auth `https://mulaipulih.my.id`, template email anti-prefetch `token_hash`, Custom SMTP Brevo, dan provider Google OAuth aktif (PR #68, Issue #58 & #35).
+- [ ] `WBS 4.11` & `WBS 6.3` (Design QA 51/51 & UAT lintas 6 peran): Tahap 1 & 2 lulus dengan 0 bug kritis (`P0`) di `docs/release/wbs-6-3-uat-triage-and-release-checklist.md`; menunggu review PR serta penutupan akhir `Tester-04`/`Tester-05` atau keputusan Farros.
+- [x] Uji live Google OAuth staging (`Issue #35`, `D-034`) lulus pada 7 Desember 2026 (Farros login live lewat `https://dev.mulaipulih.my.id/login`, Issue #35 `#issuecomment-7484649804`); tersisa uji live **produksi** saat cutover WBS `7.2` sebelum 13 Desember 2026.
+- [ ] Persetujuan rilis tertulis dari Farros (`WBS 7.1`) sebelum merge `develop` -> `main`.
+
+---
+
+## 2. Langkah Eksekusi Cutover Produksi (`WBS 7.2`)
+
+### 2.1 Verifikasi DNS Cloudflare & Email Brevo (Pra-Cutover)
+
+Status hasil pengecekan DNS `mulaipulih.my.id` per 7 Desember 2026:
+- [x] Record `A` untuk `@` (`mulaipulih.my.id`) dan `api` (`api.mulaipulih.my.id`) mengarah ke IPv4 VPS DEPA (mode DNS-only tahap 1 untuk TLS ACME Caddy).
+- [x] Record `TXT` verifikasi domain `brevo-code:...` terpasang.
+- [x] Record `CNAME` DKIM Brevo (`brevo1._domainkey` dan `brevo2._domainkey`) terpasang.
+- [x] Record `TXT` DMARC (`_dmarc.mulaipulih.my.id`: `v=DMARC1; p=none; rua=mailto:rua@dmarc.brevo.com`) terpasang.
+- [x] Record `TXT` SPF pada `@` (`mulaipulih.my.id`) terpasang dan terverifikasi DNS pada 7 Desember 2026: `v=spf1 include:spf.brevo.com ~all`. Seluruh 4 komponen autentikasi email Brevo (`brevo-code`, `SPF`, `DKIM` `brevo1`/`brevo2`, `DMARC`) sudah lengkap.
+
+### 2.2 Verifikasi GitHub Actions Environment `production`
+
+Terverifikasi dan diperbarui oleh Farros (owner repo `Elnathz/pulih`) pada 7 Desember 2026 di **GitHub Actions Environment `production`** (Settings -> Environments -> `production`, sebelumnya masih menunjuk proyek lama Tokyo dan sudah dipindah ke Singapura):
+- [x] `NEXT_PUBLIC_API_URL` = `https://api.mulaipulih.my.id/api/v1`
+- [x] `NEXT_PUBLIC_SOCKET_URL` = `https://api.mulaipulih.my.id`
+- [x] `NEXT_PUBLIC_SUPABASE_URL` = `https://eblintpbhbzmifkswgxd.supabase.co`
+- [x] `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` = publishable key (`sb_publishable_...`) proyek `pulih-production` Singapura (bukan `pulih-development` dan bukan secret key).
+
+### 2.3 Rilis `develop` -> `main` & Catat Digest Immutable
+
+1. Buka PR `develop` -> `main` setelah Farros menyetujui `WBS 7.1`, pastikan seluruh CI hijau, lalu merge memakai `Create a merge commit`.
+2. Tunggu `release-api.yml` dan `release-web.yml` di branch `main` selesai menerbitkan image `linux/amd64` ke GHCR (`ghcr.io/elnathz/pulih-api` dan `ghcr.io/elnathz/pulih-web`).
+3. Salin digest immutable `@sha256:...` dari Job Summary kedua workflow ke tabel log rilis di Bagian 6 dokumen ini.
+
+### 2.4 Konfigurasi `/opt/pulih/api.env` & `/opt/pulih/.env` di VPS DEPA
+
+1. Masuk SSH sebagai `deploy`, buat cadangan konfigurasi lama jika ada (`cp -p /opt/pulih/.env /opt/pulih/.env.prev && chmod 600 /opt/pulih/.env.prev`).
+2. Pastikan `/opt/pulih/api.env` (milik `deploy:deploy`, `chmod 600`) memakai kredensial **khusus produksi Singapura** yang diterima dari Farros lewat kanal privat:
+   - `NODE_ENV=production`, `PORT=3001`, `CORS_ORIGINS=https://mulaipulih.my.id`
+   - `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_JWKS_URL`, `JWT_ISSUER`, `JWT_AUDIENCE`, dan `SUPABASE_SERVICE_ROLE_KEY` milik proyek `eblintpbhbzmifkswgxd`.
+   - `DATABASE_URL` milik role **`pulih_runtime`** pada port **`6543`** Transaction Pooler (`aws-0-ap-southeast-1.pooler.supabase.com:6543`). **Dilarang** memasukkan user `postgres` maupun `DIRECT_URL` ke `/opt/pulih/api.env` (`D-014`).
+   - `APP_ENCRYPTION_KEY` (32 byte acak baru khusus produksi) dan `REPORT_HMAC_KEY` (kunci acak terpisah baru khusus produksi), `KEY_VERSION=1`.
+   - `CONSENT_CURRENT_VERSIONS`:
+     `{"terms":{"version":"2026-11-30-v1","documentUrl":"https://mulaipulih.my.id/ketentuan"},"privacy":{"version":"2026-12-07-v2","documentUrl":"https://mulaipulih.my.id/privasi"},"intervention":"2026-12-01-v1"}`
+   - `DEMO_MODE=true` (sesuai Gate G03 Karya Sandbox `D-031` dan data sintetis kompetisi).
+3. Perbarui `API_IMAGE` dan `WEB_IMAGE` di `/opt/pulih/.env` (`chmod 600`) dengan digest immutable hasil build `main`, serta `WEB_DOMAIN=mulaipulih.my.id` dan `API_DOMAIN=api.mulaipulih.my.id`.
+4. Validasi JSON `CONSENT_CURRENT_VERSIONS` dan jalankan stack produksi:
+   ```bash
+   cd /opt/pulih
+   grep '^CONSENT_CURRENT_VERSIONS=' /opt/pulih/api.env | cut -d= -f2- | python3 -m json.tool >/dev/null
+   docker compose -f compose.prod.yml --env-file .env pull
+   docker compose -f compose.prod.yml --env-file .env up -d
+   docker compose -f compose.prod.yml --env-file .env ps
+   ```
+5. Jalankan verifikasi eksternal:
+   - `curl -fsSI https://mulaipulih.my.id/` -> `200`
+   - `curl -fsSI https://mulaipulih.my.id/jeda` -> `200`
+   - `curl -fsS https://api.mulaipulih.my.id/api/v1/health` -> `200 {"data":{"status":"ok"}}`
+   - `curl -fsS https://api.mulaipulih.my.id/api/v1/education/categories` -> `200`
+   - `curl -i https://api.mulaipulih.my.id/docs` -> `404`
+   - Jalankan `bash /opt/pulih/scripts/vps-health-check.sh` dengan `PULIH_API_HEALTH_URL=https://api.mulaipulih.my.id/api/v1/health` dan `PULIH_WEB_HEALTH_URL=https://mulaipulih.my.id/`.
+6. Aktifkan pemantauan produksi pada GitHub Actions (`.github/workflows/uptime-monitor.yml`) dengan menyetel repository variable `PROD_MONITOR_ENABLED=true`, lalu jalankan sekali lewat `workflow_dispatch` dan pastikan hijau.
+7. Laksanakan *smoke test* produksi bersama Iqbal (`WBS 7.3`) dan Farros memakai data sintetis di jendela Incognito (termasuk uji live Google OAuth produksi `D-034`, cek email verifikasi masuk inbox, dan verifikasi `community_write_enabled = false` tetap fail-closed kecuali moderator tim aktif).
+8. Opsional menjelang demo/final: jika ingin menyisakan seluruh headroom RAM 4 GB untuk produksi, hentikan sementara stack staging (`/opt/pulih/staging`: `docker compose -f compose.staging.yml --env-file .env stop`) tanpa menghapus konfigurasinya.
+
+---
+
+## 3. Prosedur Rollback & Pemulihan Insiden Produksi
+
+### 3.1 Rollback Cepat Container Web / API (Target <= 2 menit, teruji 8-9 detik di WBS 6.4)
+
+Jika rilis produksi gagal healthcheck, memunculkan 5xx berulang, atau ditemukan bug kritikal:
+1. Kembalikan `API_IMAGE` dan/atau `WEB_IMAGE` di `/opt/pulih/.env` ke digest stabil `@sha256:...` dari `/opt/pulih/.env.prev` (atau tabel log rilis Bagian 6).
+2. Jalankan di `/opt/pulih`:
+   ```bash
+   cd /opt/pulih
+   docker compose -f compose.prod.yml --env-file .env pull
+   docker compose -f compose.prod.yml --env-file .env up -d
+   docker compose -f compose.prod.yml --env-file .env ps
+   ```
+3. Verifikasi `https://mulaipulih.my.id/` (`200`), `https://api.mulaipulih.my.id/api/v1/health` (`ok`), dan status container `healthy`.
+
+### 3.2 Backup Terenkripsi & Restore Database Produksi (Teruji 26 detik vs RTO 2 jam di WBS 6.4)
+
+1. Pengambilan cadangan terenkripsi (*read-only*, simpan ke direktori privat bermode `700` di luar repo dan salin ke penyimpanan terenkripsi tim):
+   ```bash
+   BACKUP_PASSPHRASE_FILE=/opt/pulih/.backup-passphrase \
+     bash /opt/pulih/scripts/backup-and-restore-drill.sh \
+     --env-file /opt/pulih/api.env \
+     --keep-encrypted /opt/pulih/backups
+   ```
+   Pastikan `/opt/pulih/.backup-passphrase` bermode `600`, minimal 24 karakter, dan dicadangkan di pengelola kata sandi privat Satria serta Farros (jangan pernah commit ke GitHub).
+2. **Urutan pemulihan insiden nyata ke proyek Supabase baru** (temuan nyata WBS `6.4`):
+   - Karena `pulih_private.profiles.auth_user_id` memiliki foreign key ke `auth.users(id)` (`ON DELETE RESTRICT`), pulihkan tabel `auth.users` lewat mekanisme proyek Supabase terlebih dahulu sebelum menjalankan `pg_restore` schema `pulih_private`.
+   - Rollback skema database hanya dilakukan bila disetujui Farros dan terbukti aman; selain itu terapkan perbaikan maju (*roll-forward*).
+
+### 3.3 Kill Switch Darurat Ruang Cerita (`TDD 11 T16`)
+
+Jika terjadi spam atau moderator tidak aktif memantau antrean `/moderation`, matikan penulisan Ruang Cerita dengan menyetel `pulih_private.feature_flags.community_write_enabled = false` lewat panel `/admin` (atau SQL terkendali oleh Farros). Mode baca dan seluruh modul lain tetap berjalan normal.
+
+---
+
+## 4. Dua Maintainer Berwenang & Pemulihan Akses (`SETUP 7`, `WBS 7.7`)
+
+| Aset / Layanan | Pemilik utama | Maintainer cadangan | Prosedur pemulihan jika akses utama terkendala |
+|---|---|---|---|
+| VPS DEPA (SSH user `deploy`) | Satria (`pulih_depa_ed25519`) | Farros (kunci `ed25519` terpisah sudah terpasang di `~/.ssh/authorized_keys`) | Jika salah satu kunci hilang atau terkunci UFW/SSH, masuk lewat **Console Web Panel DEPA**, perbaiki `/etc/ssh/sshd_config.d/01-pulih-hardening.conf` atau `ufw`, dan cabut kunci lama lewat `bootstrap-vps.sh --replace-authorized-keys`. |
+| Panel DEPA & Billing VPS | Satria | Koordinasi darurat dengan Farros | Pastikan pengingat perpanjangan aktif minimal 7 hari sebelum jatuh tempo; simpan bukti aktif sampai >= 27 Jan 2027. |
+| Domain `mulaipulih.my.id` & Cloudflare DNS | Satria | Koordinasi darurat dengan Farros | Jika proxy Cloudflare mengganggu WSS/TLS, kembalikan record `@` dan `api` ke DNS-only (awan abu-abu). |
+| GitHub Repo `Elnathz/pulih` & GHCR | Farros (Owner) | Satria & Iqbal (Collaborators) | Token deploy VPS hanya memakai scope `read:packages` (PAT classic); rotasi jika bocor. |
+| Supabase `pulih-production` (`eblintpbhbzmifkswgxd`) | Organisasi `Pulih - Techomfest 2027` (Farros) | Satria & Iqbal sesuai peran tim | Kredensial `api.env` disimpan di pengelola kata sandi privat Satria dan Farros (tanpa password plaintext di chat/Drive). |
+
+Catatan keamanan kunci lokal: bila sewaktu-waktu *passphrase* kunci SSH lokal perlu diganti, jalankan `ssh-keygen -p -f ~/.ssh/pulih_depa_ed25519` (tidak mengubah public key di server).
+
+---
+
+## 5. Rutinitas Monitoring, Perawatan, dan Cek Biaya Hingga Final (27 Januari 2027)
+
+### 5.1 Cek Otomatis & Harian
+
+- **Otomatis tiap 3 jam** (`.github/workflows/uptime-monitor.yml`): memeriksa `200` pada `/` dan `/jeda`, `200 {"status":"ok"}` pada `/api/v1/health`, baca DB `/api/v1/education/categories` (sekaligus mencegah *auto-pause* 7 hari inaktif pada Supabase Free Tier), dan memastikan `/docs` tetap `404`.
+- **Opsional pelengkap gratis**: daftarkan `https://mulaipulih.my.id/` dan `https://api.mulaipulih.my.id/api/v1/health` di UptimeRobot Free (interval 5 menit, notifikasi email).
+- **Cek mingguan di VPS DEPA** (terutama H-3 submission 15 Des, H-1 submission 17 Des, dan tiap pekan sampai 27 Jan 2027):
+  1. Jalankan `bash /opt/pulih/scripts/vps-health-check.sh` -> pastikan RAM < 80%, disk `/` < 80%, seluruh container `healthy`.
+  2. Cek `docker system df`; bila image lama menumpuk (> 3 GB), jalankan pembersihan terkendali tanpa menghapus 1 digest stabil sebelumnya untuk rollback.
+  3. Jadwalkan pembaruan paket keamanan Ubuntu 26.04 LTS (`apt update && apt upgrade` + reboot terkendali lewat console DEPA pada jam sepi, di luar jadwal demo/penjurian) untuk menutup 69 pembaruan tertunda yang terdeteksi saat audit WBS `6.4`.
+
+### 5.2 Tabel Audit Biaya & Masa Aktif Layanan (Target Minimal 27 Januari 2027)
+
+| Layanan | Paket | Estimasi Biaya | Masa Aktif / Kedaluwarsa | Status Aman s.d. 27 Jan 2027 |
+|---|---|---|---|---|
+| VPS DEPA (2 vCPU, 4 GB RAM, 30 GB disk, stateless) | Berbayar bulanan 30 hari (tanpa auto-backup DEPA) | Bulanan DEPA (aktif sejak 27 Nov 2026) | **27 Desember 2026** (30 hari sejak 27 Nov 2026) | **Wajib perpanjang**: aman s.d. submission 18 Des, tetapi wajib diperpanjang sebelum **20 Des 2026** (minimal +2 siklus agar aman hingga melewati final 27 Jan 2027) |
+| Domain `mulaipulih.my.id` | Tahunan registrar (RDAP PANDI: `PT JC Indonesia`) | Tahunan (terdaftar 1 Des 2026) | **1 Desember 2027** (`2027-12-01T23:59:59Z`) | **Aman** (jauh melewati final 27 Jan 2027) |
+| Cloudflare DNS | Free Tier | Rp 0 | Berkelanjutan | Aman |
+| Supabase `pulih-production` (`ap-southeast-1`) | Free Tier (`D-033`) | Rp 0 | Berkelanjutan (anti-pause via `uptime-monitor.yml`) | Aman |
+| Brevo Custom SMTP | Free Tier (300 email/hari) | Rp 0 | Berkelanjutan | Aman |
+| GitHub Actions & GHCR | Free Tier (2.000 menit/bulan) | Rp 0 | Berkelanjutan (~12% kuota untuk monitor 3 jam) | Aman |
+
+---
+
+## 6. Log Rilis Produksi & Bukti Smoke (`WBS 7.2` -> `7.7`)
+
+Diisi saat eksekusi cutover `WBS 7.2`:
+
+| Tanggal (WIB) | Commit `main` | `API_IMAGE` digest (`sha256:...`) | `WEB_IMAGE` digest (`sha256:...`) | Pelaksana & Verifikator | Hasil Smoke |
+|---|---|---|---|---|---|
+| *(menunggu WBS 7.2)* | — | — | — | Satria / Farros / Iqbal | — |
