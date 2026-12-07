@@ -6,7 +6,7 @@ Acuan: `AGENTS 12.2` gerbang 6, `AGENTS 14`, `docs/release/wbs-7-1-production-re
 
 ## Lingkungan
 
-- Target: `https://dev.mulaipulih.my.id` (staging, hasil merge `develop` `dcf333f`).
+- Target: `https://dev.mulaipulih.my.id` (staging, hasil merge `develop` `dcf333f` untuk run pertama; `edba650` untuk run ulang 7 Desember).
 - Peramban: Chromium headless 159.0.8154.6 (`@playwright/test` 1.65.2).
 - Node lokal 26.12.0, Windows.
 - `baseURL` diambil dari `PLAYWRIGHT_BASE_URL`, default staging.
@@ -66,6 +66,25 @@ Tujuh tes yang sebelumnya skip kini berjalan lawan staging dengan akun sintetis:
 Tidak ada tes yang menulis data: check-in hanya memeriksa form tampil, keuangan hanya membuka tab dan membaca teks.
 
 **Gate 6.2 tertutup.** 30 tes P0 lulus penuh lawan staging tanpa skip.
+
+## Jalankan ulang 7 Desember 2026 (consent privacy `2026-12-07-v2`)
+
+Setelah `D-025` menaikkan versi privacy ke `2026-12-07-v2`, `CONSENT_CURRENT_VERSIONS` staging dinaikkan oleh Satria dan consent akun E2E diperbarui oleh Farros. Regresi penuh dijalankan ulang lawan staging dengan `develop` `edba650`:
+
+```
+pnpm --filter @pulih/web typecheck   -> exit 0
+pnpm --filter @pulih/web lint        -> exit 0
+pnpm --filter @pulih/web test        -> 69 berkas, 374 tes lulus
+pnpm --filter @pulih/web build       -> exit 0
+PLAYWRIGHT_BASE_URL=https://dev.mulaipulih.my.id \
+  E2E_USER_EMAIL=... E2E_USER_PASSWORD=... \
+  pnpm --filter @pulih/web test:e2e
+                                     -> 39 lulus, 0 skip, 0 gagal, 50.7 detik
+```
+
+- Consent aktif akun E2E saat run: `terms 2026-11-30-v1`, `privacy 2026-12-07-v2`. `/me` dan `/finance/summary` balas `200`.
+- Jumlah tes naik dari 30 ke 39 karena `responsive.spec.ts` kini juga menguji `/login`, `/register`, dan `/keuangan` di tiga lebar (`edba650` + PR #67).
+- Tidak ada tes yang gagal sehingga tidak ada perbaikan selector baru.
 
 ## Perbaikan selector saat run bersesi
 
