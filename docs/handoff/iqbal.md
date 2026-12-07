@@ -529,5 +529,7 @@ Keputusan user: opsi A, header ramping sendiri (bukan `PublicHeader` penuh), sup
 - Visual dicek 360/768/1440 untuk `/login`, `/register`, `/login?masuk=batal` (tangkapan di luar repo, tidak di-commit).
 - Belum: review Satria (visual) + Farros (copy satu baris), dan belum ada PR.
 - Temuan di luar kode: login Google di dev gagal `Error 400: redirect_uri_mismatch` karena `https://lbxwayciquyjskufsyjv.supabase.co/auth/v1/callback` belum terdaftar di OAuth Client ID Google (`835175798930-...`). Bukan bug web. Milik Farros.
+- PR #67 dibuka (7 Des). Review Farros `CHANGES_REQUESTED` di `d83ec8d` (10:28Z), satu temuan copy: Supabase Auth tetap menyimpan `full_name` dan `avatar_url` di `auth.users.raw_user_meta_data`, jadi "tidak disimpan" salah teknis dan melebihi `privacy-v1.md`. Kalimat diganti jadi "Nama asli dan foto profil Google tidak dipakai untuk profil Pulih." di `google-auth-button.tsx` + assertion tes (`090f3da`). Satria belum review.
+- Farros menyatakan akan mendaftarkan callback dev dan produksi di OAuth Client ID Google Cloud Console.
 
 
