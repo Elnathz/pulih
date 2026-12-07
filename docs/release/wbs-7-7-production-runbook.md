@@ -53,15 +53,21 @@ Terverifikasi dan diperbarui oleh Farros (owner repo `Elnathz/pulih`) pada 7 Des
 
 ### 2.4 Konfigurasi `/opt/pulih/api.env` & `/opt/pulih/.env` di VPS DEPA
 
-1. Masuk SSH sebagai `deploy`, buat cadangan konfigurasi lama jika ada (`cp -p /opt/pulih/.env /opt/pulih/.env.prev && chmod 600 /opt/pulih/.env.prev`).
+1. Masuk SSH sebagai `deploy`, buat cadangan bertanggal dari konfigurasi lama jika ada (agar cadangan deploy sebelumnya tidak pernah tertimpa):
+   ```bash
+   if [ -f /opt/pulih/.env ]; then
+     cp -p /opt/pulih/.env "/opt/pulih/.env.prev.$(date +%Y%m%dT%H%M)"
+     chmod 600 /opt/pulih/.env.prev.*
+   fi
+   ```
 2. Pastikan `/opt/pulih/api.env` (milik `deploy:deploy`, `chmod 600`) memakai kredensial **khusus produksi Singapura** yang diterima dari Farros lewat kanal privat:
    - `NODE_ENV=production`, `PORT=3001`, `CORS_ORIGINS=https://mulaipulih.my.id`
    - `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_JWKS_URL`, `JWT_ISSUER`, `JWT_AUDIENCE`, dan `SUPABASE_SERVICE_ROLE_KEY` milik proyek `eblintpbhbzmifkswgxd`.
    - `DATABASE_URL` milik role **`pulih_runtime`** pada port **`6543`** Transaction Pooler (`aws-0-ap-southeast-1.pooler.supabase.com:6543`). **Dilarang** memasukkan user `postgres` maupun `DIRECT_URL` ke `/opt/pulih/api.env` (`D-014`).
-   - `APP_ENCRYPTION_KEY` (32 byte acak baru khusus produksi) dan `REPORT_HMAC_KEY` (kunci acak terpisah baru khusus produksi), `KEY_VERSION=1`.
+   - `APP_ENCRYPTION_KEY` (32 byte acak baru khusus produksi) dan `KEY_VERSION=1`. Catatan untuk `REPORT_HMAC_KEY`: boleh disiapkan sebagai kunci acak terpisah khusus produksi, tetapi modul pelaporan F08 (`WBS 5.9`) saat ini dibekukan oleh `D-033` sehingga variabel ini belum dibaca kode runtime P0.
    - `CONSENT_CURRENT_VERSIONS`:
      `{"terms":{"version":"2026-11-30-v1","documentUrl":"https://mulaipulih.my.id/ketentuan"},"privacy":{"version":"2026-12-07-v2","documentUrl":"https://mulaipulih.my.id/privasi"},"intervention":"2026-12-01-v1"}`
-   - `DEMO_MODE=true` (sesuai Gate G03 Karya Sandbox `D-031` dan data sintetis kompetisi).
+   - Catatan `DEMO_MODE=true`: saat ini hanya konvensi dokumentasi (`SETUP.md`/`TDD.md`) dan belum dibaca kode runtime `@pulih/api` maupun `@pulih/web`. Penegakan Mode Sandbox Karya di runtime dilakukan langsung oleh kolom `demoOnly` pada database (`D-031`), bukan oleh variabel env ini.
 3. Perbarui `API_IMAGE` dan `WEB_IMAGE` di `/opt/pulih/.env` (`chmod 600`) dengan digest immutable hasil build `main`, serta `WEB_DOMAIN=mulaipulih.my.id` dan `API_DOMAIN=api.mulaipulih.my.id`.
 4. Validasi JSON `CONSENT_CURRENT_VERSIONS` dan jalankan stack produksi:
    ```bash
@@ -71,16 +77,21 @@ Terverifikasi dan diperbarui oleh Farros (owner repo `Elnathz/pulih`) pada 7 Des
    docker compose -f compose.prod.yml --env-file .env up -d
    docker compose -f compose.prod.yml --env-file .env ps
    ```
-5. Jalankan verifikasi eksternal:
+5. Jalankan verifikasi eksternal publik **dan penanda rilis baru** (memastikan build `main` baru benar-benar menggantikan build lama `5a463df`, karena `/`, `/jeda`, `/health`, dan `/docs` saja sudah hijau di build lama):
    - `curl -fsSI https://mulaipulih.my.id/` -> `200`
    - `curl -fsSI https://mulaipulih.my.id/jeda` -> `200`
+   - `curl -fsSI https://mulaipulih.my.id/privasi` -> `200` (penanda rilis baru; sebelumnya `404` pada `5a463df`)
+   - `curl -fsSI https://mulaipulih.my.id/fitur` -> `200` (penanda rilis baru; sebelumnya `404` pada `5a463df`)
+   - `curl -fsS https://mulaipulih.my.id/login | grep -q "Lanjutkan dengan Google"` -> exit `0` (penanda fitur Google OAuth terpasang)
    - `curl -fsS https://api.mulaipulih.my.id/api/v1/health` -> `200 {"data":{"status":"ok"}}`
    - `curl -fsS https://api.mulaipulih.my.id/api/v1/education/categories` -> `200`
    - `curl -i https://api.mulaipulih.my.id/docs` -> `404`
+   - **Cek endpoint terautentikasi (`GET /api/v1/me`)**: karena `apps/api/src/modules/auth/auth-config.ts` memvalidasi ketat `SUPABASE_JWKS_URL`, `JWT_ISSUER`, `JWT_AUDIENCE`, dan prefix `sb_publishable_` secara *fail-closed*, lakukan 1 panggilan `GET https://api.mulaipulih.my.id/api/v1/me` dengan header `Authorization: Bearer <access_token>` dari sesi akun uji sintetis produksi -> wajib menjawab `200` (jangan cetak atau simpan token di log/riwayat terminal).
    - Jalankan `bash /opt/pulih/scripts/vps-health-check.sh` dengan `PULIH_API_HEALTH_URL=https://api.mulaipulih.my.id/api/v1/health` dan `PULIH_WEB_HEALTH_URL=https://mulaipulih.my.id/`.
 6. Aktifkan pemantauan produksi pada GitHub Actions (`.github/workflows/uptime-monitor.yml`) dengan menyetel repository variable `PROD_MONITOR_ENABLED=true`, lalu jalankan sekali lewat `workflow_dispatch` dan pastikan hijau.
-7. Laksanakan *smoke test* produksi bersama Iqbal (`WBS 7.3`) dan Farros memakai data sintetis di jendela Incognito (termasuk uji live Google OAuth produksi `D-034`, cek email verifikasi masuk inbox, dan verifikasi `community_write_enabled = false` tetap fail-closed kecuali moderator tim aktif).
-8. Opsional menjelang demo/final: jika ingin menyisakan seluruh headroom RAM 4 GB untuk produksi, hentikan sementara stack staging (`/opt/pulih/staging`: `docker compose -f compose.staging.yml --env-file .env stop`) tanpa menghapus konfigurasinya.
+7. **Uji backup & restore pertama terhadap `pulih-production`**: karena drill WBS `6.4` sebelumnya baru berjalan terhadap `pulih-development`, jalankan satu kali `backup-and-restore-drill.sh` terhadap `/opt/pulih/api.env` produksi (mengikuti perintah Bagian 3.2) tepat setelah cutover `WBS 7.2` sukses untuk memverifikasi jalur `:6543` -> `:5432` dan hak `SELECT` `pulih_runtime` pada seluruh tabel `pulih-production` sebelum benar-benar terjadi insiden.
+8. Laksanakan *smoke test* produksi bersama Iqbal (`WBS 7.3`) dan Farros memakai data sintetis di jendela Incognito (termasuk uji live Google OAuth produksi `D-034`, cek email verifikasi masuk inbox, dan verifikasi `community_write_enabled = false` tetap fail-closed kecuali moderator tim aktif).
+9. Opsional menjelang demo/final: jika ingin menyisakan seluruh headroom RAM 4 GB untuk produksi dengan menghentikan sementara stack staging (`/opt/pulih/staging`: `docker compose -f compose.staging.yml --env-file .env stop`), **wajib menonaktifkan probe staging di `.github/workflows/uptime-monitor.yml` pada waktu yang sama** (misalnya menambahkan guard variabel repo seperti `STAGING_MONITOR_ENABLED`) agar jadwal monitor 3 jam tidak gagal merah terus-menerus selama periode final.
 
 ---
 
@@ -89,7 +100,7 @@ Terverifikasi dan diperbarui oleh Farros (owner repo `Elnathz/pulih`) pada 7 Des
 ### 3.1 Rollback Cepat Container Web / API (Target <= 2 menit, teruji 8-9 detik di WBS 6.4)
 
 Jika rilis produksi gagal healthcheck, memunculkan 5xx berulang, atau ditemukan bug kritikal:
-1. Kembalikan `API_IMAGE` dan/atau `WEB_IMAGE` di `/opt/pulih/.env` ke digest stabil `@sha256:...` dari `/opt/pulih/.env.prev` (atau tabel log rilis Bagian 6).
+1. Kembalikan `API_IMAGE` dan/atau `WEB_IMAGE` di `/opt/pulih/.env` ke digest stabil `@sha256:...` dari berkas cadangan bertanggal terakhir `/opt/pulih/.env.prev.<YYYYMMDDTHHMM>` (atau tabel log rilis Bagian 6).
 2. Jalankan di `/opt/pulih`:
    ```bash
    cd /opt/pulih

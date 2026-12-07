@@ -35,7 +35,9 @@ Dokumen ini hanya mencatat hasil pengujian nyata terhadap lingkungan *staging* `
 
 ### 2.2 Audit Aksesibilitas & Desain Non-Pemicu (`Checklist 4.11.2`)
 
-- **Navigasi keyboard & *focus ring***: `Tab` pada `/` langsung menampilkan *skip link* `"Langsung ke konten utama"` diikuti navigasi utama dengan `outline: solid 2px` (`--ring`). Seluruh 6 tautan teks di 5 halaman grup auth (PR #69, diverifikasi Iqbal `rgb(24,71,53)` 2px solid) dan 2 tautan `"Baca dokumen"` pada panel consent/onboarding (PR #71, `67ac24e`) sudah diseragamkan memakai `focus-visible:outline-ring`.
+- **Navigasi keyboard & *focus ring***:
+  - Pada sesi audit CDP terhadap baseline `edba650` (`07:40–08:00 UTC`), `Tab` pada `/` langsung menampilkan *skip link* `"Langsung ke konten utama"` diikuti navigasi utama dengan `outline: solid 2px` (`--ring`).
+  - Penyeragaman *focus ring* pada grup auth dan consent diselesaikan serta diverifikasi terpisah setelah baseline `edba650`: 6 tautan teks di 5 halaman grup auth memakai `focus-visible:outline-ring` lewat PR #69 (`925ec8f`, merge `14:07:40Z`, diverifikasi keyboard langsung pada build produksi lokal oleh Iqbal sebagai `solid 2px rgb(24,71,53)`), diikuti 2 tautan `"Baca dokumen"` pada panel consent/onboarding lewat PR #71 (`67ac24e`, merge `15:17:03Z`, direview dan disetujui Farros serta Satria). Kedua perubahan tersebut belum terpasang di staging saat sesi CDP `13:24–13:29 UTC` dan diatribusikan ke bukti PR #69 dan PR #71, bukan ke sesi CDP `edba650`.
 - **Copy non-klinis & non-menghakimi**:
   - `/bantuan` memakai headline baru PR #61 dan keterangan jam operasional jujur `Healing119` tanpa klaim `24 jam`/`24/7`; seluruh 8 tautan eksternal memakai `rel="noopener noreferrer"`.
   - `/register` menampilkan blok `"Belum berusia 18 tahun?"` dengan 4 tautan tanpa akun (`rel="noopener noreferrer"`) dan catatan privasi Google OAuth yang selaras `docs/legal/privacy-v1.md` (PR #64, #67).
@@ -97,7 +99,7 @@ Temuan operasional di luar bug aplikasi yang langsung diselesaikan saat persiapa
 | Scope Freeze P1 (6 modul besar) | `D-033`, Issue #58 | **Aktif** (`/circles` & `/lapor` `404`, tidak menjanjikan layanan nyata) | PR #59, `UAT-P1G` |
 | Google OAuth #35 (opsional) | `D-034`, PR #66/#67 | **Staging lulus** (Farros login live via tombol Google di `dev.mulaipulih.my.id/login` pada 7 Des, menutup sisi staging `D-034`; tinggal uji live **produksi** saat WBS `7.2` sebelum 13 Des) | PR #66, PR #67, Issue #35 (`#issuecomment-7484649804`) |
 | Kill switch `community_write_enabled` | `PRD 3.2`, `TDD 11 T16` | **Terbukti fail-closed** (`503 COMMUNITY_WRITE_DISABLED` saat `false`) | `UAT-U03-M01` |
-| WBS `4.11` Design QA & A11y | `NFR`, `D-030` | **Lulus** (51/51 rute × viewport `360/768/1440px` `0px` overflow, keyboard focus terverifikasi, 0 console error) | Dokumen ini & PR #61/#69/#71 |
+| WBS `4.11` Design QA & A11y | `NFR`, `D-030` | **Lulus** (51/51 rute × viewport `360/768/1440px` `0px` overflow & 0 console error pada baseline `edba650`; fokus grup auth/consent ditutup terpisah di PR #69/#71) | Dokumen ini (`edba650`) + PR #61, #69, #71 |
 | WBS `6.1` Security & concurrency | `TDD 11` | **Selesai** | PR #50 merged |
 | WBS `6.2` Playwright E2E staging | `TDD 11` | **Selesai** (39/39 lulus pasca privasi v2) | PR #62 merged, PR #69 |
 | WBS `6.4` Backup/restore & rollback | `TDD 10`, `T16` | **Selesai** (41/41 tabel 26 dtk, rollback 8-9 dtk, uptime monitor) | PR #65 merged |
