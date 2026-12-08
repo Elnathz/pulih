@@ -58,8 +58,8 @@ export function GoogleAuthButton({ next }: { next?: string | null }) {
         {isPending ? "Mengalihkan ke Google…" : "Lanjutkan dengan Google"}
       </Button>
       <p className="text-xs text-muted-foreground">
-        Nama asli dan foto profil Google tidak dipakai untuk profil Pulih. Nama
-        samaran tetap kamu pilih sendiri di langkah berikutnya.
+        Nama asli dan foto profil Google tidak dipakai untuk profil Pulih.
+        Username tetap kamu pilih sendiri di langkah berikutnya.
       </p>
       {error ? <AuthErrorNotice message={error} /> : null}
     </div>
