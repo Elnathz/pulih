@@ -24,7 +24,7 @@ Pulih **bukan** layanan medis, **bukan** alat diagnosis/terapi, **bukan** dompet
 
 | ID | Modul | Ringkasan Fungsionalitas |
 |---|---|---|
-| F00 | Akun, Privasi, Consent | Registrasi anti-prefetch email (`POST /auth/callback`), opsi masuk Google (`D-034`), verifikasi JWT JWKS, RBAC berbasis DB, nama samaran unik, persetujuan Ketentuan (`2026-11-30-v1`) dan Privasi (`2026-12-07-v2`), audit log minimal. |
+| F00 | Akun, Privasi, Consent | Registrasi anti-prefetch email (`POST /auth/callback`), opsi masuk Google (`D-034`), verifikasi JWT JWKS, RBAC berbasis DB, username unik, persetujuan Ketentuan (`2026-11-30-v1`) dan Privasi (`2026-12-07-v2`), audit log minimal. |
 | F01 | Kenali Judol (`/edukasi`) | Daftar & detail artikel editorial ber-slug, pencarian, filter kategori, kalkulator pengeluaran judi, alur editorial admin dual-review (`D-023`). |
 | F02 | Ruang Cerita (`/cerita`) | Feed kronologis teks saja dengan moderasi pra-tayang, filter URL/kontak/promosi tersamarkan, komentar, dukungan, bookmark, blokir, laporan, dan kill switch fail-closed `community_write_enabled`. |
 | F03 | Nyala (`/check-in`) | Check-in harian berbasis tanggal lokal IANA, kalender riwayat, dua streak terpisah (streak check-in vs laporan mandiri bebas judi), koreksi dengan optimistic locking (`revision`) + idempotensi, dan milestone kumulatif permanen. |
@@ -100,6 +100,7 @@ Rincian lengkap variabel lingkungan (`DATABASE_URL`, `DIRECT_URL`, `SUPABASE_*`,
 | `pnpm typecheck` | Typecheck TypeScript seluruh workspace |
 | `pnpm test` | Menjalankan seluruh unit test Vitest (`@pulih/api` & `@pulih/web`) |
 | `pnpm test:e2e` | Menjalankan 19 suite e2e HTTP API (termasuk boundary keamanan) |
+| `pnpm --filter @pulih/web test:e2e` | Menjalankan 39 tes Playwright Chromium terhadap `PLAYWRIGHT_BASE_URL` (default staging; tes bersesi butuh `E2E_USER_EMAIL`/`E2E_USER_PASSWORD`) |
 | `pnpm build` | Build `@pulih/contracts`, `@pulih/api`, dan `@pulih/web` |
 | `pnpm --filter @pulih/api contracts:check` | Memastikan `@pulih/contracts` sinkron dengan OpenAPI DTO |
 | `pnpm --filter @pulih/api db:migrate` | Menerapkan 15 migrasi Prisma via `DIRECT_URL` |
