@@ -1,10 +1,10 @@
 # Runbook Cutover Produksi, Operasional, Pemulihan Akses, dan Keberlanjutan Layanan (WBS 7.2 & WBS 7.7)
 
-Tanggal penyusunan: 7 Desember 2026
+Tanggal penyusunan: 7 Desember 2026 (diperbarui pasca cutover WBS `7.2`: 8 Desember 2026)
 Pemilik: Satria (DevOps, `dev-satria`)
 Maintainer cadangan & reviewer keamanan: Farros (`dev-eln`)
 Verifikasi rilis web: Iqbal (`dev-iqbal`)
-Status: **Draf siap eksekusi pra-cutover** (kolom digest rilis, bukti smoke produksi, serta tanggal saldo/kedaluwarsa final dilengkapi saat eksekusi WBS `7.2` dan finalisasi WBS `7.7`)
+Status: **Cutover produksi WBS `7.2` LIVE & terverifikasi penuh sisi DevOps + terautentikasi (`GET /api/v1/me` `200`, Google OAuth Issue #35 tertutup, 8 Desember 2026)**; menunggu smoke frontend WBS `7.3` & walkthrough Incognito WBS `7.6` bersama Iqbal serta perpanjangan VPS DEPA sebelum 20 Desember 2026 untuk penutupan final WBS `7.7`
 Acuan: `TDD 10`, `TDD 11 T16`, `SETUP 6` & `7`, `D-027`, `D-031`..`D-034`, `infra/vps-and-dns-plan.md`, `infra/deploy-and-ci-guide.md`, `docs/release/wbs-6-4-backup-rollback-monitoring.md`, `docs/release/wbs-7-1-production-readiness.md`
 
 Dokumen ini menjadi panduan operasional utama untuk menjalankan cutover produksi (`WBS 7.2`) dan menjaga ketersediaan Pulih sejak submission **18 Desember 2026** hingga final luring TECHCOMFEST 2027 di Politeknik Negeri Semarang pada **27 Januari 2027** (`WBS 7.7`). Tidak ada IP publik, kredensial, token, atau password yang disimpan di berkas ini.
@@ -176,8 +176,11 @@ Catatan keamanan kunci lokal: bila sewaktu-waktu *passphrase* kunci SSH lokal pe
 
 ## 6. Log Rilis Produksi & Bukti Smoke (`WBS 7.2` -> `7.7`)
 
-Diisi saat eksekusi cutover `WBS 7.2`:
-
 | Tanggal (WIB) | Commit `main` | `API_IMAGE` digest (`sha256:...`) | `WEB_IMAGE` digest (`sha256:...`) | Pelaksana & Verifikator | Hasil Smoke |
 |---|---|---|---|---|---|
-| *(menunggu WBS 7.2)* | — | — | — | Satria / Farros / Iqbal | — |
+| 2026-12-08 17:43–18:13 WIB | `2f1a3ae` (PR #83 + PR #84) | `ghcr.io/elnathz/pulih-api@sha256:f859b6fa7f493d915f09f673a8632709fb78580a72d2d4133317f2e863f15caf` | `ghcr.io/elnathz/pulih-web@sha256:049d3e0cceef7adfbc68d3dd6d4d6570da74f24a9bcab53e218396f9eab4addf` | Satria (cutover, backup drill & verifikasi API terautentikasi) + Farros (konten awal & Google OAuth live); menunggu smoke frontend Iqbal (`7.3`) | **Lulus `WBS 7.2`**: Web `/`, `/jeda`, `/privasi`, `/ketentuan`, `/fitur`, `/brand/pulih-mark-inverse.png` `200`, `/register` (`Username` 3 kecocokan), `/circles` & `/lapor` `404`; API publik `/health` `200 ok`, `/education/categories` `200` (`92 ms`), `/education/articles` `200` (`7` artikel editorial dual-review `D-023`), `/docs` `404`, `/me` tanpa token `401`; **API terautentikasi** (akun uji sintetis produksi tanpa menyimpan kredensial di repo): `GET /api/v1/me` `200` (`365 ms`, `ACTIVE`, `USER`, `Asia/Jakarta`, membuktikan JWKS/issuer/audience/publishable key `auth-config.ts` valid), `/me/consents` `200`, `/dashboard` `200`, `/karya/jobs` `200` (`2` pekerjaan Sandbox `demoOnly=true` & `SANDBOX_FUNDED`); Google OAuth live produksi lulus (Issue #35 ditutup, `D-034` tuntas); `VPS_HEALTH_OK` (RAM `29%`, disk `32%`, 5 kontainer `running`/`healthy`, staging `200`); `PROD_MONITOR_ENABLED=true` + `uptime-monitor.yml` run `48045035073` `success`; `RESTORE_DRILL_OK` `pulih-production` (`41/41` tabel, `83/83` baris, `sha256_match=true`, `community_write_enabled=f`, total `10 dtk` vs RTO `7200 dtk`). |
+
+Catatan temuan operasional yang langsung dibereskan saat cutover 8 Desember 2026:
+1. Spasi di ujung baris `DATABASE_URL` (`sslmode=require `) sempat memicu `500 INTERNAL_ERROR` pada pembacaan DB pertama (`/education/categories`); dibersihkan dengan `sed -i "s/[[:space:]]*$//"` + recreate `pulih-api-1` dan langsung kembali `200` dalam `92 ms`.
+2. Drill backup pertama ke `pulih-production` menemukan `psql: error: invalid URI query parameter: "uselibpqcompat"` (parameter driver Node `pg` pada `DATABASE_URL` produksi); diperbaiki di `infra/scripts/backup-and-restore-drill.sh` (+ tes unit `8/8 PASS` di `infra/scripts/test-backup-and-restore-drill.sh`) lalu diuji ulang hingga `RESTORE_DRILL_OK` dalam `10` detik.
+3. Sisa item pasca-cutover sebelum penutupan penuh `7.2`/`7.3`/`7.7`: smoke frontend `WBS 7.3` dan walkthrough Incognito `WBS 7.6` bersama Iqbal, serta perpanjangan VPS DEPA sebelum 20 Desember 2026 (pengisian 7 artikel `D-023`, 2 Karya Sandbox `demoOnly=true`, verifikasi `GET /api/v1/me` `200`, dan uji live Google OAuth produksi Issue #35 sudah lulus pada 8 Desember 2026).
