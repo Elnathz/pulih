@@ -106,9 +106,9 @@ if host.endswith(".pooler.supabase.com") and port == 6543:
     hostport = f"{host}:5432"
     netloc = f"{userinfo}@{hostport}" if userinfo else hostport
 
-# Strip Prisma-only query parameters rejected by libpq/pg_dump, ensure sslmode=require for remote hosts.
-prisma_only = {"pgbouncer", "connection_limit", "pool_timeout", "schema"}
-query_items = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if k not in prisma_only]
+# Strip Prisma/node-pg-only query parameters rejected by libpq/pg_dump, ensure sslmode=require for remote hosts.
+non_libpq_params = {"pgbouncer", "connection_limit", "pool_timeout", "schema", "uselibpqcompat"}
+query_items = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if k not in non_libpq_params]
 query_keys = {k for k, _ in query_items}
 if host not in ("localhost", "127.0.0.1", "::1") and "sslmode" not in query_keys:
     query_items.append(("sslmode", "require"))
@@ -133,7 +133,7 @@ sys.stdout.write(clean)
       if (u.hostname.endsWith(".pooler.supabase.com") && u.port === "6543") {
         u.port = "5432";
       }
-      for (const key of ["pgbouncer", "connection_limit", "pool_timeout", "schema"]) {
+      for (const key of ["pgbouncer", "connection_limit", "pool_timeout", "schema", "uselibpqcompat"]) {
         u.searchParams.delete(key);
       }
       if (!["localhost", "127.0.0.1", "::1"].includes(u.hostname) && !u.searchParams.has("sslmode")) {
