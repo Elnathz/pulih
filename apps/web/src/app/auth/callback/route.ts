@@ -32,8 +32,16 @@ function resolveCallbackPaths(
   type: string | null,
   next: string | null,
 ): CallbackPaths {
+  // A confirmed signup has no profile yet, so /dashboard would mount, get
+  // `409 PROFILE_SETUP_REQUIRED`, and bounce to /onboarding. Land on
+  // /onboarding instead: it renders the profile step, or forwards to the
+  // continue target once the profile and consents already exist.
   const defaultSuccessTarget =
-    type === "recovery" ? "/atur-ulang-password" : "/dashboard";
+    type === "recovery"
+      ? "/atur-ulang-password"
+      : type === "signup" || type === "email"
+        ? "/onboarding"
+        : "/dashboard";
   const successPath = resolveContinueTarget(next, defaultSuccessTarget);
   const isRecoveryFlow =
     type === "recovery" || successPath.startsWith("/atur-ulang-password");
