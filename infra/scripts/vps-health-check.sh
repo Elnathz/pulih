@@ -12,8 +12,8 @@ set -euo pipefail
 
 MAX_MEM_PCT="${PULIH_MAX_MEM_PCT:-80}"
 MAX_DISK_PCT="${PULIH_MAX_DISK_PCT:-80}"
-API_HEALTH_URL="${PULIH_API_HEALTH_URL:-https://api-dev.mulaipulih.my.id/api/v1/health}"
-WEB_HEALTH_URL="${PULIH_WEB_HEALTH_URL:-https://dev.mulaipulih.my.id/}"
+API_HEALTH_URL="${PULIH_API_HEALTH_URL:-https://api.mulaipulih.my.id/api/v1/health}"
+WEB_HEALTH_URL="${PULIH_WEB_HEALTH_URL:-https://mulaipulih.my.id/}"
 
 FAIL=0
 
