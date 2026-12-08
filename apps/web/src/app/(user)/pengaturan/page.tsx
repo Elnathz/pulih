@@ -13,7 +13,7 @@ export default function PengaturanPage() {
           Pengaturan akun dan privasi
         </h1>
         <p className="text-sm text-muted-foreground">
-          Nama samaran, zona waktu, persetujuan, dan kendali data milikmu.
+          Username, zona waktu, persetujuan, dan kendali data milikmu.
         </p>
       </div>
 

@@ -51,7 +51,7 @@ describe("ProfileForm", () => {
   it("seeds fields from GET /me and sends only username and timezone on PATCH", async () => {
     renderWithQueryClient(<ProfileForm userId="u1" />);
 
-    const nameInput = await screen.findByLabelText("Nama samaran");
+    const nameInput = await screen.findByLabelText("Username");
     expect((nameInput as HTMLInputElement).value).toBe("langit_biru");
 
     fireEvent.change(nameInput, { target: { value: "senja_tenang" } });
@@ -90,7 +90,7 @@ describe("ProfileForm", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     renderWithQueryClient(<ProfileForm userId="u1" />);
-    await screen.findByLabelText("Nama samaran");
+    await screen.findByLabelText("Username");
     fireEvent.click(screen.getByRole("button", { name: "Simpan profil" }));
 
     await waitFor(() => {

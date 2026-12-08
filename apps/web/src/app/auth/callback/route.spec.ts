@@ -100,7 +100,7 @@ describe("GET /auth/callback", () => {
     expect(location.pathname).toBe("/konfirmasi");
     expect(location.searchParams.get("token_hash")).toBe("hash-1");
     expect(location.searchParams.get("type")).toBe("email");
-    expect(location.searchParams.get("next")).toBe("/dashboard");
+    expect(location.searchParams.get("next")).toBe("/onboarding");
     expect(res.headers.get("cache-control")).toBe("no-store");
   });
 

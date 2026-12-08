@@ -197,13 +197,13 @@ function BootstrapProfileStep({
           Langkah 1 dari 2 · Profil akun
         </Badge>
         <p className="text-sm text-muted-foreground">
-          Tentukan nama samaran dan zona waktumu untuk mulai memakai ruang pemulihan.
+          Tentukan username dan zona waktumu untuk mulai memakai ruang pemulihan.
         </p>
       </div>
 
       <FormField
         id="onboarding-pseudonym"
-        label="Nama samaran"
+        label="Username"
         error={errors.pseudonym?.message}
         hint="Tampil di Ruang Cerita dan komentar. Email tidak pernah ditampilkan."
       >

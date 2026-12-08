@@ -16,7 +16,7 @@ const MESSAGES: Record<
   409: {
     bootstrap: {
       title: "Profil sudah dibuat dengan data berbeda",
-      body: "Akunmu sudah punya nama samaran atau zona waktu lain. Buka pengaturan untuk mengubahnya.",
+      body: "Akunmu sudah punya username atau zona waktu lain. Buka pengaturan untuk mengubahnya.",
     },
     consent: {
       title: "Persetujuan sudah berubah di tempat lain",

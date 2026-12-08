@@ -120,7 +120,7 @@ const PILLARS: readonly PillarDetail[] = [
       "Ruang Cerita teks dengan pra-moderasi ketat tanpa tautan promosi atau kontak pribadi.",
     panelTitle: "Dukungan Sosial: Ruang Cerita",
     description:
-      "Berbagi pengalaman pemulihan dengan sesama anggota secara anonim menggunakan nama samaran, dijaga oleh filter teks dan moderasi manusia.",
+      "Berbagi pengalaman pemulihan dengan sesama anggota secara anonim menggunakan username, dijaga oleh filter teks dan moderasi manusia.",
     primary: {
       title: "Pra-moderasi Ketat",
       subtitle: "Kiriman ditinjau sebelum tampil",

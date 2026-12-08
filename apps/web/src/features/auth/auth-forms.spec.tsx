@@ -63,7 +63,7 @@ describe("LoginForm", () => {
 
 describe("RegisterForm", () => {
   const fill = () => {
-    fireEvent.change(screen.getByLabelText("Nama samaran"), {
+    fireEvent.change(screen.getByLabelText("Username"), {
       target: { value: "langit_biru" },
     });
     fireEvent.change(screen.getByLabelText("Email"), {
@@ -142,7 +142,7 @@ describe("RegisterForm", () => {
  */
 describe("RegisterForm with Supabase", () => {
   const fill = () => {
-    fireEvent.change(screen.getByLabelText("Nama samaran"), {
+    fireEvent.change(screen.getByLabelText("Username"), {
       target: { value: "langit_biru" },
     });
     fireEvent.change(screen.getByLabelText("Email"), {

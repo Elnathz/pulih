@@ -3,7 +3,29 @@
 Pemilik: Iqbal (Frontend Engineer). Branch kerja: `dev-iqbal`.
 Hanya Iqbal dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: 7 Des 2026
+Terakhir diperbarui: 8 Des 2026
+
+## 8 Des 2026 — Fix flash `/dashboard` pasca konfirmasi email dan label "Username"
+
+Menindaklanjuti laporan Iqbal saat uji ulang Issue #73 dan #74 di staging (keduanya berhasil), dan arahan Farros di Issue #78.
+
+- **Cacat UX, bukan cacat data:** setelah menekan tombol konfirmasi di `/konfirmasi`, `POST /auth/callback` mengarahkan ke `/dashboard`. Halaman itu sempat mount dan menembak `GET /me` + query dashboard yang gagal `409 PROFILE_SETUP_REQUIRED`, lalu `OnboardingGate` membuang pengguna ke `/onboarding`. Terlihat sebagai kedipan dashboard.
+- **Perbaikan** di `apps/web/src/app/auth/callback/route.ts`: `defaultSuccessTarget` kini `/onboarding` untuk `type === "signup" || type === "email"`. Recovery tetap `/atur-ulang-password`. `/onboarding` sudah aman untuk dua kondisi (`BootstrapProfileStep` bila profil kosong, `navigateNext()` ke `/dashboard` bila profil dan consent lengkap), jadi tidak ada navigasi sia-sia.
+- **Label UI "Nama samaran" menjadi "Username"** di `register-form.tsx`, `onboarding-flow.tsx`, `profile-form.tsx`, `app/(auth)/register/page.tsx`, `app/(user)/pengaturan/page.tsx`, `api-error-notice.tsx`, dan copy publik `features/public/landing-interactive.tsx`. Nama field internal `pseudonym` dan kontrak API `username` tidak berubah.
+- **Tes disesuaikan:** `route.spec.ts` (target `next=/onboarding`), `auth-forms.spec.tsx`, `onboarding-flow.spec.tsx`, `profile-form.spec.tsx` (query label baru).
+- **Verifikasi:** `pnpm --filter @pulih/web lint` exit 0, `typecheck` exit 0, `test` 69 berkas / 378 tes lulus, `build` exit 0.
+- **Belum teruji:** uji live staging bahwa kedipan benar-benar hilang, menunggu deploy.
+
+### Dua koreksi tata letak desktop (commit `01cce79`)
+
+- `apps/web/src/app/(auth)/layout.tsx`: kontainer header dipaksa `max-w-[480px]`, sama dengan kartu form, sehingga di 1440px logo dan tombol "Butuh Jeda" berdesakan di tengah. Sekarang `max-w-[1280px] px-4 sm:px-8` seperti `PublicHeader`. `main` dan kartu form tetap `max-w-[480px]`.
+- `apps/web/src/components/shell/public-footer.tsx`: `FOOTER_LINK_CLASS` memakai `min-h-11` (44px) di semua viewport sehingga empat tautan makan 176px. Ditambah `md:min-h-7` (28px) khusus desktop; mobile tetap 44px. 28px masih di atas batas minimum WCAG 2.5.8 (24px).
+- Keduanya keputusan visual yang perlu konfirmasi Satria (`AGENTS 8.3`).
+
+### Butuh dari Farros untuk perubahan ini
+
+1. `apps/api/src/common/api-exception.filter.ts:33` dan `:57` masih mengirim `"Nama samaran sudah dipakai."`. Pesan itu tampil apa adanya di form FE, jadi label baru belum konsisten saat bentrok username. Perlu diganti `"Username sudah dipakai."` plus pembaruan `api-exception.filter.spec.ts`, `users.service.spec.ts`, dan `test/me.e2e-spec.ts`.
+2. Naskah legal `docs/legal/terms-v1.md`, `docs/legal/privacy-v1.md`, dan salinannya di `apps/web/src/features/legal/legal-documents.ts` masih memakai "nama samaran". Keputusan Iqbal 8 Des: UI didahulukan, naskah resmi menunggu keputusan Farros karena versi dokumen mengikat consent pengguna.
 
 ## Status terakhir
 
@@ -49,10 +71,10 @@ Terakhir diperbarui: 7 Des 2026
 
 ## Langkah berikutnya
 
-1. Ajukan PR #56 ke `develop`, minta review Farros (data/role/privasi) dan Satria (komponen UI).
-2. Setelah #56 merge: kerjakan Issue #35 (Google OAuth opsional) sebagai PR terpisah. Syarat Farros: teruji live staging **dan** produksi sebelum 13 Des. Tunggu entri `D-034` resmi dan aktivasi provider Google produksi (Farros).
-3. Enam item P1 lain (`WBS 5.1`, `5.3`, `5.4`, `5.7`, `5.9`, `5.11`) tetap ditahan sampai seluruh P0 tuntas (`D-033`).
-4. Token desain Satria (`docs/design/tokens.md`) sudah terpasang; pemetaan yang belum selesai hanyalah verifikasi visual final di staging.
+1. Commit dan ajukan PR untuk fix flash `/dashboard` + label "Username" ke `develop`, minta review Farros (perilaku auth) dan Satria (copy UI).
+2. Kerjakan Issue #78 (auto-bootstrap profil pasca konfirmasi email): `/register` mengirim `adultConsent: true` + `username` di `user_metadata`, `/onboarding` memanggil `POST /me/bootstrap` otomatis. Langkah 1 tetap fallback untuk Google OAuth (#35) dan `409 USERNAME_TAKEN`. Perlu rencana dan konfirmasi sebelum implementasi.
+3. Uji live staging Issue #74 (`/register` -> konfirmasi email) dan #73 (`/lupa-password` -> `/atur-ulang-password`) sudah lulus 8 Des dari sisi Iqbal; tinggal verifikasi silang `@Jo9looo` sebelum dua issue itu ditutup.
+4. Enam item P1 lain (`WBS 5.1`, `5.3`, `5.4`, `5.7`, `5.9`, `5.11`) tetap ditahan sampai seluruh P0 tuntas (`D-033`).
 
 ## WBS 2.4 Nyala UI (`/check-in`, Checklist 2.4.1 & 2.4.2) — 3 Des
 
@@ -170,6 +192,8 @@ Terakhir diperbarui: 7 Des 2026
 - Satria: review tampilan form auth, `/onboarding`, dan `/pengaturan` terhadap frame 2.11.1 dan 2.11.2, lalu kirim `docs/design/tokens.md` dari WBS 1.4, serta siapkan DKIM/DMARC Brevo saat domain final ditetapkan.
 - Farros: `SUPABASE_SERVICE_ROLE_KEY` dev terbaru sudah diterima dan terpasang lokal (7 Des), Admin API `200`. Kalau key itu beredar di luar kanal aman, rotasi sekali lagi dan kirim lewat password manager, bukan chat.
 - Farros/Satria: uji live Google OAuth **produksi** (`https://mulaipulih.my.id/login`) setelah WBS 7.2 selesai, untuk menutup sisa syarat `D-034` sebelum 13 Des.
+- Farros: ganti pesan `409 USERNAME_TAKEN` di `apps/api/src/common/api-exception.filter.ts:33` dan `:57` dari `"Nama samaran sudah dipakai."` menjadi `"Username sudah dipakai."` agar konsisten dengan label UI baru (lihat bagian 8 Des 2026).
+- Farros: keputusan naskah legal. `docs/legal/terms-v1.md`, `docs/legal/privacy-v1.md`, dan salinan di `apps/web/src/features/legal/legal-documents.ts` masih memakai "nama samaran". Perubahan naskah berarti versi dokumen baru dan consent ulang, jadi tidak dikerjakan sepihak dari FE.
 
 ## Figma Public Redesign (`feat/figma-public-design`) — 4 Des
 

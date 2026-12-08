@@ -165,7 +165,7 @@ export function RegisterForm() {
           }
         />
         <p className="text-sm text-muted-foreground">
-          Akunmu sudah terbuat. Sisa satu langkah: simpan nama samaran dan
+          Akunmu sudah terbuat. Sisa satu langkah: simpan username dan
           persetujuan. Jangan daftar ulang.
         </p>
         <Button
@@ -183,7 +183,7 @@ export function RegisterForm() {
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
       <FormField
         id="pseudonym"
-        label="Nama samaran"
+        label="Username"
         error={errors.pseudonym?.message}
         hint="Tampil di Ruang Cerita. Email tidak pernah ditampilkan."
       >
