@@ -11,6 +11,7 @@ Terakhir diperbarui: 8 Des 2026
   - **Cutover produksi `https://mulaipulih.my.id` & `https://api.mulaipulih.my.id` LIVE pada 8 Desember 2026** dari `main` `2f1a3ae` (`API_IMAGE` `@sha256:f859b6fa...`, `WEB_IMAGE` `@sha256:049d3e0c...`) terhubung ke `pulih-production` Singapura (`eblintpbhbzmifkswgxd`, `aws-1-ap-southeast-1.pooler.supabase.com:6543`).
   - Seluruh penanda rilis baru dan cek kesehatan lulus: `/`, `/jeda`, `/privasi`, `/ketentuan`, `/fitur`, `/brand/pulih-mark-inverse.png` (`200`), `/register` (`Username` 3 kecocokan), `/circles` & `/lapor` (`404`), `/api/v1/health` (`200 ok`), `/api/v1/education/categories` (`200`, `92 ms`), `/docs` (`404`), `/api/v1/me` tanpa token (`401`), `VPS_HEALTH_OK` (RAM `29%`, disk `32%`, 5 kontainer `running`/`healthy`), `PROD_MONITOR_ENABLED=true` + `uptime-monitor.yml` run `48045035073` `success`.
   - Drill backup/restore terisolasi pertama terhadap `pulih-production` menemukan dan memperbaiki penyaringan parameter `uselibpqcompat` pada `infra/scripts/backup-and-restore-drill.sh` (`8/8 PASS` di `test-backup-and-restore-drill.sh`), kemudian lulus penuh `RESTORE_DRILL_OK` (`41/41` tabel, `83/83` baris, `community_write_enabled=f`, total `10 dtk`).
+  - Verifikasi API produksi terautentikasi (8 Des 2026, memakai akun uji sintetis tanpa menyimpan kredensial di repo): `GET /api/v1/me` `200` (`365 ms`, `ACTIVE`, `USER`, `Asia/Jakarta`), `/me/consents` `200`, `/dashboard` `200`, `/education/articles` `200` (`7` artikel `D-023`), `/karya/jobs` `200` (`2` pekerjaan Sandbox `demoOnly=true` & `SANDBOX_FUNDED`). Uji live Google OAuth produksi juga sudah lulus oleh Farros (Issue #35 resmi ditutup, `D-034` tuntas).
   - Bukti lengkap tercatat di `docs/release/wbs-7-7-production-runbook.md` Bagian 6.
 - WBS 4.11 (`Design QA per halaman dan accessibility audit`) & WBS 6.3 (`UAT lintas role, triage, retest design dan release checklist`):
   - PR #72 (`fbc2381`) sudah di-merge ke `develop` dan naik ke `main` (`2f1a3ae`); `WBS 4.11` selesai. Sesuai keputusan Project Lead (Farros), `Tester-04` dan `Tester-05` untuk `WBS 6.3.1` berjalan paralel pasca `WBS 7.2` live.
@@ -57,19 +58,18 @@ Terakhir diperbarui: 8 Des 2026
 
 ## Langkah berikutnya
 
-1. Koordinasi pasca-cutover `WBS 7.2`: Farros mengisi konten awal produksi (`D-023` artikel edukasi + 1–2 tugas Karya Sandbox `demoOnly=true` + akun admin/uji), dilanjutkan verifikasi `GET /api/v1/me`, smoke frontend `WBS 7.3` bersama Iqbal, dan uji live Google OAuth produksi (`Issue #35`, batas 13 Des).
+1. Menunggu review PR #85 (`uselibpqcompat` + bukti `WBS 7.2`) dan smoke test frontend produksi `WBS 7.3` bersama Iqbal.
 2. Menyiapkan 3 ilustrasi SVG lokal orisinal artikel edukasi (`Issue #70`, non-blocking sebelum 14 Des) dan merapikan konfirmasi akhir di `docs/design/ASSETS.md`.
-3. Menyusun storyboard final, merekam, mengedit, dan mengekspor video demo lomba (`WBS 7.4`) dari lingkungan produksi `https://mulaipulih.my.id` setelah konten awal dan Google OAuth produksi terverifikasi.
+3. Menyusun storyboard final, merekam, mengedit, dan mengekspor video demo lomba (`WBS 7.4`) dari lingkungan produksi `https://mulaipulih.my.id`.
 4. Menjalankan 2 sesi penguji eksternal sintetis (`Tester-04` & `Tester-05`) untuk menutup penuh `WBS 6.3.1`, serta memperpanjang VPS DEPA sebelum 20 Desember 2026 (jatuh tempo 27 Des 2026) untuk finalisasi `WBS 7.7`.
 
 ## Blocker
 
-- Rekaman video demo final `WBS 7.4` menunggu konten awal produksi (`/edukasi` & `/karya`) terisi oleh Farros dan uji live Google OAuth produksi (`Issue #35`) lulus.
+- Tidak ada blocker teknis P0 terbuka. Produksi `https://mulaipulih.my.id`, 7 artikel edukasi, 2 tugas Karya Sandbox, dan Google OAuth produksi (`D-034`) sudah aktif.
 
 ## Butuh dari anggota lain
 
 - Farros:
-  1. Review perbaikan `uselibpqcompat` pada `infra/scripts/backup-and-restore-drill.sh` dan bukti cutover `WBS 7.2` di `docs/release/wbs-7-7-production-runbook.md`.
-  2. Pengisian konten awal produksi (2 akun `ADMIN`, artikel edukasi lewat alur dual-review `D-023`, 1–2 tugas Karya Mode Sandbox Terlabel `demoOnly=true`) serta verifikasi 1 panggilan terautentikasi `GET /api/v1/me` dan uji live Google OAuth produksi (`Issue #35`).
+  1. Review perbaikan `uselibpqcompat` pada `infra/scripts/backup-and-restore-drill.sh` dan bukti lengkap `WBS 7.2` di PR #85.
 - Iqbal:
-  1. Eksekusi smoke test frontend produksi (`WBS 7.3`), verifikasi uji live Google OAuth produksi (`Issue #35`), dan walkthrough Incognito (`WBS 7.6`) di `https://mulaipulih.my.id`.
+  1. Eksekusi smoke test frontend produksi (`WBS 7.3`) dan walkthrough Incognito (`WBS 7.6`) di `https://mulaipulih.my.id`.
