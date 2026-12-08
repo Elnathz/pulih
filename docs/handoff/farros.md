@@ -3,7 +3,22 @@
 Pemilik: Farros (Project Lead dan Backend Engineer). Branch kerja: `dev-eln`.
 Hanya Farros dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: 8 Des 2026 (siang).
+Terakhir diperbarui: 8 Des 2026 (sore).
+
+## Pembaruan 8 Des 2026 (Sore): Cutover Produksi WBS 7.2 LIVE, Konten Awal, Penutupan Issue #35, dan PR #85
+
+- Rilis produksi `WBS 7.2` resmi live di `https://mulaipulih.my.id` dan `https://api.mulaipulih.my.id/api/v1` (terhubung ke `pulih-production` Singapura `eblintpbhbzmifkswgxd`):
+  - PR #82 (`c692a40`), PR #84 (`a1f8ff1`), dan PR rilis #83 (`2f1a3ae`, `develop -> main`) seluruhnya `APPROVED`, lulus CI, dan di-merge; seluruh workflow `main` (`CI`, `Release API Image`, `Release Web Image`) berstatus `SUCCESS`.
+  - Issue #73, #74, #58 (persetujuan resmi WBS `7.1`), dan #35 (`D-034`, uji live Google OAuth produksi yang terverifikasi baik oleh Farros maupun Iqbal) seluruhnya resmi ditutup.
+- Penyiapan operasional dan konten awal produksi (tanpa menyimpan kredensial di repository):
+  - Penyelarasan kredensial runtime `pulih_runtime` di `pulih-production` menyelesaikan galat `503` awal sehingga `/dashboard` dan seluruh endpoint terautentikasi normal.
+  - Empat akun operasional produksi (2 akun `ADMIN`, 1 akun mitra Sandbox, dan 1 akun uji `USER`) disiapkan dengan profil `ACTIVE` serta consent aktif (`terms 2026-11-30-v1`, `privacy 2026-12-07-v2`).
+  - Konten awal produksi diterbitkan melalui endpoint resmi API produksi (bukan seed dev dan bukan insert SQL mentah, tercatat 14 baris audit operasional di `pulih_private.audit_logs`): 7 artikel edukasi `PUBLISHED` lintas 3 kategori via dual-review `D-023` (`author_id <> editorial_reviewer_id`), 1 mitra terverifikasi `Studio Sintetis Aksara (Sandbox)` (`demoOnly: true`, peran otomatis `["PARTNER", "USER"]`), dan 2 pekerjaan Karya Mode Sandbox Terlabel (`KRY-01`, `KRY-02`) berstatus `OPEN` dengan `fundingStatus: SANDBOX_FUNDED`, sementara `feature_flags.community_write_enabled` tetap `false` (`D-026`).
+- PR #85 (`9e3c344`, Satria: penyaringan `uselibpqcompat` pada `infra/scripts/backup-and-restore-drill.sh` + tes unit `8/8 PASS` + bukti lengkap cutover `WBS 7.2` di `docs/release/wbs-7-7-production-runbook.md`) sudah `APPROVED` oleh Farros dan Iqbal serta di-merge ke `develop`.
+- Langkah berikutnya:
+  - Iqbal menuntaskan 7 tes Playwright bersesi `WBS 7.3` (memakai akun uji produksi lewat jalur privat) dan walkthrough Incognito `WBS 7.6`, serta PR minor copy `google-auth-button.tsx` dan Issue #78.
+  - Satria menuntaskan Issue #70 (3 ilustrasi SVG lokal + `docs/design/ASSETS.md`), `WBS 6.3.1` (`Tester-04` dan `Tester-05`), video demo `WBS 7.4`, serta perpanjangan VPS DEPA sebelum 20 Desember 2026.
+  - Farros menyelaraskan keputusan tim terkait cakupan akhir sebelum rekaman demo, memfinalisasi `README.md` (`WBS 7.5`, tautan video demo Google Drive), dan mengoordinasikan submission sebelum 18 Desember 2026 pukul 23.59 WIB.
 
 ## Pembaruan 8 Des 2026: Finalisasi Pra-Cutover WBS 7.1, 12 Template Email Figma, dan PR #68-#81
 
