@@ -20,10 +20,10 @@ Cutover produksi **dilarang** dijalankan sebelum seluruh gerbang di bawah ini te
 - [x] `WBS 6.4` (Backup terenkripsi AES-256, restore terisolasi 41/41 tabel dalam 26 dtk, rollback digest 8-9 dtk, dan `uptime-monitor.yml`) lulus (PR #65).
 - [x] `WBS 6.5` (Load test P0 & keputusan region Singapura) lulus (PR #55, #57).
 - [x] `WBS 7.1` Tahap A & B pada `pulih-production` Singapura (`eblintpbhbzmifkswgxd`) tuntas: 15 migrasi, 41 tabel `pulih_private`, 5 role dasar, `pulih_runtime` least-privilege, bucket privat `pulih-private-uploads`, `0` ERROR/WARN Security Advisor, Auth `https://mulaipulih.my.id`, template email anti-prefetch `token_hash`, Custom SMTP Brevo, dan provider Google OAuth aktif (PR #68, Issue #58 & #35).
-- [ ] `WBS 4.11` & `WBS 6.3` (Design QA 51/51 & UAT lintas 6 peran): Tahap 1 & 2 lulus dengan 0 bug kritis (`P0`) di `docs/release/wbs-6-3-uat-triage-and-release-checklist.md`; `Tester-04`/`Tester-05` disetujui Farros berjalan paralel pasca `WBS 7.2` live.
-- [ ] Issue #74 (`Site URL` `pulih-development` tidak lagi mengarah ke `localhost`) dan Issue #73 (`/lupa-password` terkonfirmasi masuk inbox dan lulus uji end-to-end pada email terdaftar di staging) selesai dan terverifikasi.
+- [x] `WBS 4.11` & `WBS 6.3` (Design QA 51/51 & UAT lintas 6 peran): Tahap 1 & 2 lulus dengan 0 bug kritis (`P0`) di `docs/release/wbs-6-3-uat-triage-and-release-checklist.md` (PR #72 merged `fbc2381`); `Tester-04`/`Tester-05` disetujui Farros berjalan paralel pasca `WBS 7.2` live.
+- [x] Issue #74 (`Site URL` `pulih-development` tidak lagi mengarah ke `localhost`) dan Issue #73 (`/lupa-password` terkonfirmasi masuk inbox dan lulus uji end-to-end pada email terdaftar di staging) selesai, terverifikasi silang 3 anggota tim, dan resmi ditutup pada 8 Desember 2026.
 - [x] Uji live Google OAuth staging (`Issue #35`, `D-034`) lulus pada 7 Desember 2026 (Farros login live lewat `https://dev.mulaipulih.my.id/login`, Issue #35 `#issuecomment-7484649804`); tersisa uji live **produksi** saat cutover WBS `7.2` sebelum 13 Desember 2026.
-- [ ] Persetujuan rilis tertulis dari Farros (`WBS 7.1`) sebelum merge `develop` -> `main`.
+- [x] Persetujuan rilis tertulis dari Farros (`WBS 7.1`) ditandatangani pada 8 Desember 2026 di Issue #58 (`#issuecomment-7513457890`, Issue #58 ditutup) dan `/opt/pulih/api.env` produksi diterima lewat jalur privat.
 
 ---
 
@@ -83,7 +83,8 @@ Terverifikasi dan diisi oleh Farros (owner repo `Elnathz/pulih`) pada 7 Desember
    - `curl -fsSI https://mulaipulih.my.id/jeda` -> `200`
    - `curl -fsSI https://mulaipulih.my.id/privasi` -> `200` (penanda rilis baru; sebelumnya `404` pada `5a463df`)
    - `curl -fsSI https://mulaipulih.my.id/fitur` -> `200` (penanda rilis baru; sebelumnya `404` pada `5a463df`)
-   - `curl -fsS https://mulaipulih.my.id/login | grep -q "Lanjutkan dengan Google"` -> exit `0` (penanda fitur Google OAuth terpasang)
+   - `curl -fsS https://mulaipulih.my.id/register | grep -q "Username"` -> exit `0` (penanda rilis baru memuat pembaruan PR #80; catatan: tombol `"Lanjutkan dengan Google"` di `/login` dirender di dalam `<Suspense fallback={null}>` sehingga tidak tampil pada HTML mentah `curl` dan diverifikasi langsung di browser saat uji live `D-034`)
+   - `curl -fsSI https://mulaipulih.my.id/brand/pulih-mark-inverse.png` -> `200` (penanda aset PNG logo email PR #79 aktif)
    - `curl -fsS https://api.mulaipulih.my.id/api/v1/health` -> `200 {"data":{"status":"ok"}}`
    - `curl -fsS https://api.mulaipulih.my.id/api/v1/education/categories` -> `200`
    - `curl -i https://api.mulaipulih.my.id/docs` -> `404`
