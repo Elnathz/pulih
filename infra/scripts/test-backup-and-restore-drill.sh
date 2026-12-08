@@ -26,6 +26,12 @@ exp1='postgresql://pulih_runtime.projref:secretpass@aws-0-ap-southeast-2.pooler.
 out1="$(printf '%s' "$in1" | bash "$DRILL_SCRIPT" --normalize-url-only)"
 assert_eq "supabase pooler 6543 switches to 5432 and strips prisma params" "$exp1" "$out1"
 
+# 1b. Strip node-pg uselibpqcompat=true parameter used by pulih-production aws-1 Singapore pooler
+in1b='postgresql://pulih_runtime.projref:secretpass@aws-1-ap-southeast-1.pooler.supabase.com:6543/postgres?pgbouncer=true&uselibpqcompat=true&sslmode=require'
+exp1b='postgresql://pulih_runtime.projref:secretpass@aws-1-ap-southeast-1.pooler.supabase.com:5432/postgres?sslmode=require'
+out1b="$(printf '%s' "$in1b" | bash "$DRILL_SCRIPT" --normalize-url-only)"
+assert_eq "supabase aws-1 pooler strips uselibpqcompat and pgbouncer" "$exp1b" "$out1b"
+
 # 2. Preserve existing sslmode=verify-full and quoted .env value
 in2='"postgresql://user:pass@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres?sslmode=verify-full&pgbouncer=true"'
 exp2='postgresql://user:pass@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres?sslmode=verify-full'

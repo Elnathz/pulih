@@ -1,10 +1,10 @@
 # Runbook Cutover Produksi, Operasional, Pemulihan Akses, dan Keberlanjutan Layanan (WBS 7.2 & WBS 7.7)
 
-Tanggal penyusunan: 7 Desember 2026
+Tanggal penyusunan: 7 Desember 2026 (diperbarui pasca cutover WBS `7.2`: 8 Desember 2026)
 Pemilik: Satria (DevOps, `dev-satria`)
 Maintainer cadangan & reviewer keamanan: Farros (`dev-eln`)
 Verifikasi rilis web: Iqbal (`dev-iqbal`)
-Status: **Draf siap eksekusi pra-cutover** (kolom digest rilis, bukti smoke produksi, serta tanggal saldo/kedaluwarsa final dilengkapi saat eksekusi WBS `7.2` dan finalisasi WBS `7.7`)
+Status: **Cutover produksi WBS `7.2` LIVE & terverifikasi penuh sisi DevOps + terautentikasi (`GET /api/v1/me` `200`, Google OAuth Issue #35 tertutup, 8 Desember 2026)**; menunggu smoke frontend WBS `7.3` & walkthrough Incognito WBS `7.6` bersama Iqbal serta perpanjangan VPS DEPA sebelum 20 Desember 2026 untuk penutupan final WBS `7.7`
 Acuan: `TDD 10`, `TDD 11 T16`, `SETUP 6` & `7`, `D-027`, `D-031`..`D-034`, `infra/vps-and-dns-plan.md`, `infra/deploy-and-ci-guide.md`, `docs/release/wbs-6-4-backup-rollback-monitoring.md`, `docs/release/wbs-7-1-production-readiness.md`
 
 Dokumen ini menjadi panduan operasional utama untuk menjalankan cutover produksi (`WBS 7.2`) dan menjaga ketersediaan Pulih sejak submission **18 Desember 2026** hingga final luring TECHCOMFEST 2027 di Politeknik Negeri Semarang pada **27 Januari 2027** (`WBS 7.7`). Tidak ada IP publik, kredensial, token, atau password yang disimpan di berkas ini.
@@ -89,7 +89,7 @@ Terverifikasi dan diisi oleh Farros (owner repo `Elnathz/pulih`) pada 7 Desember
    - `curl -fsS https://api.mulaipulih.my.id/api/v1/education/categories` -> `200`
    - `curl -i https://api.mulaipulih.my.id/docs` -> `404`
    - **Cek endpoint terautentikasi (`GET /api/v1/me`)**: karena `apps/api/src/modules/auth/auth-config.ts` memvalidasi ketat `SUPABASE_JWKS_URL`, `JWT_ISSUER`, `JWT_AUDIENCE`, dan prefix `sb_publishable_` secara *fail-closed*, lakukan 1 panggilan `GET https://api.mulaipulih.my.id/api/v1/me` dengan header `Authorization: Bearer <access_token>` dari sesi akun uji sintetis produksi -> wajib menjawab `200` (jangan cetak atau simpan token di log/riwayat terminal).
-   - Jalankan `bash /opt/pulih/scripts/vps-health-check.sh` dengan `PULIH_API_HEALTH_URL=https://api.mulaipulih.my.id/api/v1/health` dan `PULIH_WEB_HEALTH_URL=https://mulaipulih.my.id/`.
+   - Jalankan `bash /opt/pulih/scripts/vps-health-check.sh` (nilai *default* sudah mengarah ke produksi `https://mulaipulih.my.id/` dan `https://api.mulaipulih.my.id/api/v1/health`; tetap bisa di-*override* lewat `PULIH_API_HEALTH_URL` dan `PULIH_WEB_HEALTH_URL` untuk staging).
 6. Aktifkan pemantauan produksi pada GitHub Actions (`.github/workflows/uptime-monitor.yml`) dengan menyetel repository variable `PROD_MONITOR_ENABLED=true`, lalu jalankan sekali lewat `workflow_dispatch` dan pastikan hijau.
 7. **Uji backup & restore pertama terhadap `pulih-production`**: karena drill WBS `6.4` sebelumnya baru berjalan terhadap `pulih-development`, jalankan satu kali `backup-and-restore-drill.sh` terhadap `/opt/pulih/api.env` produksi (mengikuti perintah Bagian 3.2) tepat setelah cutover `WBS 7.2` sukses untuk memverifikasi jalur `:6543` -> `:5432` dan hak `SELECT` `pulih_runtime` pada seluruh tabel `pulih-production` sebelum benar-benar terjadi insiden.
 8. **Pengisian konten awal produksi oleh Farros (wajib sebelum smoke `WBS 7.3` & video demo `WBS 7.4`)**:
@@ -97,7 +97,7 @@ Terverifikasi dan diisi oleh Farros (owner repo `Elnathz/pulih`) pada 7 Desember
    - Terbitkan artikel edukasi awal melalui alur editorial *dual-review* resmi (`D-023`, **dilarang** memakai `db:seed:dev-education` di produksi).
    - Terbitkan 1–2 tugas Karya berlabel **Mode Sandbox Terlabel** (`demoOnly=true`, `SANDBOX_FUNDED`) beserta mitra Sandbox terverifikasi agar halaman `/edukasi` dan `/karya` produksi terisi bersih saat evaluasi juri dan perekaman video demo.
 9. Laksanakan *smoke test* produksi bersama Iqbal (`WBS 7.3`) dan Farros memakai data sintetis di jendela Incognito (termasuk uji live Google OAuth produksi `D-034`, cek email verifikasi dan `/lupa-password` masuk inbox, dan verifikasi `community_write_enabled = false` tetap fail-closed kecuali moderator tim aktif).
-10. Opsional menjelang demo/final: jika ingin menyisakan seluruh headroom RAM 4 GB untuk produksi dengan menghentikan sementara stack staging (`/opt/pulih/staging`: `docker compose -f compose.staging.yml --env-file .env stop`), **wajib menonaktifkan probe staging di `.github/workflows/uptime-monitor.yml` pada waktu yang sama** (misalnya menambahkan guard variabel repo seperti `STAGING_MONITOR_ENABLED`) agar jadwal monitor 3 jam tidak gagal merah terus-menerus selama periode final.
+10. Opsional menjelang demo/final: jika ingin menyisakan seluruh headroom RAM 4 GB untuk produksi dengan menghentikan sementara stack staging (`/opt/pulih/staging`: `docker compose -f compose.staging.yml --env-file .env stop`), **wajib menyetel variabel repo `STAGING_MONITOR_ENABLED=false` pada waktu yang sama** agar `.github/workflows/uptime-monitor.yml` hanya memprobe produksi dan jadwal 3 jam tidak gagal merah terus-menerus selama periode final.
 
 ---
 
@@ -176,8 +176,11 @@ Catatan keamanan kunci lokal: bila sewaktu-waktu *passphrase* kunci SSH lokal pe
 
 ## 6. Log Rilis Produksi & Bukti Smoke (`WBS 7.2` -> `7.7`)
 
-Diisi saat eksekusi cutover `WBS 7.2`:
-
 | Tanggal (WIB) | Commit `main` | `API_IMAGE` digest (`sha256:...`) | `WEB_IMAGE` digest (`sha256:...`) | Pelaksana & Verifikator | Hasil Smoke |
 |---|---|---|---|---|---|
-| *(menunggu WBS 7.2)* | — | — | — | Satria / Farros / Iqbal | — |
+| 2026-12-08 17:43–18:13 WIB | `2f1a3ae` (PR #83 + PR #84) | `ghcr.io/elnathz/pulih-api@sha256:f859b6fa7f493d915f09f673a8632709fb78580a72d2d4133317f2e863f15caf` | `ghcr.io/elnathz/pulih-web@sha256:049d3e0cceef7adfbc68d3dd6d4d6570da74f24a9bcab53e218396f9eab4addf` | Satria (cutover, backup drill & verifikasi API terautentikasi) + Farros (konten awal & Google OAuth live); menunggu smoke frontend Iqbal (`7.3`) | **Lulus `WBS 7.2`**: Web `/`, `/jeda`, `/privasi`, `/ketentuan`, `/fitur`, `/brand/pulih-mark-inverse.png` `200`, `/register` (`Username` 3 kecocokan), `/circles` & `/lapor` `404`; API publik `/health` `200 ok`, `/education/categories` `200` (`92 ms`), `/education/articles` `200` (`7` artikel editorial dual-review `D-023`), `/docs` `404`, `/me` tanpa token `401`; **API terautentikasi** (akun uji sintetis produksi tanpa menyimpan kredensial di repo): `GET /api/v1/me` `200` (`365 ms`, `ACTIVE`, `USER`, `Asia/Jakarta`, membuktikan JWKS/issuer/audience/publishable key `auth-config.ts` valid), `/me/consents` `200`, `/dashboard` `200`, `/karya/jobs` `200` (`2` pekerjaan Sandbox `demoOnly=true` & `SANDBOX_FUNDED`); Google OAuth live produksi lulus (Issue #35 ditutup, `D-034` tuntas); `VPS_HEALTH_OK` (RAM `29%`, disk `32%`, 5 kontainer `running`/`healthy`, staging `200`); `PROD_MONITOR_ENABLED=true` + `uptime-monitor.yml` run `48045035073` `success`; `RESTORE_DRILL_OK` `pulih-production` (`41/41` tabel, `83/83` baris, `sha256_match=true`, `community_write_enabled=f`, total `10 dtk` vs RTO `7200 dtk`). |
+
+Catatan temuan operasional yang langsung dibereskan saat cutover 8 Desember 2026:
+1. Spasi di ujung baris `DATABASE_URL` (`sslmode=require `) sempat memicu `500 INTERNAL_ERROR` pada pembacaan DB pertama (`/education/categories`); dibersihkan dengan `sed -i "s/[[:space:]]*$//"` + recreate `pulih-api-1` dan langsung kembali `200` dalam `92 ms`.
+2. Drill backup pertama ke `pulih-production` menemukan `psql: error: invalid URI query parameter: "uselibpqcompat"` (parameter driver Node `pg` pada `DATABASE_URL` produksi); diperbaiki di `infra/scripts/backup-and-restore-drill.sh` (+ tes unit `8/8 PASS` di `infra/scripts/test-backup-and-restore-drill.sh`) lalu diuji ulang hingga `RESTORE_DRILL_OK` dalam `10` detik.
+3. Sisa item pasca-cutover sebelum penutupan penuh `7.2`/`7.3`/`7.7`: smoke frontend `WBS 7.3` dan walkthrough Incognito `WBS 7.6` bersama Iqbal, serta perpanjangan VPS DEPA sebelum 20 Desember 2026 (pengisian 7 artikel `D-023`, 2 Karya Sandbox `demoOnly=true`, verifikasi `GET /api/v1/me` `200`, dan uji live Google OAuth produksi Issue #35 sudah lulus pada 8 Desember 2026).

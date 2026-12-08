@@ -72,6 +72,10 @@ jobs:
           bash -n infra/scripts/deploy-staging.sh
           bash -n infra/scripts/test-deploy-staging.sh
           bash infra/scripts/test-deploy-staging.sh
+          bash -n infra/scripts/backup-and-restore-drill.sh
+          bash -n infra/scripts/test-backup-and-restore-drill.sh
+          bash infra/scripts/test-backup-and-restore-drill.sh
+          bash -n infra/scripts/vps-health-check.sh
 
       - name: Validate Compose and Caddyfile syntax
         run: |

@@ -36,7 +36,7 @@ Pulih **bukan** layanan medis, **bukan** alat diagnosis/terapi, **bukan** dompet
 | F11 | Jeda (`/jeda`) | Panduan bantu diri deterministik tanpa AI (`NON_CLINICAL_SELF_HELP`, `D-026`) berbasis pemicu dan intensitas dorongan, rujukan krisis otomatis saat distres tinggi, dan fallback luring. |
 | F14 | Moderation Center (`/moderation`, `/admin`) | Antrean FIFO post/komentar/laporan, keputusan teraudit dengan 13 kode alasan resmi, sanksi & pencabutan, dan kendali kill switch komunitas. |
 
-Enam item P1 berat (`WBS 5.1`, `5.3`, `5.4`, `5.7`, `5.9`, `5.11`) dibekukan di luar submission 18 Desember 2026 (`D-033`) agar fokus penuh pada stabilitas P0, dengan pengecualian khusus `D-034` untuk opsi masuk Google (`#35`) yang wajib teruji live staging dan produksi sebelum 13 Desember 2026.
+Enam item P1 berat (`WBS 5.1`, `5.3`, `5.4`, `5.7`, `5.9`, `5.11`) dibekukan di luar submission 18 Desember 2026 (`D-033`) agar fokus penuh pada stabilitas P0, dengan pengecualian khusus `D-034` untuk opsi masuk Google (`#35`) yang telah teruji live di staging dan produksi.
 
 ## Arsitektur dan Struktur Monorepo
 
@@ -126,7 +126,7 @@ Tes integrasi & beban lanjutan (opt-in, hanya untuk database `dev`, bukan produk
 - Laporan load test WBS 6.5: [docs/performance/wbs-6-5-load-test-report.md](docs/performance/wbs-6-5-load-test-report.md)
 - Checklist kesiapan produksi WBS 7.1: [docs/release/wbs-7-1-production-readiness.md](docs/release/wbs-7-1-production-readiness.md)
 - Runbook cutover & operasional produksi WBS 7.2 / 7.7: [docs/release/wbs-7-7-production-runbook.md](docs/release/wbs-7-7-production-runbook.md)
-- Tautan produksi publik: *Akan diisi setelah cutover produksi WBS 7.2.*
+- Tautan produksi publik: https://mulaipulih.my.id (kesehatan API: https://api.mulaipulih.my.id/api/v1/health)
 - Tautan video demo (Google Drive viewer): *Akan diisi setelah finalisasi video demo WBS 7.4.*
 
 ## Alur Kerja Git Tim

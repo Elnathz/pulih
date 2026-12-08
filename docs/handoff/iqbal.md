@@ -3,7 +3,17 @@
 Pemilik: Iqbal (Frontend Engineer). Branch kerja: `dev-iqbal`.
 Hanya Iqbal dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: 8 Des 2026
+Terakhir diperbarui: 8 Des 2026 (malam)
+
+## 8 Des 2026 (malam) - Sisa copy nama samaran dan smoke produksi WBS 7.3
+
+- `apps/web/src/features/auth/google-auth-button.tsx` L60-L63 masih memakai "Nama samaran" padahal label form di `/register` dan `/login` sudah "Username" sejak PR #80. Ini satu-satunya sisa kosakata lama yang terlihat pengguna di luar naskah legal. Diganti ke "Username" (commit `2fd9675`).
+- Naskah legal di `features/legal/legal-documents.ts` (baris 45, 65, 160, 174, 175) sengaja tidak disentuh karena mengikat versi consent; masih menunggu keputusan Farros.
+- Verifikasi lokal: `lint` exit 0, `typecheck` exit 0, `test` 69 berkas / 378 tes lulus, `build` exit 0.
+- Smoke produksi `WBS 7.3` lawan `https://mulaipulih.my.id` memakai akun uji sintetis produksi: **39 lulus, 0 skip, 0 gagal, 53.4 detik**. Ini menutup 7 tes bersesi yang sebelumnya selalu di-skip (`auth.spec.ts`, `checkin.spec.ts`, `keuangan.spec.ts`, `/keuangan` di `responsive.spec.ts`).
+- `dev-iqbal` sudah disinkronkan ke `origin/develop` `9e3c344` (merge bersih, tanpa konflik).
+
+## 8 Des 2026 - Fix flash dashboard pasca konfirmasi email dan label Username
 
 ## 8 Des 2026 — Fix flash `/dashboard` pasca konfirmasi email dan label "Username"
 
@@ -24,7 +34,7 @@ Menindaklanjuti laporan Iqbal saat uji ulang Issue #73 dan #74 di staging (kedua
 
 ### Butuh dari Farros untuk perubahan ini
 
-1. `apps/api/src/common/api-exception.filter.ts:33` dan `:57` masih mengirim `"Nama samaran sudah dipakai."`. Pesan itu tampil apa adanya di form FE, jadi label baru belum konsisten saat bentrok username. Perlu diganti `"Username sudah dipakai."` plus pembaruan `api-exception.filter.spec.ts`, `users.service.spec.ts`, dan `test/me.e2e-spec.ts`.
+1. ~~`apps/api/src/common/api-exception.filter.ts:33` dan `:57` masih mengirim `"Nama samaran sudah dipakai."`~~ Sudah beres lewat PR #81. Per 8 Des malam, kedua baris di `apps/api/src/common/api-exception.filter.ts` (L33 dan L57) berbunyi `"Username sudah dipakai."`, jadi tidak ada lagi yang perlu dikerjakan Farros di sini.
 2. Naskah legal `docs/legal/terms-v1.md`, `docs/legal/privacy-v1.md`, dan salinannya di `apps/web/src/features/legal/legal-documents.ts` masih memakai "nama samaran". Keputusan Iqbal 8 Des: UI didahulukan, naskah resmi menunggu keputusan Farros karena versi dokumen mengikat consent pengguna.
 
 ## Status terakhir
