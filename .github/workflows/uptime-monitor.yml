@@ -1,7 +1,9 @@
 # Lightweight external HTTPS uptime & DB-connectivity monitor (WBS 6.4, TDD 10, SETUP 7).
 # Runs off-VPS on GitHub-hosted runners with zero secrets and minimal permissions.
 # Schedule: every 3 hours (keeps Supabase free-tier active and stays well inside free Actions minutes).
-# Enable production probes at WBS 7.2 by setting repository variable PROD_MONITOR_ENABLED=true.
+# Repository variables:
+# - PROD_MONITOR_ENABLED=true    enables production probes (active after WBS 7.2 cutover).
+# - STAGING_MONITOR_ENABLED=false disables staging probes if the staging stack is paused for RAM headroom (default: true).
 
 name: External Uptime Monitor
 
@@ -22,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Check staging web, API health, DB read, and Swagger lockdown
+      - name: Check configured environments (web, API health, DB read, and Swagger lockdown)
         run: |
           set -euo pipefail
 
@@ -37,14 +39,22 @@ jobs:
             fi
           }
 
-          check_http "staging-web-home" "https://dev.mulaipulih.my.id/" "200"
-          check_http "staging-web-jeda" "https://dev.mulaipulih.my.id/jeda" "200"
-          check_http "staging-api-health" "https://api-dev.mulaipulih.my.id/api/v1/health" "200"
-          grep -q '"status":"ok"' /tmp/probe.out
-          check_http "staging-api-db-read" "https://api-dev.mulaipulih.my.id/api/v1/education/categories" "200"
-          check_http "staging-api-docs-closed" "https://api-dev.mulaipulih.my.id/docs" "404"
+          ran_any=0
+
+          if [ "${STAGING_MONITOR_ENABLED:-true}" != "false" ]; then
+            ran_any=1
+            check_http "staging-web-home" "https://dev.mulaipulih.my.id/" "200"
+            check_http "staging-web-jeda" "https://dev.mulaipulih.my.id/jeda" "200"
+            check_http "staging-api-health" "https://api-dev.mulaipulih.my.id/api/v1/health" "200"
+            grep -q '"status":"ok"' /tmp/probe.out
+            check_http "staging-api-db-read" "https://api-dev.mulaipulih.my.id/api/v1/education/categories" "200"
+            check_http "staging-api-docs-closed" "https://api-dev.mulaipulih.my.id/docs" "404"
+          else
+            echo "Staging probes skipped (STAGING_MONITOR_ENABLED=false)."
+          fi
 
           if [ "${PROD_MONITOR_ENABLED:-false}" = "true" ]; then
+            ran_any=1
             check_http "prod-web-home" "https://mulaipulih.my.id/" "200"
             check_http "prod-web-jeda" "https://mulaipulih.my.id/jeda" "200"
             check_http "prod-api-health" "https://api.mulaipulih.my.id/api/v1/health" "200"
@@ -54,5 +64,11 @@ jobs:
           else
             echo "Production probes skipped (set repo variable PROD_MONITOR_ENABLED=true after WBS 7.2 cutover)."
           fi
+
+          if [ "$ran_any" -eq 0 ]; then
+            echo "::error::Both staging and production probes are disabled. Enable at least one monitor target."
+            exit 1
+          fi
         env:
           PROD_MONITOR_ENABLED: ${{ vars.PROD_MONITOR_ENABLED }}
+          STAGING_MONITOR_ENABLED: ${{ vars.STAGING_MONITOR_ENABLED }}
