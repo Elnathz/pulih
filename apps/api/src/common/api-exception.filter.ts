@@ -30,7 +30,7 @@ export class ProfileSetupRequiredException extends ConflictException {}
 
 export class UsernameTakenException extends ConflictException {
   readonly fields: ApiFieldError[] = [
-    { field: 'username', message: 'Nama samaran sudah dipakai.' },
+    { field: 'username', message: 'Username sudah dipakai.' },
   ];
 }
 
@@ -54,7 +54,7 @@ export class ApiExceptionFilter implements ExceptionFilter {
     const safe = exception instanceof ProfileSetupRequiredException
       ? { code: 'PROFILE_SETUP_REQUIRED', message: 'Lengkapi profil untuk melanjutkan.' }
       : exception instanceof UsernameTakenException
-        ? { code: 'USERNAME_TAKEN', message: 'Nama samaran sudah dipakai.' }
+        ? { code: 'USERNAME_TAKEN', message: 'Username sudah dipakai.' }
         : exception instanceof SlotUnavailableException
           ? { code: 'SLOT_UNAVAILABLE', message: 'Kuota pekerjaan sudah penuh atau tidak lagi tersedia.' }
           : exception instanceof CommunityWriteDisabledException

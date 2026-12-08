@@ -216,8 +216,8 @@ describe('profile endpoint (e2e)', () => {
       .send({ username: 'sudah_dipakai', timezone: 'Asia/Jakarta', adultConsent: true }).expect(409);
     expect(bootstrapRes.body.error).toMatchObject({
       code: 'USERNAME_TAKEN',
-      message: 'Nama samaran sudah dipakai.',
-      fields: [{ field: 'username', message: 'Nama samaran sudah dipakai.' }],
+      message: 'Username sudah dipakai.',
+      fields: [{ field: 'username', message: 'Username sudah dipakai.' }],
     });
     expect(JSON.stringify(bootstrapRes.body)).not.toContain('sudah_dipakai');
 
@@ -227,8 +227,8 @@ describe('profile endpoint (e2e)', () => {
       .send({ username: 'sudah_dipakai' }).expect(409);
     expect(patchRes.body.error).toMatchObject({
       code: 'USERNAME_TAKEN',
-      message: 'Nama samaran sudah dipakai.',
-      fields: [{ field: 'username', message: 'Nama samaran sudah dipakai.' }],
+      message: 'Username sudah dipakai.',
+      fields: [{ field: 'username', message: 'Username sudah dipakai.' }],
     });
     expect(JSON.stringify(patchRes.body)).not.toContain('sudah_dipakai');
   });

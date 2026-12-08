@@ -68,7 +68,7 @@ describe('UsersService bootstrap', () => {
     const error = await service.bootstrap(subject, { ...input, username: 'rahasia_uji' }, requestId).catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(UsernameTakenException);
     expect((error as UsernameTakenException).fields).toEqual([
-      { field: 'username', message: 'Nama samaran sudah dipakai.' },
+      { field: 'username', message: 'Username sudah dipakai.' },
     ]);
     expect(JSON.stringify(error)).not.toContain('rahasia_uji');
     expect(JSON.stringify(error)).not.toContain('profiles_username_lower_key');
@@ -122,7 +122,7 @@ describe('UsersService updateProfile', () => {
     const error = await service.updateProfile(subject, profileId, { username: 'sudah_ada' }).catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(UsernameTakenException);
     expect((error as UsernameTakenException).fields).toEqual([
-      { field: 'username', message: 'Nama samaran sudah dipakai.' },
+      { field: 'username', message: 'Username sudah dipakai.' },
     ]);
     expect(JSON.stringify(error)).not.toContain('sudah_ada');
   });
