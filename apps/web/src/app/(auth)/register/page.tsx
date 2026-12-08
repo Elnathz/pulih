@@ -12,8 +12,8 @@ export default function RegisterPage() {
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold tracking-tight">Buat akun Pulih</h1>
         <p className="text-sm text-muted-foreground">
-          Nama samaran yang kamu pilih tampil di Ruang Cerita. Email hanya
-          dipakai untuk masuk dan pemulihan akun.
+          Username yang kamu pilih tampil di Ruang Cerita. Email hanya dipakai
+          untuk masuk dan pemulihan akun.
         </p>
       </div>
 

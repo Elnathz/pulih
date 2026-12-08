@@ -120,7 +120,7 @@ describe("OnboardingFlow (D-025)", () => {
 
     renderWithQueryClient(<OnboardingFlow />);
 
-    const nameInput = await screen.findByLabelText("Nama samaran");
+    const nameInput = await screen.findByLabelText("Username");
     fireEvent.change(nameInput, { target: { value: "langit_biru" } });
     fireEvent.click(screen.getByLabelText(/Saya berusia 18 tahun/));
     fireEvent.click(
@@ -175,7 +175,7 @@ describe("OnboardingFlow (D-025)", () => {
     expect(
       await screen.findByText("Akun belum boleh memakai fitur ini."),
     ).toBeTruthy();
-    expect(screen.queryByLabelText("Nama samaran")).toBeNull();
+    expect(screen.queryByLabelText("Username")).toBeNull();
     expect(
       screen.getByRole("link", { name: "Kirim ulang verifikasi" }).getAttribute("href"),
     ).toBe("/verifikasi-email");
@@ -207,7 +207,7 @@ describe("OnboardingFlow (D-025)", () => {
 
     renderWithQueryClient(<OnboardingFlow />);
 
-    const nameInput = await screen.findByLabelText("Nama samaran");
+    const nameInput = await screen.findByLabelText("Username");
     fireEvent.change(nameInput, { target: { value: "langit_biru" } });
     fireEvent.click(screen.getByLabelText(/Saya berusia 18 tahun/));
     fireEvent.click(
@@ -237,7 +237,7 @@ describe("OnboardingFlow (D-025)", () => {
     renderWithQueryClient(<OnboardingFlow />);
 
     const nameInput = (await screen.findByLabelText(
-      "Nama samaran",
+      "Username",
     )) as HTMLInputElement;
     expect(nameInput.value).toBe("langit_biru");
     // The zone is auto-detected, so no dropdown asks the user to choose again.

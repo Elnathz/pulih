@@ -131,7 +131,7 @@ export function ProfileForm({ userId }: { userId?: string | null }) {
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       <FormField
         id="pseudonym"
-        label="Nama samaran"
+        label="Username"
         error={errors.pseudonym?.message}
         hint="Nama publik di Ruang Cerita dan komentar."
       >
