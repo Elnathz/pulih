@@ -1,0 +1,44 @@
+# Keep Docker build context small and guarantee no secrets enter the image.
+.git
+.github
+.vercel
+.turbo
+.pnpm-store
+node_modules
+**/node_modules
+
+# Build outputs and generated artifacts (rebuilt cleanly inside Linux builder stage)
+**/dist
+**/.next
+**/out
+**/build
+**/coverage
+**/playwright-report
+**/test-results
+**/*.tsbuildinfo
+apps/api/src/generated
+
+# Secrets, environment files, keys, and local dumps (never in image)
+.env
+.env.*
+**/.env
+**/.env.*
+api.env
+**/api.env
+*.pem
+*.key
+*.dump
+*.sql.gz
+*.backup
+private/
+
+# Test, lint, docs, and infra files excluded from application image contexts
+apps/web/vitest.*
+apps/web/eslint.*
+docs/
+graphify-out/
+infra/
+*.md
+*.log
+.DS_Store
+Thumbs.db

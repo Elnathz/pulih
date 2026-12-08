@@ -167,7 +167,8 @@ Aturan lingkungan:
 
 | Resource atau aksi | Guest | User | Partner | Professional | Moderator | Admin |
 |---|---|---|---|---|---|---|
-| Edukasi, Jeda, skrining anonim | R | R | R | R | R | R |
+| Edukasi terbit, Jeda, skrining anonim | R | R | R | R | R | R |
+| Editorial Kenali Judol | Tidak | Kiriman sendiri saat P1 aktif | Hanya lewat role User | Hanya lewat role User | Tidak | Kelola antrean, tinjau naskah yang tidak ikut dikerjakan |
 | Skrining, check-in, dan keuangan sendiri | Tidak | CRUD milik sendiri | Tidak | Tidak (lihat catatan) | Tidak | Tidak |
 | Post komunitas | Tidak bisa menulis | Tulis sendiri, baca yang disetujui | Hanya lewat role User | Hanya lewat role User | Review | Kelola kebijakan |
 | Daftar Karya | Publik terbatas | Baca dan klaim | CRUD pekerjaan sendiri | Tidak | Hanya antrean laporan | Verifikasi pekerjaan |
@@ -203,6 +204,20 @@ Field audit: aktor, aksi, tipe dan ID entitas, status lama dan baru (metadata no
 Yang tidak boleh masuk log: JWT, jurnal, isi pesan, jawaban skrining, utang, dan URL bukti.
 
 Consent dicatat per tujuan dan versi: terms, privasi, simpan skrining opsional, riwayat intervensi opsional, ringkasan untuk partner, dan notifikasi. Penarikan consent menghentikan akses atau pembagian di masa depan. Alur penghapusan harus menilai kewajiban retensi yang sah. Operator tidak punya akses bebas ke data privat.
+
+Maksimal satu consent aktif per pengguna dan tujuan (D-015). Persetujuan eksplisit untuk versi baru menonaktifkan versi lama dan membuat catatan baru dalam satu transaksi; tidak ada persetujuan otomatis. Riwayat tetap tersedia dan audit membedakan pergantian versi dari pencabutan oleh pengguna.
+
+Kode tujuan API adalah `terms`, `privacy`, `screening`, `intervention`, `partner_summary`, dan `notifications` (D-017). API hanya menerima pemberian consent untuk versi terkini yang dikonfigurasi server; versi yang tidak tersedia menghasilkan 503, versi tidak cocok menghasilkan 422. Pencabutan tetap dapat dilakukan tanpa konfigurasi versi saat ini. Ulangan pencabutan mengembalikan waktu sebelumnya tanpa audit baru; catatan yang tidak ada menghasilkan 404.
+
+Onboarding WBS 1.9 (D-025): `GET /me` mengembalikan `409 PROFILE_SETUP_REQUIRED` untuk pemilik token terverifikasi yang belum punya profil dan sudah memverifikasi email. Web melanjutkan ke `POST /me/bootstrap`. Setelah profil dibuat, `GET /me/consent-versions` mengembalikan tujuan, versi, dan URL HTTPS untuk Terms dan Privacy dari `CONSENT_CURRENT_VERSIONS`. Keduanya bisa dibaca dari web sebelum pengguna memberikan consent, dan masing-masing persetujuan diberikan secara eksplisit setelah dokumen ditampilkan atau dapat dibuka. Jika katalog belum lengkap, API mengembalikan 503.
+
+Pencabutan menyertakan `consentId` catatan yang dituju; jika ada catatan aktif lain untuk tujuan yang sama, API mengembalikan 409 agar pencabutan lama tidak mencabut persetujuan baru (D-018). `GET /me/consents` mengembalikan consent aktif milik pengguna. Akses fitur akun mensyaratkan terms dan privacy aktif, dengan pengecualian akses publik, bootstrap, pembacaan profil sendiri untuk setup, dan pengaturan consent (D-019).
+
+Saat memberikan consent, klien membuat UUID `consentId` dan memakai UUID yang sama untuk retry; untuk persetujuan baru setelah pencabutan, klien membuat UUID baru (D-020). Retry pemberian yang sudah dicabut menghasilkan 409 dan tidak mengaktifkan ulang consent.
+
+Setiap `POST /me/consents` juga mewajibkan header `Idempotency-Key` UUID yang berbeda untuk tiap tindakan grant atau revoke; retry tindakan yang sama menggunakan key dan payload yang sama (D-021). Dalam 24 jam, key yang sama dengan payload berbeda menghasilkan 409. Setelah 24 jam key boleh dipakai kembali; `consentId` tetap melindungi catatan lama. Key dan hash request disimpan atomik bersama consent dan audit, tanpa body atau respons tersimpan. Pembersihan key kedaluwarsa berlangsung saat mutasi consent pengguna berikutnya berhasil commit; tanpa aktivitas berhasil, metadata kedaluwarsa belum otomatis dihapus.
+
+Retry grant yang catatannya masih aktif mengembalikan catatan tersebut meskipun konfigurasi versi telah berubah. Jika catatannya telah dicabut, retry grant menghasilkan 409. Retry revoke mengembalikan catatan yang telah dicabut bila belum ada consent baru untuk tujuan tersebut; bila consent baru telah aktif, respons 409 agar klien memuat ulang status. Ini bukan replay buta atas respons lama.
 
 ## 4. Skema database
 
@@ -246,10 +261,10 @@ erDiagram
 
 | Tabel | Kolom (selain id dan timestamp) | Constraint dan indeks |
 |---|---|---|
-| profiles | auth_user_id uuid, username varchar(32), timezone varchar(64), adult_confirmed_at timestamp?, status enum ACTIVE/SUSPENDED/DELETION_PENDING, locale varchar(8) | UQ auth_user_id, UQ lower(username), tidak ada email publik |
+| profiles | auth_user_id uuid, username varchar(32), timezone varchar(64), adult_confirmed_at timestamp?, status enum ACTIVE/SUSPENDED/DELETION_PENDING, locale varchar(8) | UQ auth_user_id, FK auth.users ON DELETE RESTRICT, UQ lower(username), tidak ada email publik |
 | roles | code varchar(32), label varchar(80) | UQ code |
 | user_roles | user_id uuid FK profiles, role_id uuid FK roles, granted_by uuid? | PK user_id+role_id |
-| consents | user_id FK, purpose varchar, version varchar, granted_at timestamp, revoked_at timestamp? | Indeks user_id, purpose, granted_at |
+| consents | user_id FK, purpose varchar, version varchar, granted_at timestamp, revoked_at timestamp? | Indeks user_id, purpose, granted_at; partial unique user_id+purpose untuk revoked_at IS NULL (D-015, implementasi WBS 1.8) |
 | audit_logs | actor_id FK?, action varchar, entity_type varchar, entity_id uuid?, request_id uuid, metadata jsonb, occurred_at timestamp | Append-only untuk role aplikasi, indeks entity, tipe, waktu |
 | feature_flags | key varchar, enabled bool, environment varchar, config jsonb | UQ key+environment, perubahan diaudit |
 | idempotency_keys | user_id FK, operation varchar, key uuid, request_hash varchar, resource_id uuid?, result_status int, expires_at timestamp | UQ user+operation+key, tidak menyimpan response sensitif |
@@ -261,17 +276,19 @@ erDiagram
 | Tabel | Kolom | Constraint dan indeks |
 |---|---|---|
 | article_categories | slug varchar, name varchar | UQ slug |
-| articles | category_id FK, slug varchar, title varchar, body text, source_urls jsonb, author_id FK, reviewer_id FK?, reviewed_at timestamp?, status enum, published_at timestamp? | UQ slug, indeks status dan published_at, markdown disanitasi |
+| articles | category_id FK, kind INTERNAL/EXTERNAL (COMMUNITY di P1), slug varchar, title varchar, summary text, body text, sources jsonb, author_id FK, editorial_reviewer_id FK?, requires_clinical_review bool, review_reason varchar?, reviewed_at timestamp?, status enum, revision int, published_at timestamp? | UQ slug, indeks status dan (published_at, id), sumber berisi judul/penerbit/URL, isi menolak HTML mentah dan tautan yang disisipkan di naskah |
+| article_editors | article_id FK, editor_id FK | PK article_id+editor_id, catat admin yang mengubah substansi naskah |
+| article_decision_reasons | article_id FK, revision int, reason varchar | PK article_id+revision, privat dan append-only untuk runtime |
 | article_bookmarks | user_id FK, article_id FK | PK user_id+article_id |
 | screening_instruments | code varchar, version varchar, locale varchar, schema jsonb, scoring_config jsonb, approved_at timestamp?, source_url text, status enum | UQ code, version, locale. Immutable setelah terbit |
 | screening_attempts | user_id FK, instrument_id FK, score_ciphertext text?, interpretation_code text?, completed_at timestamp, consent_id FK | Hanya personal yang opt-in. Indeks user_id, completed_at. Guest tidak punya baris |
 | recovery_profiles | user_id FK, reasons_ciphertext text?, triggers jsonb, preferred_actions jsonb, started_on date?, hide_streak bool | UQ user_id, privat |
 | recovery_plans | user_id FK, version int, plan_json jsonb (enkripsi bagian sensitif), status ACTIVE/ARCHIVED, accepted_at timestamp | UQ user_id+version, partial UQ untuk plan aktif |
-| daily_checkins | user_id FK, local_date date, timezone_at_entry varchar, gambling_status enum NO/YES/SKIP, urge_level smallint?, triggers jsonb?, note_ciphertext text?, revision int | UQ user_id+local_date, CHECK urge 0 sampai 10, indeks user_id dan local_date desc |
-| milestones | code varchar, threshold int, basis enum CHECKIN_COUNT, label varchar, enabled bool | UQ code, threshold positif |
+| daily_checkins | user_id FK, local_date date, timezone_at_entry varchar, gambling_status enum NO/YES/SKIP, urge_level smallint?, triggers CheckinTrigger[], note_ciphertext text?, revision int | UQ dan indeks user_id+local_date, CHECK urge 0 sampai 10, maksimal lima pemicu, revision positif |
+| milestones | code varchar, threshold int untuk jumlah check-in, label varchar, enabled bool | UQ code, threshold positif |
 | user_milestones | user_id FK, milestone_id FK, unlocked_at timestamp | PK user_id+milestone_id, tidak pernah dicabut karena kekambuhan |
-| intervention_templates | trigger_code varchar, version int, steps_json jsonb, reviewed_at timestamp?, source_url text, status enum | UQ trigger_code+version, hanya yang disetujui |
-| intervention_sessions | user_id FK, template_id FK, trigger_code varchar, before_level smallint?, after_level smallint?, chosen_actions jsonb, consent_id FK, completed_at timestamp? | Opsional, hanya pemilik, cek 0 sampai 10 |
+| intervention_templates | trigger_code CheckinTrigger, version int, title varchar, steps_json jsonb, support_options_json jsonb, high_distress_threshold smallint, clinical_reviewed bool, reviewed_at timestamp?, source_url text, status enum | UQ trigger_code+version, partial UQ satu status APPROVED per trigger_code, CHECK source_url HTTPS dan clinical_reviewed butuh reviewed_at (D-026) |
+| intervention_sessions | user_id FK, template_id FK, trigger_code CheckinTrigger, before_level smallint?, after_level smallint?, chosen_actions jsonb, skipped_steps bool, ready_for_karya bool, consent_id FK, completed_at timestamp?, created_at timestamp | Opsional dengan consent `intervention` aktif, hanya pemilik, cek level 0 sampai 10, indeks `(user_id, created_at, id)` |
 
 Aturan data skrining:
 
@@ -293,8 +310,8 @@ Aturan data skrining:
 | bookmarks | user_id FK, post_id FK | PK user_id+post_id |
 | user_blocks | blocker_id FK, blocked_id FK, created_at | PK pasangan, CHECK ID berbeda |
 | content_reports | reporter_id FK, post_id FK?, comment_id FK?, message_id FK?, reason_code, note_ciphertext?, status enum | Tepat satu target, indeks status dan created_at |
-| moderation_actions | moderator_id FK, report_id FK?, target_type, target_id uuid, decision enum, reason_code, created_at | Indeks target_type dan target_id, diaudit |
-| sanctions | user_id FK, action enum WARN/SUSPEND, reason_code, starts_at, ends_at?, revoked_at? | Indeks user_id dan ends_at |
+| moderation_actions | moderator_id FK, report_id FK?, target_type enum POST/COMMENT, target_id uuid, decision enum APPROVE/HOLD/REJECT/REMOVE, reason_code, note?, created_at | Indeks target_type+target_id+created_at, append-only runtime (`SELECT, INSERT`), diaudit |
+| sanctions | user_id FK, issued_by FK?, revoked_by FK?, action enum WARN/SUSPEND, reason_code, starts_at, ends_at?, revoked_at? | Indeks user_id, action, ends_at |
 
 Ketentuan feed:
 
@@ -306,17 +323,17 @@ Ketentuan feed:
 
 | Tabel | Kolom | Constraint dan indeks |
 |---|---|---|
-| partners | owner_id FK profiles, display_name, status PENDING/VERIFIED/SUSPENDED, verified_by FK?, verified_at? | Indeks owner_id dan status |
-| skills | code varchar, name varchar | UQ code |
-| user_skills | user_id FK, skill_id FK, level smallint, verified_at?, verifier_id FK? | PK user_id+skill_id, level 1 sampai 4 |
-| jobs | partner_id FK, title, description, instructions, deliverable_type, acceptance_criteria, reward_idr bigint, quota int, claimed_count int default 0, deadline_at timestamp, revision_limit int, funding_status enum, status DRAFT/REVIEW/OPEN/CLOSED/CANCELLED, demo_only bool | CHECK reward >= 0, quota > 0, 0 <= claimed <= quota. Indeks status dan deadline_at |
+| partners | owner_id FK profiles (UQ), display_name, description, demo_only bool, status PENDING/VERIFIED/SUSPENDED, verified_by FK?, verified_at?, review_reason_code? | Indeks `(status, created_at DESC, id DESC)` |
+| skills | code varchar, name varchar, active bool | UQ code, seed 6 kompetensi dasar |
+| user_skills | user_id FK, skill_id FK, level smallint, verified_at?, verifier_id FK? | PK user_id+skill_id, level 1 sampai 4 (P1) |
+| jobs | partner_id FK, title, description, instructions, deliverable_type enum, acceptance_criteria, estimated_minutes int, reward_idr bigint, quota int, claimed_count int default 0, deadline_at timestamp, revision_limit int, payment_commitment text, funding_status enum UNFUNDED/SANDBOX_FUNDED/CONFIRMED, status DRAFT/REVIEW/OPEN/CLOSED/CANCELLED, demo_only bool, revision int, reviewed_by FK?, reviewed_at?, review_reason_code?, review_note? | CHECK reward >= 0, quota 1–1000, 0 <= claimed <= quota, revision_limit 0–5. Indeks `(status, deadline_at, id)` dan `(partner_id, created_at DESC, id DESC)` |
 | job_skill_requirements | job_id FK, skill_id FK, min_level int | PK job_id+skill_id |
-| job_assignments | job_id FK, worker_id FK, status enum, reward_snapshot bigint, deadline_snapshot timestamp, criteria_snapshot text, revision_limit_snapshot int, revisions_used int, assigned_at timestamp, expires_at timestamp? | UQ job_id+worker_id, indeks worker_id dan status, tidak ada klaim ulang di MVP |
-| job_submissions | assignment_id FK, version int, text_body text?, submitted_at timestamp | UQ assignment_id+version, append-only |
-| job_submission_files | submission_id FK, object_key text, mime varchar, size_bytes bigint | UQ object_key, privat |
-| job_reviews | submission_id FK, reviewer_id FK, decision APPROVE/REVISE/REJECT, reason text?, created_at | UQ submission_id, alasan wajib jika revise atau reject |
-| job_payments | assignment_id FK, amount_idr bigint, status AWAITING/PROOF_SUBMITTED/CONFIRMED/DISPUTED, proof_object_key text?, paid_claimed_at?, confirmed_at?, payer_id FK?, receiver_id FK | UQ assignment_id, snapshot nominal dicek di service |
-| job_disputes | assignment_id FK, opened_by FK, reason text, status OPEN/RESOLVED, resolution text?, resolved_by FK? | Partial UQ assignment_id WHERE status = 'OPEN' |
+| job_assignments | job_id FK, worker_id FK, status JobAssignmentStatus, title_snapshot, instructions_snapshot, deliverable_type_snapshot, criteria_snapshot, reward_snapshot bigint, deadline_snapshot timestamp, revision_limit_snapshot int, payment_commitment_snapshot, demo_only_snapshot bool, funding_status_snapshot, revisions_used int, assigned_at timestamp, started_at timestamp?, expires_at timestamp? | UQ `(job_id, worker_id)`, indeks `(worker_id, status, assigned_at DESC, id DESC)` dan `(job_id, status, assigned_at DESC, id DESC)`, tanpa `DELETE` runtime |
+| job_submissions | assignment_id FK, version int, text_body text?, submitted_at timestamp | UQ `(assignment_id, version)`, CHECK `version > 0`, append-only (`SELECT, INSERT` runtime) |
+| job_submission_files | submission_id FK, object_key text, mime varchar(120), size_bytes bigint | UQ `object_key`, CHECK `size_bytes` 1–25 MiB, prefix privat `karya/assignments/<id>/submissions/`, append-only |
+| job_reviews | submission_id FK, reviewer_id FK, decision APPROVE/REVISE/REJECT, reason text?, created_at | UQ `submission_id`, CHECK alasan wajib 5–1000 karakter jika `REVISE`/`REJECT`, append-only |
+| job_payments | assignment_id FK, amount_idr bigint, status AWAITING/PROOF_SUBMITTED/CONFIRMED/DISPUTED, proof_object_key text?, paid_claimed_at?, confirmed_at?, payer_id FK?, receiver_id FK, created_at, updated_at | UQ `assignment_id`, CHECK `amount_idr >= 0`, dibuat atomik saat `APPROVE -> AWAITING_PAYMENT`, tanpa `DELETE` runtime |
+| job_disputes | assignment_id FK, opened_by FK, previous_status JobAssignmentStatus, reason text, status OPEN/RESOLVED, resolution text?, resolved_by FK?, resolved_at?, created_at, updated_at | Partial UQ `assignment_id WHERE status = 'OPEN'`, CHECK konsistensi resolusi `OPEN`/`RESOLVED`, indeks antrean FIFO `(status, created_at, id)`, tanpa `DELETE` runtime |
 | job_status_events | assignment_id FK, actor_id FK?, from_status, to_status, reason_code, created_at | Append-only, indeks assignment_id dan created_at |
 
 Aturan kuota dan pendanaan:
@@ -330,12 +347,12 @@ Aturan kuota dan pendanaan:
 
 | Tabel | Kolom | Constraint dan indeks |
 |---|---|---|
-| transaction_categories | user_id FK?, code, label, direction INCOME/EXPENSE | UQ kode sistem atau user+kode, kategori di-seed |
-| transactions | user_id FK, category_id FK, direction, amount_idr bigint, occurred_on date, note_ciphertext text?, source_type MANUAL/KARYA/DEBT, source_id uuid?, voided_at timestamp?, replacement_of uuid? | amount > 0, partial UQ user_id+source_type+source_id bila tidak null, indeks user_id dan occurred_on |
-| debts | user_id FK, creditor_alias_ciphertext, initial_amount_idr bigint, outstanding_idr bigint, interest_bps int?, fees_idr bigint?, due_on date?, status ACTIVE/PAID | Nominal >= 0, tanpa kredensial atau nomor rekening asli |
-| debt_payments | debt_id FK, transaction_id FK, principal_idr bigint, interest_idr bigint, fee_idr bigint, paid_on date | UQ transaction_id, nominal >= 0, pembayaran utang dan transaksi atomik |
-| financial_goals | user_id FK, name varchar, target_idr bigint, status ACTIVE/ARCHIVED | target > 0 |
-| goal_allocations | goal_id FK, user_id FK, amount_idr bigint, allocated_on date, voided_at? | amount > 0, indeks goal_id dan tanggal, bukan saldo bank |
+| transaction_categories | user_id FK?, code varchar(48), label varchar(80), direction INCOME/EXPENSE, is_gambling_related bool, active bool, created_at | Partial UQ `(code)` untuk sistem (`user_id IS NULL`) dan `(user_id, code)` untuk pengguna, seed 10 kategori sistem (termasuk `GAMBLING_LOSS` privat), `SELECT, INSERT` runtime |
+| transactions | user_id FK, category_id FK, direction INCOME/EXPENSE, amount_idr bigint, occurred_on date, note_ciphertext text?, source_type MANUAL/KARYA/DEBT, source_id uuid?, voided_at timestamp?, void_reason varchar(250)?, replacement_of uuid?, created_at, updated_at | CHECK `amount_idr > 0`, konsistensi `voided_at`/`void_reason`, `replacement_of <> id`; partial UQ `(user_id, source_type, source_id) WHERE source_id IS NOT NULL AND voided_at IS NULL` & `(replacement_of) WHERE replacement_of IS NOT NULL`; indeks `(user_id, occurred_on DESC, created_at DESC, id DESC)` dan `(user_id, voided_at, occurred_on)`; tanpa `DELETE` runtime |
+| debts | user_id FK, creditor_alias_ciphertext text, initial_amount_idr bigint, outstanding_idr bigint, interest_bps int?, fees_idr bigint?, due_on date?, status ACTIVE/PAID, created_at, updated_at | CHECK `initial_amount_idr > 0`, `0 <= outstanding <= initial`, konsistensi `status`/`outstanding`, tanpa kredensial/nomor rekening asli, indeks `(user_id, status, due_on, id)`, tanpa `DELETE` runtime |
+| debt_payments | debt_id FK, transaction_id FK, principal_idr bigint, interest_idr bigint, fee_idr bigint, paid_on date, voided_at?, void_reason?, created_at | UQ `transaction_id`, semua nominal `>= 0`, total `> 0`, pembayaran & transaksi atomik, reversal hitung ulang di bawah lock, tanpa `DELETE` runtime |
+| financial_goals | user_id FK, name varchar(80), target_idr bigint, status ACTIVE/ARCHIVED, created_at, updated_at | CHECK `target_idr > 0`, indeks `(user_id, status, created_at DESC, id DESC)`, tanpa `DELETE` runtime |
+| goal_allocations | goal_id FK, user_id FK, amount_idr bigint, allocated_on date, voided_at?, void_reason?, created_at | CHECK `amount_idr > 0`, indeks `(goal_id, allocated_on DESC, created_at DESC, id DESC)`, terpisah dari transaksi pengeluaran, bukan saldo bank, tanpa `DELETE` runtime |
 | payday_plans | user_id FK, period date, income_idr bigint, status DRAFT/ACTIVE/COMPLETE | UQ user_id+period, P1 |
 | payday_items | plan_id FK, category varchar, amount_idr bigint, confirmed_at? | amount >= 0, P1 |
 
@@ -351,7 +368,7 @@ Aturan perhitungan data:
 | Tabel | Kolom | Constraint dan indeks |
 |---|---|---|
 | professionals | user_id FK, display_name, category enum, credential_status, specialties jsonb, active bool, verified_at? | UQ user_id, verifikasi privat |
-| professional_verifications | professional_id FK, document_key text, reviewer_id FK?, status, checked_at? | Privat, tidak ada scan kredensial publik |
+| professional_verifications | professional_id FK, credential_kind, credential_reference, issuer, practice_scope?, practice_location?, document_key text?, reviewer_id FK?, status, checked_at?, valid_until? | Privat. Mulai dari pengecekan sumber resmi. Simpan object key hanya jika dokumen harus diunggah |
 | availability_slots | professional_id FK, starts_at timestamp, ends_at timestamp, status OPEN/HELD/BOOKED/CLOSED | CHECK starts < ends, indeks professional dan start, exclusion untuk slot yang tumpang tindih bila memungkinkan |
 | appointments | slot_id FK, user_id FK, status REQUESTED/CONFIRMED/COMPLETED/REJECTED/CANCELLED/NO_SHOW, requested_at, expires_at?, session_link_ciphertext?, supersedes_id FK? | Partial UQ slot_id WHERE status IN ('REQUESTED','CONFIRMED'), indeks user_id dan status |
 | appointment_consents | appointment_id FK, user_id FK, purpose, granted_at, revoked_at? | Indeks appointment_id, berbagi bersifat opsional dan eksplisit |
@@ -400,12 +417,15 @@ Aturan streak:
 - Baris berstatus SKIP tetap dihitung sebagai check-in, tetapi memutus streak bebas judi yang terkonfirmasi.
 - Koreksi mundur boleh sampai 7 hari dan agregat dihitung ulang. Streak tidak boleh dibuat-buat.
 - Hitungan milestone adalah jumlah `local_date` berbeda yang punya check-in diterima. Ambang dibuka dengan `INSERT ... ON CONFLICT DO NOTHING`. Status klinis tidak pernah dipakai untuk membuka uang.
-- Perubahan zona waktu hanya berlaku untuk check-in berikutnya. `local_date` yang tersimpan tidak berubah kecuali ada koreksi yang ditinjau. Penyalahgunaan zona waktu tidak terkait imbalan uang.
+- Zona waktu profil menentukan hari ini. Koreksi check-in mempertahankan `local_date` dan `timezone_at_entry` yang sudah tersimpan. Jumlah total dan milestone memakai seluruh check-in yang pernah diterima.
+- Ringkasan memakai `asOfDate` sebagai tanggal akhir hitungan streak. `emptyDays` menghitung tanggal kosong antara check-in pertama dan `asOfDate`. `todayProvisional` menandai hari ini yang belum diisi.
+- Catatan opsional dienkripsi dengan AES-256-GCM dan kunci acak per catatan. API memakai `APP_ENCRYPTION_KEY` dan `KEY_VERSION` yang stabil. Sebelum rotasi, siapkan dan uji migrasi yang membungkus ulang kunci catatan, simpan cadangan terenkripsi dan kunci lama, lalu hentikan penulisan sampai key idempotensi terakhir kedaluwarsa (24 jam). Ganti konfigurasi setelah data lama lolos verifikasi baca dengan kunci baru. Pertahankan kunci lama selama masa pemulihan cadangan.
 
 ```
-checkIn(user, localDate, dto):
- verifikasi pemilik, localDate dalam [today-7, today], validasi dto
- transaksi: upsert unique(user, date), naikkan revision
+checkIn(user, localDate, dto, idempotencyKey):
+ transaksi: kunci profil pemilik dan cek ulang akses
+ cek ulangan key, lalu validasi localDate dalam [today-7, today] untuk mutasi baru
+ revision 0 membuat check-in, revision yang cocok mengoreksi isi dan menaikkan revision
  hitung distinct date, buat milestone baru sekali saja
  kembalikan ringkasan yang dihitung dari baris tersimpan
 ```
@@ -478,7 +498,7 @@ Aturan setelah update:
 - Tidak ada preview tautan dan tidak ada gambar di konten.
 - Akun yang disuspend tidak bisa menulis, tetapi tetap bisa membaca pemulihan dan bantuan miliknya.
 - Laporan penyalahgunaan dari chat pekerjaan hanya menampilkan konteks minimal kepada reviewer yang ditugaskan. Tidak ada review chat klinis secara umum.
-- Kill switch mematikan posting bila tidak ada moderator yang bertugas.
+- Kill switch mematikan posting dan komentar baru bila tidak ada moderator yang bertugas (`pulih_private.feature_flags` key `community_write_enabled`, environment `default`, nilai awal `false` fail-closed). Saat mati, `POST/PATCH /community/posts` dan `POST /community/posts/:id/comments` mengembalikan `503 COMMUNITY_WRITE_DISABLED`, sedangkan baca feed, kiriman sendiri, hapus kiriman sendiri, dukungan, bookmark, block, dan laporan tetap aktif. Frontend membaca statusnya lewat `GET /community/status`.
 
 ### 5.5 Booking dan komunikasi (F06, F13)
 
@@ -489,7 +509,13 @@ Booking:
 - Konfirmasi mengubah ke BOOKED. Penolakan, pembatalan, atau request kedaluwarsa mengembalikan slot ke OPEN jika masih di masa depan, selain itu CLOSED.
 - Jadwal ulang bersifat atomik: reservasi slot baru, batalkan appointment lama, buat penerus dengan `supersedes_id`. Semua di-rollback jika slot baru tidak tersedia.
 - Appointment yang sudah lewat ditandai completed atau no-show secara eksplisit, tanpa ketersediaan palsu.
-- User harus melihat ketentuan dan cakupan layanan penyedia. Tidak ada pembayaran di MVP.
+- User harus melihat ketentuan dan cakupan layanan penyedia. Booking P1 tetap nonaktif sampai verifikasi profesional, persetujuan operasional, dan prosedur privasi siap. Direktori P0 dapat digunakan tanpa login.
+
+Rancangan pilot F06 (usulan P1):
+
+- Jenis slot perkenalan gratis dan layanan berbayar dibedakan. Rencana awal perkenalan sekitar 15 menit, 0–5 slot individu per profesional per bulan, sesuai pilihan profesional. Angka itu parameter pilot. Jika batas disetujui, backend memvalidasi kuota saat slot gratis dibuat. Sesi berbayar perlu booking terpisah dengan durasi dan tarif terlihat sebelum pemesanan. Pulih tidak menagih atau memproses pembayaran.
+- Admin yang ditugaskan memeriksa identitas, status registrasi atau izin, cakupan, lokasi praktik, spesialisasi bila diperlukan, dan afiliasi penyedia sesuai profesi. Tinjau ulang ketika izin kedaluwarsa, dicabut, atau tempat/cakupan praktik berubah. Tahan slot dan booking baru saat verifikasi belum memadai. Tandai kasus dengan appointment berjalan untuk tindak lanjut operasional.
+- Bukti unggahan hanya bila pengecekan resmi belum cukup, lewat penyimpanan privat dan akses berumur pendek untuk verifikator yang ditugaskan. Catat keputusan dan waktu review di audit tanpa nomor izin, file, atau URL akses. Tetapkan retensi dan penghapusan sebelum menerima dokumen sungguhan. Profil publik hanya memuat data profil dan tanggal verifikasi yang aman.
 
 Conversation:
 
@@ -519,7 +545,15 @@ Pengamanan socket:
 - FORWARDED butuh konfirmasi atau referensi nyata, atau laporan mandiri yang terdokumentasi dan diberi label berbeda. Jangan mengklaim sebuah situs terblokir tanpa bukti eksternal.
 - Guest menerima token pelacakan buram sekali saja. Hash disimpan dan brute force dibatasi. Laporan lain tidak pernah terungkap.
 - Ringkasan ekspor memuat target hanya sebagai teks yang tidak bisa diklik untuk pengajuan resmi. Target tidak pernah dibuka atau dipindai.
-- Publikasi edukasi butuh reviewer dan sumber. Draft tidak pernah publik. Konten publik yang disetujui boleh di-cache dengan TTL pendek dan invalidasi.
+
+#### Alur editorial Kenali Judol (WBS 2.1)
+
+- Admin membuat draft `INTERNAL` (artikel Pulih) atau `EXTERNAL` (ringkasan orisinal atas sumber luar). Keduanya pakai kategori, judul, ringkasan, isi, dan setidaknya satu referensi. Untuk `EXTERNAL`, sumber utama memuat judul, penerbit, dan URL HTTPS asli. Saat review, periksa atribusi, sumber, tautan, dan potensi promosi. API tidak mengambil isi URL. Publikasi ulang penuh perlu izin dan berada di luar cakupan kurasi ini.
+- Alur status: `DRAFT` atau `REVISION_REQUIRED` → `PENDING_REVIEW` saat dikirim. Admin yang berwenang dapat memberi keputusan `REVISION_REQUIRED` atau `REJECTED` dengan alasan. `PENDING_REVIEW` → `PUBLISHED` menggabungkan persetujuan dan publikasi dalam satu transaksi. `PUBLISHED` → `ARCHIVED` menyembunyikan artikel dan dicatat dengan alasan. Kiriman yang sedang ditinjau tidak bisa diedit.
+- Publish memerlukan admin berbeda dari penulis dan seluruh admin yang tercatat mengedit substansi naskah itu. Panduan klinis memerlukan bukti tinjauan profesional sesuai lingkup dan revisi yang dipublikasikan. Publish memeriksa gerbang ini di server, memakai kondisi status dan revisi yang ditinjau, lalu mencatat reviewer, waktu, dan audit dalam transaksi yang sama. Konflik karena keputusan bersamaan atau revisi usang menghasilkan 409.
+- Implementasi awal WBS 2.1 menahan artikel yang ditandai memerlukan tinjauan klinis. Sebelum publish, admin reviewer juga harus mengonfirmasi secara eksplisit bahwa revisi itu tidak mengandung panduan klinis. Tampilkan isi sebagai teks atau Markdown aman. Hanya URL sumber yang sudah ditinjau tersedia sebagai tautan. Riwayat alasan per revisi tersimpan di data editorial privat. Audit menyimpan perubahan status dan revisi, tanpa isi naskah atau teks alasan.
+- Slug publik unik dan stabil. Untuk perubahan substansi setelah terbit, siapkan draft pengganti dan tinjau ulang. Artikel lama dapat diarsipkan segera bila membahayakan pembaca atau privasi. Admin yang membuka antrean menerima catatan internal. DTO publik hanya memuat konten `PUBLISHED` dengan kredit yang boleh ditampilkan, tanpa ID internal penulis atau reviewer. Detail nonpublik mengembalikan 404. Daftar publik memakai filter kategori, pencarian judul, dan cursor berurutan stabil `(published_at, id)`. Cache publik ber-TTL pendek boleh digunakan dengan invalidasi saat publish atau archive.
+- P1 `COMMUNITY` memakai antrean editorial yang sama setelah kapasitas, pedoman moderasi, dan penanganan privasi siap. Gunakan role `USER` dan `ADMIN` yang sudah ada. Pengguna terverifikasi hanya bisa mengelola dan melihat status kiriman sendiri. Nama samaran tampil jika penulis memilihnya. Catatan review tidak tampil di publik. Kontrak kiriman, UI, dan unggahan media ditetapkan di pekerjaan P1.
 
 ## 6. Kontrak API
 
@@ -542,66 +576,91 @@ Path relatif terhadap `/api/v1`.
 |---|---|---|
 | GET /health | Publik | Liveness saja, tanpa secret |
 | GET /ready | Ops terbatas | Kesehatan DB, status 200 atau 503 |
-| POST /me/bootstrap | Auth | username, adultConsent, timezone, hasilnya profil. Idempotent |
-| GET /me | Auth | Profil sendiri beserta role dan flag |
+| POST /me/bootstrap | Auth | username, adultConsent, timezone, hasilnya profil. Ulangan dengan data sama mengembalikan profil; data berbeda menghasilkan 409 (D-016) |
+| GET /me | Auth | Profil sendiri beserta role dan flag. 409 PROFILE_SETUP_REQUIRED jika email sudah terverifikasi dan profil belum dibuat |
 | PATCH /me | User | Hanya field dalam allowlist |
-| POST /me/consents | User | purpose, version, granted, hasilnya catatan |
+| GET /me/consents | User | Daftar consent aktif milik pengguna, termasuk ID untuk pencabutan |
+| GET /me/consent-versions | User dengan profil | Daftar `purpose`, `version`, dan `documentUrl` untuk Terms dan Privacy. Tersedia sebelum consent aktif. 503 bila dokumen wajib belum lengkap |
+| GET /me/optional-consent-versions | User dengan profil | Daftar `purpose`, `version`, dan `documentUrl?` untuk tujuan opsional (`screening`, `intervention`, `partner_summary`, `notifications`) yang dikonfigurasi di `CONSENT_CURRENT_VERSIONS`. Mengembalikan `[]` jika belum disetel; terpisah dari `/me/consent-versions` agar tidak memblokir onboarding wajib |
+| POST /me/consents | User | Header Idempotency-Key dan body purpose, version, granted, consentId; hasilnya catatan |
 | POST /me/export | User | Permintaan ekspor milik sendiri, butuh reauth baru |
 | POST /me/deletion | User | Permintaan penghapusan, butuh reauth baru |
-| GET /education/articles | Guest | category, search, cursor, hasilnya daftar terbit |
-| GET /education/articles/:slug | Guest | Detail yang disetujui |
-| POST dan PATCH /admin/articles | Admin | Draft dan edit. Aksi publish terpisah |
-| POST /admin/articles/:id/publish | Admin | Gerbang review dan sumber |
-| GET /screening/instruments/current | Guest | Hanya versi yang disetujui, respons tidak di-log |
-| POST /screening/attempts | User | version, answers (transien), saveConsent, hasilnya skor |
-| GET /screening/attempts | User | Hasil minimal milik sendiri |
+| GET /education/categories | Guest | Daftar kategori artikel yang diisi pada migrasi |
+| GET /education/articles | Guest | category, search (judul), cursor, limit maksimal 50. Hanya ringkasan artikel terbit |
+| GET /education/articles/:slug | Guest | Detail artikel terbit dan sumber. Artikel nonpublik 404 |
+| GET /admin/articles dan GET /admin/articles/:id | Admin | Antrean berdasarkan status dan detail editorial, termasuk maksimal 20 alasan keputusan terbaru |
+| POST /admin/articles dan PATCH /admin/articles/:id | Admin | Buat draft atau edit naskah draft/perlu revisi. Edit membawa revisi terkini |
+| POST /admin/articles/:id/submit-review | Admin | Ajukan naskah draft/perlu revisi dengan sumber dan revisi terkini |
+| POST /admin/articles/:id/review | Admin reviewer | Minta revisi atau tolak naskah berdasarkan revisi dan alasan |
+| POST /admin/articles/:id/publish | Admin reviewer | Body `revision` dan `confirmNoClinicalGuidance: true`. Setujui dan terbitkan revisi yang lolos gerbang sumber dan tinjauan secara atomik |
+| POST /admin/articles/:id/archive | Admin | Arsipkan artikel terbit dengan alasan dan revisi terkini |
+| GET /screening/instruments/current | Guest | Tahap A (sebelum Gate G02 terpenuhi): mengembalikan `{ mode: "REFLECTION_ONLY" }` dengan `no-store` tanpa membaca DB atau skor klinis. Setelah G02 disetujui, hanya mengembalikan versi instrumen yang disetujui; respons tidak di-log |
+| POST /screening/attempts | User | Belum dibuka sebelum Gate G02 (`404`). Setelah G02: `version`, `answers` (transien), pilihan simpan eksplisit, consent `screening` aktif, `Idempotency-Key`, hasilnya skor minimal terenkripsi |
+| GET /screening/attempts | User | Belum dibuka sebelum Gate G02 (`404`). Setelah G02: hasil minimal milik sendiri dengan paginasi cursor dan `no-store` |
 | GET dan PATCH /recovery/profile | User | Preferensi dan pemicu |
 | GET /recovery/plan | User | Versi saat ini |
 | POST /recovery/plans | User | Konfirmasi versi baru |
-| PUT /recovery/checkins/:localDate | User | status, urge?, triggers?, revision, hasilnya ringkasan |
-| GET /recovery/checkins | User | from, to, hasilnya kalender |
-| GET /recovery/summary | User | Hitungan, streak, milestone |
-| GET /interventions/templates | Guest | Template yang disetujui, ada fallback statis |
-| POST /interventions/sessions | User | trigger, template, feedback, consent, hasilnya catatan opsional |
-| GET /dashboard | User | Metrik agregat dan tindakan |
-| GET /community/posts | User | cursor, circle, hasilnya feed yang disetujui dan terlihat |
-| POST /community/posts | User | body, category, hasilnya pending |
-| PATCH dan DELETE /community/posts/:id | Pemilik | Edit lalu review ulang, atau hapus |
-| POST /community/posts/:id/comments | User | body, parentId?, hasilnya pending |
-| PUT dan DELETE /community/posts/:id/support | User | Toggle dukungan yang idempotent |
-| PUT dan DELETE /community/posts/:id/bookmark | User | Bookmark milik sendiri |
-| PUT dan DELETE /community/blocks/:userId | User | Block atau unblock |
-| POST /community/reports | User | target type dan id, reason, masuk antrean |
+| PUT /recovery/checkins/:localDate | User aktif, pemilik | `Idempotency-Key` UUID, `gamblingStatus`, `urgeLevel?`, `triggers?`, `note?`, `revision`. Respons berisi tanggal, revision, dan ringkasan saat ini (termasuk `milestones` terstruktur) |
+| GET /recovery/checkins | User, pemilik | `from` dan `to` inklusif, maksimal 93 hari. Respons berisi check-in yang tersimpan. Tanggal tanpa entri berarti belum diisi |
+| GET /recovery/summary | User, pemilik | Hitungan, dua streak, dan daftar milestone terstruktur (`code`, `threshold`, `label`, `unlockedAt`) |
+| GET /interventions/templates | Guest | Query opsional `trigger` dan `urgeLevel` (0–10). Template `APPROVED` berversi dengan penanda `NON_CLINICAL_SELF_HELP`, `clinicalReviewed`, dan rujukan krisis selalu tersedia (D-026); ada fallback statis di web |
+| POST /interventions/sessions | User aktif, pemilik | Header `Idempotency-Key` UUID; mensyaratkan consent `intervention` aktif di database. Body `templateId`, `triggerCode`, `beforeLevel?`, `afterLevel?`, `chosenActions`, `skippedSteps?`, `readyForKarya?`, `completed?` |
+| GET /interventions/sessions | User, pemilik | Riwayat sesi Jeda milik sendiri dengan paginasi cursor `(createdAt, id)` maksimal 50 dan `no-store` |
+| GET /dashboard | User aktif, pemilik | Query opsional `windowDays` (`7`, `30`, `60`, `90`, default `30`). Agregasi `recovery` (sama dengan `/recovery/summary` plus `todayStatus` dan `recentRelapseDate`), `triggerPattern` (min 7 check-in berpemicu dalam `windowDays`), `jeda`, modul `karya`/`finance`/`consultation` bertanda `available: false` sampai siap, `crisisReferral`, dan `actions` deterministik dengan `reasonCode`/`source`/`updatedAt` (`D-028`, `no-store`) |
+| GET /community/status | User | Status kill switch (`writeEnabled`) dan pembatasan tulis (`suspendedUntil`) untuk banner mode baca-saja di UI (`no-store`) |
+| GET /community/posts | User | Query `category?`, `bookmarkedOnly?`, `cursor?`, `limit` (1–50, default 20). Hanya post `APPROVED` yang tidak terblokir dua arah, urutan kronologis `(createdAt DESC, id DESC)` |
+| GET /community/posts/mine | User | Daftar kiriman milik sendiri (`PENDING`, `APPROVED`, `REJECTED`, `REMOVED`) dengan paginasi cursor agar penulis bisa memantau status moderasi |
+| GET /community/posts/:id | User | Detail post `APPROVED` (atau milik sendiri) yang tidak terblokir dua arah; selain itu `404` |
+| POST /community/posts | User aktif | Header `Idempotency-Key` UUID, body `category`, `body` (1–1000). Cek kill switch (`503 COMMUNITY_WRITE_DISABLED`), suspend (`403`), rate limit 5/10 menit (`429`), filter NFKC/URL/kontak/promo (`422`), hasilnya `PENDING` |
+| PATCH dan DELETE /community/posts/:id | Pemilik | Edit membawa `revision` + `body` (+ `category?`), cek kill switch/suspend/filter, mengembalikan ke `PENDING`. Delete mengubah status menjadi `REMOVED` (soft-remove) |
+| GET /community/posts/:id/comments | User | Daftar komentar `APPROVED` (tidak terblokir dua arah) berurutan kronologis `(createdAt ASC, id ASC)` dengan paginasi cursor |
+| POST /community/posts/:id/comments | User aktif | Header `Idempotency-Key` UUID, body `body` (1–500), `parentId?` (maks 1 level balasan). Cek kill switch (`503`), suspend (`403`), rate limit 15/10 menit (`429`), filter (`422`), hasilnya `PENDING` |
+| PUT dan DELETE /community/posts/:id/support | User | Toggle dukungan (`SUPPORT`) yang idempotent pada post `APPROVED` |
+| PUT dan DELETE /community/posts/:id/bookmark | User | Toggle bookmark milik sendiri pada post `APPROVED` |
+| GET, PUT, dan DELETE /community/blocks/:userId | User | Daftar blokir (`GET /community/blocks`), block atau unblock dua arah (`422` bila blokir diri sendiri) |
+| POST /community/reports | User aktif | Header `Idempotency-Key` UUID, body `targetType` (`POST`/`COMMENT`), `targetId`, `reasonCode`, `note?` (dienkripsi AES-256-GCM). Cegah laporan `OPEN` ganda (`409`) |
 | GET /community/circles | User | Circle aktif, P1 |
 | POST /community/circles/:id/join | User | Join idempotent, P1 |
-| GET /moderation/queue | Moderator | scope, status, cursor |
-| POST /moderation/cases/:id/decision | Moderator | decision, reason, diaudit |
-| GET /karya/jobs | User | Daftar tersedia, tanpa profil sensitif |
-| GET /karya/jobs/:id | User | Ketentuan, persyaratan, label pendanaan |
-| POST /partner/jobs | Partner | Buat draft |
-| PATCH /partner/jobs/:id | Partner pemilik | Hanya field draft, snapshot aktif tidak berubah |
-| POST /partner/jobs/:id/submit-review | Partner | Ketentuan tervalidasi |
-| POST /admin/jobs/:id/decision | Admin | Verifikasi pendanaan, setuju atau tolak |
-| POST /karya/jobs/:id/claim | User | Idempotency key, hasilnya snapshot assignment |
-| GET /karya/assignments | User atau partner | Assignment sesuai cakupan sendiri |
-| GET /karya/assignments/:id | Peserta | Workspace |
-| POST /karya/assignments/:id/start | Worker | Transisi status |
-| POST /karya/assignments/:id/submissions | Worker | text, fileKeys, hasilnya versi |
-| POST /karya/submissions/:id/review | Partner | decision, reason, hasilnya status |
-| POST /karya/assignments/:id/payment-proof | Partner | file key, nominal, menunggu konfirmasi |
-| POST /karya/assignments/:id/confirm-payment | Worker | Penerimaan dikonfirmasi, hasilnya PAID |
-| POST /karya/assignments/:id/disputes | Peserta | reason, hasilnya disputed |
-| POST /admin/disputes/:id/resolve | Admin yang ditugaskan | reason dan keputusan, diaudit |
-| GET /finance/transactions | User | date, category, cursor |
-| POST /finance/transactions | User | direction, amountIdr, occurredOn |
-| POST /finance/transactions/:id/void | Pemilik | reason, ada batasan untuk sumber yang terhubung |
-| POST /finance/import-karya/:paymentId | Worker | Consent opsional, source idempotent |
-| GET /finance/summary | User | Total per periode |
-| GET dan POST /finance/debts | User | Daftar dan buat milik sendiri |
-| POST /finance/debts/:id/payments | Pemilik | principal, interest, fee, tanggal |
-| GET /finance/debts/:id/projection | Pemilik | Nilai skenario, tanpa asumsi bunga palsu |
-| GET dan POST /finance/goals | User | Daftar dan buat milik sendiri |
-| POST /finance/goals/:id/allocations | Pemilik | Nominal dan tanggal aktual |
+| GET /moderation/queue | Moderator atau Admin | Query `scope` (`POST`/`COMMENT`/`REPORT`), `status?`, `cursor?`, `limit` (1–50), urutan FIFO. `COMMENT` menyertakan konteks post/komentar induk (`targetBody`, `parentBody`); `REPORT` mendekripsi catatan tanpa `reporterId`/`reporterUsername` |
+| POST /moderation/cases/:targetId/decision | Moderator atau Admin | Header `Idempotency-Key` UUID, body `targetType`, `decision` (`APPROVE`/`HOLD`/`REJECT`/`REMOVE`), `reasonCode` (katalog enum resmi), `note?`, `reportId?`. Kunci baris, tolak self-moderation (`403`) & konflik (`409`), tutup laporan `OPEN` saat `REJECT`/`REMOVE` |
+| POST /moderation/reports/:id/dismiss | Moderator atau Admin | Header `Idempotency-Key` UUID, body `reasonCode`, `note?`. Menutup laporan `OPEN` menjadi `DISMISSED` tanpa menghapus konten; tolak self-dismissal terhadap konten sendiri (`403`) |
+| GET, POST /moderation/sanctions dan POST /moderation/sanctions/:id/revoke | Moderator atau Admin | Daftar sanksi (`userId?`, `activeOnly?`), terbitkan `WARN` atau `SUSPEND` (wajib `durationHours` 1–720, tolak self-sanction `422` dan moderator pada admin `403`), serta cabut sanksi aktif (`Idempotency-Key` + audit) |
+| GET dan PUT /moderation/feature-flags/community-write | Moderator atau Admin | Membaca dan mengubah kill switch `community_write_enabled` (`enabled`, `reasonCode`, `Idempotency-Key`) dengan audit `oldEnabled`/`newEnabled` |
+| GET /moderation/audit-logs | Moderator atau Admin | Paginasi cursor `(occurredAt DESC, id DESC)` khusus entitas moderasi (`post`, `comment`, `content_report`, `sanction`, `feature_flag`), metadata minimal tanpa teks sensitif |
+| GET /karya/skills | User, Partner, Admin | Daftar kompetensi aktif untuk filter Karya dan form editor mitra |
+| GET /karya/jobs | User | Query `q?`, `skillCode?`, `demoOnly?`, `cursor?`, `limit` (1–50). Hanya job `OPEN`, mitra `VERIFIED`, `fundingStatus` `CONFIRMED`/`SANDBOX_FUNDED`, `deadlineAt > now`, beserta `remainingSlots`, `fundingLabel`, `nonEscrowNotice` (`no-store`) |
+| GET /karya/jobs/:id | User | Ketentuan, persyaratan, label pendanaan, `demoOnly`, `rewardIdr` string integer; selain job tayang -> `404` |
+| GET dan POST /partner/profile | User / Partner | Lihat profil mitra sendiri atau ajukan profil mitra baru (`Idempotency-Key`, status awal `PENDING`, tidak bisa self-verify) |
+| GET /partner/jobs dan GET /partner/jobs/:id | Partner pemilik | Daftar dan detail semua job milik mitra sendiri (termasuk `reviewReasonCode`/`reviewNote`) |
+| POST /partner/jobs | Partner terverifikasi | Header `Idempotency-Key` UUID; buat `DRAFT` dengan validasi `rewardIdr` string integer dan filter anti-deposit/promosi judi (`422`). Mitra `demoOnly` dipaksa job `demoOnly` |
+| PATCH /partner/jobs/:id | Partner pemilik | Hanya field saat `status === DRAFT` dengan `revision` cocok (`409` jika sudah `REVIEW`/`OPEN` atau revisi usang) |
+| POST /partner/jobs/:id/submit-review | Partner pemilik | Header `Idempotency-Key` UUID; validasi tenggat & mitra `VERIFIED`, transisi `DRAFT -> REVIEW` |
+| POST /partner/jobs/:id/close | Partner pemilik | Header `Idempotency-Key` UUID; tutup `OPEN -> CLOSED` atau batalkan `DRAFT`/`REVIEW -> CANCELLED` dengan `reasonCode` |
+| GET /admin/partners dan POST /admin/partners/:id/decision | Admin | Daftar mitra & keputusan `APPROVE` (`VERIFIED` + beri role `PARTNER` di `user_roles` secara atomik) atau `SUSPEND` (tutup seluruh job `OPEN` miliknya ke `CLOSED`). Tolak self-verification (`403`) |
+| GET /admin/jobs dan POST /admin/jobs/:id/decision | Admin | Daftar antrean job (default `REVIEW`) & keputusan `APPROVE` (wajib mitra `VERIFIED`, `deadlineAt > now`, dan kecocokan `SANDBOX_FUNDED`/`CONFIRMED`, tolak self-approval `403`), `REQUEST_CHANGES` (`REVIEW -> DRAFT`), atau `CANCEL` |
+| POST /karya/jobs/:id/claim | User aktif | Header `Idempotency-Key` UUID; atomic conditional update kuota (`409 SLOT_UNAVAILABLE` bila penuh/tutup/kedaluwarsa, `404` bila `DRAFT`/`REVIEW`/`UNFUNDED`/mitra belum `VERIFIED`, `403` bila self-claim), menghasilkan assignment dengan snapshot immutable dan event `JOB_CLAIMED` |
+| GET /karya/assignments | User atau partner | Query `roleView?` (`WORKER`/`PARTNER`), `jobId?`, `status?`, `cursor?`, `limit` (1–50). Daftar assignment sesuai cakupan sendiri tanpa data kesehatan/keuangan pekerja |
+| GET /karya/assignments/:id | Peserta | Detail workspace snapshot immutable + riwayat `events`, `submissions` (termasuk `files` dan `review`), ringkasan `payment`, dan `disputes`; peserta asing -> `404` |
+| POST /karya/assignments/:id/start | Worker pemilik | Header `Idempotency-Key` UUID; transisi `ASSIGNED -> IN_PROGRESS` dengan row lock (`422` bila lewat tenggat, `409` bila status bukan `ASSIGNED`) |
+| POST /karya/assignments/:id/submissions | Worker pemilik | Header `Idempotency-Key` UUID; body `textBody?`, `files?` (kunci privat `karya/assignments/:id/submissions/...`, allowlist `TDD 8`: PDF/JPEG/PNG/TXT/CSV, maks 10 MiB, verifikasi `Storage.info()` di luar transaksi DB atas keberadaan, ukuran aktual, dan kecocokan `contentType`+ekstensi, lihat `D-029`). Validasi `deliverableTypeSnapshot` & tenggat (`422`), membuat versi append-only baru, berpindah ke `SUBMITTED` |
+| POST /karya/submissions/:id/review | Partner pemilik | Header `Idempotency-Key` UUID; body `decision` (`APPROVE`/`REVISE`/`REJECT`), `reason?` (wajib 5–1000 karakter untuk `REVISE`/`REJECT`). Hanya versi terbaru yang belum direview, tolak self-review (`403`), cek `revisionsUsed < revisionLimitSnapshot` & tenggat (`422`), `APPROVE` membuat baris `job_payments` (`AWAITING`) secara atomik |
+| POST /karya/assignments/:id/payment-proof | Partner pemilik | Header `Idempotency-Key` UUID; body `proofObjectKey` (`karya/assignments/:id/payment-proof/...`, ekstensi PDF/JPEG/PNG) dan `amountIdr` (wajib persis sama dengan `rewardSnapshot`, `422` bila beda). Verifikasi `Storage.info()` di luar transaksi DB (keberadaan, ukuran aktual maks 5 MiB, kecocokan `contentType`+ekstensi), tolak self-payment (`403`), transisi atomik `AWAITING_PAYMENT -> PROOF_SUBMITTED` (tidak pernah otomatis `PAID`) |
+| POST /karya/assignments/:id/confirm-payment | Worker pemilik | Header `Idempotency-Key` UUID; wajib status `PROOF_SUBMITTED` (`409` selain itu), transisi atomik `job_payments.status -> CONFIRMED` (`confirmedAt`) dan `job_assignments.status -> PAID` tanpa saldo/escrow |
+| POST /karya/assignments/:id/disputes | Peserta | Header `Idempotency-Key` UUID; body `reason` (10–2000 karakter). Hanya status `SUBMITTED`/`UNDER_REVIEW`/`REVISION_REQUESTED`/`AWAITING_PAYMENT`/`PROOF_SUBMITTED`, cegah sengketa `OPEN` ganda (`409`), simpan `previousStatus`, bekukan assignment & pembayaran ke `DISPUTED` |
+| GET /admin/disputes dan POST /admin/disputes/:id/resolve | Admin | Antrean sengketa FIFO (`status` default `OPEN`) & penyelesaian dengan `Idempotency-Key`, `targetStatus` (`PREVIOUS`/`AWAITING_PAYMENT`/`CANCELLED`, tanpa `PAID` otomatis), `resolution` (10–2000 karakter). Tolak self-resolution (`403`), sinkronkan `job_payments`, dan catat audit |
+| GET /finance/categories | User | Query opsional `direction` (`INCOME`/`EXPENSE`). Daftar kategori sistem aktif dan milik sendiri (`isGamblingRelated`, `isSystem`, `no-store`) |
+| GET /finance/transactions | User | Query `from?`, `to?` (maks 366 hari), `direction?`, `categoryId?`, `includeVoided?` (default `false`), `cursor?`, `limit` (1–50). Urutan stabil `(occurredOn DESC, createdAt DESC, id DESC)`, catatan didekripsi hanya untuk pemilik (`no-store`) |
+| POST /finance/transactions | User | Header `Idempotency-Key` UUID; body `categoryId`, `direction`, `amountIdr` (string integer positif 1–12 digit, `422` bila `<= 0`/desimal), `occurredOn` (`YYYY-MM-DD`, tolak masa depan `422`), `note?` (dienkripsi AES-256-GCM terikat `userId`+`transactionId`, bebas audit/log) |
+| POST /finance/transactions/:id/void | Pemilik | Header `Idempotency-Key` UUID; body `reason` (3–250 karakter) dan opsional `replacement` (`CreateTransactionDto`). Kunci baris `FOR UPDATE`, tolak asing (`404`), tolak sudah void (`409`), tolak sumber `DEBT` (`409`), dan tolak `replacement` pada sumber `KARYA` (`422` agar tidak hitung ganda saat impor ulang); pengganti atomik dengan `replacementOf` tanpa penghitungan ganda |
+| GET /finance/import-karya | Worker pemilik | Daftar pembayaran Karya terkonfirmasi (`job_payments.status = CONFIRMED` dan `assignment.status = PAID`) milik sendiri (maks 50) beserta `demoOnlySnapshot`, `canImport`, dan `importedTransactionId` (`null` jika belum/sudah di-void); privat per pekerja dan tidak pernah dibuka ke mitra |
+| POST /finance/import-karya/:paymentId | Worker pemilik | Header `Idempotency-Key` UUID; body `confirmImport` (wajib `true`, selain itu `422`), opsional `occurredOn` (`YYYY-MM-DD`, default tanggal lokal `confirmedAt` sesuai timezone profil, tolak masa depan `422`), dan opsional `note` (dienkripsi AES-256-GCM, default `Impor Karya: <titleSnapshot>`). Kunci `job_payments` `FOR UPDATE`, tolak asing (`404`), tolak sandbox `demoOnlySnapshot = true` (`422`), tolak belum `CONFIRMED`/`PAID` (`409`), buat tepat 1 transaksi `INCOME` kategori sistem `KARYA` (`sourceType = KARYA`, `sourceId = paymentId`); retry key sama maupun key baru saat masih aktif mengembalikan transaksi yang sama dengan `alreadyImported: true` tanpa duplikasi (`transactions_active_source_uidx`) |
+| GET /finance/summary | User | Query `from?`, `to?` (default bulan berjalan sesuai timezone profil, maks 366 hari). Agregat `BigInt` murni transaksi aktif (`voidedAt IS NULL`): `totalIncomeIdr`, `totalExpenseIdr`, `netCashflowIdr` (jujur negatif), `isDeficit`, `gamblingExpenseIdr` (privat), `activeCount`, `byCategory`, dan `disclaimer` bukan saldo rekening |
+| GET dan POST /finance/debts | User | Daftar (`status?`) dan buat utang milik sendiri (`Idempotency-Key`, alias kreditur terenkripsi AES-256-GCM, `initialAmountIdr > 0`, `no-store`) |
+| POST /finance/debts/:id/payments | Pemilik | Header `Idempotency-Key` UUID; `principalIdr`, `interestIdr?`, `feeIdr?`, `paidOn`, `note?`. Kunci baris `FOR UPDATE`, validasi `principal <= outstanding` (`422`), buat tepat 1 transaksi `EXPENSE` (`DEBT_PAYMENT`) dan 1 `debt_payments`, kurangi pokok saja, otomatis `PAID` saat 0 |
+| POST /finance/debts/:id/payments/:paymentId/void | Pemilik | Header `Idempotency-Key` UUID; `reason` (3–250). Void `debt_payments` dan transaksi terkait atomik di bawah `FOR UPDATE`, hitung ulang `outstandingIdr` dan status |
+| GET /finance/debts/:id/projection | Pemilik | Query `monthlyAllocationIdr` atau breakdown `monthlyIncomeIdr`/`essentialsIdr`/`reserveIdr`/`mandatoryObligationsIdr`. Hitung ceiling `BigInt` murni tanpa bunga, tolak proyeksi palsu pada utang berbunga (`INTEREST_NOT_PROJECTED`), tampilkan defisit jujur + rujukan dukungan |
+| GET, POST, dan PATCH /finance/goals | User | Daftar (`status?`), buat (`Idempotency-Key`), dan ubah/arsipkan tujuan dana milik sendiri beserta progres aktual dan penafian bukan saldo bank |
+| POST /finance/goals/:id/allocations dan .../void | Pemilik | Header `Idempotency-Key` UUID; catat atau batalkan alokasi aktual (`amountIdr > 0`, `allocatedOn`), terpisah dari transaksi pengeluaran, boleh melewati target (`displayPercent` maks 100) |
 | GET dan POST /finance/payday-plans | User | Plan P1 |
 | PATCH /finance/payday-items/:id | Pemilik | Konfirmasi item, P1 |
 | GET /support/directory | Guest | Daftar rujukan terverifikasi |
@@ -618,7 +677,8 @@ Path relatif terhadap `/api/v1`.
 | GET /conversations/:id/messages | Anggota | Riwayat cursor |
 | POST /conversations/:id/messages | Anggota | clientMessageId, text |
 | POST /conversations/:id/read | Anggota | lastReadMessageId |
-| POST /uploads/sign | Auth | purpose, mime, bytes, entity, hasilnya signed key |
+| POST /uploads/sign | User atau Partner | Body `purpose` (`KARYA_SUBMISSION` PDF/JPEG/PNG/TXT/CSV maks 10 MiB / `KARYA_PAYMENT_PROOF` PDF/JPEG/PNG maks 5 MiB sesuai `D-029`), `assignmentId`, `fileName`, `mime`, `sizeBytes`. Rate limit 20/10 menit (`429`), validasi kepemilikan & status (`404`/`409`/`422`), kembalikan `{ objectKey, uploadUrl, token, expiresInSeconds, maxBytes }` (`expiresInSeconds` petunjuk UI; `503` bila Storage belum siap/gagal transport, tanpa log URL) |
+| POST /uploads/sign-download | Peserta atau Admin (sengketa `OPEN`) | Body `assignmentId` dan `objectKey` terdaftar pada `job_submission_files` atau `job_payments.proof_object_key` (`404` bila asing/tidak terdaftar/sengketa sudah `RESOLVED`). Kembalikan `{ objectKey, downloadUrl, expiresInSeconds: 300 }` (TTL maks 5 menit, tanpa query string) |
 | POST /reports | Guest atau user | category, target, evidence key?, hasilnya tanda terima |
 | GET /reports/:id | Pemilik atau token guest | Status sesuai cakupan |
 | POST /moderation/reports/:id/transition | Moderator | reason, bukti eksternal bila berlaku |
@@ -636,11 +696,13 @@ Catatan implementasi:
 
 ### 6.3 Contoh payload
 
+`PUT` check-in mengganti isi untuk tanggal itu. Field opsional yang dilewatkan atau diberi `null` dikosongkan. Jika penyimpanan perlu diulang dalam 24 jam, kirim key dan payload yang sama. Selama entri belum dikoreksi lagi, ulangan mengembalikan revision hasil penyimpanan dan ringkasan saat ini tanpa menulis ulang. Key yang sama dengan isi berbeda atau revision yang sudah berubah menghasilkan 409. Muat ulang check-in sebelum mengoreksi lagi.
+
 ```json
-// PUT /recovery/checkins/2026-12-03
+// PUT /recovery/checkins/2026-12-03 (Idempotency-Key: uuid)
 {"gamblingStatus":"NO","urgeLevel":3,"triggers":["STRESS"],"revision":0}
 // 200
-{"data":{"localDate":"2026-12-03","revision":1,"checkinStreak":1,"confirmedNoStreak":1,"milestones":["FIRST_CHECKIN"]}}
+{"data":{"localDate":"2026-12-03","revision":1,"localToday":"2026-12-03","asOfDate":"2026-12-03","todayProvisional":false,"checkinStreak":1,"confirmedNoStreak":1,"totalCheckins":1,"confirmedNoDays":1,"skippedDays":0,"emptyDays":0,"milestones":["FIRST_CHECKIN"]}}
 ```
 
 ```json
@@ -754,8 +816,7 @@ Ini adalah default rekayasa untuk pilot sintetis, bukan penetapan retensi menuru
 | Supabase Auth | Auth dan JWT | Refresh sekali, kedaluwarsa mengarah ke login, Jeda publik tidak terpengaruh |
 | Supabase PostgreSQL | Transaksi Prisma | 503 dengan request ID, retry hanya untuk operasi aman dan idempotent |
 | Supabase Storage | File privat | Retry upload, signed key kedaluwarsa, pembersihan file yatim |
-| Vercel | Web | Cek build dan preview, halaman pemeliharaan sebagai cadangan |
-| DEPA dan Caddy | API dan WSS | Restart container, pulihkan digest GHCR sebelumnya |
+| DEPA dan Caddy | Web (Next.js standalone), API, dan WSS (D-027) | Restart container, pulihkan digest GHCR sebelumnya (`WEB_IMAGE` / `API_IMAGE`) |
 | Rujukan resmi | Tautan eksternal | Verifikasi berkala, tanpa ketersediaan karangan |
 | AduanKonten dan CekRekening | Pelaporan eksternal | Serah terima manual user atau admin, tanpa asumsi API |
 
@@ -771,8 +832,8 @@ Performa:
 - Cache hanya artikel dan template publik. Respons privat no-store.
 - Paginasi cursor, DTO proyeksi terbatas, hindari N+1, filter beralaskan indeks, koneksi Prisma pooled.
 - Target beban awal: 20 VU dengan alur campuran realistis (publik, check-in, daftar pekerjaan, 10 socket chat bersamaan), p95 baca di bawah 500 ms, mutasi di bawah 1 detik, galat di bawah 1%. Laporan benchmark yang sebenarnya mencatat kondisi dan bottleneck, bukan janji.
-- DEPA: 2 vCPU shared, RAM 2 GB, disk 40 GB, perkiraan Rp74 ribu per bulan berdasarkan tangkapan layar pengguna. Next.js dan DB berada di luar VPS.
-- Build image di CI. Tidak ada DB atau Redis lokal di VPS.
+- DEPA (diperbarui D-027): 2 vCPU, RAM 4 GB, disk 30 GB, menjalankan container `@pulih/web` (Next.js standalone), `@pulih/api` (NestJS + Socket.IO), dan Caddy. PostgreSQL serta Storage tetap di Supabase.
+- Build image web dan API dilakukan di GitHub Actions Linux (GHCR), bukan di VPS. Tidak ada DB atau Redis lokal di VPS.
 - Pantau RSS, CPU, dan disk. Upgrade bila tekanan memori berkelanjutan. Latensi jaringan ke region Supabase harus diukur.
 - Batas resource dipasang konservatif setelah profiling, dengan restart policy dan rotasi log.
 
@@ -780,25 +841,24 @@ Performa:
 
 Setup server:
 
-- Satria sebagai PIC: Ubuntu LTS di DEPA, SSH key, user deploy non-root, SSH dibatasi, firewall hanya 80 dan 443, port 3001 tidak publik, Docker dan Compose, reverse proxy Caddy, Cloudflare DNS.
-- Farros mereview migrasi auth dan DB serta secret. Iqbal mengurus env frontend dan preview Vercel.
-- Domain khusus belum ditetapkan. Pilih `<domain>` dan `api.<domain>`, verifikasi kepemilikan, dan pakai record DNS dari Vercel serta IPv4 VPS.
+- Satria sebagai PIC: Ubuntu LTS di DEPA, SSH key, user deploy non-root, SSH dibatasi, firewall hanya 80 dan 443, port internal 3000 (web) dan 3001 (API) tidak publik, Docker dan Compose, reverse proxy Caddy, Cloudflare DNS.
+- Farros mereview migrasi auth dan DB serta secret. Iqbal memvalidasi build dan rilis `@pulih/web` beserta env `NEXT_PUBLIC_*`.
+- Domain khusus belum ditetapkan. Pilih `<domain>` dan `api.<domain>`, verifikasi kepemilikan, dan arahkan record DNS A keduanya ke IPv4 VPS DEPA (D-027).
 - HTTPS dan WSS wajib. Swagger tidak diekspos di produksi kecuali dengan akses terbatas. Health publik tidak memuat info sensitif.
-- Kelayakan Vercel Hobby dan kuota gratis Supabase (termasuk pause) harus diverifikasi sebelum submission dan sampai final. Siapkan anggaran dan kontak cadangan.
+- Kuota gratis Supabase (termasuk pause) dan masa aktif VPS DEPA harus diverifikasi sebelum submission dan sampai final. Siapkan anggaran dan kontak cadangan.
 
 Alur rilis:
 
-1. PR, lalu CI menjalankan lint, typecheck, tes, dan build.
+1. PR, lalu CI menjalankan lint, typecheck, tes, build, serta container smoke test web dan API.
 2. Merge ke develop untuk staging, lalu UAT.
 3. Tag atau merge ke main setelah persetujuan Farros.
-4. Image GHCR immutable dengan commit SHA.
+4. Image GHCR immutable (`pulih-api` dan `pulih-web`) dengan commit SHA dan digest.
 5. Migrasi dengan kredensial terpisah pada langkah terkendali (backup dulu).
-6. Pull image dan compose up.
-7. Smoke check untuk health, auth, check-in, dan chat (sintetis).
-8. Rilis frontend Vercel yang kompatibel dengan API.
-9. Catat digest rilis dan bukti.
+6. Pull image `API_IMAGE` dan `WEB_IMAGE`, lalu compose up di VPS DEPA.
+7. Smoke check untuk health API, halaman web publik, auth, check-in, dan chat (sintetis).
+8. Catat digest rilis (`API_IMAGE` dan `WEB_IMAGE`) beserta bukti.
 
-Aturan tambahan: jangan jalankan migrasi destruktif otomatis saat container start. Rollback memakai digest image sebelumnya. Rollback DB hanya jika aman, selain itu perbaiki ke depan. Frontend bisa di-rollback lewat Vercel. Uji rollback terdokumentasi sebelum final.
+Aturan tambahan: jangan jalankan migrasi destruktif otomatis saat container start. Rollback API maupun web memakai digest image GHCR sebelumnya di `/opt/pulih/.env` lalu compose up (D-027). Rollback DB hanya jika aman, selain itu perbaiki ke depan. Uji rollback terdokumentasi sebelum final.
 
 Monitoring:
 
@@ -814,12 +874,12 @@ Monitoring:
 | Test ID | Kebutuhan | Skenario dan hasil yang diharapkan |
 |---|---|---|
 | T00 | F00, NFR-01 | A mengakses resource dan room socket milik B menghasilkan 403 atau 404. JWT palsu atau kedaluwarsa menghasilkan 401. User tidak bisa memberi role |
-| T01 | F01 | Draft tersembunyi, kalkulator 50 ribu kali 15 sama dengan 750 ribu, input salah ditolak |
+| T01 | F01 | Hanya artikel terbit muncul di daftar dan detail. Tolak publish tanpa sumber, peninjauan sendiri, dan panduan klinis tanpa tinjauan. Dua keputusan serentak menghasilkan satu transisi dan satu audit. Artikel diarsipkan hilang dari daftar/detail. Kalkulator 50 ribu kali 15 sama dengan 750 ribu, input salah ditolak |
 | T02 | F02, F07, F14 | Tautan, kontak, dan post pending tersembunyi. Block saling menyaring. Moderator tidak bisa mengakses keuangan privat. Suspend user berfungsi |
 | T03 | F03 | Upsert paralel pada hari yang sama menghasilkan satu baris. Kasus NO, YES, SKIP, jeda hari, dan batas zona waktu. Milestone tidak ganda |
 | T04 | F04 | 10 klaim paralel pada slot terakhir menghasilkan tepat satu sukses. Review usang 409. Bukti tidak valid tidak jadi paid. Sengketa mengunci status |
 | T05 | F05 | Pembayaran utang atomik, hanya pokok yang mengurangi saldo. Impor ulang pembayaran yang sama hanya sekali. Nominal negatif dan defisit ditangani |
-| T06 | F06 | Dua booking bersamaan hanya satu yang diterima. Hold kedaluwarsa atau pembatalan membebaskan slot yang valid. Akses profesional terbatas |
+| T06 | F06 | Direktori bisa dibaca guest. Dua booking bersamaan hanya satu yang diterima. Hold kedaluwarsa atau pembatalan membebaskan slot yang valid. Booking baru ditolak saat verifikasi tidak aktif, bukti verifikasi hanya bisa dibaca verifikator yang ditugaskan |
 | T07 | F07 | Thread circle hanya terlihat oleh user yang login, join idempotent, post circle tetap pending sampai disetujui, tidak ada DM atau pencarian akun lewat nomor telepon |
 | T08 | F08 | Brute force token guest dibatasi. Target tidak bisa diklik dan tidak diambil. Bukti privat. Status eksternal tidak dikarang |
 | T09 | F09 | Fixture skor yang disetujui, jaringan anonim tidak mengirim jawaban, fallback saat persetujuan tidak tersedia |
@@ -891,8 +951,10 @@ Cara kerja:
 | CORS_ORIGINS | API | Origin web yang diizinkan persis |
 | NODE_ENV, PORT | API | production dan 3001 |
 | DEMO_MODE | API | Penanda lingkungan kompetisi sintetis |
-| API_IMAGE | VPS | Digest atau tag GHCR yang immutable |
-| API_DOMAIN | Caddy | Domain backend terverifikasi yang dipilih |
+| API_IMAGE | VPS | Digest atau tag GHCR immutable `pulih-api` |
+| WEB_IMAGE | VPS | Digest atau tag GHCR immutable `pulih-web` (D-027) |
+| API_DOMAIN | Caddy | Domain backend terverifikasi (`api.<domain>`) |
+| WEB_DOMAIN | Caddy | Domain frontend terverifikasi (`<domain>`, D-027) |
 
 Baca SETUP.md untuk bootstrap, CI, dan runbook yang diusulkan. AGENTS.md mengatur perilaku implementasi. Semua ini hanya dokumentasi. Membuat dokumen ini tidak berarti repositori atau infrastruktur cloud sudah disiapkan.
 

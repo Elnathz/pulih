@@ -95,7 +95,7 @@ P0 wajib ada agar demo koheren. P1 dikerjakan setelah P0 lulus. P2 setelah kompe
 | ID | Modul | Prioritas dan batas MVP |
 |---|---|---|
 | F00 | Fondasi | P0: auth, consent, role, audit, penghapusan data, admin operasional |
-| F01 | Kenali Judol | P0: artikel, pencarian, kalkulator. P1: kuis |
+| F01 | Kenali Judol | P0: artikel Pulih dan kurasi sumber, pencarian, kalkulator. P1: kuis dan usulan artikel komunitas setelah moderasi siap |
 | F02 | Ruang Cerita | P0: feed internal teks saja, komentar, dukung, laporan, block |
 | F03 | Nyala | P0: check-in, kalender, dua streak, milestone |
 | F04 | Karya | P0: daftar, klaim, submit, review, pembayaran manual. P1: level |
@@ -177,17 +177,20 @@ Kriteria penerimaan:
 - User A tidak bisa membaca data user B walau mengganti ID.
 - Menolak persetujuan opsional tidak menghalangi bantuan publik.
 
-### F01. Kenali Judol (P0, kuis P1)
+### F01. Kenali Judol (artikel dan kalkulator P0)
 
 Kebutuhan:
-- FR-01.1: Artikel berkategori dengan daftar, filter, pencarian judul, sumber, tanggal review, dan editor. Alurnya draft, reviewed, published, archived. Hanya materi yang disetujui yang tampil.
+- FR-01.1: Artikel berkategori dengan daftar publik, filter kategori, pencarian judul, dan detail berdasarkan slug. Detail memuat sumber, tanggal tinjauan, dan kredit editorial. WBS 2.1 mencakup artikel asli Pulih dan ringkasan orisinal atas sumber eksternal yang mencantumkan sumber asli dan penerbitnya. Keduanya dikerjakan admin dalam satu antrean editorial.
 - FR-01.2: Kalkulator pengeluaran (nominal tidak negatif dikali frekuensi 0 sampai 31) dengan proyeksi bulanan dan tahunan berlabel estimasi. Tanpa peluang menang, tanpa simulasi slot, tanpa tautan judi. Kuis mitos dan fakta bersifat opsional (P1).
+- FR-01.3 (P1): Setelah kapasitas dan pedoman moderasi siap, pengguna terverifikasi dapat mengirim artikel, melihat status kiriman sendiri, dan menanggapi permintaan revisi. Jalur ini terpisah dari Ruang Cerita. Publikasi tetap dipegang admin dan memakai nama samaran hanya dengan izin penulis.
+- Aturan review: admin yang menyetujui harus berbeda dari penulis dan setiap admin yang mengubah substansi naskah itu. Jika admin kedua belum tersedia, artikel tetap menunggu. Materi yang memberi panduan klinis juga memerlukan tinjauan terdokumentasi dari profesional yang sesuai kompetensinya sebelum diterbitkan.
 
 Kriteria penerimaan:
-- Artikel draft tidak bisa diakses publik.
+- Hanya artikel terbit yang bisa diakses publik. Naskah draft, menunggu tinjauan, perlu revisi, ditolak, atau diarsipkan tidak muncul di daftar maupun detail publik.
+- Publikasi ditolak jika sumber kosong, reviewer ikut menulis atau mengedit substansi, atau tinjauan klinis yang diwajibkan belum ada. Keputusan dan alasan revisi atau penolakan tersimpan untuk audit. Perubahan substansi setelah terbit perlu tinjauan ulang.
+- Ringkasan eksternal memberi kredit ke sumber asli tanpa menyalin materi penuh. Sumber dan isi tidak memuat promosi atau tautan judi.
 - Rp50.000 dikali 15 menghasilkan Rp750.000 per bulan.
 - Input tidak valid ditolak.
-- Konten kesehatan yang belum ditinjau diberi tanda review tertunda.
 
 ### F02 dan F07. Ruang Cerita dan Recovery Circles (P0 dan P1)
 
@@ -256,7 +259,7 @@ Kriteria penerimaan:
 
 Kebutuhan:
 - FR-06.1: Direktori rujukan publik terverifikasi untuk psikolog, psikiater, dan konselor sesuai kewenangan. Healing119 ditampilkan sebagai dukungan krisis, bukan klinik judi [R9]. Tampilkan jam atau ketersediaan yang sudah dicek, bukan janji 24 jam.
-- FR-06.2: Hanya profesional dengan kualifikasi, izin, dan persetujuan operasional yang bisa menerima booking. Alurnya: pembuatan slot, permintaan user, konfirmasi atau penolakan profesional, jadwal ulang lewat transaksi atomik, pembatalan, tidak hadir, selesai. Tautan sesi memakai layanan eksternal resmi. Tidak ada video native dan tidak ada pembayaran konsultasi di MVP.
+- FR-06.2: Hanya profesional dengan kualifikasi, izin, dan persetujuan operasional yang bisa menerima booking. Alurnya: pembuatan slot, permintaan user, konfirmasi atau penolakan profesional, jadwal ulang lewat transaksi atomik, pembatalan, tidak hadir, selesai. Tautan sesi memakai kanal resmi penyedia. Pulih tidak menyediakan video native atau memproses pembayaran konsultasi.
 - FR-06.3: Formulir awal bersifat opsional dan koordinasi bersifat administratif, terikat appointment. Chat klinis langsung hanya dibuka setelah penilaian privasi, persetujuan profesional, dan prosedur retensi klinis yang sesuai. Status bawaannya nonaktif. Tidak ada diagnosis otomatis.
 
 Kriteria penerimaan:
@@ -265,6 +268,13 @@ Kriteria penerimaan:
 - Hanya peserta terkait yang melihat jadwal.
 - Moderator tidak bisa membaca percakapan konsultasi.
 - Ada rujukan cadangan jika mitra belum tersedia.
+
+Usulan pilot P1:
+
+- Mulai dengan satu psikolog klinis melalui satu klinik yang bisa dikonfirmasi. Profesional memilih menawarkan perkenalan gratis, sesi berbayar, atau keduanya. Angka uji awal adalah sekitar 15 menit untuk perkenalan dan 0–5 slot gratis individual per profesional per bulan. Perkenalan memberi ruang untuk mengetahui pendekatan dan cakupan layanan. Durasi dan tujuan ditampilkan sejak awal.
+- Sesi berbayar adalah pemesanan terpisah atas pilihan pengguna. Durasi, tarif, dan penyedia ditampilkan sebelum pengguna memilih. Pembayaran dilakukan lewat kanal resmi penyedia. Klinik atau lembaga bisa menanggung honor slot gratis jika ada kesepakatan. Dana Karya tetap dialokasikan untuk upah pekerjaan. Rujukan krisis tetap tersedia lewat jalur bantuan publik.
+- Profil profesional dapat menampilkan profesi dan tempat praktik terverifikasi, pengalaman relevan, pendekatan, serta kontribusi edukasi. Identitas pengguna, riwayat sesi, testimoni, dan klaim hasil pemulihan tidak dipakai untuk profil.
+- Admin memeriksa registrasi, kewenangan, dan izin yang sesuai dengan profesi dan praktiknya. Untuk psikolog klinis dan psikiater, periksa STR, SIP yang relevan, dan spesialisasi bila diperlukan. Konfirmasikan afiliasi ke klinik melalui kontak resmi. Utamakan registri atau penerbit dokumen. Minta bukti unggahan secara privat hanya jika diperlukan. Pengajuan tidak dibuka pada demo publik. [R14] [R15]
 
 ### F08. Lapor Judol (P1)
 
@@ -438,6 +448,8 @@ Jangan membuka situs judi atau memakai data nyata. Bukti demo mencakup health ch
 - R11. Validasi SOGS Indonesia: https://pmc.ncbi.nlm.nih.gov/articles/PMC12223672/
 - R12. SDG 3: https://sdgs.un.org/goals/goal3 dan UU 27/2022: https://peraturan.bpk.go.id/Details/229798/uu-no-27-tahun-2022
 - R13. General Rulebook dan Rulebook Web Application TECHCOMFEST 2027 (dokumen peserta)
+- R14. UU 17/2023 tentang Kesehatan dan Permenkes 13/2025 tentang Pengelolaan Sumber Daya Manusia Kesehatan. https://jdih.kemkes.go.id/documents/law-of-the-republic-of-indonesia-number-17-of-2023 dan https://jdih.kemkes.go.id/documents/peraturan-menteri-kesehatan-nomor-13-tahun-2025
+- R15. UU 23/2022 tentang Pendidikan dan Layanan Psikologi. https://peraturan.bpk.go.id/Details/218816/uu-no-23-tahun-2022
 
 Referensi kesehatan dan kebijakan harus diperiksa kembali saat materi disusun. Daftar ini meneruskan dasar riset sebelumnya dan bukan validasi klinis terhadap produk. Dokumen ini untuk kompetisi dan prototipe, bukan izin operasional layanan kesehatan atau penyimpanan data kesehatan nyata.
 

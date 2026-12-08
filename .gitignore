@@ -33,7 +33,13 @@ private/
 # Tooling
 .vercel/
 .turbo/
+.playwright-mcp/
 .claude/settings.local.json
 *.log
 .DS_Store
 Thumbs.db
+
+# Graphify: only the shared graph and its report are committed (D-009)
+graphify-out/*
+!graphify-out/graph.json
+!graphify-out/GRAPH_REPORT.md

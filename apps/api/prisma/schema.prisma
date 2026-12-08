@@ -13,4 +13,985 @@ generator client {
 // The connection URL lives in prisma.config.ts, not here (Prisma 7).
 datasource db {
   provider = "postgresql"
+  schemas  = ["pulih_private"]
+}
+
+enum ProfileStatus {
+  ACTIVE
+  SUSPENDED
+  DELETION_PENDING
+
+  @@schema("pulih_private")
+}
+
+model Profile {
+  id               String        @id @default(uuid()) @db.Uuid
+  authUserId       String        @unique @map("auth_user_id") @db.Uuid
+  username         String        @db.VarChar(32)
+  timezone         String        @db.VarChar(64)
+  adultConfirmedAt DateTime?     @map("adult_confirmed_at") @db.Timestamptz(6)
+  status           ProfileStatus
+  locale           String        @db.VarChar(8)
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  roles            UserRole[]
+  consents         Consent[]
+  auditLogs        AuditLog[]
+  idempotencyKeys  IdempotencyKey[]
+  articles         Article[]      @relation("ArticleAuthor")
+  reviewedArticles Article[]      @relation("ArticleReviewer")
+  articleEdits     ArticleEditor[]
+  dailyCheckins        DailyCheckin[]
+  earnedMilestones     UserMilestone[]
+  interventionSessions InterventionSession[]
+  posts                Post[]
+  comments             Comment[]
+  reactions            Reaction[]
+  bookmarks            Bookmark[]
+  blocksGiven          UserBlock[]           @relation("UserBlockBlocker")
+  blocksReceived       UserBlock[]           @relation("UserBlockBlocked")
+  contentReports       ContentReport[]
+  sanctions            Sanction[]            @relation("SanctionSubject")
+  sanctionsIssued      Sanction[]            @relation("SanctionIssuer")
+  sanctionsRevoked     Sanction[]            @relation("SanctionRevoker")
+  moderationActions    ModerationAction[]
+  partnerProfile       Partner?              @relation("PartnerOwner")
+  partnersVerified     Partner[]             @relation("PartnerVerifier")
+  jobsReviewed         Job[]                 @relation("JobReviewer")
+  jobAssignments       JobAssignment[]       @relation("AssignmentWorker")
+  jobStatusEvents      JobStatusEvent[]      @relation("JobStatusEventActor")
+  jobReviews           JobReview[]           @relation("JobReviewerActor")
+  jobPaymentsMade      JobPayment[]          @relation("JobPaymentPayer")
+  jobPaymentsReceived  JobPayment[]          @relation("JobPaymentReceiver")
+  jobDisputesOpened    JobDispute[]          @relation("JobDisputeOpener")
+  jobDisputesResolved  JobDispute[]          @relation("JobDisputeResolver")
+  transactionCategories TransactionCategory[]
+  transactions         Transaction[]
+  debts                Debt[]
+  financialGoals       FinancialGoal[]
+  goalAllocations      GoalAllocation[]
+
+  @@map("profiles")
+  @@schema("pulih_private")
+}
+
+model Role {
+  id    String     @id @default(uuid()) @db.Uuid
+  code  String     @unique @db.VarChar(32)
+  label String     @db.VarChar(80)
+  users UserRole[]
+
+  @@map("roles")
+  @@schema("pulih_private")
+}
+
+model UserRole {
+  userId    String  @map("user_id") @db.Uuid
+  roleId    String  @map("role_id") @db.Uuid
+  grantedBy String? @map("granted_by") @db.Uuid
+  user      Profile @relation(fields: [userId], references: [id], onDelete: Restrict)
+  role      Role    @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@id([userId, roleId])
+  @@index([roleId])
+  @@map("user_roles")
+  @@schema("pulih_private")
+}
+
+model Consent {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  purpose   String
+  version   String
+  grantedAt DateTime  @map("granted_at") @db.Timestamptz(6)
+  revokedAt            DateTime?             @map("revoked_at") @db.Timestamptz(6)
+  user                 Profile               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  interventionSessions InterventionSession[]
+
+  @@index([userId, purpose, grantedAt])
+  @@map("consents")
+  @@schema("pulih_private")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @map("actor_id") @db.Uuid
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String?  @map("entity_id") @db.Uuid
+  requestId  String   @map("request_id") @db.Uuid
+  metadata   Json     @db.JsonB
+  occurredAt DateTime @map("occurred_at") @db.Timestamptz(6)
+  actor      Profile? @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([entityType, entityId, occurredAt])
+  @@index([actorId])
+  @@map("audit_logs")
+  @@schema("pulih_private")
+}
+
+model IdempotencyKey {
+  userId      String   @map("user_id") @db.Uuid
+  key         String   @db.Uuid
+  operation   String   @db.VarChar(48)
+  requestHash String   @map("request_hash") @db.VarChar(64)
+  resourceId  String   @map("resource_id") @db.Uuid
+  resultStatus Int     @map("result_status")
+  expiresAt   DateTime @map("expires_at") @db.Timestamptz(6)
+  user        Profile  @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([userId, operation, key])
+  @@index([userId, operation, expiresAt])
+  @@map("idempotency_keys")
+  @@schema("pulih_private")
+}
+
+enum ArticleKind {
+  INTERNAL
+  EXTERNAL
+
+  @@schema("pulih_private")
+}
+
+enum ArticleStatus {
+  DRAFT
+  PENDING_REVIEW
+  REVISION_REQUIRED
+  REJECTED
+  PUBLISHED
+  ARCHIVED
+
+  @@schema("pulih_private")
+}
+
+model ArticleCategory {
+  id       String    @id @default(uuid()) @db.Uuid
+  slug     String    @unique @db.VarChar(64)
+  name     String    @db.VarChar(100)
+  articles Article[]
+
+  @@map("article_categories")
+  @@schema("pulih_private")
+}
+
+model Article {
+  id                     String          @id @default(uuid()) @db.Uuid
+  categoryId             String          @map("category_id") @db.Uuid
+  kind                   ArticleKind
+  slug                   String          @unique @db.VarChar(120)
+  title                  String          @db.VarChar(160)
+  summary                String          @db.VarChar(400)
+  body                   String
+  sources                Json            @db.JsonB
+  authorId               String          @map("author_id") @db.Uuid
+  editorialReviewerId    String?         @map("editorial_reviewer_id") @db.Uuid
+  requiresClinicalReview Boolean         @map("requires_clinical_review")
+  reviewReason           String?         @map("review_reason") @db.VarChar(300)
+  status                 ArticleStatus   @default(DRAFT)
+  revision               Int             @default(1)
+  reviewedAt             DateTime?       @map("reviewed_at") @db.Timestamptz(3)
+  publishedAt            DateTime?       @map("published_at") @db.Timestamptz(3)
+  createdAt              DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  category               ArticleCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  author                 Profile         @relation("ArticleAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  editorialReviewer      Profile?        @relation("ArticleReviewer", fields: [editorialReviewerId], references: [id], onDelete: Restrict)
+  editors                ArticleEditor[]
+  decisionReasons        ArticleDecisionReason[]
+
+  @@index([status, publishedAt, id])
+  @@index([status, createdAt, id])
+  @@index([categoryId, status, publishedAt, id])
+  @@map("articles")
+  @@schema("pulih_private")
+}
+
+model ArticleEditor {
+  articleId String  @map("article_id") @db.Uuid
+  editorId  String  @map("editor_id") @db.Uuid
+  article   Article @relation(fields: [articleId], references: [id], onDelete: Restrict)
+  editor    Profile @relation(fields: [editorId], references: [id], onDelete: Restrict)
+
+  @@id([articleId, editorId])
+  @@map("article_editors")
+  @@schema("pulih_private")
+}
+
+model ArticleDecisionReason {
+  articleId String  @map("article_id") @db.Uuid
+  revision  Int
+  reason    String  @db.VarChar(300)
+  article   Article @relation(fields: [articleId], references: [id], onDelete: Restrict)
+
+  @@id([articleId, revision])
+  @@map("article_decision_reasons")
+  @@schema("pulih_private")
+}
+
+enum GamblingStatus {
+  NO
+  YES
+  SKIP
+
+  @@schema("pulih_private")
+}
+
+enum CheckinTrigger {
+  MONEY_STRESS
+  STRESS
+  BOREDOM
+  PEER_INVITATION
+  OTHER
+
+  @@schema("pulih_private")
+}
+
+model DailyCheckin {
+  id              String           @id @default(uuid()) @db.Uuid
+  userId          String           @map("user_id") @db.Uuid
+  localDate       DateTime         @map("local_date") @db.Date
+  timezoneAtEntry String           @map("timezone_at_entry") @db.VarChar(64)
+  gamblingStatus  GamblingStatus   @map("gambling_status")
+  urgeLevel       Int?             @map("urge_level") @db.SmallInt
+  triggers        CheckinTrigger[] @default([])
+  noteCiphertext  String?          @map("note_ciphertext")
+  revision        Int              @default(1)
+  user            Profile          @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, localDate])
+  @@map("daily_checkins")
+  @@schema("pulih_private")
+}
+
+model Milestone {
+  id        String          @id @default(uuid()) @db.Uuid
+  code      String          @unique @db.VarChar(48)
+  threshold Int
+  label     String          @db.VarChar(100)
+  enabled   Boolean         @default(true)
+  earned    UserMilestone[]
+
+  @@map("milestones")
+  @@schema("pulih_private")
+}
+
+model UserMilestone {
+  userId      String    @map("user_id") @db.Uuid
+  milestoneId String    @map("milestone_id") @db.Uuid
+  unlockedAt  DateTime  @map("unlocked_at") @db.Timestamptz(3)
+  user        Profile   @relation(fields: [userId], references: [id], onDelete: Restrict)
+  milestone   Milestone @relation(fields: [milestoneId], references: [id], onDelete: Restrict)
+
+  @@id([userId, milestoneId])
+  @@map("user_milestones")
+  @@schema("pulih_private")
+}
+
+enum InterventionTemplateStatus {
+  DRAFT
+  APPROVED
+  ARCHIVED
+
+  @@schema("pulih_private")
+}
+
+model InterventionTemplate {
+  id                    String                     @id @default(uuid()) @db.Uuid
+  triggerCode           CheckinTrigger             @map("trigger_code")
+  version               Int
+  title                 String                     @db.VarChar(120)
+  stepsJson             Json                       @map("steps_json") @db.JsonB
+  supportOptionsJson    Json                       @map("support_options_json") @db.JsonB
+  highDistressThreshold Int                        @default(8) @map("high_distress_threshold") @db.SmallInt
+  clinicalReviewed      Boolean                    @default(false) @map("clinical_reviewed")
+  reviewedAt            DateTime?                  @map("reviewed_at") @db.Timestamptz(3)
+  sourceUrl             String                     @map("source_url")
+  status                InterventionTemplateStatus @default(DRAFT)
+  sessions              InterventionSession[]
+
+  @@unique([triggerCode, version])
+  @@map("intervention_templates")
+  @@schema("pulih_private")
+}
+
+model InterventionSession {
+  id            String               @id @default(uuid()) @db.Uuid
+  userId        String               @map("user_id") @db.Uuid
+  templateId    String               @map("template_id") @db.Uuid
+  triggerCode   CheckinTrigger       @map("trigger_code")
+  beforeLevel   Int?                 @map("before_level") @db.SmallInt
+  afterLevel    Int?                 @map("after_level") @db.SmallInt
+  chosenActions Json                 @default("[]") @map("chosen_actions") @db.JsonB
+  skippedSteps  Boolean              @default(false) @map("skipped_steps")
+  readyForKarya Boolean              @default(false) @map("ready_for_karya")
+  consentId     String               @map("consent_id") @db.Uuid
+  completedAt   DateTime?            @map("completed_at") @db.Timestamptz(3)
+  createdAt     DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  user          Profile              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  template      InterventionTemplate @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  consent       Consent              @relation(fields: [consentId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt, id])
+  @@map("intervention_sessions")
+  @@schema("pulih_private")
+}
+
+enum PostCategory {
+  JOURNEY
+  SUPPORT
+  MILESTONE
+  PRODUCTIVITY
+
+  @@schema("pulih_private")
+}
+
+enum ContentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  REMOVED
+
+  @@schema("pulih_private")
+}
+
+enum ReactionKind {
+  SUPPORT
+
+  @@schema("pulih_private")
+}
+
+enum ReportReasonCode {
+  PROMO_GAMBLING
+  EXTERNAL_LINK_OR_CONTACT
+  HARASSMENT
+  SELF_HARM_CONCERN
+  SPAM
+  OTHER
+
+  @@schema("pulih_private")
+}
+
+enum ReportStatus {
+  OPEN
+  RESOLVED
+  DISMISSED
+
+  @@schema("pulih_private")
+}
+
+enum SanctionAction {
+  WARN
+  SUSPEND
+
+  @@schema("pulih_private")
+}
+
+enum ModerationTargetType {
+  POST
+  COMMENT
+
+  @@schema("pulih_private")
+}
+
+enum ModerationDecision {
+  APPROVE
+  HOLD
+  REJECT
+  REMOVE
+
+  @@schema("pulih_private")
+}
+
+model FeatureFlag {
+  id          String   @id @default(uuid()) @db.Uuid
+  key         String   @db.VarChar(64)
+  environment String   @default("default") @db.VarChar(32)
+  enabled     Boolean  @default(false)
+  config      Json     @default("{}") @db.JsonB
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([key, environment])
+  @@map("feature_flags")
+  @@schema("pulih_private")
+}
+
+model Post {
+  id        String          @id @default(uuid()) @db.Uuid
+  authorId  String          @map("author_id") @db.Uuid
+  category  PostCategory
+  body      String
+  status    ContentStatus   @default(PENDING)
+  revision  Int             @default(1)
+  editedAt  DateTime?       @map("edited_at") @db.Timestamptz(3)
+  createdAt DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  author    Profile         @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  comments  Comment[]
+  reactions Reaction[]
+  bookmarks Bookmark[]
+  reports   ContentReport[]
+
+  @@index([status, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([authorId, createdAt(sort: Desc), id(sort: Desc)])
+  @@map("posts")
+  @@schema("pulih_private")
+}
+
+model Comment {
+  id        String          @id @default(uuid()) @db.Uuid
+  postId    String          @map("post_id") @db.Uuid
+  authorId  String          @map("author_id") @db.Uuid
+  parentId  String?         @map("parent_id") @db.Uuid
+  body      String
+  status    ContentStatus   @default(PENDING)
+  editedAt  DateTime?       @map("edited_at") @db.Timestamptz(3)
+  createdAt DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  post      Post            @relation(fields: [postId], references: [id], onDelete: Restrict)
+  author    Profile         @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  parent    Comment?        @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Restrict)
+  replies   Comment[]       @relation("CommentReplies")
+  reports   ContentReport[]
+
+  @@index([postId, status, createdAt(sort: Asc), id(sort: Asc)])
+  @@index([authorId, createdAt(sort: Desc)])
+  @@map("comments")
+  @@schema("pulih_private")
+}
+
+model Reaction {
+  userId    String       @map("user_id") @db.Uuid
+  postId    String       @map("post_id") @db.Uuid
+  kind      ReactionKind @default(SUPPORT)
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      Profile      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  post      Post         @relation(fields: [postId], references: [id], onDelete: Restrict)
+
+  @@id([userId, postId])
+  @@index([postId])
+  @@map("reactions")
+  @@schema("pulih_private")
+}
+
+model Bookmark {
+  userId    String   @map("user_id") @db.Uuid
+  postId    String   @map("post_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      Profile  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Restrict)
+
+  @@id([userId, postId])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("bookmarks")
+  @@schema("pulih_private")
+}
+
+model UserBlock {
+  blockerId String   @map("blocker_id") @db.Uuid
+  blockedId String   @map("blocked_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  blocker   Profile  @relation("UserBlockBlocker", fields: [blockerId], references: [id], onDelete: Restrict)
+  blocked   Profile  @relation("UserBlockBlocked", fields: [blockedId], references: [id], onDelete: Restrict)
+
+  @@id([blockerId, blockedId])
+  @@index([blockedId])
+  @@map("user_blocks")
+  @@schema("pulih_private")
+}
+
+model ContentReport {
+  id             String           @id @default(uuid()) @db.Uuid
+  reporterId     String           @map("reporter_id") @db.Uuid
+  postId         String?          @map("post_id") @db.Uuid
+  commentId      String?          @map("comment_id") @db.Uuid
+  reasonCode     ReportReasonCode @map("reason_code")
+  noteCiphertext String?          @map("note_ciphertext")
+  status         ReportStatus     @default(OPEN)
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  reporter          Profile            @relation(fields: [reporterId], references: [id], onDelete: Restrict)
+  post              Post?              @relation(fields: [postId], references: [id], onDelete: Restrict)
+  comment           Comment?           @relation(fields: [commentId], references: [id], onDelete: Restrict)
+  moderationActions ModerationAction[]
+
+  @@index([status, createdAt(sort: Asc), id(sort: Asc)])
+  @@map("content_reports")
+  @@schema("pulih_private")
+}
+
+model ModerationAction {
+  id          String               @id @default(uuid()) @db.Uuid
+  moderatorId String               @map("moderator_id") @db.Uuid
+  reportId    String?              @map("report_id") @db.Uuid
+  targetType  ModerationTargetType @map("target_type")
+  targetId    String               @map("target_id") @db.Uuid
+  decision    ModerationDecision
+  reasonCode  String               @map("reason_code") @db.VarChar(64)
+  note        String?              @db.VarChar(500)
+  createdAt   DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  moderator   Profile              @relation(fields: [moderatorId], references: [id], onDelete: Restrict)
+  report      ContentReport?       @relation(fields: [reportId], references: [id], onDelete: Restrict)
+
+  @@index([targetType, targetId, createdAt(sort: Desc)])
+  @@index([moderatorId, createdAt(sort: Desc)])
+  @@index([reportId])
+  @@map("moderation_actions")
+  @@schema("pulih_private")
+}
+
+model Sanction {
+  id         String         @id @default(uuid()) @db.Uuid
+  userId     String         @map("user_id") @db.Uuid
+  issuedBy   String?        @map("issued_by") @db.Uuid
+  revokedBy  String?        @map("revoked_by") @db.Uuid
+  action     SanctionAction
+  reasonCode String         @map("reason_code") @db.VarChar(64)
+  startsAt   DateTime       @default(now()) @map("starts_at") @db.Timestamptz(3)
+  endsAt     DateTime?      @map("ends_at") @db.Timestamptz(3)
+  revokedAt  DateTime?      @map("revoked_at") @db.Timestamptz(3)
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  user       Profile        @relation("SanctionSubject", fields: [userId], references: [id], onDelete: Restrict)
+  issuer     Profile?       @relation("SanctionIssuer", fields: [issuedBy], references: [id], onDelete: Restrict)
+  revoker    Profile?       @relation("SanctionRevoker", fields: [revokedBy], references: [id], onDelete: Restrict)
+
+  @@index([userId, action, endsAt])
+  @@map("sanctions")
+  @@schema("pulih_private")
+}
+
+enum PartnerStatus {
+  PENDING
+  VERIFIED
+  SUSPENDED
+
+  @@schema("pulih_private")
+}
+
+enum JobDeliverableType {
+  TEXT
+  FILE
+  TEXT_AND_FILE
+
+  @@schema("pulih_private")
+}
+
+enum JobFundingStatus {
+  UNFUNDED
+  SANDBOX_FUNDED
+  CONFIRMED
+
+  @@schema("pulih_private")
+}
+
+enum JobStatus {
+  DRAFT
+  REVIEW
+  OPEN
+  CLOSED
+  CANCELLED
+
+  @@schema("pulih_private")
+}
+
+model Partner {
+  id               String        @id @default(uuid()) @db.Uuid
+  ownerId          String        @unique @map("owner_id") @db.Uuid
+  displayName      String        @map("display_name") @db.VarChar(120)
+  description      String
+  demoOnly         Boolean       @default(true) @map("demo_only")
+  status           PartnerStatus @default(PENDING)
+  verifiedBy       String?       @map("verified_by") @db.Uuid
+  verifiedAt       DateTime?     @map("verified_at") @db.Timestamptz(3)
+  reviewReasonCode String?       @map("review_reason_code") @db.VarChar(64)
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  owner            Profile       @relation("PartnerOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  verifier         Profile?      @relation("PartnerVerifier", fields: [verifiedBy], references: [id], onDelete: Restrict)
+  jobs             Job[]
+
+  @@index([status, createdAt(sort: Desc), id(sort: Desc)])
+  @@map("partners")
+  @@schema("pulih_private")
+}
+
+model Skill {
+  id       String                @id @default(uuid()) @db.Uuid
+  code     String                @unique @db.VarChar(48)
+  name     String                @db.VarChar(100)
+  active   Boolean               @default(true)
+  jobLinks JobSkillRequirement[]
+
+  @@map("skills")
+  @@schema("pulih_private")
+}
+
+model Job {
+  id                 String                @id @default(uuid()) @db.Uuid
+  partnerId          String                @map("partner_id") @db.Uuid
+  title              String                @db.VarChar(160)
+  description        String
+  instructions       String
+  deliverableType    JobDeliverableType    @map("deliverable_type")
+  acceptanceCriteria String                @map("acceptance_criteria")
+  estimatedMinutes   Int                   @map("estimated_minutes")
+  rewardIdr          BigInt                @map("reward_idr")
+  quota              Int
+  claimedCount       Int                   @default(0) @map("claimed_count")
+  deadlineAt         DateTime              @map("deadline_at") @db.Timestamptz(3)
+  revisionLimit      Int                   @default(2) @map("revision_limit")
+  paymentCommitment  String                @map("payment_commitment")
+  fundingStatus      JobFundingStatus      @default(UNFUNDED) @map("funding_status")
+  status             JobStatus             @default(DRAFT)
+  demoOnly           Boolean               @default(true) @map("demo_only")
+  revision           Int                   @default(1)
+  reviewedBy         String?               @map("reviewed_by") @db.Uuid
+  reviewedAt         DateTime?             @map("reviewed_at") @db.Timestamptz(3)
+  reviewReasonCode   String?               @map("review_reason_code") @db.VarChar(64)
+  reviewNote         String?               @map("review_note") @db.VarChar(500)
+  createdAt          DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+  partner            Partner               @relation(fields: [partnerId], references: [id], onDelete: Restrict)
+  reviewer           Profile?              @relation("JobReviewer", fields: [reviewedBy], references: [id], onDelete: Restrict)
+  skillRequirements  JobSkillRequirement[]
+  assignments        JobAssignment[]
+
+  @@index([status, deadlineAt(sort: Asc), id(sort: Asc)])
+  @@index([partnerId, createdAt(sort: Desc), id(sort: Desc)])
+  @@map("jobs")
+  @@schema("pulih_private")
+}
+
+model JobSkillRequirement {
+  jobId    String @map("job_id") @db.Uuid
+  skillId  String @map("skill_id") @db.Uuid
+  minLevel Int    @default(1) @map("min_level") @db.SmallInt
+  job      Job    @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  skill    Skill  @relation(fields: [skillId], references: [id], onDelete: Restrict)
+
+  @@id([jobId, skillId])
+  @@map("job_skill_requirements")
+  @@schema("pulih_private")
+}
+
+enum JobAssignmentStatus {
+  ASSIGNED
+  IN_PROGRESS
+  SUBMITTED
+  UNDER_REVIEW
+  REVISION_REQUESTED
+  APPROVED
+  AWAITING_PAYMENT
+  PROOF_SUBMITTED
+  PAID
+  DISPUTED
+  EXPIRED
+  CANCELLED
+
+  @@schema("pulih_private")
+}
+
+model JobAssignment {
+  id                        String              @id @default(uuid()) @db.Uuid
+  jobId                     String              @map("job_id") @db.Uuid
+  workerId                  String              @map("worker_id") @db.Uuid
+  status                    JobAssignmentStatus @default(ASSIGNED)
+  titleSnapshot             String              @map("title_snapshot") @db.VarChar(160)
+  instructionsSnapshot      String              @map("instructions_snapshot")
+  deliverableTypeSnapshot   JobDeliverableType  @map("deliverable_type_snapshot")
+  criteriaSnapshot          String              @map("criteria_snapshot")
+  rewardSnapshot            BigInt              @map("reward_snapshot")
+  deadlineSnapshot          DateTime            @map("deadline_snapshot") @db.Timestamptz(3)
+  revisionLimitSnapshot     Int                 @map("revision_limit_snapshot")
+  paymentCommitmentSnapshot String              @map("payment_commitment_snapshot")
+  demoOnlySnapshot          Boolean             @map("demo_only_snapshot")
+  fundingStatusSnapshot     JobFundingStatus    @map("funding_status_snapshot")
+  revisionsUsed             Int                 @default(0) @map("revisions_used")
+  assignedAt                DateTime            @default(now()) @map("assigned_at") @db.Timestamptz(3)
+  startedAt                 DateTime?           @map("started_at") @db.Timestamptz(3)
+  expiresAt                 DateTime?           @map("expires_at") @db.Timestamptz(3)
+  updatedAt                 DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  job                       Job                 @relation(fields: [jobId], references: [id], onDelete: Restrict)
+  worker                    Profile             @relation("AssignmentWorker", fields: [workerId], references: [id], onDelete: Restrict)
+  statusEvents              JobStatusEvent[]
+  submissions               JobSubmission[]
+  payment                   JobPayment?
+  disputes                  JobDispute[]
+
+  @@unique([jobId, workerId])
+  @@index([workerId, status, assignedAt(sort: Desc), id(sort: Desc)])
+  @@index([jobId, status, assignedAt(sort: Desc), id(sort: Desc)])
+  @@map("job_assignments")
+  @@schema("pulih_private")
+}
+
+model JobStatusEvent {
+  id           String               @id @default(uuid()) @db.Uuid
+  assignmentId String               @map("assignment_id") @db.Uuid
+  actorId      String?              @map("actor_id") @db.Uuid
+  fromStatus   JobAssignmentStatus? @map("from_status")
+  toStatus     JobAssignmentStatus  @map("to_status")
+  reasonCode   String               @map("reason_code") @db.VarChar(64)
+  createdAt    DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  assignment   JobAssignment        @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+  actor        Profile?             @relation("JobStatusEventActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([assignmentId, createdAt(sort: Asc), id(sort: Asc)])
+  @@map("job_status_events")
+  @@schema("pulih_private")
+}
+
+enum JobReviewDecision {
+  APPROVE
+  REVISE
+  REJECT
+
+  @@schema("pulih_private")
+}
+
+enum JobPaymentStatus {
+  AWAITING
+  PROOF_SUBMITTED
+  CONFIRMED
+  DISPUTED
+
+  @@schema("pulih_private")
+}
+
+enum JobDisputeStatus {
+  OPEN
+  RESOLVED
+
+  @@schema("pulih_private")
+}
+
+model JobSubmission {
+  id           String              @id @default(uuid()) @db.Uuid
+  assignmentId String              @map("assignment_id") @db.Uuid
+  version      Int
+  textBody     String?             @map("text_body")
+  submittedAt  DateTime            @default(now()) @map("submitted_at") @db.Timestamptz(3)
+  assignment   JobAssignment       @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+  files        JobSubmissionFile[]
+  review       JobReview?
+
+  @@unique([assignmentId, version])
+  @@map("job_submissions")
+  @@schema("pulih_private")
+}
+
+model JobSubmissionFile {
+  id           String        @id @default(uuid()) @db.Uuid
+  submissionId String        @map("submission_id") @db.Uuid
+  objectKey    String        @unique @map("object_key")
+  mime         String        @db.VarChar(120)
+  sizeBytes    BigInt        @map("size_bytes")
+  submission   JobSubmission @relation(fields: [submissionId], references: [id], onDelete: Restrict)
+
+  @@index([submissionId, id])
+  @@map("job_submission_files")
+  @@schema("pulih_private")
+}
+
+model JobReview {
+  id           String            @id @default(uuid()) @db.Uuid
+  submissionId String            @unique @map("submission_id") @db.Uuid
+  reviewerId   String            @map("reviewer_id") @db.Uuid
+  decision     JobReviewDecision
+  reason       String?
+  createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  submission   JobSubmission     @relation(fields: [submissionId], references: [id], onDelete: Restrict)
+  reviewer     Profile           @relation("JobReviewerActor", fields: [reviewerId], references: [id], onDelete: Restrict)
+
+  @@index([reviewerId, createdAt(sort: Desc)])
+  @@map("job_reviews")
+  @@schema("pulih_private")
+}
+
+model JobPayment {
+  id             String           @id @default(uuid()) @db.Uuid
+  assignmentId   String           @unique @map("assignment_id") @db.Uuid
+  amountIdr      BigInt           @map("amount_idr")
+  status         JobPaymentStatus @default(AWAITING)
+  proofObjectKey String?          @map("proof_object_key")
+  paidClaimedAt  DateTime?        @map("paid_claimed_at") @db.Timestamptz(3)
+  confirmedAt    DateTime?        @map("confirmed_at") @db.Timestamptz(3)
+  payerId        String?          @map("payer_id") @db.Uuid
+  receiverId     String           @map("receiver_id") @db.Uuid
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  assignment     JobAssignment    @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+  payer          Profile?         @relation("JobPaymentPayer", fields: [payerId], references: [id], onDelete: Restrict)
+  receiver       Profile          @relation("JobPaymentReceiver", fields: [receiverId], references: [id], onDelete: Restrict)
+
+  @@index([receiverId, status, createdAt(sort: Desc)])
+  @@map("job_payments")
+  @@schema("pulih_private")
+}
+
+model JobDispute {
+  id             String              @id @default(uuid()) @db.Uuid
+  assignmentId   String              @map("assignment_id") @db.Uuid
+  openedBy       String              @map("opened_by") @db.Uuid
+  previousStatus JobAssignmentStatus @map("previous_status")
+  reason         String
+  status         JobDisputeStatus    @default(OPEN)
+  resolution     String?
+  resolvedBy     String?             @map("resolved_by") @db.Uuid
+  resolvedAt     DateTime?           @map("resolved_at") @db.Timestamptz(3)
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  assignment     JobAssignment       @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+  opener         Profile             @relation("JobDisputeOpener", fields: [openedBy], references: [id], onDelete: Restrict)
+  resolver       Profile?            @relation("JobDisputeResolver", fields: [resolvedBy], references: [id], onDelete: Restrict)
+
+  @@index([status, createdAt(sort: Asc), id(sort: Asc)])
+  @@index([assignmentId, createdAt(sort: Desc)])
+  @@map("job_disputes")
+  @@schema("pulih_private")
+}
+
+enum TransactionDirection {
+  INCOME
+  EXPENSE
+
+  @@schema("pulih_private")
+}
+
+enum TransactionSourceType {
+  MANUAL
+  KARYA
+  DEBT
+
+  @@schema("pulih_private")
+}
+
+model TransactionCategory {
+  id                String               @id @default(uuid()) @db.Uuid
+  userId            String?              @map("user_id") @db.Uuid
+  code              String               @db.VarChar(48)
+  label             String               @db.VarChar(80)
+  direction         TransactionDirection
+  isGamblingRelated Boolean              @default(false) @map("is_gambling_related")
+  active            Boolean              @default(true)
+  createdAt         DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  user              Profile?             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  transactions      Transaction[]
+
+  @@index([userId, direction, active])
+  @@map("transaction_categories")
+  @@schema("pulih_private")
+}
+
+model Transaction {
+  id             String                @id @default(uuid()) @db.Uuid
+  userId         String                @map("user_id") @db.Uuid
+  categoryId     String                @map("category_id") @db.Uuid
+  direction      TransactionDirection
+  amountIdr      BigInt                @map("amount_idr")
+  occurredOn     DateTime              @map("occurred_on") @db.Date
+  noteCiphertext String?               @map("note_ciphertext")
+  sourceType     TransactionSourceType @default(MANUAL) @map("source_type")
+  sourceId       String?               @map("source_id") @db.Uuid
+  voidedAt       DateTime?             @map("voided_at") @db.Timestamptz(3)
+  voidReason     String?               @map("void_reason") @db.VarChar(250)
+  replacementOf  String?               @map("replacement_of") @db.Uuid
+  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user           Profile               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  category       TransactionCategory   @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  replaced       Transaction?          @relation("TransactionReplacement", fields: [replacementOf], references: [id], onDelete: Restrict)
+  replacements   Transaction[]         @relation("TransactionReplacement")
+  debtPayment    DebtPayment?
+
+  @@index([userId, occurredOn(sort: Desc), createdAt(sort: Desc), id(sort: Desc)])
+  @@index([userId, voidedAt, occurredOn])
+  @@map("transactions")
+  @@schema("pulih_private")
+}
+
+enum DebtStatus {
+  ACTIVE
+  PAID
+
+  @@schema("pulih_private")
+}
+
+enum FinancialGoalStatus {
+  ACTIVE
+  ARCHIVED
+
+  @@schema("pulih_private")
+}
+
+model Debt {
+  id                      String        @id @default(uuid()) @db.Uuid
+  userId                  String        @map("user_id") @db.Uuid
+  creditorAliasCiphertext String        @map("creditor_alias_ciphertext")
+  initialAmountIdr        BigInt        @map("initial_amount_idr")
+  outstandingIdr          BigInt        @map("outstanding_idr")
+  interestBps             Int?          @map("interest_bps")
+  feesIdr                 BigInt?       @map("fees_idr")
+  dueOn                   DateTime?     @map("due_on") @db.Date
+  status                  DebtStatus    @default(ACTIVE)
+  createdAt               DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt               DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user                    Profile       @relation(fields: [userId], references: [id], onDelete: Restrict)
+  payments                DebtPayment[]
+
+  @@index([userId, status, dueOn(sort: Asc), id(sort: Asc)])
+  @@map("debts")
+  @@schema("pulih_private")
+}
+
+model DebtPayment {
+  id            String      @id @default(uuid()) @db.Uuid
+  debtId        String      @map("debt_id") @db.Uuid
+  transactionId String      @unique @map("transaction_id") @db.Uuid
+  principalIdr  BigInt      @map("principal_idr")
+  interestIdr   BigInt      @default(0) @map("interest_idr")
+  feeIdr        BigInt      @default(0) @map("fee_idr")
+  paidOn        DateTime    @map("paid_on") @db.Date
+  voidedAt      DateTime?   @map("voided_at") @db.Timestamptz(3)
+  voidReason    String?     @map("void_reason") @db.VarChar(250)
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  debt          Debt        @relation(fields: [debtId], references: [id], onDelete: Restrict)
+  transaction   Transaction @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+
+  @@index([debtId, paidOn(sort: Desc), createdAt(sort: Desc), id(sort: Desc)])
+  @@map("debt_payments")
+  @@schema("pulih_private")
+}
+
+model FinancialGoal {
+  id          String              @id @default(uuid()) @db.Uuid
+  userId      String              @map("user_id") @db.Uuid
+  name        String              @db.VarChar(80)
+  targetIdr   BigInt              @map("target_idr")
+  status      FinancialGoalStatus @default(ACTIVE)
+  createdAt   DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user        Profile             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  allocations GoalAllocation[]
+
+  @@index([userId, status, createdAt(sort: Desc), id(sort: Desc)])
+  @@map("financial_goals")
+  @@schema("pulih_private")
+}
+
+model GoalAllocation {
+  id          String        @id @default(uuid()) @db.Uuid
+  goalId      String        @map("goal_id") @db.Uuid
+  userId      String        @map("user_id") @db.Uuid
+  amountIdr   BigInt        @map("amount_idr")
+  allocatedOn DateTime      @map("allocated_on") @db.Date
+  voidedAt    DateTime?     @map("voided_at") @db.Timestamptz(3)
+  voidReason  String?       @map("void_reason") @db.VarChar(250)
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  goal        FinancialGoal @relation(fields: [goalId], references: [id], onDelete: Restrict)
+  user        Profile       @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([goalId, allocatedOn(sort: Desc), createdAt(sort: Desc), id(sort: Desc)])
+  @@index([userId, goalId, voidedAt])
+  @@map("goal_allocations")
+  @@schema("pulih_private")
 }

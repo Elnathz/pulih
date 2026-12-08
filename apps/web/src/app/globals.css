@@ -1,23 +1,174 @@
 @import "tailwindcss";
 
 /*
- * Neutral placeholder theme. Real tokens (color, font, spacing, radius) come
- * from Satria's approved design system and are recorded in docs/design/tokens.md.
- * Pages use these semantic variables only, never raw color values.
+ * Pulih design tokens, from Figma "Palet Warna — Pulih Digital Wellbeing"
+ * (node 362:1059) and the public frames. Recorded in docs/design/tokens.md.
+ * Pages and components consume semantic tokens; never hardcode raw hex.
  */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Surface & neutrals */
+  --background: #fcf9f2; /* Surface Cream */
+  --foreground: #1c1c18; /* On Surface */
+  --card: #ffffff; /* Surface Container Lowest */
+  --card-foreground: #1c1c18;
+  --popover: #ffffff;
+  --popover-foreground: #1c1c18;
+  --muted: #f6f3ec; /* Surface Container Low */
+  --muted-foreground: #5c5c54; /* On Surface Variant */
+  --surface-dim: #dcdad3;
+  --device-shell: #0b0d0c; /* Phone bezel in Figma 362:718 */
+  --device-button: #2a2f2c; /* Phone side buttons, derived from shell */
+  --device-shadow: rgba(27, 59, 43, 0.22); /* Hero phone drop shadow */
+
+  /* Brand & accents */
+  --primary: #184735; /* Forest Green */
+  --primary-foreground: #ffffff; /* On Primary */
+  --secondary: #e9f1ec; /* Soft Sage */
+  --secondary-foreground: #184735;
+  --accent: #d6e8dd; /* Soft Sage strong */
+  --accent-foreground: #184735;
+  --warm-cta: #8e4a1f; /* Warm Terracotta */
+  --warm-cta-foreground: #ffffff;
+  --brand-mark-inverse: #e3f0eb; /* Inverse logo tile, matches pulih-mark-inverse.svg */
+
+  /* State */
+  --destructive: #b3261e;
+  --destructive-foreground: #ffffff;
+  --border: #dcdad3;
+  --input: #6f7a74;
+  --ring: #184735;
+  --radius: 0.75rem;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: ui-sans-serif, system-ui, sans-serif;
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-surface-dim: var(--surface-dim);
+  --color-device-shell: var(--device-shell);
+  --color-device-button: var(--device-button);
+  --color-brand-mark-inverse: var(--brand-mark-inverse);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-warm-cta: var(--warm-cta);
+  --color-warm-cta-foreground: var(--warm-cta-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
+html,
 body {
-  background: var(--background);
+  overflow-x: clip;
+  background-color: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
+}
+
+.font-display {
+  font-family: var(--font-display);
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+.tabular-nums-idr {
+  font-variant-numeric: tabular-nums;
+}
+
+/* One orchestrated hero moment: enter once, then breathe. Transform/opacity only. */
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hero-float {
+  0%,
+  100% {
+    transform: translateY(-6px);
+  }
+  50% {
+    transform: translateY(6px);
+  }
+}
+
+@keyframes hero-glow {
+  0%,
+  100% {
+    opacity: 0.5;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scale(1.05);
+  }
+}
+
+@keyframes breath-ring {
+  0%,
+  100% {
+    transform: scale(0.9);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 0.8;
+  }
+}
+
+.hero-enter {
+  animation: hero-rise 700ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.hero-float {
+  animation: hero-float 9s ease-in-out infinite;
+}
+
+.hero-glow {
+  animation: hero-glow 9s ease-in-out infinite;
+}
+
+.breath-ring {
+  animation: breath-ring 7s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-enter,
+  .hero-float,
+  .hero-glow,
+  .breath-ring {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

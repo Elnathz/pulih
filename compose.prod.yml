@@ -1,0 +1,100 @@
+# Production Docker Compose stack for the Pulih DEPA VPS (WBS 1.11, updated D-027).
+# Usage on VPS (/opt/pulih):
+#   docker compose -f compose.prod.yml --env-file .env pull
+#   docker compose -f compose.prod.yml --env-file .env up -d
+#
+# Rules (docs/SETUP.md 6.2, docs/TDD.md 10, docs/decisions.md D-027):
+# - Never build images on the VPS; always pull immutable GHCR SHA/digest tags.
+# - Ports 3000 (web) and 3001 (api) stay internal to the Docker network; only Caddy publishes 80 and 443.
+# - api.env and .env must be chmod 600 owned by deploy:deploy and never committed.
+
+services:
+  api:
+    image: ${API_IMAGE:?Set API_IMAGE to an immutable GHCR tag or digest in .env}
+    env_file:
+      - ${API_ENV_FILE:-./api.env}
+    environment:
+      NODE_ENV: production
+      PORT: "3001"
+    init: true
+    restart: unless-stopped
+    expose:
+      - "3001"
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1024m
+    cpus: 1.25
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - pulih_internal
+
+  web:
+    image: ${WEB_IMAGE:?Set WEB_IMAGE to an immutable GHCR tag or digest in .env}
+    environment:
+      NODE_ENV: production
+      HOSTNAME: "0.0.0.0"
+      PORT: "3000"
+    init: true
+    restart: unless-stopped
+    expose:
+      - "3000"
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 768m
+    cpus: 0.75
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - pulih_internal
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?Set API_DOMAIN (e.g. api.example.com) in .env}
+      WEB_DOMAIN: ${WEB_DOMAIN:?Set WEB_DOMAIN (e.g. example.com) in .env}
+      STAGING_API_DOMAIN: ${STAGING_API_DOMAIN:-}
+      STAGING_WEB_DOMAIN: ${STAGING_WEB_DOMAIN:-}
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./infra/caddy/sites:/etc/caddy/sites:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    cpus: 0.5
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - pulih_internal
+      - pulih_edge
+
+networks:
+  pulih_internal:
+    driver: bridge
+  pulih_edge:
+    name: pulih_edge
+    driver: bridge
+
+volumes:
+  caddy_data:
+  caddy_config:

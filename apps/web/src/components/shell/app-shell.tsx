@@ -1,0 +1,272 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
+import { MoreHorizontal } from "lucide-react";
+import type { UserProfile } from "@pulih/contracts";
+import { HelpCta } from "@/components/shared/help-cta";
+import { NavIcon } from "@/components/shell/nav-icon";
+import { SessionControls } from "@/features/auth/session-controls";
+import { useSession } from "@/features/auth/use-session";
+import { Badge } from "@/components/ui/badge";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import { apiRequest } from "@/lib/api/client";
+import { queryKeys } from "@/lib/api/query-keys";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import type { AppRole } from "@/lib/roles";
+import {
+  getMobilePrimaryNav,
+  getNavItemsForRole,
+  getRoleDisplayLabel,
+} from "@/lib/navigation";
+import { cn } from "@/lib/utils";
+
+interface AppShellProps {
+  role: AppRole;
+  workspaceTitle: string;
+  children: React.ReactNode;
+}
+
+/**
+ * The backend profile for the signed-in user, or null when signed out.
+ * Pseudonym comes from `GET /me`, never from the JWT or a mock (AGENTS 0.5,
+ * TDD 3.1). The `role` prop still picks the navigation set: role-gated routes
+ * are enforced by the API, not by which menu renders.
+ */
+function useShellProfile() {
+  const { userId, loading } = useSession();
+  const query = useQuery({
+    queryKey: queryKeys.me(userId ?? "anonymous"),
+    enabled: Boolean(userId),
+    queryFn: async () => {
+      const supabase = getSupabaseBrowserClient();
+      const token = supabase
+        ? (await supabase.auth.getSession()).data.session?.access_token
+        : undefined;
+      const response = await apiRequest<UserProfile>("/me", {
+        accessToken: token ?? undefined,
+      });
+      return response.data;
+    },
+  });
+  return { profile: query.data ?? null, signedIn: Boolean(userId), loading };
+}
+
+/**
+ * Shared role-aware application shell for authenticated route groups.
+ * Renders desktop sidebar and mobile 360px bottom nav + overflow drawer.
+ */
+export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
+  const pathname = usePathname();
+  const [drawerOpen, setDrawerOpen] = React.useState(false);
+  const { profile, signedIn, loading } = useShellProfile();
+  const pseudonym = profile?.username ?? null;
+
+  const navItems = React.useMemo(() => getNavItemsForRole(role), [role]);
+  const mobilePrimary = React.useMemo(() => getMobilePrimaryNav(role), [role]);
+  const mobileOverflow = React.useMemo(() => {
+    const primaryHrefs = new Set(mobilePrimary.map((item) => item.href));
+    return navItems.filter((item) => !primaryHrefs.has(item.href));
+  }, [navItems, mobilePrimary]);
+
+  const roleLabel = getRoleDisplayLabel(role);
+  const mobileSlotCount = mobilePrimary.length + 1;
+  const mobileGridClass =
+    mobileSlotCount <= 2
+      ? "grid-cols-2"
+      : mobileSlotCount === 3
+        ? "grid-cols-3"
+        : mobileSlotCount === 4
+          ? "grid-cols-4"
+          : "grid-cols-5";
+
+  return (
+    <div className="flex min-h-screen flex-col bg-background text-foreground md:flex-row">
+      <aside
+        aria-label="Navigasi samping"
+        className="hidden w-64 shrink-0 flex-col justify-between border-r border-border bg-card p-4 md:flex"
+      >
+        <div className="flex flex-col gap-5">
+          <div className="flex items-center justify-between gap-2 px-2">
+            <Link
+              href="/"
+              className="inline-flex min-h-11 items-center text-lg font-semibold tracking-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              Pulih
+            </Link>
+            <Badge variant="secondary">{roleLabel}</Badge>
+          </div>
+
+          <nav aria-label="Menu workspace" className="flex flex-col gap-1">
+            {navItems.map((item) => {
+              const active =
+                pathname === item.href ||
+                (item.href !== "/dashboard" &&
+                  item.href !== "/karya" &&
+                  pathname.startsWith(`${item.href}/`));
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                    active
+                      ? "bg-secondary text-foreground"
+                      : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                  )}
+                >
+                  <NavIcon iconKey={item.iconKey} />
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div className="flex flex-col gap-3 border-t border-border pt-4">
+          <Link
+            href="/bantuan"
+            className="flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            <NavIcon iconKey="heart" />
+            <span>Bantuan Resmi</span>
+          </Link>
+          <SessionControls pseudonym={pseudonym} signedIn={signedIn} loading={loading} />
+        </div>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur-xs">
+          <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
+            <div className="flex min-w-0 items-center gap-2">
+              <Link
+                href="/"
+                className="inline-flex min-h-11 items-center text-base font-semibold md:hidden"
+              >
+                Pulih
+              </Link>
+              <span className="text-muted-foreground md:hidden" aria-hidden="true">
+                /
+              </span>
+              <h1 className="truncate text-sm font-semibold sm:text-base">
+                {workspaceTitle}
+              </h1>
+              <Badge variant="outline" className="hidden sm:inline-flex">
+                {roleLabel}
+              </Badge>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <HelpCta label="Saya butuh Jeda" className="px-3 text-xs sm:px-4 sm:text-sm" />
+            </div>
+          </div>
+        </header>
+
+        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 pb-24 sm:px-6 md:pb-8">
+          {children}
+        </main>
+      </div>
+
+      <nav
+        aria-label="Navigasi bawah mobile"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background md:hidden"
+      >
+        <div className={cn("grid items-stretch", mobileGridClass)}>
+          {mobilePrimary.map((item) => {
+            const active = pathname === item.href;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "flex min-h-14 flex-col items-center justify-center gap-1 px-1 py-1.5 text-[11px] font-medium focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring",
+                  active
+                    ? "bg-secondary/60 text-foreground"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <NavIcon iconKey={item.iconKey} className="h-5 w-5" />
+                <span className="max-w-full truncate">{item.label}</span>
+              </Link>
+            );
+          })}
+
+          {mobileOverflow.length > 0 ? (
+            <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
+              <SheetTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="Menu lainnya"
+                  className="flex min-h-14 flex-col items-center justify-center gap-1 px-1 py-1.5 text-[11px] font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
+                >
+                  <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+                  <span>Lainnya</span>
+                </button>
+              </SheetTrigger>
+              <SheetContent side="bottom">
+                <SheetHeader>
+                  <SheetTitle>Menu {roleLabel}</SheetTitle>
+                  <SheetDescription>
+                    Navigasi tambahan untuk workspace {roleLabel.toLowerCase()}.
+                  </SheetDescription>
+                </SheetHeader>
+                <nav aria-label="Menu tambahan mobile" className="flex flex-col gap-1">
+                  {mobileOverflow.map((item) => {
+                    const active = pathname === item.href;
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setDrawerOpen(false)}
+                        aria-current={active ? "page" : undefined}
+                        className={cn(
+                          "flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                          active
+                            ? "bg-secondary text-foreground"
+                            : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                        )}
+                      >
+                        <NavIcon iconKey={item.iconKey} />
+                        <span>{item.label}</span>
+                      </Link>
+                    );
+                  })}
+                  <Link
+                    href="/bantuan"
+                    onClick={() => setDrawerOpen(false)}
+                    className="flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground"
+                  >
+                    <NavIcon iconKey="heart" />
+                    <span>Bantuan Resmi</span>
+                  </Link>
+                  <div className="border-t border-border pt-3">
+                    <SessionControls pseudonym={pseudonym} signedIn={signedIn} loading={loading} compact />
+                  </div>
+                </nav>
+              </SheetContent>
+            </Sheet>
+          ) : (
+            <Link
+              href="/bantuan"
+              className="flex min-h-14 flex-col items-center justify-center gap-1 px-1 py-1.5 text-[11px] font-medium text-muted-foreground hover:text-foreground"
+            >
+              <NavIcon iconKey="heart" className="h-5 w-5" />
+              <span>Bantuan</span>
+            </Link>
+          )}
+        </div>
+      </nav>
+    </div>
+  );
+}
