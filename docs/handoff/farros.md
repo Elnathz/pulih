@@ -3,7 +3,22 @@
 Pemilik: Farros (Project Lead dan Backend Engineer). Branch kerja: `dev-eln`.
 Hanya Farros dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: 7 Des 2026 (sore).
+Terakhir diperbarui: 8 Des 2026 (siang).
+
+## Pembaruan 8 Des 2026: Finalisasi Pra-Cutover WBS 7.1, 12 Template Email Figma, dan PR #68-#81
+
+- Seluruh PR pra-cutover sudah `APPROVED`, lulus CI, dan di-merge ke `develop` (`7e8c426`):
+  - PR #67 (`c7d839`, kartu & header auth + copy Google OAuth akurat), PR #68 (`edba650`, readiness Tahap B produksi Singapura), PR #69 (`925ec8f`, focus ring auth + E2E staging `39/39`), PR #71 (`67ac24e`, focus ring consent), PR #72 (`fbc2381`, laporan Design QA `51/51`, UAT 6 peran, dan runbook produksi `wbs-7-7`), PR #75 (`f32bd47`, penanganan galat layanan `/lupa-password`).
+  - PR #77 (`5053c3b`, Issue #76 ditutup): backend `UsernameTakenException` (`HTTP 409`, `code: "USERNAME_TAKEN"`, `fields: [{ field: "username", ... }]`) pada `POST /api/v1/me/bootstrap` dan `PATCH /api/v1/me` tanpa membocorkan nilai input atau nama indeks DB.
+  - PR #79 (`2d82fc4`): ekspor PNG (`40x40` transparan) dari trio SVG logo resmi Pulih (`pulih-mark.png`, `pulih-mark-inverse.png`, `pulih-mark-mono.png`) di `apps/web/public/brand/` dan pencatatan di `docs/design/ASSETS.md` karena Gmail memblokir SVG dan `data:image/png`.
+  - PR #80 (`a070845`, Iqbal): perbaikan redirect konfirmasi email langsung ke `/onboarding` (menghilangkan kedipan `/dashboard`), penyeragaman label UI `Username`, dan perbaikan tata letak header auth/footer desktop. Keputusan Project Lead: naskah legal tetap pada `terms 2026-11-30-v1` dan `privacy 2026-12-07-v2` tanpa bump versi agar tidak memicu consent ulang menjelang WBS `7.2`.
+  - PR #81 (`7e8c426`): penyelarasan pesan `409 USERNAME_TAKEN` di `api-exception.filter.ts` (dan 3 file tes) menjadi `"Username sudah dipakai."`.
+- Pengaturan Supabase Auth & Email (`pulih-development` & `pulih-production`):
+  - Memperbaiki Issue #74 (`Site URL` dev -> `https://dev.mulaipulih.my.id`, `Confirm signup` dev memakai `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=email`, prod terkunci ke `{{ .SiteURL }}/auth/callback?...`).
+  - Memverifikasi live Google OAuth staging (`Issue #35`, `auth.identities` terverifikasi), 6 akun UAT sintetis `@pulih.test` untuk Satria, 4 variabel `NEXT_PUBLIC_*` pada GitHub Actions Environment `production` menunjuk `eblintpbhbzmifkswgxd`, dan seluruh 12 template email autentikasi (`Confirm sign up`, `Invite user`, `Magic link`, `Change email address`, `Reset password`, `Reauthentication` di dev dan prod) mengikuti desain Figma `399:2` dengan logo PNG resmi yang sudah teruji masuk Primary Inbox Gmail di staging.
+- Kesepakatan jadwal Issue #78 (auto-bootstrap profil pasca konfirmasi email): disetujui bersama Iqbal dikerjakan sesudah cutover produksi WBS `7.2` dan smoke test `7.3` tuntas (target sebelum rekaman video demo `WBS 7.4` tanggal 14 Desember) agar cutover produksi tidak menanggung risiko regresi pada jalur auth dan OAuth.
+- `graphify update .` dijalankan ulang pada baseline `develop` `7e8c426` (`D-009`): `4.518` node, `12.893` edge, `233` komunitas (`graphify-out/graph.json` dan `graphify-out/GRAPH_REPORT.md` diperbarui).
+- Langkah berikutnya: menunggu verifikasi silang Satria untuk menutup Issue #73 dan #74 serta konfirmasi jadwal di Issue #58, mengirim paket 16 baris `/opt/pulih/api.env` produksi Singapura lewat jalur privat, menandatangani approval WBS `7.1`, merge `develop -> main` untuk cutover `WBS 7.2`, lalu mengisi konten awal produksi (2 akun `ADMIN`, artikel edukasi dual-review `D-023`, dan 1-2 tugas Karya Mode Sandbox Terlabel `demoOnly=true`) sebelum smoke `7.3`, uji live Google OAuth produksi `#35`, video demo `7.4`, dan submission `7.5`.
 
 ## Pembaruan 7 Des 2026 (Sore): Tahap B Produksi Selesai, PR #63-#66 Merged, dan Review PR #67
 
