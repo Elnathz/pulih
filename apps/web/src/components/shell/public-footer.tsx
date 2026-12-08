@@ -15,8 +15,11 @@ const PRIVACY_LINKS = [
   { href: "/#privasi-etika", label: "Prinsip Tanpa Penghakiman" },
 ] as const;
 
+// 44px on touch keeps a comfortable target. On desktop 28px matches the tight
+// link rhythm of typical government portals while staying above the WCAG
+// 2.5.8 minimum of 24px.
 const FOOTER_LINK_CLASS =
-  "inline-flex min-h-11 items-center rounded-sm text-primary-foreground/80 transition-colors hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "inline-flex min-h-11 items-center rounded-sm text-primary-foreground/80 transition-colors hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-7";
 
 export function PublicFooter() {
   return (

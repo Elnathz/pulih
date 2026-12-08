@@ -19,7 +19,9 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
           "Masuk" button, which make no sense on a sign-in screen and would
           turn this group into a client component. */}
       <header className="border-b border-border bg-background">
-        <div className="mx-auto flex h-16 w-full max-w-[480px] items-center justify-between gap-3 px-4 sm:h-20 sm:px-6">
+        {/* Full-bleed like PublicHeader: the brand sits on the left edge and the
+            Jeda CTA on the right edge. Only the form card stays narrow. */}
+        <div className="mx-auto flex h-16 w-full max-w-[1280px] items-center justify-between gap-3 px-4 sm:h-20 sm:px-8">
           <Link
             href="/"
             className="inline-flex min-h-11 items-center gap-2.5 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
