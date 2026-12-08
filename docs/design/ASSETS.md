@@ -9,8 +9,11 @@ tidak ada template, dan tidak ada foto stok. Rujukan frame: file Figma
 | Berkas | Isi | Sumber | Lisensi / pemilik |
 |---|---|---|---|
 | `apps/web/public/brand/pulih-mark.svg` | Mark "Jeda & Napas": ubin Forest Green, dua batang jeda, garis napas | Figma `385:282` (Konsep 2) | Dibuat tim, milik Pulih |
+| `apps/web/public/brand/pulih-mark.png` | Ekspor PNG (40x40 transparan) dari `pulih-mark.svg` untuk footer email transaksional (Gmail memblokir SVG) | Turunan langsung Figma `385:282` / `399:16` | Dibuat tim, milik Pulih |
 | `apps/web/public/brand/pulih-mark-inverse.svg` | Varian untuk permukaan gelap: ubin terang, batang hijau | Figma `385:282` | Dibuat tim, milik Pulih |
+| `apps/web/public/brand/pulih-mark-inverse.png` | Ekspor PNG (40x40 transparan) dari `pulih-mark-inverse.svg` untuk header email transaksional | Turunan langsung Figma `385:282` / `399:3` | Dibuat tim, milik Pulih |
 | `apps/web/public/brand/pulih-mark-mono.svg` | Varian monokrom untuk cetak atau latar campuran | Figma `385:282` | Dibuat tim, milik Pulih |
+| `apps/web/public/brand/pulih-mark-mono.png` | Ekspor PNG (40x40 transparan) dari `pulih-mark-mono.svg` | Turunan langsung Figma `385:282` | Dibuat tim, milik Pulih |
 | `apps/web/src/app/icon.svg` | Favicon, turunan mark 32px | Figma `385:282` | Dibuat tim, milik Pulih |
 
 Mark juga digambar inline di `apps/web/src/components/shared/pulih-mark.tsx`
