@@ -116,12 +116,16 @@ Tes integrasi & beban lanjutan (opt-in, hanya untuk database `dev`, bukan produk
 - Kebutuhan produk: [docs/PRD.md](docs/PRD.md)
 - Desain teknis & skema: [docs/TDD.md](docs/TDD.md)
 - Panduan setup & CI/CD: [docs/SETUP.md](docs/SETUP.md)
-- Log keputusan arsitektur (`D-001`..`D-033`): [docs/decisions.md](docs/decisions.md)
+- Log keputusan arsitektur (`D-001`..`D-034`): [docs/decisions.md](docs/decisions.md)
 - Lisensi & inventaris aset: [docs/design/ASSETS.md](docs/design/ASSETS.md)
 - Audit copy & Gate G02: [docs/design/copy-and-referral-review.md](docs/design/copy-and-referral-review.md)
 - SOP Sandbox Karya & Gate G03: [docs/design/karya-validation-sop.md](docs/design/karya-validation-sop.md)
+- Laporan E2E Playwright WBS 6.2: [docs/release/wbs-6-2-e2e-report.md](docs/release/wbs-6-2-e2e-report.md)
+- Laporan Design QA 4.11 & UAT lintas peran WBS 6.3: [docs/release/wbs-6-3-uat-triage-and-release-checklist.md](docs/release/wbs-6-3-uat-triage-and-release-checklist.md)
+- Laporan backup, restore, rollback & monitoring WBS 6.4: [docs/release/wbs-6-4-backup-rollback-monitoring.md](docs/release/wbs-6-4-backup-rollback-monitoring.md)
 - Laporan load test WBS 6.5: [docs/performance/wbs-6-5-load-test-report.md](docs/performance/wbs-6-5-load-test-report.md)
 - Checklist kesiapan produksi WBS 7.1: [docs/release/wbs-7-1-production-readiness.md](docs/release/wbs-7-1-production-readiness.md)
+- Runbook cutover & operasional produksi WBS 7.2 / 7.7: [docs/release/wbs-7-7-production-runbook.md](docs/release/wbs-7-7-production-runbook.md)
 - Tautan produksi publik: *Akan diisi setelah cutover produksi WBS 7.2.*
 - Tautan video demo (Google Drive viewer): *Akan diisi setelah finalisasi video demo WBS 7.4.*
 
