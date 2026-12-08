@@ -16,6 +16,12 @@ Menindaklanjuti laporan Iqbal saat uji ulang Issue #73 dan #74 di staging (kedua
 - **Verifikasi:** `pnpm --filter @pulih/web lint` exit 0, `typecheck` exit 0, `test` 69 berkas / 378 tes lulus, `build` exit 0.
 - **Belum teruji:** uji live staging bahwa kedipan benar-benar hilang, menunggu deploy.
 
+### Dua koreksi tata letak desktop (commit `01cce79`)
+
+- `apps/web/src/app/(auth)/layout.tsx`: kontainer header dipaksa `max-w-[480px]`, sama dengan kartu form, sehingga di 1440px logo dan tombol "Butuh Jeda" berdesakan di tengah. Sekarang `max-w-[1280px] px-4 sm:px-8` seperti `PublicHeader`. `main` dan kartu form tetap `max-w-[480px]`.
+- `apps/web/src/components/shell/public-footer.tsx`: `FOOTER_LINK_CLASS` memakai `min-h-11` (44px) di semua viewport sehingga empat tautan makan 176px. Ditambah `md:min-h-7` (28px) khusus desktop; mobile tetap 44px. 28px masih di atas batas minimum WCAG 2.5.8 (24px).
+- Keduanya keputusan visual yang perlu konfirmasi Satria (`AGENTS 8.3`).
+
 ### Butuh dari Farros untuk perubahan ini
 
 1. `apps/api/src/common/api-exception.filter.ts:33` dan `:57` masih mengirim `"Nama samaran sudah dipakai."`. Pesan itu tampil apa adanya di form FE, jadi label baru belum konsisten saat bentrok username. Perlu diganti `"Username sudah dipakai."` plus pembaruan `api-exception.filter.spec.ts`, `users.service.spec.ts`, dan `test/me.e2e-spec.ts`.
