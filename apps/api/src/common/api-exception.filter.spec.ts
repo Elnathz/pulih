@@ -25,9 +25,9 @@ describe('ApiExceptionFilter', () => {
     expect(json).toHaveBeenCalledWith({
       error: {
         code: 'USERNAME_TAKEN',
-        message: 'Nama samaran sudah dipakai.',
+        message: 'Username sudah dipakai.',
         requestId: 'req-username-409',
-        fields: [{ field: 'username', message: 'Nama samaran sudah dipakai.' }],
+        fields: [{ field: 'username', message: 'Username sudah dipakai.' }],
       },
     });
   });
