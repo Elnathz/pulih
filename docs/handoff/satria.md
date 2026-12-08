@@ -3,19 +3,17 @@
 Pemilik: Satria (UI/UX Designer dan DevOps). Branch kerja: `dev-satria`.
 Hanya Satria dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: 7 Des 2026
+Terakhir diperbarui: 8 Des 2026
 
 ## Status terakhir
 
+- WBS 7.2 (`Production deploy + DNS SSL WSS smoke`) & WBS 7.7 (`Runbook, monitoring, saldo dan uptime final`):
+  - **Cutover produksi `https://mulaipulih.my.id` & `https://api.mulaipulih.my.id` LIVE pada 8 Desember 2026** dari `main` `2f1a3ae` (`API_IMAGE` `@sha256:f859b6fa...`, `WEB_IMAGE` `@sha256:049d3e0c...`) terhubung ke `pulih-production` Singapura (`eblintpbhbzmifkswgxd`, `aws-1-ap-southeast-1.pooler.supabase.com:6543`).
+  - Seluruh penanda rilis baru dan cek kesehatan lulus: `/`, `/jeda`, `/privasi`, `/ketentuan`, `/fitur`, `/brand/pulih-mark-inverse.png` (`200`), `/register` (`Username` 3 kecocokan), `/circles` & `/lapor` (`404`), `/api/v1/health` (`200 ok`), `/api/v1/education/categories` (`200`, `92 ms`), `/docs` (`404`), `/api/v1/me` tanpa token (`401`), `VPS_HEALTH_OK` (RAM `29%`, disk `32%`, 5 kontainer `running`/`healthy`), `PROD_MONITOR_ENABLED=true` + `uptime-monitor.yml` run `48045035073` `success`.
+  - Drill backup/restore terisolasi pertama terhadap `pulih-production` menemukan dan memperbaiki penyaringan parameter `uselibpqcompat` pada `infra/scripts/backup-and-restore-drill.sh` (`8/8 PASS` di `test-backup-and-restore-drill.sh`), kemudian lulus penuh `RESTORE_DRILL_OK` (`41/41` tabel, `83/83` baris, `community_write_enabled=f`, total `10 dtk`).
+  - Bukti lengkap tercatat di `docs/release/wbs-7-7-production-runbook.md` Bagian 6.
 - WBS 4.11 (`Design QA per halaman dan accessibility audit`) & WBS 6.3 (`UAT lintas role, triage, retest design dan release checklist`):
-  - Pengujian langsung di staging `https://dev.mulaipulih.my.id` selesai pada 7 Desember 2026 dan dicatat di `docs/release/wbs-6-3-uat-triage-and-release-checklist.md`:
-    - Design QA 51/51 kombinasi rute P0 × viewport (`360x800`, `768x1024`, `1440x900`) lulus `0px` horizontal overflow, `0` console error, `0` HTTP 5xx. Audit keyboard dan fokus grup auth serta consent sudah ditutup penuh lewat PR #69 dan PR #71.
-    - UAT Tahap 1 (publik `UAT-G01`..`G04`, `P1G`) dan Tahap 2 (lintas 6 peran berakun memakai 6 akun sintetis `@pulih.test` dari Farros: `UAT-U01`..`U05`, `P01`, `M01`, `A01`, `S01` IDOR `404`, kill switch `503 COMMUNITY_WRITE_DISABLED`) seluruhnya lulus dengan `0` bug P0/P1/P2.
-  - Sisa penutupan 5 penguji penuh (`Checklist 6.3.1`): `Tester-04` dan `Tester-05` (2 penguji luar sintetis), atau kesepakatan Farros untuk menimbang kecukupan bukti saat ini.
-- WBS 7.2 & WBS 7.7 (`Production cutover` & `Runbook, monitoring, saldo dan uptime final`):
-  - Draf runbook lengkap ditulis di `docs/release/wbs-7-7-production-runbook.md` (menunggu approval rilis WBS `7.1` dari Farros untuk eksekusi cutover `7.2`).
-  - Record DNS Cloudflare `TXT` SPF Brevo (`v=spf1 include:spf.brevo.com ~all`) sudah ditambahkan dan terverifikasi DNS pada 7 Desember 2026 (melengkapi `brevo-code`, DKIM `brevo1`/`brevo2`, dan `_dmarc`).
-  - Audit masa aktif layanan dicatat: domain `mulaipulih.my.id` aktif sampai **1 Desember 2027** (aman melewati final 27 Jan 2027), sedangkan VPS DEPA 30 hari sejak 27 Nov 2026 jatuh tempo **27 Desember 2026** (wajib diperpanjang sebelum 20 Des 2026 minimal +2 siklus agar aktif melewati final 27 Jan 2027).
+  - PR #72 (`fbc2381`) sudah di-merge ke `develop` dan naik ke `main` (`2f1a3ae`); `WBS 4.11` selesai. Sesuai keputusan Project Lead (Farros), `Tester-04` dan `Tester-05` untuk `WBS 6.3.1` berjalan paralel pasca `WBS 7.2` live.
 - WBS 6.4 / Checklist 6.4.1 (`Backup/restore, rollback, uptime and cost`):
   - **Selesai** dan di-merge ke `develop` lewat PR #65 (`d82c365`). Latihan nyata pada 7 Desember 2026 di VPS DEPA dicatat di `docs/release/wbs-6-4-backup-rollback-monitoring.md`.
   - Rollback & roll-forward digest GHCR immutable di staging lulus untuk Web (`192d71` <-> `bda60b`, 8-9 detik) dan API (`a48497` <-> `f3d197`, 8-9 detik) tanpa mengganggu stack produksi (`pulih-api-1`, `pulih-web-1`, `pulih-caddy-1`).
@@ -59,22 +57,19 @@ Terakhir diperbarui: 7 Des 2026
 
 ## Langkah berikutnya
 
-1. Setelah PR laporan `4.11`/`6.3` dan draf runbook `7.7` direview Farros dan Iqbal, lengkapi sesi `Tester-04` dan `Tester-05` (atau selaraskan penutupan `6.3.1` bersama Farros).
-2. Setelah Farros memberi persetujuan rilis `WBS 7.1`, jalankan cutover produksi `WBS 7.2` ke `https://mulaipulih.my.id`, aktifkan `PROD_MONITOR_ENABLED=true`, dan jalankan smoke test produksi bersama Iqbal (`7.3`) serta uji live Google OAuth produksi (`D-034`, batas 13 Des).
-3. Susun storyboard final, rekam, edit, dan ekspor video demo lomba 90 detik (`WBS 7.4`) dari lingkungan produksi.
-4. Finalisasi `docs/release/wbs-7-7-production-runbook.md` pasca-`7.2` dengan digest image rilis, hasil smoke test produksi, bukti uptime monitor aktif, dan bukti perpanjangan VPS DEPA (sebelum 20 Des 2026).
+1. Koordinasi pasca-cutover `WBS 7.2`: Farros mengisi konten awal produksi (`D-023` artikel edukasi + 1–2 tugas Karya Sandbox `demoOnly=true` + akun admin/uji), dilanjutkan verifikasi `GET /api/v1/me`, smoke frontend `WBS 7.3` bersama Iqbal, dan uji live Google OAuth produksi (`Issue #35`, batas 13 Des).
+2. Menyiapkan 3 ilustrasi SVG lokal orisinal artikel edukasi (`Issue #70`, non-blocking sebelum 14 Des) dan merapikan konfirmasi akhir di `docs/design/ASSETS.md`.
+3. Menyusun storyboard final, merekam, mengedit, dan mengekspor video demo lomba (`WBS 7.4`) dari lingkungan produksi `https://mulaipulih.my.id` setelah konten awal dan Google OAuth produksi terverifikasi.
+4. Menjalankan 2 sesi penguji eksternal sintetis (`Tester-04` & `Tester-05`) untuk menutup penuh `WBS 6.3.1`, serta memperpanjang VPS DEPA sebelum 20 Desember 2026 (jatuh tempo 27 Des 2026) untuk finalisasi `WBS 7.7`.
 
 ## Blocker
 
-- Eksekusi cutover produksi `WBS 7.2` menunggu persetujuan rilis tertulis `WBS 7.1` dari Farros (plus penutupan akhir `WBS 6.3` dan kredensial `/opt/pulih/api.env` produksi Singapura via kanal privat).
-- Produksi video demo `WBS 7.4` idealnya dijalankan setelah produksi `https://mulaipulih.my.id` aktif (`WBS 7.2`) dan Google OAuth produksi teruji live (`D-034`).
+- Rekaman video demo final `WBS 7.4` menunggu konten awal produksi (`/edukasi` & `/karya`) terisi oleh Farros dan uji live Google OAuth produksi (`Issue #35`) lulus.
 
 ## Butuh dari anggota lain
 
 - Farros:
-  1. Review PR laporan `4.11`/`6.3` (`docs/release/wbs-6-3-uat-triage-and-release-checklist.md`) dan draf runbook `7.7` (`docs/release/wbs-7-7-production-runbook.md`), serta konfirmasi apakah `Tester-04`/`Tester-05` wajib sebelum persetujuan rilis `WBS 7.1` atau bisa diselesaikan paralel.
-  2. Persetujuan rilis tertulis `WBS 7.1` dan pengiriman kredensial produksi Singapura (`/opt/pulih/api.env` + kunci enkripsi produksi baru) lewat kanal privat untuk eksekusi `WBS 7.2`.
-  3. Bersama-sama memverifikasi smoke test produksi dan uji live Google OAuth produksi (`D-034`) pasca cutover `7.2`.
+  1. Review perbaikan `uselibpqcompat` pada `infra/scripts/backup-and-restore-drill.sh` dan bukti cutover `WBS 7.2` di `docs/release/wbs-7-7-production-runbook.md`.
+  2. Pengisian konten awal produksi (2 akun `ADMIN`, artikel edukasi lewat alur dual-review `D-023`, 1–2 tugas Karya Mode Sandbox Terlabel `demoOnly=true`) serta verifikasi 1 panggilan terautentikasi `GET /api/v1/me` dan uji live Google OAuth produksi (`Issue #35`).
 - Iqbal:
-  1. Review laporan Design QA `4.11` & UAT `6.3` di PR ini.
-  2. Persiapan smoke test frontend produksi (`WBS 7.3`) dan walkthrough Incognito (`WBS 7.6`) segera setelah `WBS 7.2` aktif.
+  1. Eksekusi smoke test frontend produksi (`WBS 7.3`), verifikasi uji live Google OAuth produksi (`Issue #35`), dan walkthrough Incognito (`WBS 7.6`) di `https://mulaipulih.my.id`.
