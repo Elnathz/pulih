@@ -35,6 +35,8 @@ interface AssignmentMessagesPanelProps {
   headingLevel?: "h2" | "h3" | "h4";
 }
 
+const READ_RETRY_DELAY_MS = 10_000;
+
 function isTerminalAssignmentStatus(status?: KaryaAssignmentStatus): boolean {
   return status === "PAID" || status === "CANCELLED" || status === "EXPIRED";
 }
@@ -152,15 +154,26 @@ function AssignmentMessagesThread({
   const [newerItems, setNewerItems] = React.useState<MessageItem[]>([]);
   const [draft, setDraft] = React.useState("");
   const [clientError, setClientError] = React.useState<string | null>(null);
+  const [readRetryTick, setReadRetryTick] = React.useState(0);
 
   const latestCursorRef = React.useRef<string | null>(null);
-  const lastMarkedReadRef = React.useRef<string | null>(null);
+  const pollInFlightRef = React.useRef(false);
+  const acknowledgedReadIdRef = React.useRef<string | null>(null);
+  const readInFlightRef = React.useRef<string | null>(null);
+  const failedReadRetryRef = React.useRef<{
+    id: string;
+    nextRetryAt: number;
+  } | null>(null);
 
   const messagesQuery = useConversationInitialMessages(
     userId,
     conversationId,
     enabled,
   );
+  const refetchInitialRef = React.useRef(messagesQuery.refetch);
+  React.useEffect(() => {
+    refetchInitialRef.current = messagesQuery.refetch;
+  }, [messagesQuery.refetch]);
 
   React.useEffect(() => {
     const next = messagesQuery.data?.meta.nextCursor;
@@ -181,6 +194,10 @@ function AssignmentMessagesThread({
   );
 
   const markRead = useMarkConversationRead(userId, assignmentId, conversationId);
+  const markReadMutateRef = React.useRef(markRead.mutate);
+  React.useEffect(() => {
+    markReadMutateRef.current = markRead.mutate;
+  }, [markRead.mutate]);
 
   const messages = React.useMemo(
     () =>
@@ -200,68 +217,114 @@ function AssignmentMessagesThread({
     return map;
   }, [conversation.participants]);
 
-  // Light REST polling while the panel is mounted and visible; keeps the prior
-  // cursor intact when a poll yields zero new messages.
+  // Light REST polling while mounted and visible. Dependencies stay strictly on
+  // conversation identity so typing in the draft never resets the 10s interval,
+  // and `pollInFlightRef` serializes slow responses so cursors never overlap.
   React.useEffect(() => {
     if (!enabled || !userId || !conversationId) return;
 
-    const timer = window.setInterval(() => {
+    const pollOnce = async () => {
+      if (pollInFlightRef.current) return;
       if (
         typeof document !== "undefined" &&
         document.visibilityState === "hidden"
       ) {
         return;
       }
-      const cursor = latestCursorRef.current;
-      if (!cursor) {
-        void messagesQuery.refetch();
-        return;
-      }
-      void fetchConversationMessagesPage(conversationId, {
-        limit: MESSAGE_PAGE_LIMIT,
-        cursor,
-      })
-        .then((page) => {
-          if (page.items.length > 0) {
-            setNewerItems((prev) =>
-              mergeChronologicalMessages([...prev, ...page.items]),
-            );
-            if (page.meta.nextCursor) {
-              latestCursorRef.current = page.meta.nextCursor;
-            }
-          }
-        })
-        .catch(() => {
-          // Polling stays quiet on transient drops; explicit retry remains on initial load.
+      pollInFlightRef.current = true;
+      try {
+        const cursor = latestCursorRef.current;
+        if (!cursor) {
+          await refetchInitialRef.current();
+          return;
+        }
+        const page = await fetchConversationMessagesPage(conversationId, {
+          limit: MESSAGE_PAGE_LIMIT,
+          cursor,
         });
+        if (page.items.length > 0) {
+          setNewerItems((prev) =>
+            mergeChronologicalMessages([...prev, ...page.items]),
+          );
+          if (page.meta.nextCursor) {
+            latestCursorRef.current = page.meta.nextCursor;
+          }
+        }
+      } catch {
+        // Polling stays quiet on transient drops; explicit retry remains on initial load.
+      } finally {
+        pollInFlightRef.current = false;
+      }
+    };
+
+    const timer = window.setInterval(() => {
+      void pollOnce();
     }, MESSAGE_POLL_INTERVAL_MS);
 
     return () => window.clearInterval(timer);
-  }, [enabled, userId, conversationId, messagesQuery]);
+  }, [enabled, userId, conversationId]);
 
-  // Mark the newest incoming message as read once per message id when unread.
-  const latestMessage = messages[messages.length - 1] ?? null;
+  // Pick the newest incoming message (even if followed by the caller's own
+  // message), record its id only after POST /read succeeds, and back off on failure.
+  const latestIncomingMessage = React.useMemo(() => {
+    for (let i = messages.length - 1; i >= 0; i -= 1) {
+      if (!messages[i].isMine) {
+        return messages[i];
+      }
+    }
+    return null;
+  }, [messages]);
+
   React.useEffect(() => {
-    if (!enabled || !conversationId || !latestMessage) return;
-    if (latestMessage.isMine) return;
-    if (lastMarkedReadRef.current === latestMessage.id) return;
-    if (markRead.isPending) return;
+    if (!enabled || !conversationId || !latestIncomingMessage) return;
+    const targetId = latestIncomingMessage.id;
+    if (acknowledgedReadIdRef.current === targetId) return;
+    if (readInFlightRef.current === targetId) return;
 
-    const arrivedViaPoll = newerItems.some(
-      (item) => item.id === latestMessage.id,
-    );
-    const hasUnread = (conversation?.unreadCount ?? 0) > 0;
+    const arrivedViaPoll = newerItems.some((item) => item.id === targetId);
+    const hasUnread = conversation.unreadCount > 0;
     if (!hasUnread && !arrivedViaPoll) return;
 
-    lastMarkedReadRef.current = latestMessage.id;
-    markRead.mutate(latestMessage.id);
+    const failed = failedReadRetryRef.current;
+    if (failed && failed.id === targetId) {
+      const remainingMs = failed.nextRetryAt - Date.now();
+      if (remainingMs > 0) {
+        const retryTimer = window.setTimeout(() => {
+          setReadRetryTick((tick) => tick + 1);
+        }, remainingMs);
+        return () => window.clearTimeout(retryTimer);
+      }
+    }
+
+    readInFlightRef.current = targetId;
+    markReadMutateRef.current(targetId, {
+      onSuccess: () => {
+        if (readInFlightRef.current === targetId) {
+          readInFlightRef.current = null;
+        }
+        acknowledgedReadIdRef.current = targetId;
+        if (failedReadRetryRef.current?.id === targetId) {
+          failedReadRetryRef.current = null;
+        }
+      },
+      onError: () => {
+        if (readInFlightRef.current === targetId) {
+          readInFlightRef.current = null;
+        }
+        failedReadRetryRef.current = {
+          id: targetId,
+          nextRetryAt: Date.now() + READ_RETRY_DELAY_MS,
+        };
+        setReadRetryTick((tick) => tick + 1);
+      },
+    });
   }, [
     enabled,
     conversationId,
-    conversation?.unreadCount,
-    latestMessage,
+    conversation.unreadCount,
+    latestIncomingMessage,
     newerItems,
-    markRead,
+    readRetryTick,
   ]);
 
   const effectiveMeta = olderMeta ?? messagesQuery.data?.meta;
@@ -403,7 +466,7 @@ function AssignmentMessagesThread({
             />
           ) : (
             <ul
-              className="flex max-h-96 list-none flex-col gap-2.5 overflow-y-auto rounded-md border border-border bg-background p-3"
+              className="flex max-h-96 list-none flex-col gap-2.5 overflow-y-auto overscroll-contain rounded-md border border-border bg-background p-3"
               role="log"
               aria-live="polite"
               aria-label="Riwayat pesan diskusi"

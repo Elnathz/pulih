@@ -397,4 +397,175 @@ describe("AssignmentMessagesPanel", () => {
     expect(textarea.disabled).toBe(true);
     expect(sendButton.disabled).toBe(true);
   });
+
+  it("keeps polling on schedule even while the user keeps typing in draft", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    const pollUrls: string[] = [];
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith(`/conversations/for-assignment/${ASSIGNMENT_ID}`)) {
+          return jsonResponse({ data: { ...OPEN_CONVERSATION, unreadCount: 0 } });
+        }
+        if (url.includes("cursor=next-1")) {
+          pollUrls.push(url);
+          return jsonResponse({
+            data: [
+              {
+                ...MSG_FROM_PARTNER,
+                id: "77777777-7777-4777-8777-777777777777",
+                text: "Pesan masuk saat sedang mengetik.",
+                createdAt: "2026-12-09T10:06:00.000Z",
+              },
+            ],
+            meta: { hasMore: false, nextCursor: "next-2" },
+          });
+        }
+        return jsonResponse({
+          data: [MSG_FROM_PARTNER],
+          meta: { hasMore: false, nextCursor: "next-1" },
+        });
+      }),
+    );
+
+    renderWithQueryClient(
+      <AssignmentMessagesPanel
+        assignmentId={ASSIGNMENT_ID}
+        assignmentStatus="IN_PROGRESS"
+        userId="user-1"
+      />,
+    );
+
+    const textarea = await screen.findByLabelText("Tulis pesan");
+    expect(
+      await screen.findByText("Format file bebas pakai PDF atau DOCX ya."),
+    ).toBeTruthy();
+
+    // Simulate active typing every 2s across the 10s poll window.
+    for (let step = 1; step <= 5; step += 1) {
+      fireEvent.change(textarea, { target: { value: `Draf ke-${step}` } });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2_000);
+      });
+    }
+    vi.useRealTimers();
+
+    expect(
+      await screen.findByText("Pesan masuk saat sedang mengetik."),
+    ).toBeTruthy();
+    expect(pollUrls.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("retries POST /read after a failed attempt without waiting for a new message", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    let readAttempts = 0;
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith(`/conversations/for-assignment/${ASSIGNMENT_ID}`)) {
+          return jsonResponse({ data: { ...OPEN_CONVERSATION, unreadCount: 1 } });
+        }
+        if (url.endsWith(`/conversations/${CONVERSATION_ID}/read`)) {
+          readAttempts += 1;
+          if (readAttempts === 1) {
+            return jsonResponse(
+              { error: { code: "SERVICE_UNAVAILABLE", message: "Down" } },
+              503,
+            );
+          }
+          return jsonResponse({
+            data: {
+              conversationId: CONVERSATION_ID,
+              lastReadMessageId: MSG_FROM_PARTNER.id,
+              markedAt: "2026-12-09T10:02:00.000Z",
+            },
+          });
+        }
+        return jsonResponse({
+          data: [MSG_FROM_PARTNER],
+          meta: { hasMore: false },
+        });
+      }),
+    );
+
+    renderWithQueryClient(
+      <AssignmentMessagesPanel
+        assignmentId={ASSIGNMENT_ID}
+        assignmentStatus="IN_PROGRESS"
+        userId="user-1"
+      />,
+    );
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    expect(readAttempts).toBe(1);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    vi.useRealTimers();
+
+    await waitFor(() => {
+      expect(readAttempts).toBe(2);
+    });
+  });
+
+  it("marks newest unread incoming message read even when followed by caller's own message", async () => {
+    const readBodies: Array<{ lastReadMessageId: string }> = [];
+    const ownReply = {
+      id: "88888888-8888-4888-8888-888888888888",
+      conversationId: CONVERSATION_ID,
+      senderId: "user-1",
+      senderUsername: "pekerjademo",
+      clientMessageId: "99999999-9999-4999-8999-999999999999",
+      text: "Baik, segera saya unggah.",
+      isMine: true,
+      createdAt: "2026-12-09T10:03:00.000Z",
+    };
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.endsWith(`/conversations/for-assignment/${ASSIGNMENT_ID}`)) {
+          return jsonResponse({ data: { ...OPEN_CONVERSATION, unreadCount: 1 } });
+        }
+        if (url.endsWith(`/conversations/${CONVERSATION_ID}/read`)) {
+          readBodies.push(
+            JSON.parse(String(init?.body)) as { lastReadMessageId: string },
+          );
+          return jsonResponse({
+            data: {
+              conversationId: CONVERSATION_ID,
+              lastReadMessageId: MSG_FROM_PARTNER.id,
+              markedAt: "2026-12-09T10:04:00.000Z",
+            },
+          });
+        }
+        return jsonResponse({
+          data: [MSG_FROM_PARTNER, ownReply],
+          meta: { hasMore: false },
+        });
+      }),
+    );
+
+    renderWithQueryClient(
+      <AssignmentMessagesPanel
+        assignmentId={ASSIGNMENT_ID}
+        assignmentStatus="IN_PROGRESS"
+        userId="user-1"
+      />,
+    );
+
+    expect(await screen.findByText("Baik, segera saya unggah.")).toBeTruthy();
+
+    await waitFor(() => {
+      expect(readBodies).toEqual([{ lastReadMessageId: MSG_FROM_PARTNER.id }]);
+    });
+  });
 });
