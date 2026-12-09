@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  getCrossWorkspaceNavItems,
   getMobilePrimaryNav,
   getNavItemsForRole,
   getRoleDisplayLabel,
@@ -35,5 +36,21 @@ describe("role-aware navigation", () => {
     expect(adminHrefs).toContain("/moderation");
     expect(adminHrefs).toContain("/admin");
     expect(getRoleDisplayLabel("admin")).toBe("Admin");
+  });
+
+  it("offers admin workspace links inside the user shell from real profile roles", () => {
+    const admin = getCrossWorkspaceNavItems(["USER", "ADMIN"], "user");
+    expect(admin.map((item) => item.href)).toEqual(["/moderation", "/admin"]);
+
+    expect(getCrossWorkspaceNavItems(["USER"], "user")).toEqual([]);
+    expect(getCrossWorkspaceNavItems(["USER", "ADMIN"], "guest")).toEqual([]);
+  });
+
+  it("keeps cross workspace links out of the shell that already owns them", () => {
+    const adminShell = getCrossWorkspaceNavItems(["USER", "ADMIN"], "admin");
+    expect(adminShell.map((item) => item.href)).toEqual(["/dashboard"]);
+
+    const partnerShell = getCrossWorkspaceNavItems(["USER", "PARTNER"], "partner");
+    expect(partnerShell.map((item) => item.href)).toEqual(["/dashboard"]);
   });
 });

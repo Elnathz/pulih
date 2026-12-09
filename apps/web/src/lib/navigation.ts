@@ -170,6 +170,35 @@ export function getNavItemsForRole(role: AppRole): NavItem[] {
   return WORKSPACE_NAV_ITEMS.filter((item) => item.roles.includes(role));
 }
 
+/**
+ * Workspace entry points a signed-in account may open from the shell it is
+ * currently in. An admin signs in as `USER` and lands in the user shell, so
+ * `/admin` and `/moderation` must come from the real `profile.roles` instead of
+ * the static route role (Issue #101). This only decides what the menu shows;
+ * the API re-checks every role (AGENTS 0.5).
+ */
+const CROSS_WORKSPACE_HREFS: readonly string[] = [
+  "/dashboard",
+  "/partner",
+  "/professional",
+  "/moderation",
+  "/admin",
+];
+
+export function getCrossWorkspaceNavItems(
+  backendRoles: readonly string[],
+  currentRole: AppRole,
+): NavItem[] {
+  if (currentRole === "guest") return [];
+  const owned = new Set(backendRoles.map((role) => role.toLowerCase()));
+  return WORKSPACE_NAV_ITEMS.filter(
+    (item) =>
+      CROSS_WORKSPACE_HREFS.includes(item.href) &&
+      !item.roles.includes(currentRole) &&
+      item.roles.some((role) => owned.has(role)),
+  );
+}
+
 /** Return up to 4 primary items for mobile 360px bottom navigation (PRD 10.6). */
 export function getMobilePrimaryNav(role: AppRole): NavItem[] {
   return getNavItemsForRole(role)

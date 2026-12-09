@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { MoreHorizontal } from "lucide-react";
 import type { UserProfile } from "@pulih/contracts";
 import { HelpCta } from "@/components/shared/help-cta";
+import { SectionLabel } from "@/components/shared/section-label";
 import { NavIcon } from "@/components/shell/nav-icon";
 import { SessionControls } from "@/features/auth/session-controls";
 import { useSession } from "@/features/auth/use-session";
@@ -24,6 +25,7 @@ import { queryKeys } from "@/lib/api/query-keys";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { AppRole } from "@/lib/roles";
 import {
+  getCrossWorkspaceNavItems,
   getMobilePrimaryNav,
   getNavItemsForRole,
   getRoleDisplayLabel,
@@ -73,10 +75,16 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
 
   const navItems = React.useMemo(() => getNavItemsForRole(role), [role]);
   const mobilePrimary = React.useMemo(() => getMobilePrimaryNav(role), [role]);
+  const crossWorkspace = React.useMemo(
+    () => getCrossWorkspaceNavItems(profile?.roles ?? [], role),
+    [profile?.roles, role],
+  );
   const mobileOverflow = React.useMemo(() => {
     const primaryHrefs = new Set(mobilePrimary.map((item) => item.href));
-    return navItems.filter((item) => !primaryHrefs.has(item.href));
-  }, [navItems, mobilePrimary]);
+    return [...navItems, ...crossWorkspace].filter(
+      (item) => !primaryHrefs.has(item.href),
+    );
+  }, [navItems, mobilePrimary, crossWorkspace]);
 
   const roleLabel = getRoleDisplayLabel(role);
   const mobileSlotCount = mobilePrimary.length + 1;
@@ -131,6 +139,34 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
               );
             })}
           </nav>
+
+          {crossWorkspace.length > 0 ? (
+            <nav
+              aria-label="Workspace lain"
+              className="flex flex-col gap-1 border-t border-border pt-3"
+            >
+              <SectionLabel className="px-3 pb-1">Workspace lain</SectionLabel>
+              {crossWorkspace.map((item) => {
+                const active = pathname === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                      active
+                        ? "bg-secondary text-foreground"
+                        : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                    )}
+                  >
+                    <NavIcon iconKey={item.iconKey} />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+          ) : null}
         </div>
 
         <div className="flex flex-col gap-3 border-t border-border pt-4">
@@ -218,7 +254,8 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
                 <SheetHeader>
                   <SheetTitle>Menu {roleLabel}</SheetTitle>
                   <SheetDescription>
-                    Navigasi tambahan untuk workspace {roleLabel.toLowerCase()}.
+                    Navigasi tambahan untuk akunmu, termasuk workspace lain yang
+                    boleh diakses.
                   </SheetDescription>
                 </SheetHeader>
                 <nav aria-label="Menu tambahan mobile" className="flex flex-col gap-1">

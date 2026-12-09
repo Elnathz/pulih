@@ -30,6 +30,7 @@ import { ArticleForm, type ArticleFormValues } from "./article-form";
 import {
   ARTICLE_REASON_MAX_LENGTH,
   ARTICLE_STATUS_OPTIONS,
+  ARTICLE_TITLE_MAX_LENGTH,
   articleEditable,
   articleKindLabel,
   articlePublishable,
@@ -56,6 +57,9 @@ export function ArticlePanel({ userId }: ArticlePanelProps) {
   const [status, setStatus] = React.useState("");
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const [creating, setCreating] = React.useState(false);
+  const [draftSeed, setDraftSeed] = React.useState<
+    Partial<ArticleFormValues> | undefined
+  >();
   const [notice, setNotice] = React.useState<string | null>(null);
 
   const articles = useEditorialArticles(userId, status);
@@ -82,6 +86,7 @@ export function ArticlePanel({ userId }: ArticlePanelProps) {
           className="min-h-11 gap-2"
           onClick={() => {
             createArticle.reset();
+            setDraftSeed(undefined);
             setCreating(true);
           }}
         >
@@ -191,9 +196,10 @@ export function ArticlePanel({ userId }: ArticlePanelProps) {
       ) : null}
 
       <CreateArticleDialog
-        key={`create-${creating ? "open" : "closed"}`}
+        key={`create-${creating ? "open" : "closed"}-${draftSeed?.slug ?? "blank"}`}
         open={creating}
         categories={categories.data ?? []}
+        initial={draftSeed}
         onClose={() => setCreating(false)}
         submitting={createArticle.isPending}
         errorMessage={
@@ -203,6 +209,7 @@ export function ArticlePanel({ userId }: ArticlePanelProps) {
           createArticle.mutate(values, {
             onSuccess: () => {
               setCreating(false);
+              setDraftSeed(undefined);
               setNotice("Artikel dibuat sebagai draf.");
             },
           });
@@ -216,6 +223,17 @@ export function ArticlePanel({ userId }: ArticlePanelProps) {
         categories={categories.data ?? []}
         onClose={() => setSelectedId(null)}
         onNotice={(message) => setNotice(message)}
+        onDuplicateDraft={(values) => {
+          createArticle.reset();
+          setSelectedId(null);
+          setDraftSeed({
+            ...values,
+            slug: duplicateSlug(values.slug),
+            title: `${values.title} (salinan)`.slice(0, ARTICLE_TITLE_MAX_LENGTH),
+          });
+          setCreating(true);
+          setNotice("Draf salinan disiapkan. Tinjau lalu simpan sebagai draf baru.");
+        }}
       />
     </section>
   );
@@ -224,6 +242,7 @@ export function ArticlePanel({ userId }: ArticlePanelProps) {
 interface CreateArticleDialogProps {
   open: boolean;
   categories: readonly ArticleCategory[];
+  initial?: Partial<ArticleFormValues>;
   onClose: () => void;
   submitting: boolean;
   errorMessage: string | null;
@@ -233,6 +252,7 @@ interface CreateArticleDialogProps {
 function CreateArticleDialog({
   open,
   categories,
+  initial,
   onClose,
   submitting,
   errorMessage,
@@ -247,13 +267,18 @@ function CreateArticleDialog({
     >
       <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
         <div className="flex flex-col gap-1">
-          <DialogTitle>Tulis artikel baru</DialogTitle>
+          <DialogTitle>
+            {initial ? "Draf salinan artikel" : "Tulis artikel baru"}
+          </DialogTitle>
           <DialogDescription>
-            Artikel disimpan sebagai draf. Ajukan tinjauan setelah sumber lengkap.
+            {initial
+              ? "Isi disalin dari artikel tayang. Sesuaikan perubahan, lalu simpan sebagai draf baru."
+              : "Artikel disimpan sebagai draf. Ajukan tinjauan setelah sumber lengkap."}
           </DialogDescription>
         </div>
         <ArticleForm
           categories={categories}
+          initial={initial}
           submitLabel="Simpan draf"
           submitting={submitting}
           errorMessage={errorMessage}
@@ -271,6 +296,7 @@ interface ArticleDetailDialogProps {
   categories: readonly ArticleCategory[];
   onClose: () => void;
   onNotice: (message: string) => void;
+  onDuplicateDraft: (values: ArticleFormValues) => void;
 }
 
 function ArticleDetailDialog({
@@ -279,6 +305,7 @@ function ArticleDetailDialog({
   categories,
   onClose,
   onNotice,
+  onDuplicateDraft,
 }: ArticleDetailDialogProps) {
   const detail = useEditorialArticle(userId, articleId);
   const update = useUpdateArticle(userId);
@@ -340,6 +367,7 @@ function ArticleDetailDialog({
                 update.reset();
                 setEditing(true);
               }}
+              onDuplicateDraft={() => onDuplicateDraft(toFormValues(detail.data))}
               onTransition={(input) => {
                 transition.mutate(
                   { articleId: detail.data.id, transition: input },
@@ -356,6 +384,12 @@ function ArticleDetailDialog({
       </DialogContent>
     </Dialog>
   );
+}
+
+function duplicateSlug(slug: string): string {
+  const suffix = "-salinan";
+  const base = slug.slice(0, 64 - suffix.length).replace(/-+$/, "");
+  return `${base}${suffix}`;
 }
 
 function toFormValues(article: EditorialArticleDetail): ArticleFormValues {
@@ -376,6 +410,7 @@ interface ArticleDetailBodyProps {
   submitting: boolean;
   errorMessage: string | null;
   onEdit: () => void;
+  onDuplicateDraft: () => void;
   onTransition: (
     input:
       | { action: "submit-review"; revision: number }
@@ -395,6 +430,7 @@ function ArticleDetailBody({
   submitting,
   errorMessage,
   onEdit,
+  onDuplicateDraft,
   onTransition,
 }: ArticleDetailBodyProps) {
   const [reviewDecision, setReviewDecision] =
@@ -577,6 +613,23 @@ function ArticleDetailBody({
 
       {article.status === "PUBLISHED" ? (
         <div className="flex flex-col gap-2 border-t border-border pt-3">
+          <p className="text-sm text-muted-foreground">
+            Artikel tayang dikunci agar isi publik selalu cocok dengan revisi
+            yang lolos tinjauan dua admin. Untuk perubahan substansi, buat draf
+            pengganti, tinjau ulang oleh admin berbeda, lalu arsipkan versi ini.
+          </p>
+          <div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="min-h-11"
+              disabled={submitting}
+              onClick={onDuplicateDraft}
+            >
+              Buat draf salinan
+            </Button>
+          </div>
           <label htmlFor="article-archive-reason" className="text-sm font-medium text-foreground">
             Alasan arsip
           </label>
