@@ -16,6 +16,7 @@ import { TooManyRequestsException } from '../../common/api-exception.filter.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { extensionMatchesMime } from '../karya/karya-rules.js';
 import { StorageService } from '../karya/storage.service.js';
+import { emitNeutralNotification } from '../notifications/notifications-rules.js';
 import {
   NON_REWARD_NOTICE,
   assertNoRawHtml,
@@ -971,6 +972,14 @@ export class ReportingService {
           },
         },
       });
+
+      if (current.reporterId) {
+        await emitNeutralNotification(tx, {
+          recipientId: current.reporterId,
+          type: 'REPORT_STATUS_UPDATED',
+          entityId: reportId,
+        });
+      }
 
       return (await tx.gamblingReport.findUnique({
         where: { id: reportId },

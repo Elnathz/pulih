@@ -24,6 +24,7 @@ import {
   TooManyRequestsException,
 } from '../../common/api-exception.filter.js';
 import { PrismaService } from '../database/prisma.service.js';
+import { emitNeutralNotification } from '../notifications/notifications-rules.js';
 import {
   ALLOWED_PAYMENT_PROOF_MIMES,
   ALLOWED_SUBMISSION_MIMES,
@@ -2612,6 +2613,13 @@ export class KaryaService {
           },
         });
 
+        await emitNeutralNotification(tx, {
+          recipientId: locked.worker_id,
+          type: 'KARYA_SUBMISSION_REVIEWED',
+          entityId: locked.id,
+          now,
+        });
+
         return toAssignmentDto(refreshed, true);
       }),
     );
@@ -3276,6 +3284,13 @@ export class KaryaService {
           },
         });
 
+        await emitNeutralNotification(tx, {
+          recipientId: locked.worker_id,
+          type: 'KARYA_PAYMENT_CLAIMED',
+          entityId: assignmentId,
+          now,
+        });
+
         return toAssignmentDto(updated, true);
       });
     });
@@ -3381,6 +3396,13 @@ export class KaryaService {
             },
             occurredAt: now,
           },
+        });
+
+        await emitNeutralNotification(tx, {
+          recipientId: locked.partner_owner_id,
+          type: 'KARYA_PAYMENT_CONFIRMED',
+          entityId: assignmentId,
+          now,
         });
 
         return toAssignmentDto(updated, true);
