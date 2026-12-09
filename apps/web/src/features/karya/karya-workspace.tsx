@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { useSession } from "@/features/auth/use-session";
 import { JobCard } from "./job-card";
 import { JobFilters } from "./job-filters";
+import { KaryaSkillsPanel } from "./karya-skills-panel";
 import {
   karyaErrorMessage,
   useKaryaJobs,
@@ -70,6 +71,12 @@ export function KaryaWorkspace() {
           jadi tidak ada dompet atau escrow di sini.
         </p>
       </header>
+
+      <KaryaSkillsPanel
+        userId={userId}
+        skills={skillsQuery.data ?? []}
+        enabled={enabled}
+      />
 
       <JobFilters
         skills={skillsQuery.data ?? []}

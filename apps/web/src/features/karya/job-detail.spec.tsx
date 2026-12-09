@@ -258,4 +258,34 @@ describe("JobDetail", () => {
     expect((button as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText(/Kuota pekerjaan ini sudah penuh/)).toBeTruthy();
   });
+
+  it("renders non-blocking skillMatch status while keeping claim enabled", async () => {
+    stubAuthenticatedUser();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith(`/karya/jobs/${JOB_ID}`)) {
+          return jsonResponse({
+            data: makeJob({
+              skills: [{ skillCode: "WRITING", skillName: "Menulis", minLevel: 2 }],
+              skillMatch: { matchedCount: 0, totalRequired: 1, eligible: false },
+              isClaimable: true,
+            }),
+          });
+        }
+        throw new Error(`Unexpected request: ${url}`);
+      }),
+    );
+
+    renderWithQueryClient(<JobDetail jobId={JOB_ID} />);
+
+    expect(
+      await screen.findByText(/Cocok 0 dari 1 keterampilan · info non-blokir/i),
+    ).toBeTruthy();
+    const claimButton = screen.getByRole("button", {
+      name: /Ambil pekerjaan ini/i,
+    }) as HTMLButtonElement;
+    expect(claimButton.disabled).toBe(false);
+  });
 });

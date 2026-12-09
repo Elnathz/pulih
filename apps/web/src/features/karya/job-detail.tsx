@@ -14,6 +14,7 @@ import {
   formatDeadline,
   formatDuration,
   formatIdr,
+  formatSkillMatchLabel,
   type KaryaAssignment,
 } from "./constants";
 import {
@@ -191,6 +192,13 @@ export function JobDetail({ jobId }: JobDetailProps) {
                 {skill.skillName} (level {skill.minLevel})
               </Badge>
             ))}
+            {job.skillMatch ? (
+              <Badge
+                variant={job.skillMatch.eligible ? "secondary" : "outline"}
+              >
+                {formatSkillMatchLabel(job.skillMatch, "detail")}
+              </Badge>
+            ) : null}
           </div>
         </section>
       ) : null}
