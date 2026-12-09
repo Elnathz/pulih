@@ -93,6 +93,7 @@ describe("KaryaWorkspace", () => {
       vi.fn(async (input: RequestInfo | URL) => {
         const url = String(input);
         if (url.includes("/karya/skills")) return jsonResponse({ data: SKILLS });
+        if (url.includes("/karya/my-skills")) return jsonResponse({ data: [] });
         if (url.includes("/karya/jobs")) return jsonResponse({ data: [makeJob()] });
         throw new Error(`Unexpected request: ${url}`);
       }),
@@ -118,6 +119,7 @@ describe("KaryaWorkspace", () => {
       vi.fn(async (input: RequestInfo | URL) => {
         const url = String(input);
         if (url.includes("/karya/skills")) return jsonResponse({ data: SKILLS });
+        if (url.includes("/karya/my-skills")) return jsonResponse({ data: [] });
         if (url.includes("/karya/jobs")) return jsonResponse({ data: [] });
         throw new Error(`Unexpected request: ${url}`);
       }),
@@ -137,6 +139,7 @@ describe("KaryaWorkspace", () => {
         const url = String(input);
         urls.push(url);
         if (url.includes("/karya/skills")) return jsonResponse({ data: SKILLS });
+        if (url.includes("/karya/my-skills")) return jsonResponse({ data: [] });
         if (url.includes("/karya/jobs")) return jsonResponse({ data: [makeJob()] });
         throw new Error(`Unexpected request: ${url}`);
       }),
@@ -176,6 +179,7 @@ describe("KaryaWorkspace", () => {
       vi.fn(async (input: RequestInfo | URL) => {
         const url = String(input);
         if (url.includes("/karya/skills")) return jsonResponse({ data: SKILLS });
+        if (url.includes("/karya/my-skills")) return jsonResponse({ data: [] });
         if (url.includes("/karya/jobs")) return jsonResponse({ data: [] });
         throw new Error(`Unexpected request: ${url}`);
       }),
@@ -225,6 +229,44 @@ describe("KaryaWorkspace", () => {
     expect(await screen.findByText("Pekerjaan gagal dimuat")).toBeTruthy();
     expect(
       screen.getByText(/Layanan Karya sedang tidak tersedia/),
+    ).toBeTruthy();
+  });
+
+  it("displays non-blocking skillMatch summary on job cards", async () => {
+    stubAuthenticatedUser();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/karya/skills")) return jsonResponse({ data: SKILLS });
+        if (url.includes("/karya/my-skills")) return jsonResponse({ data: [] });
+        if (url.includes("/karya/jobs")) {
+          return jsonResponse({
+            data: [
+              makeJob({
+                id: "job-eligible",
+                title: "Pekerjaan cocok",
+                skillMatch: { matchedCount: 1, totalRequired: 1, eligible: true },
+              }),
+              makeJob({
+                id: "job-partial",
+                title: "Pekerjaan tetap terbuka",
+                skillMatch: { matchedCount: 0, totalRequired: 1, eligible: false },
+              }),
+            ],
+          });
+        }
+        throw new Error(`Unexpected request: ${url}`);
+      }),
+    );
+
+    renderWithQueryClient(<KaryaWorkspace />);
+
+    expect(
+      await screen.findByText("Keterampilan cocok (1/1)"),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(/Cocok 0 dari 1 keterampilan · tetap bisa diambil/i),
     ).toBeTruthy();
   });
 });

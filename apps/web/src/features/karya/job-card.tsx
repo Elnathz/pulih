@@ -8,6 +8,7 @@ import {
   formatDeadline,
   formatDuration,
   formatIdr,
+  formatSkillMatchLabel,
   type KaryaJob,
 } from "./constants";
 
@@ -47,6 +48,11 @@ export function JobCard({ job }: JobCardProps) {
             {skill.skillName}
           </Badge>
         ))}
+        {job.skills.length > 0 && job.skillMatch ? (
+          <Badge variant={job.skillMatch.eligible ? "secondary" : "outline"}>
+            {formatSkillMatchLabel(job.skillMatch, "card")}
+          </Badge>
+        ) : null}
       </div>
 
       <p className="line-clamp-3 text-sm leading-relaxed text-foreground">

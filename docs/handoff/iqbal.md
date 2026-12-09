@@ -3,7 +3,22 @@
 Pemilik: Iqbal (Frontend Engineer). Branch kerja: `dev-iqbal`.
 Hanya Iqbal dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: 8 Des 2026 (malam)
+Terakhir diperbarui: 9 Des 2026 (malam)
+
+## 9 Des 2026 (malam) - `D-036` Frontend: `user_skills` & `skillMatch` di `/karya`
+
+Paket 2 dari `D-036` (Issue #96). Backend sudah merge lebih dulu (`PR #98`); ini sisi frontend. Tanpa migrasi, tanpa endpoint baru, tanpa env baru, tanpa dependensi baru.
+
+- **Panel "Keterampilan saya"** (`apps/web/src/features/karya/karya-skills-panel.tsx`, baru): panel ringkas di atas daftar pekerjaan `/karya`. Ringkasan jumlah terisi + daftar `Nama Lv.N`, tombol "Atur keterampilan" yang membuka daftar katalog dengan satu `Select` per keterampilan. Pilihan hanya "Belum diisi", Level 1, Level 2 (`SELF_DECLARED_SKILL_LEVELS`). Keterampilan yang sudah `VERIFIED_WORK`/`ADMIN_VERIFIED` ditampilkan sebagai badge sumber + level dan `Select`-nya `disabled`, dengan catatan tanggal verifikasi. Copy menegaskan kekambuhan tidak menurunkan level atau mencabut akses Karya (`PRD FR-12.2`).
+- **Hook baru** di `apps/web/src/features/karya/karya-api.ts`: `useMyKaryaSkills`, `useUpsertMyKaryaSkill`, `useDeleteMyKaryaSkill`; key `queryKeys.karyaMySkills` di `apps/web/src/lib/api/query-keys.ts`. Semua respons privat tetap `no-store` lewat `apiRequest`.
+- **`skillMatch` non-blokir**: `formatSkillMatchLabel` di `constants.ts` dipakai `JobCard` dan `JobDetail`. Cocok penuh -> "Keterampilan cocok (n/total)"; sebagian -> "Cocok n dari total keterampilan · tetap bisa diambil" (kartu) atau "· info non-blokir" (detail). Tombol ambil pekerjaan tetap aktif; `skillMatch` hanya informasi.
+- **Copy error dipisah per domain**: `karyaSkillErrorMessage` baru untuk tulis/baca keterampilan (`404` skill tak dikenal, `409` skill sudah terverifikasi, `422` level di luar 1-2). Cabang `422` dihapus dari `karyaErrorMessage` karena endpoint pekerjaan tidak memakainya; sebelumnya copy level skill bisa bocor ke UI pekerjaan.
+- **Invalidasi dibagi**: `invalidateSkillConsumers` di-export dari `karya-api.ts` dan dipakai ulang `useConfirmPayment` (`assignment-api.ts`), menggantikan blok manual yang menduplikasi array key dan melewatkan invalidasi detail pekerjaan. Konfirmasi pembayaran memang memicu promosi skill ke `VERIFIED_WORK` di backend.
+- **Tes**: `karya-skills-panel.spec.tsx` (baru) menguji alur isi level 2, hapus saat dikosongkan, kunci skill terverifikasi, invalidasi key pekerjaan, dan pemetaan `404/409/422` ke copy skill (bukan copy pekerjaan). `job-detail.spec.tsx` dan `karya-workspace.spec.tsx` menambah kasus `skillMatch` eligible/partial.
+- **Gate lokal**: `pnpm lint` exit 0, `pnpm typecheck` exit 0, `pnpm test` web 77 berkas / 435 lulus + api 31 berkas / 198 lulus (30 skip), `pnpm build` exit 0.
+- **Kontrak staging sudah diverifikasi** dengan token akun sintetis: `GET /karya/my-skills` 200, `PUT` level 2 200, `PUT` level 3 422, `DELETE` 200, data uji dibersihkan.
+- **Belum teruji**: E2E `/karya` belum ada di `apps/web/e2e` dan tidak masuk CI. Rencana PR terpisah setelah PR fitur ini merged.
+- **Catatan alat**: `pnpm typecheck` gagal `Property 'gamblingReport' does not exist on type 'PrismaClient'` bila Prisma client basi; jalankan `pnpm --filter @pulih/api db:generate` lebih dulu. Flake lama `onboarding-flow.spec.tsx:134` (`findAllByRole("link", { name: "Baca dokumen" })`) masih bisa muncul di run paralel; rerun terisolasi lulus.
 
 ## 8 Des 2026 (malam) - Sisa copy nama samaran dan smoke produksi WBS 7.3
 
@@ -81,10 +96,12 @@ Menindaklanjuti laporan Iqbal saat uji ulang Issue #73 dan #74 di staging (kedua
 
 ## Langkah berikutnya
 
-1. Commit dan ajukan PR untuk fix flash `/dashboard` + label "Username" ke `develop`, minta review Farros (perilaku auth) dan Satria (copy UI).
-2. Kerjakan Issue #78 (auto-bootstrap profil pasca konfirmasi email): `/register` mengirim `adultConsent: true` + `username` di `user_metadata`, `/onboarding` memanggil `POST /me/bootstrap` otomatis. Langkah 1 tetap fallback untuk Google OAuth (#35) dan `409 USERNAME_TAKEN`. Perlu rencana dan konfirmasi sebelum implementasi.
-3. Uji live staging Issue #74 (`/register` -> konfirmasi email) dan #73 (`/lupa-password` -> `/atur-ulang-password`) sudah lulus 8 Des dari sisi Iqbal; tinggal verifikasi silang `@Jo9looo` sebelum dua issue itu ditutup.
-4. Enam item P1 lain (`WBS 5.1`, `5.3`, `5.4`, `5.7`, `5.9`, `5.11`) tetap ditahan sampai seluruh P0 tuntas (`D-033`).
+1. Buka PR Paket 2 (`D-036` frontend, `user_skills` & `skillMatch`) dari `dev-iqbal` ke `develop`, reviewer Farros (data/privasi) dan Satria (desain). Tunggu CI hijau + 1 approve.
+2. Setelah PR merged: Issue #100 (sidebar desktop ikut tergulir) lalu Issue #101 (edit artikel admin), keduanya kecil dan sudah ada analisis lokasi.
+3. Review PR #104 (Satria, sampul artikel + `ASSETS.md`) dari sisi kesesuaian UI; Issue #70 `ArticleCover` baru bisa dikerjakan setelah aset masuk `apps/web/public/`.
+4. E2E `/karya` sebagai PR terpisah (login -> set skill level 2 -> reset), jalankan manual ke staging karena belum ada job E2E di CI.
+5. Issue #103 (`D-037` F07 Recovery Circles): ditahan sampai #100/#101 selesai. Rekomendasi UI `/circles` terpisah, bukan menumpang `/cerita`.
+6. Keputusan IA `/recovery`, `/konsultasi`, `/notifikasi` (masih `ModuleShellPage`) menunggu Satria + Farros.
 
 ## WBS 2.4 Nyala UI (`/check-in`, Checklist 2.4.1 & 2.4.2) — 3 Des
 

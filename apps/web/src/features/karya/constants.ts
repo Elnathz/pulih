@@ -6,6 +6,10 @@ import type { components } from "@pulih/contracts";
  */
 export type KaryaJob = components["schemas"]["KaryaJobItemDto"];
 export type KaryaSkill = components["schemas"]["SkillItemDto"];
+export type UserSkill = components["schemas"]["UserSkillItemDto"];
+export type UserSkillSource = UserSkill["source"];
+export type UpsertUserSkillInput = components["schemas"]["UpsertUserSkillDto"];
+export type JobSkillMatch = components["schemas"]["JobSkillMatchDto"];
 export type KaryaJobDeliverableType = KaryaJob["deliverableType"];
 export type KaryaJobStatus = KaryaJob["status"];
 export type PartnerStatus = components["schemas"]["PartnerSummaryDto"]["status"];
@@ -47,6 +51,33 @@ export const JOB_LIMITS = {
 } as const;
 
 export const JOB_PAGE_SIZE = 20;
+
+export const SELF_DECLARED_SKILL_LEVELS: ReadonlyArray<{
+  level: 1 | 2;
+  label: string;
+}> = [
+  { level: 1, label: "Level 1 — Dasar" },
+  { level: 2, label: "Level 2 — Menengah" },
+];
+
+export const USER_SKILL_SOURCE_LABELS: Readonly<Record<UserSkillSource, string>> =
+  {
+    SELF_DECLARED: "Pengakuan awal",
+    VERIFIED_WORK: "Terverifikasi dari Karya",
+    ADMIN_VERIFIED: "Terverifikasi admin",
+  };
+
+/** Non-blocking match summary shown on job cards and details (`D-036`). */
+export function formatSkillMatchLabel(
+  match: JobSkillMatch,
+  variant: "card" | "detail",
+): string {
+  if (match.eligible) {
+    return `Keterampilan cocok (${match.matchedCount}/${match.totalRequired})`;
+  }
+  const suffix = variant === "card" ? "tetap bisa diambil" : "info non-blokir";
+  return `Cocok ${match.matchedCount} dari ${match.totalRequired} keterampilan · ${suffix}`;
+}
 
 export const DELIVERABLE_TYPES: ReadonlyArray<{
   value: KaryaJobDeliverableType;
