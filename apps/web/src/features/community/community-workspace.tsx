@@ -530,7 +530,11 @@ export function CommunityWorkspace() {
                     posts={circlePosts}
                     busy={supportBusy}
                     emptyTitle="Belum ada kiriman tayang di lingkaran ini"
-                    emptyDescription="Kiriman baru tampil setelah moderator menyetujuinya. Kamu bisa menulis kiriman pertama lewat formulir di atas."
+                    emptyDescription={
+                      selectedCircle.joined
+                        ? "Kiriman baru tampil setelah moderator menyetujuinya. Kamu bisa menulis kiriman pertama lewat formulir di atas."
+                        : "Kiriman baru tampil setelah moderator menyetujuinya. Gabung lingkaran dulu bila ingin menulis di sini."
+                    }
                     hasNextPage={circleFeedQuery.hasNextPage}
                     isFetchingNextPage={circleFeedQuery.isFetchingNextPage}
                     onLoadMore={() => void circleFeedQuery.fetchNextPage()}

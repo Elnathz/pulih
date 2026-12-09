@@ -385,8 +385,8 @@ export function useSetCircleMembership(userId: string | null) {
       return response.data;
     },
     onSuccess: async () => {
-      // Joining or leaving changes both the circle list counts and which
-      // circle feeds the user may read, so refresh the whole community scope.
+      // Membership changes the circle list's memberCount/joined flags and
+      // gates whether the composer shows, so refresh the whole community scope.
       await invalidateCommunity(queryClient, userId);
     },
   });
