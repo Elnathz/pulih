@@ -118,4 +118,48 @@ describe("apiRequest", () => {
       expect(clientError.code).toBe("NETWORK_UNAVAILABLE");
     }
   });
+
+  it("forwards extra request headers, e.g. the guest report token", async () => {
+    const fetchMock = vi.fn(async () => {
+      return new Response(JSON.stringify({ data: { id: "r1" } }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    });
+
+    await apiRequest("/reports/r1", {
+      headers: { "X-Report-Token": "guest-token-value" },
+      fetchImpl: fetchMock as unknown as typeof fetch,
+    });
+
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect((init.headers as Headers).get("X-Report-Token")).toBe(
+      "guest-token-value",
+    );
+  });
+
+  it("surfaces Retry-After seconds on a 429 so the UI can say how long to wait", async () => {
+    const fetchMock = vi.fn(async () => {
+      return new Response(
+        JSON.stringify({
+          error: {
+            code: "RATE_LIMITED",
+            message: "Terlalu banyak percobaan.",
+            requestId: "req-429",
+          },
+        }),
+        {
+          status: 429,
+          headers: { "Content-Type": "application/json", "Retry-After": "42" },
+        },
+      );
+    });
+
+    const error = await apiRequest("/reports/r1", {
+      fetchImpl: fetchMock as unknown as typeof fetch,
+    }).catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(ApiClientError);
+    expect((error as ApiClientError).retryAfterSeconds).toBe(42);
+  });
 });
