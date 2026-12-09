@@ -192,9 +192,8 @@ describe("ReportWorkspace (guest)", () => {
   });
 
   it("blocks an empty submit with a field message instead of calling the API", async () => {
-    const fetchMock = vi.fn(
-      async (_input: RequestInfo | URL): Promise<Response> =>
-        jsonResponse({ data: {} }),
+    const fetchMock = vi.fn<typeof fetch>(async () =>
+      jsonResponse({ data: {} }),
     );
     vi.stubGlobal("fetch", fetchMock);
 
