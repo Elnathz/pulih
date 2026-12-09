@@ -1455,6 +1455,198 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/professionals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ConsultationController_listProfessionals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/professionals/{id}/slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ConsultationController_listProfessionalSlots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/professional/slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ConsultationController_createSlot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appointments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ConsultationController_listAppointments"];
+        put?: never;
+        post: operations["ConsultationController_createAppointment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appointments/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ConsultationController_confirmAppointment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appointments/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ConsultationController_cancelAppointment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appointments/{id}/reschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ConsultationController_rescheduleAppointment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appointments/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ConsultationController_completeAppointment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conversations/for-assignment/{assignmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MessagingController_openForAssignment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MessagingController_listConversations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conversations/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MessagingController_listMessages"];
+        put?: never;
+        post: operations["MessagingController_sendMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conversations/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MessagingController_markRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3438,6 +3630,201 @@ export interface components {
             /** @enum {string} */
             forwardingChannel?: "ADUAN_KONTEN" | "CEK_REKENING" | "SELF_REPORTED_OFFICIAL";
             officialReference?: string;
+        };
+        ProfessionalItemDto: {
+            /** Format: uuid */
+            id: string;
+            displayName: string;
+            /** @enum {string} */
+            category: "PSYCHOLOGIST" | "COUNSELOR" | "FINANCIAL_ADVISOR";
+            specialties: string[];
+            serviceScope: string;
+            bio: string;
+            demoOnly: boolean;
+            /** Format: date-time */
+            verifiedAt: string | null;
+            openSlotCount: number;
+            sandboxNotice: string;
+            nonClinicalNotice: string;
+        };
+        ProfessionalListEnvelopeDto: {
+            data: components["schemas"]["ProfessionalItemDto"][];
+        };
+        AvailabilitySlotItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            professionalId: string;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            /** @enum {string} */
+            kind: "FREE_INTRO" | "PAID_EXTERNAL";
+            feeIdr: string | null;
+            /** @enum {string} */
+            status: "OPEN" | "HELD" | "BOOKED" | "CLOSED";
+            demoOnly: boolean;
+        };
+        AvailabilitySlotListEnvelopeDto: {
+            data: components["schemas"]["AvailabilitySlotItemDto"][];
+        };
+        CreateAvailabilitySlotDto: {
+            /**
+             * Format: date-time
+             * @example 2026-12-12T03:00:00Z
+             */
+            startsAt: string;
+            /**
+             * Format: date-time
+             * @example 2026-12-12T03:30:00Z
+             */
+            endsAt: string;
+            /**
+             * @default FREE_INTRO
+             * @enum {string}
+             */
+            kind: "FREE_INTRO" | "PAID_EXTERNAL";
+            /**
+             * @description Tarif eksternal indikatif dalam IDR bulat (0/kosong untuk FREE_INTRO; Pulih tidak memproses pembayaran).
+             * @example 0
+             */
+            feeIdr?: string;
+        };
+        AvailabilitySlotEnvelopeDto: {
+            data: components["schemas"]["AvailabilitySlotItemDto"];
+        };
+        CreateAppointmentDto: {
+            /** Format: uuid */
+            slotId: string;
+            note?: string;
+        };
+        AppointmentProfessionalSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            displayName: string;
+            /** @enum {string} */
+            category: "PSYCHOLOGIST" | "COUNSELOR" | "FINANCIAL_ADVISOR";
+            demoOnly: boolean;
+        };
+        AppointmentItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            slotId: string;
+            /** Format: uuid */
+            userId: string;
+            /** @enum {string} */
+            status: "REQUESTED" | "CONFIRMED" | "COMPLETED" | "REJECTED" | "CANCELLED" | "NO_SHOW" | "EXPIRED";
+            demoOnly: boolean;
+            note: string | null;
+            cancelReason: string | null;
+            /** Format: uuid */
+            supersedesId: string | null;
+            professional: components["schemas"]["AppointmentProfessionalSummaryDto"];
+            slot: components["schemas"]["AvailabilitySlotItemDto"];
+            /** Format: uuid */
+            conversationId: string | null;
+            /** Format: date-time */
+            requestedAt: string;
+            /** Format: date-time */
+            confirmedAt: string | null;
+            /** Format: date-time */
+            cancelledAt: string | null;
+            /** Format: date-time */
+            completedAt: string | null;
+            /** Format: date-time */
+            expiresAt: string | null;
+            sandboxNotice: string;
+            nonClinicalNotice: string;
+        };
+        AppointmentEnvelopeDto: {
+            data: components["schemas"]["AppointmentItemDto"];
+        };
+        AppointmentListEnvelopeDto: {
+            data: components["schemas"]["AppointmentItemDto"][];
+        };
+        CancelAppointmentDto: {
+            reason?: string;
+        };
+        RescheduleAppointmentDto: {
+            /** Format: uuid */
+            newSlotId: string;
+            note?: string;
+        };
+        ConversationParticipantDto: {
+            /** Format: uuid */
+            userId: string;
+            username: string;
+            roleLabel: string;
+        };
+        ConversationItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "JOB" | "CONSULTATION";
+            /** Format: uuid */
+            assignmentId: string | null;
+            /** Format: uuid */
+            appointmentId: string | null;
+            contextTitle: string;
+            /** @enum {string} */
+            status: "OPEN" | "READ_ONLY" | "CLOSED";
+            canWrite: boolean;
+            unreadCount: number;
+            lastMessageAt: string | null;
+            participants: components["schemas"]["ConversationParticipantDto"][];
+            createdAt: string;
+            updatedAt: string;
+        };
+        ConversationEnvelopeDto: {
+            data: components["schemas"]["ConversationItemDto"];
+        };
+        ConversationListEnvelopeDto: {
+            data: components["schemas"]["ConversationItemDto"][];
+        };
+        MessageItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            conversationId: string;
+            /** Format: uuid */
+            senderId: string;
+            senderUsername: string;
+            /** Format: uuid */
+            clientMessageId: string;
+            text: string;
+            isMine: boolean;
+            createdAt: string;
+        };
+        MessageListMetaDto: {
+            nextCursor?: string;
+        };
+        MessageListEnvelopeDto: {
+            data: components["schemas"]["MessageItemDto"][];
+            meta: components["schemas"]["MessageListMetaDto"];
+        };
+        SendMessageDto: {
+            /** Format: uuid */
+            clientMessageId: string;
+            text: string;
+        };
+        MessageEnvelopeDto: {
+            data: components["schemas"]["MessageItemDto"];
+        };
+        MarkConversationReadDto: {
+            /** Format: uuid */
+            lastReadMessageId: string;
+        };
+        ReadReceiptDto: {
+            /** Format: uuid */
+            conversationId: string;
+            /** Format: uuid */
+            lastReadMessageId: string;
+            markedAt: string;
+        };
+        ReadReceiptEnvelopeDto: {
+            data: components["schemas"]["ReadReceiptDto"];
         };
     };
     responses: never;
@@ -6142,6 +6529,327 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GamblingReportDetailEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ConsultationController_listProfessionals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfessionalListEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ConsultationController_listProfessionalSlots: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvailabilitySlotListEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ConsultationController_createSlot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAvailabilitySlotDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvailabilitySlotEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ConsultationController_listAppointments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentListEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ConsultationController_createAppointment: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAppointmentDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ConsultationController_confirmAppointment: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ConsultationController_cancelAppointment: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelAppointmentDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ConsultationController_rescheduleAppointment: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RescheduleAppointmentDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ConsultationController_completeAppointment: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentEnvelopeDto"];
+                };
+            };
+        };
+    };
+    MessagingController_openForAssignment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assignmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationEnvelopeDto"];
+                };
+            };
+        };
+    };
+    MessagingController_listConversations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationListEnvelopeDto"];
+                };
+            };
+        };
+    };
+    MessagingController_listMessages: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageListEnvelopeDto"];
+                };
+            };
+        };
+    };
+    MessagingController_sendMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendMessageDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageEnvelopeDto"];
+                };
+            };
+        };
+    };
+    MessagingController_markRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkConversationReadDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadReceiptEnvelopeDto"];
                 };
             };
         };
