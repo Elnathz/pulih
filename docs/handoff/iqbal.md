@@ -5,6 +5,13 @@ Hanya Iqbal dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 
 
 Terakhir diperbarui: 9 Des 2026 (malam)
 
+## 9 Des 2026 (malam, lanjutan) - PR #112 E2E `/karya` merged, review PR #111, dan sinkronisasi `develop`
+
+- **PR #112 `[6.2] E2E smoke for the Karya listing and skills panel` merged** ke `develop` (`3d8ded4`) setelah `@Jo9looo` APPROVED dan CI hijau (`Lint, typecheck, test, build` + `Build Linux web image`). Isinya `apps/web/e2e/karya.spec.ts`: login akun sintetis, buka `/karya`, set satu keterampilan ke Level 2, pastikan tersimpan, lalu kembalikan ke "Belum diisi" supaya data uji tidak menumpuk. Ini menutup butir "E2E `/karya` belum ada" pada catatan `D-036` di atas.
+- **Review PR #111 (Farros, `D-038`) selesai, saya APPROVED** (`@Jo9looo` juga APPROVED). Yang saya verifikasi: migrasi murni aditif 50 -> 56 tabel dengan grant `SELECT/INSERT/UPDATE` tanpa `DELETE` runtime; `lockSlot` memakai `FOR UPDATE` sehingga dua pemesanan slot bersamaan tidak bisa lolos; `appointments_active_slot_uidx` parsial menahan double-booking; `conversations_context_xor_check` menjaga satu percakapan hanya terikat ke assignment **atau** appointment; reschedule atomik dengan `supersedesId`; isi pesan AES-256-GCM dengan AAD terikat `(userId, appointmentId)` / `(conversationId, messageId)`; `Idempotency-Key` wajib UUID; rate limit 20 pesan/menit per user per conversation dengan `TooManyRequestsException(60)` -> header `Retry-After`; sanitasi NFKC dan penolakan `<`/`>`; paginasi cursor `(createdAt ASC, id ASC)`; `generated.ts` hanya penambahan (0 baris lama hilang). **PR #111 sudah merged** (`09054a5`).
+- **Catatan non-blocking untuk PR #111** (sudah disampaikan ke Farros, tidak menahan merge): slot `HELD` bisa menggantung permanen karena tidak ada transisi `EXPIRED` (saran: lazy sweep saat `lockSlot`/`listAvailability`); status `REJECTED` dan `NO_SHOW` belum punya transisi; `countUnread` per conversation berpotensi N+1 di daftar panjang.
+- `dev-iqbal` disinkronkan ke `origin/develop` lewat merge commit `0aaf437` (setelah `75816de` untuk PR #112). Working tree bersih sebelum pekerjaan `F07`.
+
 ## 9 Des 2026 (malam, lanjutan) - `D-037` UI `F07 Recovery Circles` sebagai tab di `/cerita`
 
 Paket terakhir `D-037` (Issue #103), setelah backend `F07` merged (`PR #106`, `d398e0d`) dan antrean #70/#100/#101 tuntas. Tanpa migrasi, tanpa endpoint baru, tanpa env baru, tanpa dependensi baru, nol shell route baru.
@@ -16,8 +23,8 @@ Paket terakhir `D-037` (Issue #103), setelah backend `F07` merged (`PR #106`, `d
 - **Moderasi**: `queue-panel.tsx` menampilkan badge `Lingkar <judul>` dari `ModerationQueueItemDto.circle` yang sudah dikirim backend, jadi moderator tahu konteks thread sebelum memutuskan.
 - **Penanda produk** (`AGENTS 9`, `T07`): copy tab Lingkar menyebut thread internal termoderasi pra-tayang, bukan chat realtime, dan tanpa pesan pribadi. Kill switch `community_write_enabled` tetap berlaku karena composer memakai `writeBlockReason` yang sama.
 - **Tes**: `community-workspace.spec.tsx` menambah dua kasus — (1) gabung lingkaran lalu buka thread, kirim kiriman, dan pastikan body `POST /community/posts` memuat `circleId` yang benar; (2) sebelum bergabung, thread tetap bisa dibuka dan dibaca tetapi textarea composer tidak dirender. Total `src/features/community` + `src/features/moderation` 30 tes lulus.
-- **Gate lokal**: `pnpm --filter @pulih/web lint` exit 0, `typecheck` exit 0, `test` web seluruh suite lulus.
-- **Belum teruji**: klik nyata ke staging (menunggu deploy `develop`) dan tangkapan layar 360/768/1440 untuk review desain Satria.
+- **Gate lokal**: `pnpm --filter @pulih/web lint` exit 0, `typecheck` exit 0, `test` web 77 berkas / 441 tes lulus, `build` exit 0. Commit `bb41b54` di `dev-iqbal`.
+- **Belum teruji**: klik nyata ke staging (menunggu deploy `develop`) dan tangkapan layar 360/768/1440 untuk review desain Satria. PR belum dibuka.
 
 ## 9 Des 2026 (malam, lanjutan) - Issue #70 cover artikel edukasi
 
@@ -133,12 +140,11 @@ Menindaklanjuti laporan Iqbal saat uji ulang Issue #73 dan #74 di staging (kedua
 
 ## Langkah berikutnya
 
-1. Buka PR Paket 2 (`D-036` frontend, `user_skills` & `skillMatch`) dari `dev-iqbal` ke `develop`, reviewer Farros (data/privasi) dan Satria (desain). Tunggu CI hijau + 1 approve.
-2. Setelah PR merged: Issue #100 (sidebar desktop ikut tergulir) lalu Issue #101 (edit artikel admin), keduanya kecil dan sudah ada analisis lokasi.
-3. Review PR #104 (Satria, sampul artikel + `ASSETS.md`) dari sisi kesesuaian UI; Issue #70 `ArticleCover` baru bisa dikerjakan setelah aset masuk `apps/web/public/`.
-4. E2E `/karya` sebagai PR terpisah (login -> set skill level 2 -> reset), jalankan manual ke staging karena belum ada job E2E di CI.
-5. Issue #103 (`D-037` F07 Recovery Circles): **UI sudah dikerjakan** sebagai tab `Lingkar` di `/cerita` (lihat bagian 9 Des malam lanjutan). Tinggal review desain Satria + verifikasi staging.
-6. Keputusan IA `/recovery`, `/konsultasi`, `/notifikasi` (masih `ModuleShellPage`) menunggu Satria + Farros.
+1. Buka PR `D-037` UI `F07` (tab `Lingkar` di `/cerita`) dari `dev-iqbal` ke `develop` dengan judul memuat ID WBS, reviewer Farros (data/privasi) dan Satria (desain). Tunggu CI hijau + 1 approve, lalu merge pakai "Create a merge commit".
+2. Setelah staging ter-deploy: jalankan `npx playwright test e2e/karya.spec.ts` (PR #112) dengan akun sintetis, lalu ambil tangkapan layar `/karya` 360/768/1440 untuk Issue #70/#101 dan `/cerita` tab `Lingkar` untuk Issue #103.
+3. Setelah verifikasi produksi: tawarkan penutupan Issue #70, #91, #96, #100, #101, #103.
+4. Keputusan IA `/recovery`, `/konsultasi`, `/notifikasi` (masih `ModuleShellPage`) menunggu Satria + Farros. Kontrak `F06`/`F13` (`D-038`) sudah live, tapi UI-nya belum boleh dikerjakan tanpa keputusan IA.
+5. Video demo `WBS 7.4` 15-16 Des dan submission 18 Des; batas keras kode 14 Des 23.59 WIB.
 
 ## WBS 2.4 Nyala UI (`/check-in`, Checklist 2.4.1 & 2.4.2) — 3 Des
 
