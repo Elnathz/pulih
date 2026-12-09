@@ -527,17 +527,21 @@ Conversation:
 Alur pesan:
 
 1. REST `POST /conversations/:id/messages` dengan `clientMessageId`.
-2. Server memverifikasi keanggotaan dan status tulis, memvalidasi teks, lalu menyimpan pesan terenkripsi dan event outbox dalam satu transaksi.
-3. Setelah commit, kirim `message:new` berisi ID atau urutan minimal ke room privat (atau DTO lengkap yang diotorisasi bila disetujui).
-4. Client mengambil pesan lewat REST yang terotorisasi, menghapus duplikat berdasarkan id, dan mengambil riwayat cursor saat reconnect.
+2. Server memverifikasi keanggotaan dan status tulis, memvalidasi teks, lalu menyimpan pesan terenkripsi, satu baris `pulih_private.messaging_outbox` bertipe `MESSAGE_NEW`, dan notifikasi netral dalam satu transaksi.
+3. Setelah commit, service memicu drain outbox. Socket menyiarkan `message:new` ke room `conversation:{id}`. Payload adalah DTO pesan lengkap yang sudah diotorisasi (`id`, `conversationId`, `senderId`, `senderUsername`, `clientMessageId`, `text`, `createdAt`). `isMine` tidak dikirim karena satu frame yang sama diterima semua anggota room; klien menurunkannya dari `senderId` miliknya.
+4. Client memperlakukan event sebagai petunjuk, mengambil riwayat lewat REST yang terotorisasi saat connect atau reconnect, dan menghapus duplikat berdasarkan id. Baca pesan memicu `message:read` langsung setelah update commit.
+5. Pengiriman bersifat at-least-once, bukan exactly-once. Baris outbox baru ditandai `published_at` setelah emit dipanggil, jadi proses yang mati sebelum drain akan menyapu sisa baris itu saat start atau join berikutnya. Baris yang gagal diproses 5 kali (misalnya ciphertext tidak bisa dibaca) ditandai published supaya tidak menyumbat batch; riwayat REST tetap menjadi acuan.
 
-Pengamanan socket:
+Pengamanan socket (D-039):
 
-- Tidak ada broadcast global.
-- Handshake memverifikasi JWT dan origin. Join room memeriksa keanggotaan DB dan konteks.
-- Token kedaluwarsa memutus koneksi atau meminta autentikasi ulang. Pencabutan keanggotaan mengeluarkan user dari room.
-- Batas awal 20 pesan per menit per user dan per conversation, bisa disetel. Payload tidak di-log.
-- Jangan mengandalkan socket saja untuk durabilitas.
+- Token JWT hanya dibaca dari `handshake.auth.token`, bukan query string, lalu diverifikasi kriptografis lewat jalur yang sama dengan REST (JWKS, issuer, audience, expiry). Profil harus `ACTIVE`, consent wajib lengkap, dan punya salah satu role `USER`, `PARTNER`, atau `PROFESSIONAL`. Gagal handshake menghasilkan `UNAUTHORIZED` tanpa membocorkan alasan.
+- Origin browser wajib cocok persis dengan `CORS_ORIGINS`. Klien tanpa header Origin (tes server, klien native) diizinkan karena tidak membawa cookie ambient. Daftar kosong berarti semua origin browser ditolak; tidak ada wildcard.
+- Room bernama `conversation:{id}`. Setiap `conversation:join` memeriksa keanggotaan di database dan menjawab ack generik `NOT_FOUND` baik untuk conversation yang tidak ada maupun yang bukan miliknya, supaya socket tidak bisa dipakai untuk enumerasi.
+- Maksimum 10 koneksi aktif per pengguna dan 20 percobaan join per menit per socket. Tidak ada broadcast global. `serveClient` dimatikan dan `maxHttpBufferSize` 16 KB.
+- Token kedaluwarsa memutus socket lewat timer berbasis `exp`. `evictConversation` sudah tersedia untuk mengeluarkan anggota dari room, tetapi sampai sekarang belum ada alur pencabutan keanggotaan saat runtime, jadi jalur itu belum aktif.
+- Token, payload, dan isi pesan tidak di-log.
+- Adapter in-memory dan satu instance API. Tidak ada Redis atau adapter multi-node. Kalau instance API ditambah, room dan drain outbox harus memakai adapter bersama lebih dulu.
+- Socket bukan sumber durabilitas. Klien selalu bisa memulihkan keadaan lewat REST.
 
 ### 5.6 Pelaporan dan edukasi (F01, F08)
 
@@ -735,19 +739,20 @@ Catatan implementasi:
 // POST /conversations/{uuid}/messages
 {"clientMessageId":"<uuid>","text":"Apakah format hasil berupa spreadsheet?"}
 // 201
-{"data":{"id":"<uuid>","conversationId":"<uuid>","createdAt":"2026-12-05T10:00:00Z"}}
+{"data":{"id":"<uuid>","conversationId":"<uuid>","senderId":"<uuid>","senderUsername":"pekerja_pulih","clientMessageId":"<uuid>","text":"Apakah format hasil berupa spreadsheet?","isMine":true,"createdAt":"2026-12-05T10:00:00Z"}}
 ```
 
 Event socket:
 
-| Event | Isi |
-|---|---|
-| conversation:join | {conversationId}, dijawab ack sukses atau galat |
-| message:new | {conversationId, messageId} |
-| message:read | {conversationId, lastReadMessageId} |
-| notification:new | {notificationId} |
+| Event | Arah | Isi |
+|---|---|---|
+| conversation:join | client ke server | `{conversationId}`, dijawab ack `{ok:true}` atau `{ok:false, code: "NOT_FOUND" \| "RATE_LIMITED" \| "UNAUTHORIZED"}`. `TOO_MANY_CONNECTIONS` hanya muncul di handshake |
+| conversation:leave | client ke server | `{conversationId}`, dijawab ack dengan bentuk yang sama |
+| message:new | server ke room `conversation:{id}` | `{id, conversationId, senderId, senderUsername, clientMessageId, text, createdAt}` |
+| message:read | server ke room `conversation:{id}` | `{conversationId, userId, lastReadMessageId, readAt}` |
+| notification:new | server ke user | Belum dirilis. Di luar WBS 5.4 |
 
-Typing indicator tidak masuk MVP. Payload event tidak memuat isi kesehatan atau keuangan. Riwayat saat reconnect diambil lewat REST. Join dan send dibatasi lajunya, keanggotaan diverifikasi di setiap aksi, dan reconnect tidak bisa menimpa pencabutan izin.
+Typing indicator tidak masuk MVP. Payload event tidak memuat isi kesehatan atau keuangan. Riwayat saat reconnect diambil lewat REST. Join dibatasi lajunya, keanggotaan diverifikasi di setiap join, dan pesan tetap tersimpan sebelum event dikirim.
 
 ## 7. Implementasi frontend
 
