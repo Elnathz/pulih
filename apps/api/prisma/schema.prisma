@@ -76,6 +76,7 @@ model Profile {
   userSkills           UserSkill[]
   paydayPlan           PaydayPlan?
   paydayCheckCompletions PaydayCheckCompletion[]
+  circleMemberships    CircleMember[]
 
   @@map("profiles")
   @@schema("pulih_private")
@@ -421,9 +422,40 @@ model FeatureFlag {
   @@schema("pulih_private")
 }
 
+model Circle {
+  id          String         @id @default(uuid()) @db.Uuid
+  slug        String         @unique @db.VarChar(48)
+  title       String         @db.VarChar(80)
+  description String         @db.Text
+  rules       String         @db.Text
+  active      Boolean        @default(true)
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  members     CircleMember[]
+  posts       Post[]
+
+  @@index([active, slug])
+  @@map("circles")
+  @@schema("pulih_private")
+}
+
+model CircleMember {
+  circleId String   @map("circle_id") @db.Uuid
+  userId   String   @map("user_id") @db.Uuid
+  joinedAt DateTime @default(now()) @map("joined_at") @db.Timestamptz(3)
+  circle   Circle   @relation(fields: [circleId], references: [id], onDelete: Restrict)
+  user     Profile  @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([circleId, userId])
+  @@index([userId, joinedAt(sort: Desc)])
+  @@map("circle_members")
+  @@schema("pulih_private")
+}
+
 model Post {
   id        String          @id @default(uuid()) @db.Uuid
   authorId  String          @map("author_id") @db.Uuid
+  circleId  String?         @map("circle_id") @db.Uuid
   category  PostCategory
   body      String
   status    ContentStatus   @default(PENDING)
@@ -432,6 +464,7 @@ model Post {
   createdAt DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
   author    Profile         @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  circle    Circle?         @relation(fields: [circleId], references: [id], onDelete: Restrict)
   comments  Comment[]
   reactions Reaction[]
   bookmarks Bookmark[]
@@ -439,6 +472,7 @@ model Post {
 
   @@index([status, createdAt(sort: Desc), id(sort: Desc)])
   @@index([authorId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([circleId, status, createdAt(sort: Desc), id(sort: Desc)])
   @@map("posts")
   @@schema("pulih_private")
 }
