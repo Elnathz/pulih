@@ -24,6 +24,14 @@ describe("role-aware navigation", () => {
     ]);
   });
 
+  it("drops the Rencana entry now that /recovery forwards to /dashboard", () => {
+    const userHrefs = getNavItemsForRole("user").map((item) => item.href);
+    expect(userHrefs).not.toContain("/recovery");
+    expect(
+      getNavItemsForRole("user").map((item) => item.label),
+    ).not.toContain("Rencana");
+  });
+
   it("isolates partner navigation from admin and recovery routes", () => {
     const partnerHrefs = getNavItemsForRole("partner").map((item) => item.href);
     expect(partnerHrefs).toContain("/partner");
