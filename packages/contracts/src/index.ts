@@ -35,3 +35,5 @@ export type UserProfile = components['schemas']['ProfileResponseDto'];
 export type ConsentPurpose = components['schemas']['RecordConsentDto']['purpose'];
 export type RecordConsentRequest = components['schemas']['RecordConsentDto'];
 export type ConsentRecord = components['schemas']['ConsentResponseDto'];
+
+export * from './socket.js';
