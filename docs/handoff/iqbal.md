@@ -23,8 +23,9 @@ Paket terakhir `D-037` (Issue #103), setelah backend `F07` merged (`PR #106`, `d
 - **Moderasi**: `queue-panel.tsx` menampilkan badge `Lingkar <judul>` dari `ModerationQueueItemDto.circle` yang sudah dikirim backend, jadi moderator tahu konteks thread sebelum memutuskan.
 - **Penanda produk** (`AGENTS 9`, `T07`): copy tab Lingkar menyebut thread internal termoderasi pra-tayang, bukan chat realtime, dan tanpa pesan pribadi. Kill switch `community_write_enabled` tetap berlaku karena composer memakai `writeBlockReason` yang sama.
 - **Tes**: `community-workspace.spec.tsx` menambah dua kasus — (1) gabung lingkaran lalu buka thread, kirim kiriman, dan pastikan body `POST /community/posts` memuat `circleId` yang benar; (2) sebelum bergabung, thread tetap bisa dibuka dan dibaca tetapi textarea composer tidak dirender. Total `src/features/community` + `src/features/moderation` 30 tes lulus.
-- **Gate lokal**: `pnpm --filter @pulih/web lint` exit 0, `typecheck` exit 0, `test` web 77 berkas / 441 tes lulus, `build` exit 0. Commit `bb41b54` di `dev-iqbal`.
-- **Belum teruji**: klik nyata ke staging (menunggu deploy `develop`) dan tangkapan layar 360/768/1440 untuk review desain Satria. PR belum dibuka.
+- **Gate lokal**: `pnpm --filter @pulih/web lint` exit 0, `typecheck` exit 0, `test` web 77 berkas / 441 tes lulus, `build` exit 0. Commit `bb41b54` + `7bac68d` di `dev-iqbal`.
+- **PR #114 dibuka** (`[D-037 / #103] Frontend F07 Recovery Circles as a Lingkar tab in /cerita`), reviewer `@Elnathz` + `@Jo9looo`. CI `Lint, typecheck, test, build` dan `Build Linux web image and verify health` hijau di `bb41b54`; `7bac68d` hanya menyempurnakan copy keadaan kosong (sebelum join tidak lagi menyebut "formulir di atas").
+- **Belum teruji**: klik nyata ke staging (menunggu deploy `develop`) dan tangkapan layar 360/768/1440 untuk review desain Satria.
 
 ## 9 Des 2026 (malam, lanjutan) - Issue #70 cover artikel edukasi
 
