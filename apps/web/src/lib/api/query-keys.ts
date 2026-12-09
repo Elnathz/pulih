@@ -46,6 +46,10 @@ export const queryKeys = {
     ["user", userId, "karya", "assignments", filterKey] as const,
   karyaAssignment: (userId: string, assignmentId: string) =>
     ["user", userId, "karya", "assignment", assignmentId] as const,
+  assignmentConversation: (userId: string, assignmentId: string) =>
+    ["user", userId, "karya", "assignment", assignmentId, "conversation"] as const,
+  conversationMessages: (userId: string, conversationId: string) =>
+    ["user", userId, "conversations", conversationId, "messages"] as const,
   partnerProfile: (userId: string) =>
     ["user", userId, "partner", "profile"] as const,
   partnerJobs: (userId: string) =>

@@ -38,6 +38,7 @@ import {
   useKaryaAssignment,
   useKaryaAssignments,
 } from "../assignment-api";
+import { AssignmentMessagesPanel } from "../assignment-messages-panel";
 import { DisputeForm } from "../dispute-form";
 import { SubmissionHistory } from "../submission-history";
 import { useKaryaSkills } from "../karya-api";
@@ -374,6 +375,7 @@ function IncomingAssignmentRow({
   // `GET /karya/assignments` omits `submissions`, `payment`, and `disputes`
   // (`toAssignmentDto(row, false)`), so the row must read the detail endpoint
   // before it can show the trail or offer review/payment actions.
+  const [chatOpen, setChatOpen] = React.useState(false);
   const detailQuery = useKaryaAssignment(userId, assignment.id);
   const detail = detailQuery.data ?? null;
   const current = detail ?? assignment;
@@ -450,6 +452,27 @@ function IncomingAssignmentRow({
           />
         </div>
       ) : null}
+
+      <div className="flex flex-col gap-3 border-t border-border pt-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="min-h-11 w-fit"
+          aria-expanded={chatOpen}
+          onClick={() => setChatOpen((prev) => !prev)}
+        >
+          {chatOpen ? "Tutup diskusi" : "Diskusi tugas"}
+        </Button>
+        {chatOpen ? (
+          <AssignmentMessagesPanel
+            assignmentId={current.id}
+            assignmentStatus={current.status}
+            userId={userId}
+            headingLevel="h4"
+          />
+        ) : null}
+      </div>
     </article>
   );
 }
