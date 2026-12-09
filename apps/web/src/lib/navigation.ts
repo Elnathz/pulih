@@ -53,6 +53,12 @@ export const PUBLIC_NAV_ITEMS: readonly NavItem[] = [
     iconKey: "heart",
     roles: ["guest"],
   },
+  {
+    label: "Lapor Judol",
+    href: "/lapor",
+    iconKey: "shield-alert",
+    roles: ["guest"],
+  },
 ];
 
 export const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [

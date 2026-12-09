@@ -22,6 +22,7 @@ import {
   type GamblingReportStatus,
   type GamblingReportSummary,
   type ModerationGamblingReport,
+  type ReportEvidenceInput,
   type ReportSignedDownload,
   type ReportSignedUpload,
   type TransitionGamblingReportRequest,
@@ -181,7 +182,7 @@ export function useMyReports(userId: string | null) {
  */
 export function useSignEvidenceUpload() {
   return useMutation({
-    mutationFn: async (file: File) => {
+    mutationFn: async (file: File): Promise<ReportEvidenceInput> => {
       const invalid = reportEvidenceValidationError(file);
       if (invalid) throw new Error(invalid);
 
@@ -205,9 +206,10 @@ export function useSignEvidenceUpload() {
         throw new Error("Unggahan berkas gagal di penyimpanan. Coba lagi.");
       }
 
+      // The MIME allowlist was checked above, so the narrowing is safe here.
       return {
         objectKey: signed.data.objectKey,
-        mime: file.type,
+        mime: file.type as ReportEvidenceInput["mime"],
         sizeBytes: file.size,
       };
     },
