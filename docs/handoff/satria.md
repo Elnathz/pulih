@@ -8,8 +8,8 @@ Terakhir diperbarui: 9 Des 2026
 ## Status terakhir
 
 - **Issue #70 (Aset Visual Artikel Edukasi & Konfirmasi Lisensi `docs/design/ASSETS.md`):**
-  - Tujuh berkas cover editorial WebP ringan (`1376x768`, `51–117 KB` per berkas, total `597 KB`, bebas watermark, bebas foto orang nyata, dan bebas simbol/tangkapan layar situs judi) selesai disiapkan dan dinamai konsisten di `apps/web/public/illustrations/edukasi-*.webp` untuk seluruh 7 artikel produksi, lengkap dengan fallback per `category.slug` (`kenali-judol`, `pemulihan`, `dukungan`) dan fallback akhir cover token.
-  - Sumber, pemetaan `article.slug` dan `category.slug`, catatan transparansi alat generatif gambar (`AGENTS 13`), serta konfirmasi akhir kepemilikan aset merek Pulih sudah dicatat lengkap di `docs/design/ASSETS.md`. Siap diintegrasikan oleh Iqbal pada `apps/web/src/features/education/article-card.tsx`.
+  - Tujuh berkas cover editorial WebP ringan (`1376x768`, `51–117 KB` per berkas, total `~572 KB`, bebas EXIF/XMP, bebas watermark, bebas wajah orang, bebas uang tunai, dan bebas simbol/tangkapan layar situs judi) selesai disiapkan dan dinamai konsisten di `apps/web/public/illustrations/edukasi-*.webp` untuk pemetaan 1-ke-1 `article.slug` seluruh 7 artikel produksi, dengan fallback langsung ke cover token `ArticleCover` (tanpa fallback `category.slug` yang berisiko salah makna).
+  - Sumber, pemetaan `article.slug`, catatan transparansi alat generatif gambar (`AGENTS 13`), serta konfirmasi akhir kepemilikan aset merek Pulih sudah dicatat lengkap di `docs/design/ASSETS.md`. Siap diintegrasikan oleh Iqbal pada `apps/web/src/features/education/article-card.tsx`.
 - **Produksi pasca-cutover (`8de4409`), hardening Caddy, & koordinasi `D-035`/`D-036` (9 Des 2026):**
   - PR #85 (`9e3c344`) dan PR #87 (`0a17810`) merged; rilis `main` `8de4409` terdeploy ke VPS DEPA (`/opt/pulih`) dengan header keamanan Caddy aktif (`X-Frame-Options: DENY`, `Permissions-Policy`, `-X-Powered-By`, `-Server`), `VPS_HEALTH_OK` (RAM `28%`, disk `34%`), dan terverifikasi `39/39` E2E produksi oleh Iqbal (`WBS 7.3` & `7.6` selesai).
   - Review PR #94 (`F08` BE), PR #95 (`F08` FE), PR #97 (`D-036` BE), PR #98 (`F08` polish tanda terima), PR #99 (TDD/graphify), dan PR #102 (`D-036` FE Paket 1) selesai `APPROVED` dan seluruhnya sudah merged ke `develop`.
@@ -67,7 +67,7 @@ Terakhir diperbarui: 9 Des 2026
 
 ## Langkah berikutnya
 
-1. Handoff 7 berkas cover editorial WebP (`Issue #70`) ke Iqbal agar dipasang pada `apps/web/src/features/education/article-card.tsx` berdasarkan `article.slug` + fallback `category.slug`.
+1. Handoff 7 berkas cover editorial WebP (`Issue #70`) ke Iqbal agar dipasang pada `apps/web/src/features/education/article-card.tsx` berdasarkan pemetaan 1-ke-1 `article.slug` + fallback cover token.
 2. Menyiapkan naskah final, merekam (15 sampai 16 Des pasca batas keras rilis `main` 14 Des 23.59 WIB), mengedit, dan mengekspor video demo lomba (`WBS 7.4`) dari `https://mulaipulih.my.id`.
 3. Memperpanjang VPS DEPA sebelum 20 Desember 2026 (jatuh tempo 27 Des 2026), menjalankan 1x rilis gabungan + backup drill final (`48/48` tabel), dan memfinalisasi `docs/release/wbs-7-7-production-runbook.md` (`WBS 7.7`).
 
