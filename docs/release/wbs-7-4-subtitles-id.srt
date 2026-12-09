@@ -65,8 +65,8 @@ dan tujuan dana tercatat rapi dan terpisah penuh dari simulasi Sandbox.
 
 14
 00:01:40,000 --> 00:01:48,000
-Untuk dukungan sosial yang aman, Ruang Cerita dirancang bebas pesan pribadi bebas
-dan bebas tautan eksternal.
+Untuk dukungan sosial yang aman, Ruang Cerita dirancang
+bebas pesan pribadi dan bebas tautan eksternal.
 
 15
 00:01:48,000 --> 00:01:57,000
@@ -85,8 +85,8 @@ atau rekening mencurigakan dan meneruskannya ke AduanKonten dan CekRekening.
 
 18
 00:02:13,500 --> 00:02:22,000
-Pengguna memperoleh tanda terima aman terstruktur
-tanpa menyimpan berkas konten judi ilegal di server Pulih.
+Target disamarkan otomatis menjadi teks non-klik tanpa server membuka situs judi,
+dengan bukti unggahan pengguna terverifikasi tersimpan privat.
 
 19
 00:02:22,000 --> 00:02:31,000
