@@ -5,8 +5,17 @@ Hanya Farros dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian
 
 Terakhir diperbarui: 10 Des 2026.
 
-## Pembaruan 10 Des 2026: Backend D-038 (F06 Booking Konsultasi Mode Sandbox + F13 Messaging REST-first)
+## Pembaruan 10 Des 2026: Backend WBS 5.5 Notifications & D-038 (F06 Booking Konsultasi + F13 Messaging)
 
+- PR #111 (`D-038` backend `F06` + `F13`) sudah `APPROVED` oleh Satria & Iqbal, lulus CI, dan di-merge ke `develop` (`09054a5`), bersama PR #104, PR #110, dan PR #112.
+- Tindak lanjut `WBS 5.5` (menutup celah menu `/notifikasi` di sidebar agar tidak menjadi `ModuleShellPage` kosong saat penjurian):
+  - Migrasi aditif `20261209183000_wbs55_notifications` menambahkan enum `NotificationType` dan 1 tabel `pulih_private.notifications` (56 -> 57 tabel, indeks `(recipient_id, created_at DESC, id DESC)` + partial index belum terbaca `WHERE read_at IS NULL`, `CHECK` `action_href LIKE '/%'`, hak `SELECT, INSERT, UPDATE` tanpa `DELETE` untuk `pulih_runtime`, nol env baru VPS).
+  - Kontrak baru di `@pulih/contracts` dan `TDD 6.2` (`no-store`, 100% aditif non-breaking terhadap `apps/web`):
+    - `GET /api/v1/notifications?limit=20&cursor=...&unreadOnly=true` (`@Roles('USER','PARTNER','PROFESSIONAL','MODERATOR','ADMIN')`): daftar notifikasi privat berteks netral tanpa isi sensitif, urutan `(createdAt DESC, id DESC)`, `meta: { unreadCount, hasMore, nextCursor? }`.
+    - `POST /api/v1/notifications/:id/read`: idempoten menandai satu notifikasi milik sendiri (`404` bila asing).
+    - `POST /api/v1/notifications/read-all`: idempoten menandai seluruh notifikasi belum terbaca milik sendiri sekaligus.
+  - Trigger netral transaksional (`emitNeutralNotification`) sudah terpasang di `MessagingService.sendMessage` (`MESSAGE_RECEIVED`) serta `ConsultationService` (`CONSULTATION_REQUESTED`, `CONSULTATION_CONFIRMED`, `CONSULTATION_CANCELLED`, `CONSULTATION_COMPLETED`) tanpa pernah menyalin isi pesan maupun catatan sensitif.
+  - Iqbal: `/notifikasi` kini bisa langsung mengambil `GET /api/v1/notifications`, tombol tandai baca via `POST /api/v1/notifications/:id/read` dan `POST /api/v1/notifications/read-all`, serta tautan internal dari `actionHref`.
 - Keputusan Project Lead `D-038` (Issue #107, mencabut pembekuan P1 tersisa dengan batas keras rilis tetap 14 Desember 2026 pukul 23.59 WIB dan nol variabel env baru di VPS):
   - Migrasi aditif tunggal `20261209173000_d038_consultation_and_messaging` menambahkan 7 enum dan 6 tabel di `pulih_private` (`professionals`, `availability_slots`, `appointments`, `conversations`, `conversation_members`, `messages`, membawa skema dari 50 -> 56 tabel) dengan partial unique index anti-double-booking (`appointments_active_slot_uidx`), partial unique index percakapan unik per assignment/appointment (`conversations_assignment_id_uidx`, `conversations_appointment_id_uidx`), seed awal 2 profesional Sandbox sintetis + 4 slot uji masa depan (`demo_only = true`), serta hak akses least-privilege `pulih_runtime` tanpa `DELETE` pada seluruh 6 tabel (`security-database.integration.spec.ts` diperbarui).
   - Kontrak baru di `@pulih/contracts` dan `TDD 6.2` (`no-store`, 100% aditif dan non-breaking terhadap `apps/web` eksisting):
