@@ -77,6 +77,10 @@ model Profile {
   paydayPlan           PaydayPlan?
   paydayCheckCompletions PaydayCheckCompletion[]
   circleMemberships    CircleMember[]
+  professionalProfile  Professional?          @relation("ProfessionalOwner")
+  appointments         Appointment[]          @relation("AppointmentUser")
+  conversationMembers  ConversationMember[]
+  messagesSent         Message[]              @relation("MessageSender")
 
   @@map("profiles")
   @@schema("pulih_private")
@@ -757,6 +761,7 @@ model JobAssignment {
   submissions               JobSubmission[]
   payment                   JobPayment?
   disputes                  JobDispute[]
+  conversation              Conversation?
 
   @@unique([jobId, workerId])
   @@index([workerId, status, assignedAt(sort: Desc), id(sort: Desc)])
@@ -1207,5 +1212,186 @@ model PaydayCheckCompletion {
   @@unique([itemId, cycleMonth])
   @@index([userId, cycleMonth])
   @@map("payday_check_completions")
+  @@schema("pulih_private")
+}
+
+enum ProfessionalCategory {
+  PSYCHOLOGIST
+  COUNSELOR
+  FINANCIAL_ADVISOR
+
+  @@schema("pulih_private")
+}
+
+enum ProfessionalVerificationStatus {
+  PENDING
+  VERIFIED
+  SUSPENDED
+
+  @@schema("pulih_private")
+}
+
+enum AvailabilitySlotKind {
+  FREE_INTRO
+  PAID_EXTERNAL
+
+  @@schema("pulih_private")
+}
+
+enum AvailabilitySlotStatus {
+  OPEN
+  HELD
+  BOOKED
+  CLOSED
+
+  @@schema("pulih_private")
+}
+
+enum AppointmentStatus {
+  REQUESTED
+  CONFIRMED
+  COMPLETED
+  REJECTED
+  CANCELLED
+  NO_SHOW
+  EXPIRED
+
+  @@schema("pulih_private")
+}
+
+enum ConversationKind {
+  JOB
+  CONSULTATION
+
+  @@schema("pulih_private")
+}
+
+enum ConversationStatus {
+  OPEN
+  READ_ONLY
+  CLOSED
+
+  @@schema("pulih_private")
+}
+
+model Professional {
+  id                 String                         @id @default(uuid()) @db.Uuid
+  userId             String?                        @unique @map("user_id") @db.Uuid
+  displayName        String                         @map("display_name") @db.VarChar(120)
+  category           ProfessionalCategory
+  specialties        Json                           @default("[]")
+  serviceScope       String                         @map("service_scope") @db.Text
+  bio                String                         @db.Text
+  demoOnly           Boolean                        @default(true) @map("demo_only")
+  verificationStatus ProfessionalVerificationStatus @default(PENDING) @map("verification_status")
+  verifiedAt         DateTime?                      @map("verified_at") @db.Timestamptz(3)
+  active             Boolean                        @default(true)
+  createdAt          DateTime                       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime                       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user               Profile?                       @relation("ProfessionalOwner", fields: [userId], references: [id], onDelete: Restrict)
+  slots              AvailabilitySlot[]
+  appointments       Appointment[]
+
+  @@index([active, verificationStatus, displayName])
+  @@map("professionals")
+  @@schema("pulih_private")
+}
+
+model AvailabilitySlot {
+  id             String                 @id @default(uuid()) @db.Uuid
+  professionalId String                 @map("professional_id") @db.Uuid
+  startsAt       DateTime               @map("starts_at") @db.Timestamptz(3)
+  endsAt         DateTime               @map("ends_at") @db.Timestamptz(3)
+  kind           AvailabilitySlotKind   @default(FREE_INTRO)
+  feeIdr         BigInt?                @map("fee_idr")
+  status         AvailabilitySlotStatus @default(OPEN)
+  demoOnly       Boolean                @default(true) @map("demo_only")
+  createdAt      DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
+  professional   Professional           @relation(fields: [professionalId], references: [id], onDelete: Restrict)
+  appointments   Appointment[]
+
+  @@index([professionalId, startsAt(sort: Asc), id(sort: Asc)])
+  @@map("availability_slots")
+  @@schema("pulih_private")
+}
+
+model Appointment {
+  id             String            @id @default(uuid()) @db.Uuid
+  slotId         String            @map("slot_id") @db.Uuid
+  professionalId String            @map("professional_id") @db.Uuid
+  userId         String            @map("user_id") @db.Uuid
+  status         AppointmentStatus @default(REQUESTED)
+  demoOnly       Boolean           @default(true) @map("demo_only")
+  noteCiphertext String?           @map("note_ciphertext") @db.Text
+  cancelReason   String?           @map("cancel_reason") @db.VarChar(250)
+  supersedesId   String?           @map("supersedes_id") @db.Uuid
+  requestedAt    DateTime          @default(now()) @map("requested_at") @db.Timestamptz(3)
+  confirmedAt    DateTime?         @map("confirmed_at") @db.Timestamptz(3)
+  cancelledAt    DateTime?         @map("cancelled_at") @db.Timestamptz(3)
+  completedAt    DateTime?         @map("completed_at") @db.Timestamptz(3)
+  expiresAt      DateTime?         @map("expires_at") @db.Timestamptz(3)
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  slot           AvailabilitySlot  @relation(fields: [slotId], references: [id], onDelete: Restrict)
+  professional   Professional      @relation(fields: [professionalId], references: [id], onDelete: Restrict)
+  user           Profile           @relation("AppointmentUser", fields: [userId], references: [id], onDelete: Restrict)
+  supersedes     Appointment?      @relation("AppointmentSupersedes", fields: [supersedesId], references: [id], onDelete: Restrict)
+  supersededBy   Appointment[]     @relation("AppointmentSupersedes")
+  conversation   Conversation?
+
+  @@index([userId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([professionalId, createdAt(sort: Desc), id(sort: Desc)])
+  @@map("appointments")
+  @@schema("pulih_private")
+}
+
+model Conversation {
+  id            String               @id @default(uuid()) @db.Uuid
+  kind          ConversationKind
+  assignmentId  String?              @unique @map("assignment_id") @db.Uuid
+  appointmentId String?              @unique @map("appointment_id") @db.Uuid
+  status        ConversationStatus   @default(OPEN)
+  createdAt     DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  assignment    JobAssignment?       @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+  appointment   Appointment?         @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  members       ConversationMember[]
+  messages      Message[]
+
+  @@index([kind, updatedAt(sort: Desc), id(sort: Desc)])
+  @@map("conversations")
+  @@schema("pulih_private")
+}
+
+model ConversationMember {
+  conversationId    String       @map("conversation_id") @db.Uuid
+  userId            String       @map("user_id") @db.Uuid
+  joinedAt          DateTime     @default(now()) @map("joined_at") @db.Timestamptz(3)
+  revokedAt         DateTime?    @map("revoked_at") @db.Timestamptz(3)
+  lastReadMessageId String?      @map("last_read_message_id") @db.Uuid
+  conversation      Conversation @relation(fields: [conversationId], references: [id], onDelete: Restrict)
+  user              Profile      @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([conversationId, userId])
+  @@index([userId, joinedAt(sort: Desc)])
+  @@map("conversation_members")
+  @@schema("pulih_private")
+}
+
+model Message {
+  id              String       @id @default(uuid()) @db.Uuid
+  conversationId  String       @map("conversation_id") @db.Uuid
+  senderId        String       @map("sender_id") @db.Uuid
+  clientMessageId String       @map("client_message_id") @db.Uuid
+  bodyCiphertext  String       @map("body_ciphertext") @db.Text
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  removedAt       DateTime?    @map("removed_at") @db.Timestamptz(3)
+  conversation    Conversation @relation(fields: [conversationId], references: [id], onDelete: Restrict)
+  sender          Profile      @relation("MessageSender", fields: [senderId], references: [id], onDelete: Restrict)
+
+  @@unique([conversationId, senderId, clientMessageId])
+  @@index([conversationId, createdAt(sort: Asc), id(sort: Asc)])
+  @@map("messages")
   @@schema("pulih_private")
 }
