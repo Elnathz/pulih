@@ -31,6 +31,21 @@ export class AuthService {
 
   async authenticate(token: string): Promise<RequestIdentity> {
     const { authUserId } = await this.runtime.verify(token);
+    return this.loadIdentity(authUserId);
+  }
+
+  /**
+   * Socket handshake path. Same verification and profile lookup as REST, plus
+   * the token expiry so the gateway can disconnect the socket when it lapses.
+   */
+  async authenticateSocket(
+    token: string,
+  ): Promise<{ identity: RequestIdentity; expiresAt: Date }> {
+    const { authUserId, expiresAt } = await this.runtime.verify(token);
+    return { identity: await this.loadIdentity(authUserId), expiresAt };
+  }
+
+  private async loadIdentity(authUserId: string): Promise<RequestIdentity> {
     if (!UUID_PATTERN.test(authUserId)) {
       return { authUserId, profile: null, hasRequiredConsents: false };
     }

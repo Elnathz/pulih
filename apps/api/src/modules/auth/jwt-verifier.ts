@@ -14,7 +14,7 @@ export class JwtVerifier {
     this.jwks = createRemoteJWKSet(config.jwksUrl);
   }
 
-  async verify(token: string): Promise<{ authUserId: string }> {
+  async verify(token: string): Promise<{ authUserId: string; expiresAt: Date }> {
     try {
       const { payload } = await jwtVerify(token, this.jwks, {
         algorithms: ['ES256', 'RS256'],
@@ -25,7 +25,10 @@ export class JwtVerifier {
       if (typeof payload.sub !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(payload.sub)) {
         throw new UnauthorizedException();
       }
-      return { authUserId: payload.sub };
+      if (typeof payload.exp !== 'number') {
+        throw new UnauthorizedException();
+      }
+      return { authUserId: payload.sub, expiresAt: new Date(payload.exp * 1000) };
     } catch (error) {
       if (
         error instanceof UnauthorizedException ||

@@ -51,8 +51,14 @@ async function makeToken(overrides: { iss?: string; aud?: string; sub?: string; 
 }
 
 describe('JwtVerifier', () => {
-  it('returns only the verified subject for a valid signed token', async () => {
-    await expect(verifier.verify(await makeToken())).resolves.toEqual({ authUserId: subject });
+  it('returns the verified subject and token expiry for a valid signed token', async () => {
+    const before = Date.now();
+    const result = await verifier.verify(await makeToken({ exp: '5m' }));
+    expect(result.authUserId).toBe(subject);
+    expect(result.expiresAt).toBeInstanceOf(Date);
+    // jose floors `exp` to whole seconds, so compare against the same window.
+    expect(result.expiresAt.getTime()).toBeGreaterThanOrEqual(before + 4 * 60_000);
+    expect(result.expiresAt.getTime()).toBeLessThanOrEqual(before + 5 * 60_000 + 1_000);
   });
 
   it.each([
@@ -104,7 +110,7 @@ describe('JwtVerifier', () => {
         .setIssuer(issuer).setAudience(audience).setSubject(subject).setExpirationTime('5m')
         .sign(rotated.privateKey);
       vi.setSystemTime(Date.now() + 31_000);
-      await expect(verifier.verify(token)).resolves.toEqual({ authUserId: subject });
+      await expect(verifier.verify(token)).resolves.toMatchObject({ authUserId: subject });
     } finally {
       vi.useRealTimers();
       publicJwk = previous;
