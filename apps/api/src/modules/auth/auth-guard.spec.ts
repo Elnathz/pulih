@@ -2,7 +2,7 @@ import type { ExecutionContext } from '@nestjs/common';
 import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { describe, expect, it, vi } from 'vitest';
-import { AllowConsentSetup, AllowUninitialized, Public, Roles } from './auth.decorators.js';
+import { AllowConsentSetup, AllowUninitialized, OptionalAuth, Public, Roles } from './auth.decorators.js';
 import { AuthGuard } from './auth-guard.js';
 import type { AuthService, RequestIdentity } from './auth.service.js';
 
@@ -13,6 +13,7 @@ class ExampleController {
   @Roles('USER') write() {}
   @Roles('ADMIN') admin() {}
   @AllowConsentSetup() @Roles('USER') consent() {}
+  @OptionalAuth() @Roles('USER') optional() {}
   unclassified() {}
 }
 
@@ -92,5 +93,21 @@ describe('AuthGuard', () => {
       ForbiddenException,
     );
     expect(denied.auth.assertRequiredConsents).not.toHaveBeenCalled();
+  });
+
+  it('allows guests without Authorization on @OptionalAuth routes while still strictly validating provided tokens', async () => {
+    const guest = setup('optional', 'POST', active, '');
+    await expect(guest.guard.canActivate(guest.context)).resolves.toBe(true);
+    expect(guest.auth.authenticate).not.toHaveBeenCalled();
+    expect(guest.request.identity).toBeUndefined();
+
+    const malformed = setup('optional', 'POST', active, 'Basic dGVzdA==');
+    await expect(malformed.guard.canActivate(malformed.context)).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+
+    const signedIn = setup('optional', 'POST', active, 'Bearer synthetic');
+    await expect(signedIn.guard.canActivate(signedIn.context)).resolves.toBe(true);
+    expect(signedIn.request.identity).toEqual(active);
   });
 });
