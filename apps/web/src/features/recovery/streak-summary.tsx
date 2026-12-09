@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { CalendarCheck2, CircleDashed, ShieldCheck } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Badge } from "@/components/ui/badge";
@@ -13,13 +14,17 @@ import type { RecoverySummary } from "./constants";
 
 interface StreakSummaryProps {
   summary: RecoverySummary;
+  hideStreak?: boolean;
 }
 
 /**
  * Dual streak and transparent self-report breakdown (`PRD F03`, `TDD 5.1`,
- * `PR #13` & `D-028` no hide_streak toggle in P0).
+ * `D-036` optional calm `hideStreak` display preference).
  */
-export function StreakSummary({ summary }: StreakSummaryProps) {
+export function StreakSummary({
+  summary,
+  hideStreak = false,
+}: StreakSummaryProps) {
   if (summary.totalCheckins === 0) {
     return (
       <EmptyState
@@ -49,39 +54,59 @@ export function StreakSummary({ summary }: StreakSummaryProps) {
         </span>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      {hideStreak ? (
         <Card>
           <CardHeader className="gap-1.5">
-            <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-              <CalendarCheck2 className="h-4 w-4" aria-hidden="true" />
-              <span>Streak check-in</span>
-            </div>
-            <CardTitle className="tabular-nums-idr text-2xl">
-              {summary.checkinStreak} hari
+            <CardTitle className="text-base">
+              Angka streak disembunyikan
             </CardTitle>
             <CardDescription>
-              Hari berturut-turut kamu mengisi check-in (termasuk lewati atau
-              catatan jujur kambuh).
+              Catatan harian, kalender, dan pencapaian tetap dihitung tanpa
+              tekanan angka beruntun.{" "}
+              <Link
+                href="/pengaturan"
+                className="rounded-sm font-medium text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                Atur di Pengaturan
+              </Link>
             </CardDescription>
           </CardHeader>
         </Card>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Card>
+            <CardHeader className="gap-1.5">
+              <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                <CalendarCheck2 className="h-4 w-4" aria-hidden="true" />
+                <span>Streak check-in</span>
+              </div>
+              <CardTitle className="tabular-nums-idr text-2xl">
+                {summary.checkinStreak} hari
+              </CardTitle>
+              <CardDescription>
+                Hari berturut-turut kamu mengisi check-in (termasuk lewati atau
+                catatan jujur kambuh).
+              </CardDescription>
+            </CardHeader>
+          </Card>
 
-        <Card>
-          <CardHeader className="gap-1.5">
-            <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-              <span>Bebas judi (laporan sendiri)</span>
-            </div>
-            <CardTitle className="tabular-nums-idr text-2xl">
-              {summary.confirmedNoStreak} hari
-            </CardTitle>
-            <CardDescription>
-              Hari berturut-turut berstatus tidak berjudi. Hari dilewati atau
-              kosong tidak dihitung bebas judi.
-            </CardDescription>
-          </CardHeader>
-        </Card>
-      </div>
+          <Card>
+            <CardHeader className="gap-1.5">
+              <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                <span>Bebas judi (laporan sendiri)</span>
+              </div>
+              <CardTitle className="tabular-nums-idr text-2xl">
+                {summary.confirmedNoStreak} hari
+              </CardTitle>
+              <CardDescription>
+                Hari berturut-turut berstatus tidak berjudi. Hari dilewati atau
+                kosong tidak dihitung bebas judi.
+              </CardDescription>
+            </CardHeader>
+          </Card>
+        </div>
+      )}
 
       <Card>
         <CardContent className="grid grid-cols-1 gap-3 pt-5 text-sm sm:grid-cols-3">

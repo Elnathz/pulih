@@ -272,4 +272,35 @@ describe("DashboardWorkspace", () => {
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Coba lagi" })).toBeTruthy();
   });
+
+  it("hides raw streak numbers calmly when hideStreak is true while keeping milestones", async () => {
+    stubAuthenticatedUser();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        jsonResponse({
+          data: {
+            ...BASE_DASHBOARD,
+            recovery: {
+              ...BASE_DASHBOARD.recovery,
+              hideStreak: true,
+            },
+          },
+        }),
+      ),
+    );
+
+    renderWithQueryClient(<DashboardWorkspace />);
+
+    expect(
+      await screen.findByText(/Angka streak disembunyikan/i),
+    ).toBeTruthy();
+    expect(screen.queryByText("5 hari")).toBeNull();
+    expect(screen.queryByText("4 hari")).toBeNull();
+    expect(screen.getByText(/Total check-in: 9/i)).toBeTruthy();
+    expect(screen.getByText(/Milestone: 1/i)).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: /Atur di Pengaturan/i }).getAttribute("href"),
+    ).toBe("/pengaturan");
+  });
 });

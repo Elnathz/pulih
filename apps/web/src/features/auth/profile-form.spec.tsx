@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { queryKeys } from "@/lib/api/query-keys";
 import { makeAuthDouble, setSupabaseDouble, supabaseDouble } from "@/test/supabase-double";
 import { renderWithQueryClient } from "@/test/render";
 import { ProfileForm } from "./profile-form";
@@ -128,5 +129,52 @@ describe("ProfileForm", () => {
     expect(
       fetchMock.mock.calls.some(([, init]) => (init?.method ?? "GET") === "PATCH"),
     ).toBe(false);
+  });
+
+  it("sends hideStreak when toggled and invalidates dashboard cache", async () => {
+    const patchBodies: Array<Record<string, unknown>> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.endsWith("/me") && init?.method === "PATCH") {
+          const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+          patchBodies.push(body);
+          return jsonResponse({ data: { ...USER, hideStreak: false, ...body } }, 200);
+        }
+        return jsonResponse({ data: { ...USER, hideStreak: false } }, 200);
+      }),
+    );
+
+    const { queryClient } = renderWithQueryClient(<ProfileForm userId="u1" />);
+    const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
+
+    const checkbox = (await screen.findByLabelText(
+      /Sembunyikan angka streak/i,
+    )) as HTMLInputElement;
+    expect(checkbox.checked).toBe(false);
+
+    fireEvent.click(checkbox);
+    fireEvent.click(screen.getByRole("button", { name: "Simpan profil" }));
+
+    await waitFor(() => expect(patchBodies).toHaveLength(1));
+    expect(patchBodies[0]).toEqual({
+      username: "langit_biru",
+      timezone: "Asia/Jakarta",
+      hideStreak: true,
+    });
+
+    await waitFor(() => {
+      const invalidatedDash = invalidateSpy.mock.calls.some(([arg]) => {
+        const key = (arg as { queryKey?: readonly unknown[] })?.queryKey;
+        return (
+          Array.isArray(key) &&
+          key[0] === queryKeys.dashboard("u1")[0] &&
+          key[1] === "u1" &&
+          key[2] === "dashboard"
+        );
+      });
+      expect(invalidatedDash).toBe(true);
+    });
   });
 });

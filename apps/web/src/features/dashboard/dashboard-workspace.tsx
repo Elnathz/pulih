@@ -276,23 +276,40 @@ export function DashboardWorkspace() {
                 Hari ini: {formatGamblingStatusLabel(recovery.todayStatus)}
               </Badge>
             </div>
-            <div className="grid grid-cols-2 gap-3 pt-1">
-              <div className="rounded-lg border border-border bg-muted/30 p-3">
-                <p className="text-xs text-muted-foreground">Streak check-in</p>
-                <p className="tabular-nums-idr mt-1 text-2xl font-semibold text-foreground">
-                  {recovery.checkinStreak} hari
+            {recovery.hideStreak ? (
+              <div className="rounded-lg border border-border bg-muted/30 p-3.5 text-sm">
+                <p className="font-medium text-foreground">
+                  Angka streak disembunyikan
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                  Kamu tetap bisa mencatat check-in harian dan membuka milestone.{" "}
+                  <Link
+                    href="/pengaturan"
+                    className="rounded-sm font-medium text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  >
+                    Atur di Pengaturan
+                  </Link>
                 </p>
               </div>
-              <div className="rounded-lg border border-border bg-muted/30 p-3">
-                <p className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                  <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Bebas judi (laporan sendiri)</span>
-                </p>
-                <p className="tabular-nums-idr mt-1 text-2xl font-semibold text-foreground">
-                  {recovery.confirmedNoStreak} hari
-                </p>
+            ) : (
+              <div className="grid grid-cols-2 gap-3 pt-1">
+                <div className="rounded-lg border border-border bg-muted/30 p-3">
+                  <p className="text-xs text-muted-foreground">Streak check-in</p>
+                  <p className="tabular-nums-idr mt-1 text-2xl font-semibold text-foreground">
+                    {recovery.checkinStreak} hari
+                  </p>
+                </div>
+                <div className="rounded-lg border border-border bg-muted/30 p-3">
+                  <p className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                    <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Bebas judi (laporan sendiri)</span>
+                  </p>
+                  <p className="tabular-nums-idr mt-1 text-2xl font-semibold text-foreground">
+                    {recovery.confirmedNoStreak} hari
+                  </p>
+                </div>
               </div>
-            </div>
+            )}
           </CardHeader>
           <CardContent className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-xs text-muted-foreground">
             <div className="flex flex-wrap gap-x-4 gap-y-1 tabular-nums-idr">
