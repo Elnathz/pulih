@@ -83,8 +83,19 @@ describe("ReportQueuePanel", () => {
     expect((button as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it("requires an official reference before forwarding and sends an Idempotency-Key", async () => {
+  it("requires an official reference before forwarding and preserves the report official channel", async () => {
     const calls: Array<{ body: Record<string, unknown>; key: string }> = [];
+    const readyBankReport: ModerationGamblingReport = {
+      ...REPORT,
+      category: "BANK_OR_EWALLET_ACCOUNT",
+      status: "READY_TO_REPORT",
+      officialChannel: {
+        code: "CEK_REKENING",
+        name: "CekRekening",
+        url: "https://cekrekening.id/",
+        guidance: "Laporkan rekening.",
+      },
+    };
 
     vi.stubGlobal(
       "fetch",
@@ -96,9 +107,9 @@ describe("ReportQueuePanel", () => {
             body: JSON.parse(String(init?.body)),
             key: headers.get("Idempotency-Key") ?? "",
           });
-          return jsonResponse({ data: { ...REPORT, status: "FORWARDED" } });
+          return jsonResponse({ data: { ...readyBankReport, status: "FORWARDED" } });
         }
-        return jsonResponse({ data: [REPORT] });
+        return jsonResponse({ data: [readyBankReport] });
       }),
     );
 
@@ -121,7 +132,7 @@ describe("ReportQueuePanel", () => {
     );
 
     fireEvent.change(within(dialog).getByLabelText(/Nomor referensi resmi/i), {
-      target: { value: "AD-2026-0001" },
+      target: { value: "CR-2026-0001" },
     });
     fireEvent.click(submit);
 
@@ -130,9 +141,38 @@ describe("ReportQueuePanel", () => {
     expect(calls[0].body).toMatchObject({
       revision: 3,
       toStatus: "FORWARDED",
-      forwardingChannel: "ADUAN_KONTEN",
-      officialReference: "AD-2026-0001",
+      forwardingChannel: "CEK_REKENING",
+      officialReference: "CR-2026-0001",
     });
+  });
+
+  it("limits transition choices to valid state machine targets and disables terminal reports", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        jsonResponse({
+          data: [
+            { ...REPORT, id: "44444444-4444-4444-8444-444444444444", status: "SUBMITTED" },
+            { ...REPORT, id: "55555555-5555-4555-8555-555555555555", status: "REJECTED" },
+          ],
+        }),
+      ),
+    );
+
+    renderWithQueryClient(<ReportQueuePanel userId="moderator-1" />);
+
+    const actionButtons = await screen.findAllByRole("button", {
+      name: /Tindak lanjuti/i,
+    });
+    expect((actionButtons[0] as HTMLButtonElement).disabled).toBe(false);
+    expect((actionButtons[1] as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.click(actionButtons[0]);
+    const dialog = await screen.findByRole("dialog");
+    const select = within(dialog).getByLabelText(/Status berikutnya/i) as HTMLSelectElement;
+    const optionValues = Array.from(select.options).map((opt) => opt.value);
+    expect(optionValues).toEqual(["UNDER_REVIEW", "NEEDS_INFO", "REJECTED"]);
+    expect(select.value).toBe("UNDER_REVIEW");
   });
 
   it("reloads the queue and explains a revision conflict", async () => {

@@ -218,4 +218,50 @@ describe("ReportStatusLookup", () => {
       (screen.getByLabelText("Kode lacak") as HTMLInputElement).value,
     ).toBe("kode-lacak-panjang-sekali");
   });
+
+  it("refetches when the guest corrects a wrong token and submits again", async () => {
+    const sentTokens: Array<string | null> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        const token = new Headers(init?.headers).get("X-Report-Token");
+        sentTokens.push(token);
+        if (token === "token-benar-sekali") {
+          return jsonResponse({ data: DETAIL });
+        }
+        return jsonResponse(
+          {
+            error: {
+              code: "NOT_FOUND",
+              message: "Tidak ditemukan.",
+              requestId: "req-404",
+            },
+          },
+          404,
+        );
+      }),
+    );
+
+    renderWithQueryClient(<ReportStatusLookup />);
+
+    fireEvent.change(screen.getByLabelText("Nomor laporan"), {
+      target: { value: DETAIL.id },
+    });
+    fireEvent.change(screen.getByLabelText("Kode lacak"), {
+      target: { value: "token-keliru-pertama" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Lihat status" }));
+
+    expect(
+      await screen.findByText(/Laporan tidak ditemukan, atau tautan pelacakannya/),
+    ).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText("Kode lacak"), {
+      target: { value: "token-benar-sekali" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Lihat status" }));
+
+    expect((await screen.findAllByText("Sedang ditinjau")).length).toBeGreaterThan(0);
+    expect(sentTokens).toEqual(["token-keliru-pertama", "token-benar-sekali"]);
+  });
 });

@@ -65,12 +65,27 @@ export function shouldRetryReportingQuery(
 function invalidateReports(
   queryClient: ReturnType<typeof useQueryClient>,
   userId: string | null,
+  options: { includeUserReportsPrefix?: boolean } = {},
 ) {
-  const scoped = userId ? [["user", userId, "reports"]] : [];
-  return Promise.all([
+  const scoped = userId
+    ? [
+        ["user", userId, "reports"],
+        ["user", userId, "moderation", "gambling-reports"],
+      ]
+    : [];
+  const tasks: Array<Promise<void>> = [
     ...scoped.map((queryKey) => queryClient.invalidateQueries({ queryKey })),
     queryClient.invalidateQueries({ queryKey: ["public", "reports"] }),
-  ]);
+  ];
+  if (!userId && options.includeUserReportsPrefix) {
+    tasks.push(
+      queryClient.invalidateQueries({
+        predicate: (query) =>
+          query.queryKey[0] === "user" && query.queryKey[2] === "reports",
+      }),
+    );
+  }
+  return Promise.all(tasks);
 }
 
 /**
@@ -129,6 +144,7 @@ export function useCreateReport() {
         body,
         idempotencyKey: keys.keyFor(JSON.stringify(body)),
         accessToken: token,
+        redirectOnUnauthorized: Boolean(token),
       });
       return response.data;
     },
@@ -141,27 +157,35 @@ export function useCreateReport() {
         // Prefill the status lookup, which is the only way back for a guest.
         rememberLastReportId(data.id);
       }
-      await invalidateReports(queryClient, null);
+      await invalidateReports(queryClient, null, {
+        includeUserReportsPrefix: data.reporterType === "USER",
+      });
     },
   });
 }
 
 export function useReportDetail(
   reportId: string | null,
-  options: { guestToken?: string | null; enabled?: boolean } = {},
+  options: { guestToken?: string | null; attempt?: number; enabled?: boolean } = {},
 ) {
-  const { guestToken, enabled = true } = options;
+  const { guestToken, attempt = 0, enabled = true } = options;
+  const trimmedGuestToken = guestToken?.trim() || undefined;
   return useQuery({
-    queryKey: ["public", "reports", "detail", reportId ?? "none"],
+    queryKey: ["public", "reports", "detail", reportId ?? "none", attempt],
     enabled: Boolean(reportId) && enabled,
     retry: shouldRetryReportingQuery,
     queryFn: async () => {
-      const token = await accessToken();
+      // Explicit guest token lookup stays isolated from any active browser
+      // session and never redirects a public visitor to /login on 401.
+      const token = trimmedGuestToken ? undefined : await accessToken();
       const response = await apiRequest<GamblingReportDetail>(
         `/reports/${encodeURIComponent(reportId!)}`,
         {
           accessToken: token,
-          headers: !token && guestToken ? { "X-Report-Token": guestToken } : undefined,
+          headers: trimmedGuestToken
+            ? { "X-Report-Token": trimmedGuestToken }
+            : undefined,
+          redirectOnUnauthorized: trimmedGuestToken ? false : true,
         },
       );
       return response.data;

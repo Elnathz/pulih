@@ -179,7 +179,15 @@ export function ReportWorkspace() {
             <AlertTitle>Kamu tidak perlu akun</AlertTitle>
             <AlertDescription>
               Laporan bisa dikirim tanpa masuk. Hanya lampiran bukti yang butuh
-              akun, supaya berkasnya terhubung ke pemilik yang jelas.
+              akun, supaya berkasnya terhubung ke pemilik yang jelas. Sudah
+              pernah melapor?{" "}
+              <Link
+                href="/lapor/status"
+                className="rounded-sm font-medium text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                Cek status laporan
+              </Link>
+              .
             </AlertDescription>
           </div>
         </div>
@@ -326,7 +334,7 @@ function EvidenceField({
               terkirim dan tetap kami tinjau.{" "}
               <Link
                 href="/login?lanjut=%2Flapor"
-                className="font-medium text-foreground underline"
+                className="rounded-sm font-medium text-foreground underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 Masuk untuk melampirkan bukti
               </Link>
@@ -387,6 +395,7 @@ function EvidenceField({
  */
 function ReportReceipt({ result }: { result: CreateGamblingReportResult }) {
   const [copied, setCopied] = React.useState(false);
+  const [copiedSummary, setCopiedSummary] = React.useState(false);
 
   async function copyToken() {
     if (!result.guestTrackingToken) return;
@@ -395,6 +404,15 @@ function ReportReceipt({ result }: { result: CreateGamblingReportResult }) {
       setCopied(true);
     } catch {
       setCopied(false);
+    }
+  }
+
+  async function copySummary() {
+    try {
+      await navigator.clipboard.writeText(result.safeSummary);
+      setCopiedSummary(true);
+    } catch {
+      setCopiedSummary(false);
     }
   }
 
@@ -428,7 +446,7 @@ function ReportReceipt({ result }: { result: CreateGamblingReportResult }) {
               <code className="break-all rounded-md border border-border bg-muted px-2 py-1 text-xs text-foreground">
                 {result.guestTrackingToken}
               </code>
-              <div>
+              <div className="flex flex-wrap items-center gap-2">
                 <Button
                   type="button"
                   variant="outline"
@@ -437,6 +455,12 @@ function ReportReceipt({ result }: { result: CreateGamblingReportResult }) {
                 >
                   {copied ? "Tersalin" : "Salin kode lacak"}
                 </Button>
+                <Link
+                  href="/lapor/status"
+                  className="rounded-sm text-sm font-medium text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  Cek status laporan
+                </Link>
               </div>
             </div>
           </div>
@@ -451,10 +475,20 @@ function ReportReceipt({ result }: { result: CreateGamblingReportResult }) {
         <CardContent className="flex flex-col gap-4">
           <p
             data-testid="safe-summary"
-            className="whitespace-pre-line rounded-md border border-border bg-muted/40 p-3 text-sm text-foreground"
+            className="whitespace-pre-line break-words rounded-md border border-border bg-muted/40 p-3 text-sm text-foreground"
           >
             {result.safeSummary}
           </p>
+          <div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={copySummary}
+            >
+              {copiedSummary ? "Ringkasan tersalin" : "Salin ringkasan"}
+            </Button>
+          </div>
           <div className="flex flex-col gap-1 text-sm">
             <span className="font-medium text-foreground">
               Teruskan ke kanal resmi
@@ -463,7 +497,7 @@ function ReportReceipt({ result }: { result: CreateGamblingReportResult }) {
               href={result.officialChannel.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex w-fit items-center gap-1 text-foreground underline"
+              className="inline-flex w-fit items-center gap-1 rounded-sm text-foreground underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               {result.officialChannel.name}
             </Link>

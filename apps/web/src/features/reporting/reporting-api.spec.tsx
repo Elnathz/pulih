@@ -10,10 +10,14 @@ import {
 import {
   shouldRetryReportingQuery,
   useCreateReport,
+  useModerationReportQueue,
   useMyReports,
+  useReportDetail,
   useSignEvidenceUpload,
+  useTransitionReport,
 } from "./reporting-api";
 import { ApiClientError } from "@/lib/api/client";
+import { queryKeys } from "@/lib/api/query-keys";
 
 vi.mock("@/lib/supabase/client", () => ({
   getSupabaseBrowserClient: () => supabaseDouble.current,
@@ -167,6 +171,115 @@ describe("useCreateReport", () => {
     });
 
     expect(authorization).toBeNull();
+  });
+
+  it("invalidates user mine reports when a signed-in user submits", async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+    const invalidateSpy = vi.spyOn(client, "invalidateQueries");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        jsonResponse({ data: { ...REPORT, reporterType: "USER", guestTrackingToken: null } }, 201),
+      ),
+    );
+    function Wrapper({ children }: { children: React.ReactNode }) {
+      return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+    }
+
+    const { result } = renderHook(() => useCreateReport(), { wrapper: Wrapper });
+    await act(async () => {
+      await result.current.mutateAsync(CREATE_INPUT);
+    });
+
+    await waitFor(() => {
+      const calledWithMine = invalidateSpy.mock.calls.some(([arg]) => {
+        const pred = (arg as {
+          predicate?: (q: { queryKey: readonly unknown[] }) => boolean;
+        })?.predicate;
+        return typeof pred === "function"
+          ? pred({ queryKey: queryKeys.myReports("u1") })
+          : false;
+      });
+      expect(calledWithMine).toBe(true);
+    });
+  });
+});
+
+describe("useReportDetail & useTransitionReport", () => {
+  it("always sends X-Report-Token without Authorization when guestToken is provided", async () => {
+    let seenAuth: string | null = "unset";
+    let seenToken: string | null = null;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        const headers = new Headers(init?.headers);
+        seenAuth = headers.get("Authorization");
+        seenToken = headers.get("X-Report-Token");
+        return jsonResponse({ data: REPORT });
+      }),
+    );
+
+    const { result } = renderHook(
+      () => useReportDetail(REPORT.id, { guestToken: "guest-tok-123" }),
+      { wrapper },
+    );
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(seenToken).toBe("guest-tok-123");
+    expect(seenAuth).toBeNull();
+  });
+
+  it("invalidates the moderation queue after transitioning a report", async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+    const invalidateSpy = vi.spyOn(client, "invalidateQueries");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).includes("/transition")) {
+          return jsonResponse({ data: { ...REPORT, status: "UNDER_REVIEW", revision: 2 } });
+        }
+        return jsonResponse({ data: [REPORT] });
+      }),
+    );
+    function Wrapper({ children }: { children: React.ReactNode }) {
+      return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+    }
+
+    const queueHook = renderHook(
+      () => useModerationReportQueue("mod-1", "ALL"),
+      { wrapper: Wrapper },
+    );
+    await waitFor(() => expect(queueHook.result.current.isSuccess).toBe(true));
+
+    const { result } = renderHook(() => useTransitionReport("mod-1"), {
+      wrapper: Wrapper,
+    });
+    await act(async () => {
+      await result.current.mutateAsync({
+        reportId: REPORT.id,
+        input: {
+          revision: 1,
+          toStatus: "UNDER_REVIEW",
+          reasonCode: "OTHER",
+        },
+      });
+    });
+
+    const invalidatedMod = invalidateSpy.mock.calls.some(([arg]) => {
+      const key = (arg as { queryKey?: unknown[] })?.queryKey;
+      return (
+        Array.isArray(key) &&
+        key[0] === "user" &&
+        key[1] === "mod-1" &&
+        key[2] === "moderation" &&
+        key[3] === "gambling-reports"
+      );
+    });
+    expect(invalidatedMod).toBe(true);
   });
 });
 

@@ -19,9 +19,11 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { ApiClientError } from "@/lib/api/client";
 import {
+  ALLOWED_REPORT_TRANSITIONS,
+  FORWARDING_CHANNELS,
   OFFICIAL_REFERENCE_MAX_LENGTH,
   REPORT_STATUS_LABELS,
-  REPORT_STATUS_ORDER,
+  type GamblingReportChannel,
   type GamblingReportStatus,
   type ModerationGamblingReport,
 } from "./constants";
@@ -80,6 +82,7 @@ export function ReportQueuePanel({ userId }: ReportQueuePanelProps) {
     reportId: string;
     toStatus: GamblingReportStatus;
     reasonCode: ReasonCode;
+    forwardingChannel?: GamblingReportChannel;
     officialReference?: string;
   }) {
     if (!target) return;
@@ -92,7 +95,9 @@ export function ReportQueuePanel({ userId }: ReportQueuePanelProps) {
           toStatus: input.toStatus,
           reasonCode: input.reasonCode,
           forwardingChannel: needsProof
-            ? (target.forwardingChannel ?? "ADUAN_KONTEN")
+            ? (input.forwardingChannel ??
+              target.forwardingChannel ??
+              target.officialChannel.code)
             : undefined,
           officialReference: needsProof ? input.officialReference : undefined,
         },
@@ -184,7 +189,7 @@ export function ReportQueuePanel({ userId }: ReportQueuePanelProps) {
       ) : null}
 
       <TransitionDialog
-        key={target?.id ?? "none"}
+        key={`${target?.id ?? "none"}-${target?.revision ?? 0}`}
         report={target}
         busy={transition.isPending}
         onClose={() => setTarget(null)}
@@ -201,6 +206,8 @@ function ReportCard({
   report: ModerationGamblingReport;
   onOpen: () => void;
 }) {
+  const isTerminal = ALLOWED_REPORT_TRANSITIONS[report.status].length === 0;
+
   return (
     <li className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -217,12 +224,14 @@ function ReportCard({
         ) : null}
       </div>
 
-      <p className="text-sm text-muted-foreground">{report.targetDisplay}</p>
-      <p className="text-sm text-foreground">{report.safeSummary}</p>
+      <p className="break-words text-sm text-muted-foreground">
+        {report.targetDisplay}
+      </p>
+      <p className="break-words text-sm text-foreground">{report.safeSummary}</p>
 
       {report.isOwnReport ? (
         <p className="flex items-center gap-2 rounded-md border border-border bg-muted px-3 py-2 text-sm text-muted-foreground">
-          <Ban className="h-4 w-4" aria-hidden="true" />
+          <Ban className="h-4 w-4 shrink-0" aria-hidden="true" />
           Ini laporanmu sendiri. Moderator lain yang harus menindaklanjuti.
         </p>
       ) : null}
@@ -232,7 +241,7 @@ function ReportCard({
           type="button"
           variant="outline"
           className="min-h-11"
-          disabled={report.isOwnReport}
+          disabled={report.isOwnReport || isTerminal}
           onClick={onOpen}
         >
           Tindak lanjuti
@@ -241,11 +250,16 @@ function ReportCard({
           href={report.officialChannel.url}
           target="_blank"
           rel="noreferrer noopener"
-          className="inline-flex min-h-11 items-center gap-1 text-sm text-foreground underline underline-offset-4"
+          className="inline-flex min-h-11 items-center gap-1 rounded-sm text-sm text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           {report.officialChannel.name}
           <ExternalLink className="h-4 w-4" aria-hidden="true" />
         </a>
+        {isTerminal ? (
+          <span className="text-xs text-muted-foreground">
+            Status akhir, tidak perlu tindak lanjut lagi.
+          </span>
+        ) : null}
       </div>
     </li>
   );
@@ -259,13 +273,13 @@ interface TransitionDialogProps {
     reportId: string;
     toStatus: GamblingReportStatus;
     reasonCode: ReasonCode;
+    forwardingChannel?: GamblingReportChannel;
     officialReference?: string;
   }) => void;
 }
 
 /**
- * Only two moves are offered: send back for details, or mark ready to forward.
- * Anything further needs a reference, so it belongs to a later decision.
+ * Shows only legal next transitions from `report.status` (`ALLOWED_REPORT_TRANSITIONS`).
  */
 function TransitionDialog({
   report,
@@ -273,11 +287,16 @@ function TransitionDialog({
   onClose,
   onSubmit,
 }: TransitionDialogProps) {
-  const [toStatus, setToStatus] =
-    React.useState<GamblingReportStatus>("READY_TO_REPORT");
+  const allowedNext = report ? ALLOWED_REPORT_TRANSITIONS[report.status] : [];
+  const [toStatus, setToStatus] = React.useState<GamblingReportStatus>(
+    allowedNext[0] ?? report?.status ?? "UNDER_REVIEW",
+  );
+  const [channel, setChannel] = React.useState<GamblingReportChannel>(
+    report?.forwardingChannel ?? report?.officialChannel.code ?? "ADUAN_KONTEN",
+  );
   const [reference, setReference] = React.useState("");
 
-  if (!report) return null;
+  if (!report || allowedNext.length === 0) return null;
 
   const needsProof = OFFICIAL_PROOF_STATUSES.has(toStatus);
   const referenceTooShort = needsProof && reference.trim().length < 3;
@@ -291,7 +310,9 @@ function TransitionDialog({
     >
       <DialogContent>
         <DialogTitle>Tindak lanjuti laporan</DialogTitle>
-        <DialogDescription>{report.safeSummary}</DialogDescription>
+        <DialogDescription className="break-words">
+          {report.safeSummary}
+        </DialogDescription>
 
         <div className="flex flex-col gap-4">
           <FormField id="report-next-status" label="Status berikutnya">
@@ -302,13 +323,31 @@ function TransitionDialog({
                 setToStatus(event.target.value as GamblingReportStatus)
               }
             >
-              {REPORT_STATUS_ORDER.map((status) => (
+              {allowedNext.map((status) => (
                 <option key={status} value={status}>
                   {REPORT_STATUS_LABELS[status]}
                 </option>
               ))}
             </Select>
           </FormField>
+
+          {needsProof ? (
+            <FormField id="report-forwarding-channel" label="Kanal penerusan">
+              <Select
+                id="report-forwarding-channel"
+                value={channel}
+                onChange={(event) =>
+                  setChannel(event.target.value as GamblingReportChannel)
+                }
+              >
+                {FORWARDING_CHANNELS.map((item) => (
+                  <option key={item.code} value={item.code}>
+                    {item.label}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+          ) : null}
 
           <FormField
             id="report-official-reference"
@@ -345,6 +384,7 @@ function TransitionDialog({
                   reportId: report.id,
                   toStatus,
                   reasonCode: REASON_BY_STATUS[toStatus],
+                  forwardingChannel: needsProof ? channel : undefined,
                   officialReference: reference,
                 })
               }

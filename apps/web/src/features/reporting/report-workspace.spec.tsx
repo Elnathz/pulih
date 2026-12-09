@@ -208,4 +208,38 @@ describe("ReportWorkspace (guest)", () => {
       ),
     ).toHaveLength(0);
   });
+
+  it("offers a copy-summary button and status lookup link on the receipt", async () => {
+    setSupabaseDouble(
+      makeAuthDouble({
+        getUser: vi.fn().mockResolvedValue({ data: { user: null } }),
+        getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
+      }),
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => jsonResponse({ data: CREATED }, 201)),
+    );
+
+    renderWithQueryClient(<ReportWorkspace />);
+
+    expect(
+      screen.getByRole("link", { name: /Cek status laporan/i }).getAttribute("href"),
+    ).toBe("/lapor/status");
+
+    fireEvent.change(screen.getByLabelText("Tempatnya"), {
+      target: { value: "Website" },
+    });
+    fireEvent.change(screen.getByLabelText("Yang dilaporkan"), {
+      target: { value: "https://situs-judol.test" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Kirim laporan" }));
+
+    expect(
+      await screen.findByRole("button", { name: /Salin ringkasan/i }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: /Cek status laporan/i }).getAttribute("href"),
+    ).toBe("/lapor/status");
+  });
 });

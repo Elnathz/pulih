@@ -28,6 +28,9 @@ export type ReportEvidenceInput =
 export type ReportSignedUpload = components["schemas"]["ReportSignedUploadDto"];
 export type ReportSignedDownload =
   components["schemas"]["ReportSignedDownloadDto"];
+export type GamblingReportChannel = NonNullable<
+  TransitionGamblingReportRequest["forwardingChannel"]
+>;
 
 /** API caps `limit` at 50 with 20 as the default (TDD 6.2). */
 export const REPORT_PAGE_SIZE = 20;
@@ -117,6 +120,31 @@ export const REPORT_STATUS_ORDER: readonly GamblingReportStatus[] = [
   "FORWARDED",
   "EXTERNAL_UPDATE",
   "REJECTED",
+];
+
+/**
+ * Valid transitions per status mirrored from `reporting-rules.ts`
+ * (`ALLOWED_TRANSITIONS`) so the moderator dialog cannot submit a guaranteed 422.
+ */
+export const ALLOWED_REPORT_TRANSITIONS: Readonly<
+  Record<GamblingReportStatus, readonly GamblingReportStatus[]>
+> = {
+  SUBMITTED: ["UNDER_REVIEW", "NEEDS_INFO", "REJECTED"],
+  UNDER_REVIEW: ["NEEDS_INFO", "READY_TO_REPORT", "REJECTED"],
+  NEEDS_INFO: ["UNDER_REVIEW", "READY_TO_REPORT", "REJECTED"],
+  READY_TO_REPORT: ["FORWARDED", "REJECTED"],
+  FORWARDED: ["EXTERNAL_UPDATE"],
+  EXTERNAL_UPDATE: [],
+  REJECTED: [],
+};
+
+export const FORWARDING_CHANNELS: ReadonlyArray<{
+  code: GamblingReportChannel;
+  label: string;
+}> = [
+  { code: "ADUAN_KONTEN", label: "Aduan Konten (Komdigi)" },
+  { code: "CEK_REKENING", label: "CekRekening (Komdigi)" },
+  { code: "SELF_REPORTED_OFFICIAL", label: "Dilaporkan langsung ke kanal resmi" },
 ];
 
 /** Targets shown as plain text; the server already defanged the value. */

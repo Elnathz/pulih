@@ -38,7 +38,11 @@ import {
 export function ReportStatusLookup() {
   const [reportId, setReportId] = React.useState("");
   const [token, setToken] = React.useState("");
-  const [looking, setLooking] = React.useState(false);
+  const [submitted, setSubmitted] = React.useState<{
+    reportId: string;
+    token: string;
+    attempt: number;
+  } | null>(null);
   const [fieldError, setFieldError] = React.useState<string | null>(null);
   const [prefillNote, setPrefillNote] = React.useState<string | null>(null);
 
@@ -65,23 +69,30 @@ export function ReportStatusLookup() {
     setToken(stored);
   }
 
-  const detail = useReportDetail(reportId.trim() || null, {
-    guestToken: token.trim() || null,
-    enabled: looking && Boolean(reportId.trim()) && Boolean(token.trim()),
+  const detail = useReportDetail(submitted?.reportId ?? null, {
+    guestToken: submitted?.token ?? null,
+    attempt: submitted?.attempt ?? 0,
+    enabled: Boolean(submitted),
   });
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!reportId.trim()) {
+    const cleanId = reportId.trim();
+    const cleanToken = token.trim();
+    if (!cleanId) {
       setFieldError("Isi nomor laporan dulu.");
       return;
     }
-    if (!token.trim()) {
+    if (!cleanToken) {
       setFieldError("Isi kode lacak dulu.");
       return;
     }
     setFieldError(null);
-    setLooking(true);
+    setSubmitted((previous) => ({
+      reportId: cleanId,
+      token: cleanToken,
+      attempt: (previous?.attempt ?? 0) + 1,
+    }));
   }
 
   return (
@@ -163,7 +174,7 @@ export function ReportStatusLookup() {
         </CardContent>
       </Card>
 
-      {looking && detail.isError ? (
+      {submitted && detail.isError ? (
         <ErrorState
           title="Laporan tidak bisa dibuka"
           description={reportingErrorMessage(detail.error)}
@@ -171,7 +182,7 @@ export function ReportStatusLookup() {
         />
       ) : null}
 
-      {looking && detail.isSuccess ? (
+      {submitted && detail.isSuccess ? (
         <ReportStatusDetail detail={detail.data} />
       ) : null}
 
@@ -235,7 +246,7 @@ export function ReportStatusDetail({
           <p className="text-xs text-muted-foreground">{NON_CLICK_NOTICE}</p>
           <p
             data-testid="safe-summary"
-            className="whitespace-pre-line rounded-md border border-border bg-muted/40 p-3 text-sm text-foreground"
+            className="whitespace-pre-line break-words rounded-md border border-border bg-muted/40 p-3 text-sm text-foreground"
           >
             {detail.safeSummary}
           </p>
@@ -247,7 +258,7 @@ export function ReportStatusDetail({
             href={detail.officialChannel.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex w-fit items-center gap-1 text-foreground underline"
+            className="inline-flex w-fit items-center gap-1 rounded-sm text-foreground underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {detail.officialChannel.name}
           </Link>
