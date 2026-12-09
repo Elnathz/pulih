@@ -82,6 +82,10 @@ export const queryKeys = {
     ["user", userId, "moderation", "write-flag"] as const,
   moderationAudit: (userId: string, entityType: string) =>
     ["user", userId, "moderation", "audit", entityType] as const,
+  myReports: (userId: string) =>
+    ["user", userId, "reports", "mine"] as const,
+  moderationReportQueue: (userId: string, statusKey: string) =>
+    ["user", userId, "moderation", "gambling-reports", statusKey] as const,
   adminPartners: (userId: string, statusKey: string) =>
     ["user", userId, "admin", "partners", statusKey] as const,
   adminJobs: (userId: string, statusKey: string) =>

@@ -13,6 +13,8 @@ const PUBLIC_ROUTES = [
   "/jeda",
   "/skrining",
   "/edukasi",
+  "/lapor",
+  "/lapor/status",
   "/login",
   "/register",
 ];

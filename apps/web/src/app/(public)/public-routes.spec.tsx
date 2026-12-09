@@ -24,10 +24,11 @@ afterEach(() => {
 });
 
 describe("Public routes WBS 2.2.1 (/, /bantuan, FAQ, skip link)", () => {
-  it("keeps /, /fitur, and /bantuan publicly accessible without login", () => {
+  it("keeps /, /fitur, /bantuan, and /lapor publicly accessible without login", () => {
     expect(isProtectedPath("/")).toBe(false);
     expect(isProtectedPath("/fitur")).toBe(false);
     expect(isProtectedPath("/bantuan")).toBe(false);
+    expect(isProtectedPath("/lapor")).toBe(false);
   });
 
   it("renders skip link targeting #konten in PublicHeader and main#konten in PublicLayout", () => {

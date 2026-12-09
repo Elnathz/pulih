@@ -7,6 +7,7 @@ import { LoadingState } from "@/components/shared/loading-state";
 import { Tabs, getTabPanelProps, type TabItem } from "@/components/ui/tabs";
 import { useProfile } from "@/features/auth/profile-form";
 import { useSession } from "@/features/auth/use-session";
+import { ReportQueuePanel } from "@/features/reporting/report-queue-panel";
 import { AuditPanel } from "./audit-panel";
 import { FlagPanel } from "./flag-panel";
 import { QueuePanel } from "./queue-panel";
@@ -14,6 +15,7 @@ import { SanctionPanel } from "./sanction-panel";
 
 const TABS: readonly TabItem[] = [
   { id: "queue", label: "Antrean" },
+  { id: "lapor-judol", label: "Laporan judol" },
   { id: "sanctions", label: "Sanksi" },
   { id: "flag", label: "Fitur tulis" },
   { id: "audit", label: "Audit" },
@@ -106,6 +108,18 @@ export function ModerationWorkspace() {
                 setTab("sanctions");
               }}
             />
+          ) : null}
+        </div>
+
+        <div
+          {...getTabPanelProps(
+            "moderation",
+            "lapor-judol",
+            tab === "lapor-judol",
+          )}
+        >
+          {tab === "lapor-judol" ? (
+            <ReportQueuePanel userId={session.userId} />
           ) : null}
         </div>
 

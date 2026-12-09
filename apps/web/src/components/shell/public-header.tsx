@@ -44,7 +44,7 @@ export function PublicHeader() {
           </span>
         </Link>
 
-        <nav aria-label="Navigasi publik" className="hidden items-center gap-8 md:flex">
+        <nav aria-label="Navigasi publik" className="hidden items-center gap-6 lg:flex xl:gap-8">
           {PUBLIC_NAV_ITEMS.map((item) => {
             const active =
               item.href === "/"
@@ -56,7 +56,7 @@ export function PublicHeader() {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "inline-flex min-h-11 items-center border-b-2 px-0.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                  "inline-flex min-h-11 items-center whitespace-nowrap border-b-2 px-0.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                   active
                     ? "border-primary font-semibold text-primary"
                     : "border-transparent font-medium text-muted-foreground hover:text-foreground",
@@ -71,14 +71,14 @@ export function PublicHeader() {
         <div className="flex items-center gap-2 sm:gap-3">
           {session.loading ? (
             <span
-              className="hidden h-11 w-28 animate-pulse rounded-full bg-muted motion-reduce:animate-none md:block"
+              className="hidden h-11 w-28 animate-pulse rounded-full bg-muted motion-reduce:animate-none lg:block"
               aria-hidden="true"
             />
           ) : signedIn ? (
             <Button
               asChild
               variant="outline"
-              className="hidden min-h-11 rounded-full bg-card px-4 font-medium text-foreground hover:bg-muted md:inline-flex"
+              className="hidden min-h-11 rounded-full bg-card px-4 font-medium text-foreground hover:bg-muted lg:inline-flex"
             >
               <Link href="/dashboard">Buka Dashboard</Link>
             </Button>
@@ -86,14 +86,14 @@ export function PublicHeader() {
             <Button
               asChild
               variant="outline"
-              className="hidden min-h-11 rounded-full bg-card px-4 font-medium text-foreground hover:bg-muted md:inline-flex"
+              className="hidden min-h-11 rounded-full bg-card px-4 font-medium text-foreground hover:bg-muted lg:inline-flex"
             >
               <Link href="/login">Masuk</Link>
             </Button>
           )}
           <HelpCta
             label="Butuh Jeda"
-            className="min-h-11 rounded-full px-4 text-xs sm:px-5 sm:text-sm"
+            className="min-h-11 whitespace-nowrap rounded-full px-4 text-xs sm:px-5 sm:text-sm"
           />
 
           <Sheet open={open} onOpenChange={setOpen}>
@@ -102,7 +102,7 @@ export function PublicHeader() {
                 type="button"
                 variant="outline"
                 size="icon"
-                className="min-h-11 min-w-11 md:hidden"
+                className="min-h-11 min-w-11 lg:hidden"
                 aria-label="Buka menu navigasi"
               >
                 <Menu className="h-5 w-5" aria-hidden="true" />
