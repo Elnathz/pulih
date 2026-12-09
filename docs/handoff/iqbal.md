@@ -5,6 +5,31 @@ Hanya Iqbal dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 
 
 Terakhir diperbarui: 9 Des 2026 (malam)
 
+- **Review PR #113 (Farros, `WBS 5.5` Notifikasi In-App) APPROVED.** Migrasi aditif 56 -> 57 tabel `notifications` dengan `REVOKE ALL` + `GRANT SELECT/INSERT/UPDATE` (tanpa `DELETE`), `notifications` masuk `IMMUTABLE_HISTORY_NO_DELETE_TABLES`, constraint `action_href LIKE '/%'` yang menutup jalur open-redirect, dan copy sembilan template yang netral (tes mengunci `judi|utang|pinjol|http`). `markRead` memakai `findFirst({ id, recipientId })` lalu `404` sehingga keberadaan notifikasi orang lain tidak bocor. `generated.ts` murni penambahan. Catatan non-blocking saya: `emitNeutralNotification` dipanggil di dalam `$transaction` inti sehingga kegagalan insert notifikasi bisa menggagalkan kirim pesan/konfirmasi pembayaran; `entityId` dan `actionHref` tidak selalu menunjuk objek yang sama; satu baris notifikasi per pesan; `unreadCount` dihitung di setiap halaman. Farros sudah membereskan tiga hal di `0793b8d`: guard delegate yang gagal keras di luar Vitest, `now`/`actionHref` konsisten di `reporting.service.ts`, dan `unreadOnly` yang kini menolak nilai asing dengan `400`.
+- **Antrean UI berikutnya dari `@Elnathz` (Issue #107, 18:26Z)**: `F13` panel pesan tersemat di `/karya/saya/[id]` + `/partner` (REST-first, tanpa route baru), `F06` di `/konsultasi` + `/professional` (Sandbox terlabel), dan `WBS 5.5` di `/notifikasi` setelah PR #113 merged. `/recovery` masih menunggu keputusan bersama apakah diisi ringkasan atau disembunyikan.
+
+## 9 Des 2026 (malam, lanjutan) - PR #112 E2E `/karya` merged, review PR #111, dan sinkronisasi `develop`
+
+- **PR #112 `[6.2] E2E smoke for the Karya listing and skills panel` merged** ke `develop` (`3d8ded4`) setelah `@Jo9looo` APPROVED dan CI hijau (`Lint, typecheck, test, build` + `Build Linux web image`). Isinya `apps/web/e2e/karya.spec.ts`: login akun sintetis, buka `/karya`, set satu keterampilan ke Level 2, pastikan tersimpan, lalu kembalikan ke "Belum diisi" supaya data uji tidak menumpuk. Ini menutup butir "E2E `/karya` belum ada" pada catatan `D-036` di atas.
+- **Review PR #111 (Farros, `D-038`) selesai, saya APPROVED** (`@Jo9looo` juga APPROVED). Yang saya verifikasi: migrasi murni aditif 50 -> 56 tabel dengan grant `SELECT/INSERT/UPDATE` tanpa `DELETE` runtime; `lockSlot` memakai `FOR UPDATE` sehingga dua pemesanan slot bersamaan tidak bisa lolos; `appointments_active_slot_uidx` parsial menahan double-booking; `conversations_context_xor_check` menjaga satu percakapan hanya terikat ke assignment **atau** appointment; reschedule atomik dengan `supersedesId`; isi pesan AES-256-GCM dengan AAD terikat `(userId, appointmentId)` / `(conversationId, messageId)`; `Idempotency-Key` wajib UUID; rate limit 20 pesan/menit per user per conversation dengan `TooManyRequestsException(60)` -> header `Retry-After`; sanitasi NFKC dan penolakan `<`/`>`; paginasi cursor `(createdAt ASC, id ASC)`; `generated.ts` hanya penambahan (0 baris lama hilang). **PR #111 sudah merged** (`09054a5`).
+- **Catatan non-blocking untuk PR #111** (sudah disampaikan ke Farros, tidak menahan merge): slot `HELD` bisa menggantung permanen karena tidak ada transisi `EXPIRED` (saran: lazy sweep saat `lockSlot`/`listAvailability`); status `REJECTED` dan `NO_SHOW` belum punya transisi; `countUnread` per conversation berpotensi N+1 di daftar panjang.
+- `dev-iqbal` disinkronkan ke `origin/develop` lewat merge commit `0aaf437` (setelah `75816de` untuk PR #112). Working tree bersih sebelum pekerjaan `F07`.
+
+## 9 Des 2026 (malam, lanjutan) - `D-037` UI `F07 Recovery Circles` sebagai tab di `/cerita`
+
+Paket terakhir `D-037` (Issue #103), setelah backend `F07` merged (`PR #106`, `d398e0d`) dan antrean #70/#100/#101 tuntas. Tanpa migrasi, tanpa endpoint baru, tanpa env baru, tanpa dependensi baru, nol shell route baru.
+
+- **Tab baru `Lingkar`** di `apps/web/src/features/community/community-workspace.tsx` (urutan: Feed, Lingkar, Kiriman Saya, Blokir). Isinya `CircleDirectory` (baru) untuk daftar lingkaran + `PostComposer`/`PostList` khusus thread. Kontrak backend yang saya ikuti: `GET /community/posts?circleId=` boleh dibaca siapa pun yang login, sedangkan `POST /community/posts` dengan `circleId` wajib sudah bergabung (`403` bila belum). Jadi tombol **Gabung lingkaran** hanya menggerbangi tulis, bukan baca.
+- **`apps/web/src/features/community/circle-directory.tsx`** (baru): kartu per lingkaran dengan judul, badge `Diikuti`, jumlah anggota, deskripsi, aturan di `<details>` (fokus keyboard `focus-visible:outline-ring`), lalu aksi `Buka thread` + `Gabung lingkaran`/`Keluar`. Tombol `Buka thread` selalu ada supaya isi thread bisa dibaca tanpa join; composer baru muncul setelah join, dengan copy jujur bahwa bergabung diperlukan untuk menulis.
+- **`apps/web/src/features/community/post-list.tsx`** (baru): daftar kartu + `Muat kiriman lain` dipakai bersama feed umum dan thread lingkaran, supaya dua tempat itu tidak menyimpang. `PostCard` tidak berubah perilaku; hanya menambah badge `Lingkar <judul>` saat `post.circle` ada.
+- **`community-api.ts`**: `FeedFilters.circleId` (opsional) diteruskan sebagai query `circleId`, `feedFilterKey` menyertakan `circleId` agar cache feed umum dan feed lingkaran tidak saling menimpa, `useCreatePost` menerima `circleId` dan ikut ditandatangani pada `Idempotency-Key`, serta hook baru `useCommunityCircles` + `useSetCircleMembership` (POST/DELETE `/community/circles/:id/join`, invalidasi seluruh scope `community`). `queryKeys.communityCircles` ditambahkan di `lib/api/query-keys.ts`.
+- **Moderasi**: `queue-panel.tsx` menampilkan badge `Lingkar <judul>` dari `ModerationQueueItemDto.circle` yang sudah dikirim backend, jadi moderator tahu konteks thread sebelum memutuskan.
+- **Penanda produk** (`AGENTS 9`, `T07`): copy tab Lingkar menyebut thread internal termoderasi pra-tayang, bukan chat realtime, dan tanpa pesan pribadi. Kill switch `community_write_enabled` tetap berlaku karena composer memakai `writeBlockReason` yang sama.
+- **Tes**: `community-workspace.spec.tsx` menambah dua kasus — (1) gabung lingkaran lalu buka thread, kirim kiriman, dan pastikan body `POST /community/posts` memuat `circleId` yang benar; (2) sebelum bergabung, thread tetap bisa dibuka dan dibaca tetapi textarea composer tidak dirender. Total `src/features/community` + `src/features/moderation` 30 tes lulus.
+- **Gate lokal**: `pnpm --filter @pulih/web lint` exit 0, `typecheck` exit 0, `test` web 77 berkas / 441 tes lulus, `build` exit 0. Commit `bb41b54` + `7bac68d` di `dev-iqbal`.
+- **PR #114 dibuka** (`[D-037 / #103] Frontend F07 Recovery Circles as a Lingkar tab in /cerita`), reviewer `@Elnathz` + `@Jo9looo`. CI `Lint, typecheck, test, build` dan `Build Linux web image and verify health` hijau di `bb41b54`; `7bac68d` hanya menyempurnakan copy keadaan kosong (sebelum join tidak lagi menyebut "formulir di atas").
+- **Belum teruji**: klik nyata ke staging (menunggu deploy `develop`) dan tangkapan layar 360/768/1440 untuk review desain Satria.
+
 ## 9 Des 2026 (malam, lanjutan) - Issue #70 cover artikel edukasi
 
 PR kecil terpisah setelah PR #104 (aset Satria) merged `c7acdaa`. Tanpa migrasi, tanpa endpoint baru, tanpa env baru, tanpa dependensi baru.
@@ -119,12 +144,11 @@ Menindaklanjuti laporan Iqbal saat uji ulang Issue #73 dan #74 di staging (kedua
 
 ## Langkah berikutnya
 
-1. Buka PR Paket 2 (`D-036` frontend, `user_skills` & `skillMatch`) dari `dev-iqbal` ke `develop`, reviewer Farros (data/privasi) dan Satria (desain). Tunggu CI hijau + 1 approve.
-2. Setelah PR merged: Issue #100 (sidebar desktop ikut tergulir) lalu Issue #101 (edit artikel admin), keduanya kecil dan sudah ada analisis lokasi.
-3. Review PR #104 (Satria, sampul artikel + `ASSETS.md`) dari sisi kesesuaian UI; Issue #70 `ArticleCover` baru bisa dikerjakan setelah aset masuk `apps/web/public/`.
-4. E2E `/karya` sebagai PR terpisah (login -> set skill level 2 -> reset), jalankan manual ke staging karena belum ada job E2E di CI.
-5. Issue #103 (`D-037` F07 Recovery Circles): ditahan sampai #100/#101 selesai. Rekomendasi UI `/circles` terpisah, bukan menumpang `/cerita`.
-6. Keputusan IA `/recovery`, `/konsultasi`, `/notifikasi` (masih `ModuleShellPage`) menunggu Satria + Farros.
+1. Buka PR `D-037` UI `F07` (tab `Lingkar` di `/cerita`) dari `dev-iqbal` ke `develop` dengan judul memuat ID WBS, reviewer Farros (data/privasi) dan Satria (desain). Tunggu CI hijau + 1 approve, lalu merge pakai "Create a merge commit".
+2. Setelah staging ter-deploy: jalankan `npx playwright test e2e/karya.spec.ts` (PR #112) dengan akun sintetis, lalu ambil tangkapan layar `/karya` 360/768/1440 untuk Issue #70/#101 dan `/cerita` tab `Lingkar` untuk Issue #103.
+3. Setelah verifikasi produksi: tawarkan penutupan Issue #70, #91, #96, #100, #101, #103.
+4. Keputusan IA `/recovery`, `/konsultasi`, `/notifikasi` (masih `ModuleShellPage`) menunggu Satria + Farros. Kontrak `F06`/`F13` (`D-038`) sudah live, tapi UI-nya belum boleh dikerjakan tanpa keputusan IA.
+5. Video demo `WBS 7.4` 15-16 Des dan submission 18 Des; batas keras kode 14 Des 23.59 WIB.
 
 ## WBS 2.4 Nyala UI (`/check-in`, Checklist 2.4.1 & 2.4.2) — 3 Des
 

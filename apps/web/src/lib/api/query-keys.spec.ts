@@ -28,6 +28,7 @@ describe("queryKeys and clearPrivateQueryCache", () => {
       netCashflowIdr: "0",
     });
     queryClient.setQueryData(queryKeys.financeKaryaImports("user-1"), []);
+    queryClient.setQueryData(queryKeys.communityCircles("user-1"), []);
 
     clearPrivateQueryCache(queryClient);
 
@@ -63,6 +64,9 @@ describe("queryKeys and clearPrivateQueryCache", () => {
     ).toBeUndefined();
     expect(
       queryClient.getQueryData(queryKeys.financeKaryaImports("user-1")),
+    ).toBeUndefined();
+    expect(
+      queryClient.getQueryData(queryKeys.communityCircles("user-1")),
     ).toBeUndefined();
   });
 });

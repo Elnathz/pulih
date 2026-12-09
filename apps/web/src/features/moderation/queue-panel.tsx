@@ -326,6 +326,9 @@ function QueueCard({
         {item.category ? (
           <Badge variant="outline">{categoryLabel(item.category)}</Badge>
         ) : null}
+        {item.circle ? (
+          <Badge variant="secondary">Lingkar {item.circle.title}</Badge>
+        ) : null}
         <span className="ml-auto text-xs text-muted-foreground">
           {formatDateTimeId(item.createdAt)}
         </span>

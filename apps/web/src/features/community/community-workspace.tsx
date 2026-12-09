@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Bookmark, MessageSquare, ShieldAlert, Users } from "lucide-react";
+import { Bookmark, ShieldAlert, Users } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
@@ -20,17 +20,20 @@ import {
   useBlockUser,
   useBookmarkPost,
   useCommunityBlocks,
+  useCommunityCircles,
   useCommunityFeed,
   useCommunityStatus,
   useCreatePost,
   useDeletePost,
   useMyPosts,
   useReportContent,
+  useSetCircleMembership,
   useSupportPost,
   useUpdatePost,
   type FeedFilters,
 } from "./community-api";
 import { BlockListPanel } from "./block-list";
+import { CircleDirectory } from "./circle-directory";
 import {
   POST_CATEGORIES,
   writeBlockReason,
@@ -40,10 +43,12 @@ import {
 } from "./constants";
 import { PostCard } from "./post-card";
 import { PostComposer } from "./post-composer";
+import { PostList } from "./post-list";
 import { ReportDialog } from "./report-dialog";
 
 const TABS: readonly TabItem[] = [
   { id: "feed", label: "Feed" },
+  { id: "circles", label: "Lingkar" },
   { id: "mine", label: "Kiriman Saya" },
   { id: "blocks", label: "Blokir" },
 ];
@@ -77,6 +82,9 @@ export function CommunityWorkspace() {
   const [categoryFilter, setCategoryFilter] =
     React.useState<CommunityPostCategory | "ALL">("ALL");
   const [savedOnly, setSavedOnly] = React.useState(false);
+  const [selectedCircleId, setSelectedCircleId] = React.useState<string | null>(
+    null,
+  );
   const [notice, setNotice] = React.useState<string | null>(null);
   // Bumped after a successful submit to remount the composer with empty fields.
   const [composerKey, setComposerKey] = React.useState(0);
@@ -94,6 +102,7 @@ export function CommunityWorkspace() {
   const feedQuery = useCommunityFeed(userId, filters, enabled && tab === "feed");
   const mineQuery = useMyPosts(userId, enabled && tab === "mine");
   const blocksQuery = useCommunityBlocks(userId, enabled && tab === "blocks");
+  const circlesQuery = useCommunityCircles(userId, enabled && tab === "circles");
 
   const createPost = useCreatePost(userId);
   const updatePost = useUpdatePost(userId);
@@ -102,12 +111,34 @@ export function CommunityWorkspace() {
   const bookmarkPost = useBookmarkPost(userId);
   const blockUser = useBlockUser(userId);
   const reportContent = useReportContent(userId);
+  const setCircleMembership = useSetCircleMembership(userId);
 
   const writeBlockedReason = writeBlockReason(statusQuery.data);
+
+  const selectedCircle = React.useMemo(() => {
+    if (!selectedCircleId) return null;
+    return (
+      circlesQuery.data?.find((circle) => circle.id === selectedCircleId) ?? null
+    );
+  }, [circlesQuery.data, selectedCircleId]);
+
+  const circleFilters: FeedFilters = {
+    ...(categoryFilter === "ALL" ? {} : { category: categoryFilter }),
+    ...(selectedCircle ? { circleId: selectedCircle.id } : {}),
+  };
+  const circleFeedQuery = useCommunityFeed(
+    userId,
+    circleFilters,
+    enabled && tab === "circles" && Boolean(selectedCircle),
+  );
 
   const feedPosts = React.useMemo(
     () => feedQuery.data?.pages.flatMap((page) => page.items) ?? [],
     [feedQuery.data],
+  );
+  const circlePosts = React.useMemo(
+    () => circleFeedQuery.data?.pages.flatMap((page) => page.items) ?? [],
+    [circleFeedQuery.data],
   );
   const myPosts = React.useMemo(
     () => mineQuery.data?.pages.flatMap((page) => page.items) ?? [],
@@ -152,7 +183,7 @@ export function CommunityWorkspace() {
         <p className="max-w-2xl text-sm text-muted-foreground">
           Cerita berbasis teks dari sesama pejuang pemulihan. Setiap kiriman
           ditinjau moderator sebelum tayang, tanpa pesan pribadi dan tanpa
-          gambar.
+          gambar. Tab Lingkar membuka thread per tema dengan aturan yang sama.
         </p>
       </header>
 
@@ -316,69 +347,232 @@ export function CommunityWorkspace() {
                 description={communityErrorMessage(feedQuery.error)}
                 onRetry={() => void feedQuery.refetch()}
               />
-            ) : feedPosts.length === 0 ? (
-              <EmptyState
-                icon={<MessageSquare className="h-5 w-5" aria-hidden="true" />}
-                title={
+            ) : (
+              <PostList
+                posts={feedPosts}
+                busy={supportBusy}
+                emptyTitle={
                   savedOnly
                     ? "Belum ada kiriman yang kamu simpan"
                     : "Belum ada kiriman yang tayang"
                 }
-                description={
+                emptyDescription={
                   savedOnly
                     ? "Tekan Simpan pada kiriman yang ingin kamu baca lagi nanti."
                     : "Semua kiriman baru menunggu tinjauan moderator. Coba lagi sebentar lagi, atau tulis cerita pertamamu di atas."
                 }
+                hasNextPage={feedQuery.hasNextPage}
+                isFetchingNextPage={feedQuery.isFetchingNextPage}
+                onLoadMore={() => void feedQuery.fetchNextPage()}
+                onToggleSupport={(item) =>
+                  supportPost.mutate({
+                    postId: item.id,
+                    supported: !item.supportedByMe,
+                  })
+                }
+                onToggleBookmark={(item) =>
+                  bookmarkPost.mutate({
+                    postId: item.id,
+                    bookmarked: !item.bookmarkedByMe,
+                  })
+                }
+                onReport={(item) => {
+                  setReportSubmitted(false);
+                  setReportTarget(item);
+                }}
+                onBlock={(item) => handleBlock(item.authorId, item.authorUsername)}
+                onEdit={(item) => setEditing(item)}
+                onDelete={(item) => setDeleting(item)}
               />
-            ) : (
-              <ul className="flex list-none flex-col gap-4">
-                {feedPosts.map((post) => (
-                  <li key={post.id} className="min-w-0">
-                    <PostCard
-                      post={post}
-                      busy={supportBusy}
-                      onToggleSupport={(item) =>
-                        supportPost.mutate({
-                          postId: item.id,
-                          supported: !item.supportedByMe,
-                        })
-                      }
-                      onToggleBookmark={(item) =>
-                        bookmarkPost.mutate({
-                          postId: item.id,
-                          bookmarked: !item.bookmarkedByMe,
-                        })
-                      }
-                      onReport={(item) => {
-                        setReportSubmitted(false);
-                        setReportTarget(item);
-                      }}
-                      onBlock={(item) =>
-                        handleBlock(item.authorId, item.authorUsername)
-                      }
-                      onEdit={(item) => setEditing(item)}
-                      onDelete={(item) => setDeleting(item)}
-                    />
-                  </li>
-                ))}
-              </ul>
             )}
+          </div>
+        </div>
 
-            {feedQuery.hasNextPage ? (
-              <div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="min-h-11 w-full"
-                  disabled={feedQuery.isFetchingNextPage}
-                  onClick={() => void feedQuery.fetchNextPage()}
-                >
-                  {feedQuery.isFetchingNextPage
-                    ? "Memuat..."
-                    : "Muat kiriman lain"}
-                </Button>
-              </div>
+        <div {...getTabPanelProps("cerita", "circles", tab === "circles")}>
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-1">
+              <h2 className="text-lg font-semibold text-foreground">
+                Lingkar Pemulihan
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                Thread internal per tema, tetap ditinjau moderator sebelum tayang.
+                Ini bukan chat realtime dan tanpa pesan pribadi.
+              </p>
+            </div>
+
+            <CircleDirectory
+              circles={circlesQuery.data}
+              isLoading={circlesQuery.isLoading}
+              error={circlesQuery.isError ? circlesQuery.error : null}
+              busyCircleId={
+                setCircleMembership.isPending
+                  ? (setCircleMembership.variables?.circleId ?? null)
+                  : null
+              }
+              selectedCircleId={selectedCircle?.id ?? null}
+              onRetry={() => void circlesQuery.refetch()}
+              onSelect={(circle) => {
+                setSelectedCircleId(circle.id);
+                setCategoryFilter("ALL");
+              }}
+              onSetMembership={(circle, joined) =>
+                setCircleMembership.mutate(
+                  { circleId: circle.id, joined },
+                  {
+                    onSuccess: () => {
+                      if (!joined) {
+                        setSelectedCircleId((current) =>
+                          current === circle.id ? null : current,
+                        );
+                        setNotice(`Kamu keluar dari lingkaran ${circle.title}.`);
+                      } else {
+                        setNotice(
+                          `Kamu bergabung dengan lingkaran ${circle.title}.`,
+                        );
+                      }
+                    },
+                  },
+                )
+              }
+            />
+
+            {setCircleMembership.isError ? (
+              <p className="text-sm text-destructive" role="alert">
+                {communityErrorMessage(setCircleMembership.error)}
+              </p>
             ) : null}
+
+            {selectedCircle ? (
+              <section
+                className="flex flex-col gap-4"
+                aria-labelledby="circle-thread-title"
+              >
+                <div className="flex flex-col gap-1 border-t border-border pt-4">
+                  <h3
+                    id="circle-thread-title"
+                    className="text-base font-semibold text-foreground"
+                  >
+                    Thread {selectedCircle.title}
+                  </h3>
+                  <p className="text-sm text-muted-foreground">
+                    {selectedCircle.rules}
+                  </p>
+                </div>
+
+                <div
+                  className="flex flex-wrap gap-2"
+                  role="group"
+                  aria-label="Saring thread lingkaran berdasarkan kategori"
+                >
+                  {CATEGORY_FILTERS.map((filter) => {
+                    const active = categoryFilter === filter.value;
+                    return (
+                      <Button
+                        key={filter.value}
+                        type="button"
+                        size="sm"
+                        variant={active ? "default" : "outline"}
+                        className="min-h-11"
+                        aria-pressed={active}
+                        onClick={() => setCategoryFilter(filter.value)}
+                      >
+                        {filter.label}
+                      </Button>
+                    );
+                  })}
+                </div>
+
+                {selectedCircle.joined ? (
+                  <PostComposer
+                    key={`${selectedCircle.id}-${composerKey}`}
+                    writeBlockedReason={writeBlockedReason}
+                    submitting={createPost.isPending}
+                    errorMessage={
+                      createPost.isError
+                        ? communityErrorMessage(createPost.error)
+                        : null
+                    }
+                    onSubmit={({ category, body }) => {
+                      createPost.mutate(
+                        { category, body, circleId: selectedCircle.id },
+                        {
+                          onSuccess: () => {
+                            setComposerKey((key) => key + 1);
+                            setNotice(
+                              "Kiriman terkirim ke antrean moderasi lingkaran. Pantau statusnya di tab Kiriman Saya.",
+                            );
+                            setTab("mine");
+                          },
+                        },
+                      );
+                    }}
+                  />
+                ) : (
+                  <p className="rounded-lg border border-border bg-muted px-4 py-3 text-sm text-muted-foreground">
+                    Kamu bisa membaca thread ini. Tekan{" "}
+                    <span className="font-medium text-foreground">
+                      Gabung lingkaran
+                    </span>{" "}
+                    dulu untuk ikut menulis di dalamnya.
+                  </p>
+                )}
+
+                {circleFeedQuery.isLoading ? (
+                  <LoadingState label="Memuat thread lingkaran..." rows={3} />
+                ) : circleFeedQuery.isError ? (
+                  <ErrorState
+                    title="Thread gagal dimuat"
+                    description={communityErrorMessage(circleFeedQuery.error)}
+                    onRetry={() => void circleFeedQuery.refetch()}
+                  />
+                ) : (
+                  <PostList
+                    posts={circlePosts}
+                    busy={supportBusy}
+                    emptyTitle="Belum ada kiriman tayang di lingkaran ini"
+                    emptyDescription={
+                      selectedCircle.joined
+                        ? "Kiriman baru tampil setelah moderator menyetujuinya. Kamu bisa menulis kiriman pertama lewat formulir di atas."
+                        : "Kiriman baru tampil setelah moderator menyetujuinya. Gabung lingkaran dulu bila ingin menulis di sini."
+                    }
+                    hasNextPage={circleFeedQuery.hasNextPage}
+                    isFetchingNextPage={circleFeedQuery.isFetchingNextPage}
+                    onLoadMore={() => void circleFeedQuery.fetchNextPage()}
+                    onToggleSupport={(item) =>
+                      supportPost.mutate({
+                        postId: item.id,
+                        supported: !item.supportedByMe,
+                      })
+                    }
+                    onToggleBookmark={(item) =>
+                      bookmarkPost.mutate({
+                        postId: item.id,
+                        bookmarked: !item.bookmarkedByMe,
+                      })
+                    }
+                    onReport={(item) => {
+                      setReportSubmitted(false);
+                      setReportTarget(item);
+                    }}
+                    onBlock={(item) =>
+                      handleBlock(item.authorId, item.authorUsername)
+                    }
+                    onEdit={(item) => {
+                      // The edit composer lives on the feed panel; updates keep
+                      // the original circleId because PATCH does not move posts.
+                      setEditing(item);
+                      setTab("feed");
+                    }}
+                    onDelete={(item) => setDeleting(item)}
+                  />
+                )}
+              </section>
+            ) : (
+              <p className="rounded-lg border border-border bg-muted px-4 py-3 text-sm text-muted-foreground">
+                Pilih <span className="font-medium text-foreground">Buka thread</span>{" "}
+                pada salah satu lingkaran untuk membaca isinya.
+              </p>
+            )}
           </div>
         </div>
 

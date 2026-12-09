@@ -9,6 +9,7 @@ export type CommunityStatus = components["schemas"]["CommunityStatusDto"];
 export type CommunityPost = components["schemas"]["PostItemDto"];
 export type CommunityComment = components["schemas"]["CommentItemDto"];
 export type CommunityBlock = components["schemas"]["BlockItemDto"];
+export type CommunityCircle = components["schemas"]["CircleItemDto"];
 export type CommunityPostCategory = CommunityPost["category"];
 export type CommunityPostStatus = CommunityPost["status"];
 export type ReportReasonCode =

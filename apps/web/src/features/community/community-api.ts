@@ -15,6 +15,7 @@ import {
   POST_MAX_LENGTH,
   COMMENT_MAX_LENGTH,
   type CommunityBlock,
+  type CommunityCircle,
   type CommunityComment,
   type CommunityPost,
   type CommunityPostCategory,
@@ -31,6 +32,7 @@ type CommentListBody = CommunityComment[];
 type PostBody = components["schemas"]["PostEnvelopeDto"]["data"];
 type CommentBody = components["schemas"]["CommentEnvelopeDto"]["data"];
 type ReportBody = components["schemas"]["ReportEnvelopeDto"]["data"];
+type CircleBody = components["schemas"]["CircleEnvelopeDto"]["data"];
 type SupportState = components["schemas"]["SupportStateDto"];
 type BookmarkState = components["schemas"]["BookmarkStateDto"];
 type BlockState = components["schemas"]["BlockStateDto"];
@@ -68,10 +70,12 @@ function invalidateCommunity(
 export interface FeedFilters {
   category?: CommunityPostCategory;
   bookmarkedOnly?: boolean;
+  /** Recovery Circle thread (`D-037`); empty means the general Ruang Cerita feed. */
+  circleId?: string;
 }
 
 export function feedFilterKey(filters: FeedFilters): string {
-  return `${filters.category ?? "all"}:${filters.bookmarkedOnly ? "saved" : "all"}`;
+  return `${filters.category ?? "all"}:${filters.bookmarkedOnly ? "saved" : "all"}:${filters.circleId ?? "general"}`;
 }
 
 export function useCommunityStatus(userId: string | null, enabled = true) {
@@ -107,6 +111,7 @@ export function useCommunityFeed(
       });
       if (filters.category) params.set("category", filters.category);
       if (filters.bookmarkedOnly) params.set("bookmarkedOnly", "true");
+      if (filters.circleId) params.set("circleId", filters.circleId);
       if (pageParam) params.set("cursor", pageParam);
 
       const response = await apiRequest<PostListBody>(
@@ -201,13 +206,17 @@ export function useCreatePost(userId: string | null) {
     mutationFn: async (payload: {
       category: CommunityPostCategory;
       body: string;
+      circleId?: string;
     }) => {
+      const body = {
+        category: payload.category,
+        body: payload.body,
+        ...(payload.circleId ? { circleId: payload.circleId } : {}),
+      };
       const response = await apiRequest<PostBody>("/community/posts", {
         method: "POST",
-        body: { category: payload.category, body: payload.body },
-        idempotencyKey: keys.keyFor(
-          JSON.stringify([payload.category, payload.body]),
-        ),
+        body,
+        idempotencyKey: keys.keyFor(JSON.stringify(body)),
         accessToken: await accessToken(),
       });
       return response.data;
@@ -343,6 +352,42 @@ export function useCommunityBlocks(userId: string | null, enabled = true) {
         { accessToken: await accessToken() },
       );
       return response.data;
+    },
+  });
+}
+
+export function useCommunityCircles(userId: string | null, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.communityCircles(userId ?? "anonymous"),
+    enabled: Boolean(userId) && enabled,
+    retry: shouldRetryQuery,
+    queryFn: async () => {
+      const response = await apiRequest<CommunityCircle[]>(
+        "/community/circles",
+        { accessToken: await accessToken() },
+      );
+      return response.data;
+    },
+  });
+}
+
+export function useSetCircleMembership(userId: string | null) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: { circleId: string; joined: boolean }) => {
+      const response = await apiRequest<CircleBody>(
+        `/community/circles/${encodeURIComponent(payload.circleId)}/join`,
+        {
+          method: payload.joined ? "POST" : "DELETE",
+          accessToken: await accessToken(),
+        },
+      );
+      return response.data;
+    },
+    onSuccess: async () => {
+      // Membership changes the circle list's memberCount/joined flags and
+      // gates whether the composer shows, so refresh the whole community scope.
+      await invalidateCommunity(queryClient, userId);
     },
   });
 }

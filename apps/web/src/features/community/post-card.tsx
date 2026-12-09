@@ -109,6 +109,9 @@ export function PostCard({
           {post.authorUsername}
         </span>
         <Badge variant="outline">{categoryLabel(post.category)}</Badge>
+        {post.circle ? (
+          <Badge variant="secondary">Lingkar {post.circle.title}</Badge>
+        ) : null}
         <time
           dateTime={post.createdAt}
           className="text-xs text-muted-foreground"
