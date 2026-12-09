@@ -60,6 +60,7 @@ export function ReportStatusLookup() {
       return;
     }
     setPrefillNote(null);
+    setFieldError(null);
     setReportId(remembered);
     setToken(stored);
   }
@@ -115,7 +116,11 @@ export function ReportStatusLookup() {
               <Input
                 id="lookup-report-id"
                 value={reportId}
-                onChange={(event) => setReportId(event.target.value)}
+                aria-invalid={fieldError?.startsWith("Isi nomor") ? true : undefined}
+                onChange={(event) => {
+                  setReportId(event.target.value);
+                  if (fieldError?.startsWith("Isi nomor")) setFieldError(null);
+                }}
                 autoComplete="off"
                 spellCheck={false}
               />
@@ -129,7 +134,11 @@ export function ReportStatusLookup() {
               <Input
                 id="lookup-report-token"
                 value={token}
-                onChange={(event) => setToken(event.target.value)}
+                aria-invalid={fieldError?.startsWith("Isi kode") ? true : undefined}
+                onChange={(event) => {
+                  setToken(event.target.value);
+                  if (fieldError?.startsWith("Isi kode")) setFieldError(null);
+                }}
                 autoComplete="off"
                 spellCheck={false}
               />
@@ -141,7 +150,7 @@ export function ReportStatusLookup() {
               </Button>
               <Button
                 type="button"
-                variant="ghost"
+                variant="outline"
                 onClick={fillLastReport}
               >
                 Pakai laporan terakhir
@@ -167,12 +176,16 @@ export function ReportStatusLookup() {
       ) : null}
 
       <Alert variant="muted">
-        <Info aria-hidden="true" />
-        <AlertTitle>Kenapa status bisa sama</AlertTitle>
-        <AlertDescription>
-          Nomor laporan yang tidak ada dan kode lacak yang salah sengaja
-          dijawab sama, supaya laporan orang lain tidak bisa ditebak.
-        </AlertDescription>
+        <div className="flex items-start gap-3">
+          <Info className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+          <div className="flex flex-col gap-1">
+            <AlertTitle>Kenapa status bisa sama</AlertTitle>
+            <AlertDescription>
+              Nomor laporan yang tidak ada dan kode lacak yang salah sengaja
+              dijawab sama, supaya laporan orang lain tidak bisa ditebak.
+            </AlertDescription>
+          </div>
+        </div>
       </Alert>
     </div>
   );

@@ -173,12 +173,16 @@ export function ReportWorkspace() {
       </header>
 
       <Alert>
-        <ShieldCheck aria-hidden="true" />
-        <AlertTitle>Kamu tidak perlu akun</AlertTitle>
-        <AlertDescription>
-          Laporan bisa dikirim tanpa masuk. Hanya lampiran bukti yang butuh akun,
-          supaya berkasnya terhubung ke pemilik yang jelas.
-        </AlertDescription>
+        <div className="flex items-start gap-3">
+          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+          <div className="flex flex-col gap-1">
+            <AlertTitle>Kamu tidak perlu akun</AlertTitle>
+            <AlertDescription>
+              Laporan bisa dikirim tanpa masuk. Hanya lampiran bukti yang butuh
+              akun, supaya berkasnya terhubung ke pemilik yang jelas.
+            </AlertDescription>
+          </div>
+        </div>
       </Alert>
 
       <Card>
@@ -275,9 +279,13 @@ export function ReportWorkspace() {
 
             {formError ? (
               <Alert variant="destructive">
-                <Info aria-hidden="true" />
-                <AlertTitle>Laporan belum terkirim</AlertTitle>
-                <AlertDescription>{formError}</AlertDescription>
+                <div className="flex items-start gap-3">
+                  <Info className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+                  <div className="flex flex-col gap-1">
+                    <AlertTitle>Laporan belum terkirim</AlertTitle>
+                    <AlertDescription>{formError}</AlertDescription>
+                  </div>
+                </div>
               </Alert>
             ) : null}
 
@@ -309,18 +317,22 @@ function EvidenceField({
   if (!signedIn) {
     return (
       <Alert>
-        <Paperclip aria-hidden="true" />
-        <AlertTitle>Lampiran bukti butuh akun</AlertTitle>
-        <AlertDescription>
-          Masuk dulu untuk melampirkan bukti. Laporan tanpa lampiran tetap
-          terkirim dan tetap kami tinjau.{" "}
-          <Link
-            href="/login?lanjut=%2Flapor"
-            className="font-medium text-foreground underline"
-          >
-            Masuk untuk melampirkan bukti
-          </Link>
-        </AlertDescription>
+        <div className="flex items-start gap-3">
+          <Paperclip className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+          <div className="flex flex-col gap-1">
+            <AlertTitle>Lampiran bukti butuh akun</AlertTitle>
+            <AlertDescription>
+              Masuk dulu untuk melampirkan bukti. Laporan tanpa lampiran tetap
+              terkirim dan tetap kami tinjau.{" "}
+              <Link
+                href="/login?lanjut=%2Flapor"
+                className="font-medium text-foreground underline"
+              >
+                Masuk untuk melampirkan bukti
+              </Link>
+            </AlertDescription>
+          </div>
+        </div>
       </Alert>
     );
   }
@@ -405,20 +417,29 @@ function ReportReceipt({ result }: { result: CreateGamblingReportResult }) {
 
       {result.guestTrackingToken ? (
         <Alert>
-          <Info aria-hidden="true" />
-          <AlertTitle>Simpan kode lacak ini</AlertTitle>
-          <AlertDescription className="flex flex-col gap-2">
-            <span>
-              Kode ini hanya tampil sekali. Pakai untuk melihat status tanpa
-              akun.
-            </span>
-            <code className="break-all rounded-md border border-border bg-muted px-2 py-1 text-xs text-foreground">
-              {result.guestTrackingToken}
-            </code>
-            <Button type="button" variant="outline" size="sm" onClick={copyToken}>
-              {copied ? "Tersalin" : "Salin kode lacak"}
-            </Button>
-          </AlertDescription>
+          <div className="flex items-start gap-3">
+            <Info className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+            <div className="flex flex-1 flex-col gap-2">
+              <AlertTitle className="mb-0">Simpan kode lacak ini</AlertTitle>
+              <AlertDescription>
+                Kode ini hanya tampil sekali. Pakai untuk melihat status tanpa
+                akun.
+              </AlertDescription>
+              <code className="break-all rounded-md border border-border bg-muted px-2 py-1 text-xs text-foreground">
+                {result.guestTrackingToken}
+              </code>
+              <div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={copyToken}
+                >
+                  {copied ? "Tersalin" : "Salin kode lacak"}
+                </Button>
+              </div>
+            </div>
+          </div>
         </Alert>
       ) : null}
 
