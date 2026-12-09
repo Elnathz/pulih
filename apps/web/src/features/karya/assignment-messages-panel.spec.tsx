@@ -568,4 +568,105 @@ describe("AssignmentMessagesPanel", () => {
       expect(readBodies).toEqual([{ lastReadMessageId: MSG_FROM_PARTNER.id }]);
     });
   });
+
+  it("serializes POST /read so M2 waits until pending POST /read for M1 settles", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+
+    const M2 = {
+      ...MSG_FROM_PARTNER,
+      id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      clientMessageId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      text: "Pesan M2 baru masuk saat M1 masih pending.",
+      createdAt: "2026-12-09T10:05:00.000Z",
+    };
+
+    const readOrder: string[] = [];
+    let releaseM1!: (res: Response) => void;
+    const m1Pending = new Promise<Response>((resolve) => {
+      releaseM1 = resolve;
+    });
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.endsWith(`/conversations/for-assignment/${ASSIGNMENT_ID}`)) {
+          return jsonResponse({ data: { ...OPEN_CONVERSATION, unreadCount: 1 } });
+        }
+        if (url.includes("cursor=next-1")) {
+          return jsonResponse({
+            data: [M2],
+            meta: { hasMore: false, nextCursor: "next-2" },
+          });
+        }
+        if (url.endsWith(`/conversations/${CONVERSATION_ID}/read`)) {
+          const payload = JSON.parse(String(init?.body)) as {
+            lastReadMessageId: string;
+          };
+          readOrder.push(payload.lastReadMessageId);
+          if (payload.lastReadMessageId === MSG_FROM_PARTNER.id) {
+            return m1Pending;
+          }
+          return jsonResponse({
+            data: {
+              conversationId: CONVERSATION_ID,
+              lastReadMessageId: payload.lastReadMessageId,
+              markedAt: "2026-12-09T10:05:05.000Z",
+            },
+          });
+        }
+        return jsonResponse({
+          data: [MSG_FROM_PARTNER],
+          meta: { hasMore: false, nextCursor: "next-1" },
+        });
+      }),
+    );
+
+    renderWithQueryClient(
+      <AssignmentMessagesPanel
+        assignmentId={ASSIGNMENT_ID}
+        assignmentStatus="IN_PROGRESS"
+        userId="user-1"
+      />,
+    );
+
+    // Wait for M1 to render and flush accessToken() + POST /read start.
+    expect(
+      await screen.findByText("Format file bebas pakai PDF atau DOCX ya."),
+    ).toBeTruthy();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    });
+    expect(readOrder).toEqual([MSG_FROM_PARTNER.id]);
+
+    // Advance 10s poll while M1's POST /read is still pending; M2 arrives in UI.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    vi.useRealTimers();
+
+    expect(
+      await screen.findByText("Pesan M2 baru masuk saat M1 masih pending."),
+    ).toBeTruthy();
+
+    // M2 must NOT fire while M1 is still pending.
+    expect(readOrder).toEqual([MSG_FROM_PARTNER.id]);
+
+    // Resolve M1; panel must immediately follow up with serialized POST /read M2.
+    await act(async () => {
+      releaseM1(
+        jsonResponse({
+          data: {
+            conversationId: CONVERSATION_ID,
+            lastReadMessageId: MSG_FROM_PARTNER.id,
+            markedAt: "2026-12-09T10:05:01.000Z",
+          },
+        }),
+      );
+    });
+
+    await waitFor(() => {
+      expect(readOrder).toEqual([MSG_FROM_PARTNER.id, M2.id]);
+    });
+  });
 });

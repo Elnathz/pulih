@@ -160,10 +160,18 @@ function AssignmentMessagesThread({
   const pollInFlightRef = React.useRef(false);
   const acknowledgedReadIdRef = React.useRef<string | null>(null);
   const readInFlightRef = React.useRef<string | null>(null);
+  const mountedRef = React.useRef(true);
   const failedReadRetryRef = React.useRef<{
     id: string;
     nextRetryAt: number;
   } | null>(null);
+
+  React.useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const messagesQuery = useConversationInitialMessages(
     userId,
@@ -194,10 +202,10 @@ function AssignmentMessagesThread({
   );
 
   const markRead = useMarkConversationRead(userId, assignmentId, conversationId);
-  const markReadMutateRef = React.useRef(markRead.mutate);
+  const markReadMutateAsyncRef = React.useRef(markRead.mutateAsync);
   React.useEffect(() => {
-    markReadMutateRef.current = markRead.mutate;
-  }, [markRead.mutate]);
+    markReadMutateAsyncRef.current = markRead.mutateAsync;
+  }, [markRead.mutateAsync]);
 
   const messages = React.useMemo(
     () =>
@@ -279,7 +287,10 @@ function AssignmentMessagesThread({
     if (!enabled || !conversationId || !latestIncomingMessage) return;
     const targetId = latestIncomingMessage.id;
     if (acknowledgedReadIdRef.current === targetId) return;
-    if (readInFlightRef.current === targetId) return;
+    // Serialize all POST /read requests: if another read receipt is in flight
+    // (e.g. for an earlier M1 while M2 arrived), wait for it to settle so an
+    // older response cannot overwrite a newer server anchor.
+    if (readInFlightRef.current !== null) return;
 
     const arrivedViaPoll = newerItems.some((item) => item.id === targetId);
     const hasUnread = conversation.unreadCount > 0;
@@ -297,27 +308,29 @@ function AssignmentMessagesThread({
     }
 
     readInFlightRef.current = targetId;
-    markReadMutateRef.current(targetId, {
-      onSuccess: () => {
-        if (readInFlightRef.current === targetId) {
-          readInFlightRef.current = null;
-        }
+    void (async () => {
+      try {
+        await markReadMutateAsyncRef.current(targetId);
         acknowledgedReadIdRef.current = targetId;
         if (failedReadRetryRef.current?.id === targetId) {
           failedReadRetryRef.current = null;
         }
-      },
-      onError: () => {
-        if (readInFlightRef.current === targetId) {
-          readInFlightRef.current = null;
-        }
+      } catch {
         failedReadRetryRef.current = {
           id: targetId,
           nextRetryAt: Date.now() + READ_RETRY_DELAY_MS,
         };
-        setReadRetryTick((tick) => tick + 1);
-      },
-    });
+      } finally {
+        if (readInFlightRef.current === targetId) {
+          readInFlightRef.current = null;
+        }
+        // Re-evaluate whether a newer incoming message arrived while this
+        // request was pending, or schedule the controlled retry timer on error.
+        if (mountedRef.current) {
+          setReadRetryTick((tick) => tick + 1);
+        }
+      }
+    })();
   }, [
     enabled,
     conversationId,
