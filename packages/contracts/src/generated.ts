@@ -367,6 +367,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/community/circles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CommunityController_listCircles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/community/circles/{id}/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CommunityController_joinCircle"];
+        delete: operations["CommunityController_leaveCircle"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/community/posts": {
         parameters: {
             query?: never;
@@ -1983,6 +2015,28 @@ export interface components {
         CommunityStatusEnvelopeDto: {
             data: components["schemas"]["CommunityStatusDto"];
         };
+        CircleItemDto: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            title: string;
+            description: string;
+            rules: string;
+            memberCount: number;
+            joined: boolean;
+        };
+        CircleListEnvelopeDto: {
+            data: components["schemas"]["CircleItemDto"][];
+        };
+        CircleEnvelopeDto: {
+            data: components["schemas"]["CircleItemDto"];
+        };
+        CircleSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            title: string;
+        };
         PostItemDto: {
             /** Format: uuid */
             id: string;
@@ -1991,6 +2045,7 @@ export interface components {
             authorUsername: string;
             /** @enum {string} */
             category: "JOURNEY" | "SUPPORT" | "MILESTONE" | "PRODUCTIVITY";
+            circle?: components["schemas"]["CircleSummaryDto"] | null;
             body: string;
             /** @enum {string} */
             status: "PENDING" | "APPROVED" | "REJECTED" | "REMOVED";
@@ -2023,6 +2078,11 @@ export interface components {
             /** @enum {string} */
             category: "JOURNEY" | "SUPPORT" | "MILESTONE" | "PRODUCTIVITY";
             body: string;
+            /**
+             * Format: uuid
+             * @description Opsional ID Recovery Circle tempat kiriman dibuat (wajib sudah bergabung, D-037).
+             */
+            circleId?: string;
         };
         UpdatePostDto: {
             /** @enum {string} */
@@ -2120,6 +2180,12 @@ export interface components {
         ReportEnvelopeDto: {
             data: components["schemas"]["ReportResponseDto"];
         };
+        ModerationCircleSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            title: string;
+        };
         ModerationQueueItemDto: {
             /** @enum {string} */
             scope: "POST" | "COMMENT" | "REPORT";
@@ -2138,6 +2204,7 @@ export interface components {
             parentId?: Record<string, never> | null;
             /** @enum {string|null} */
             category?: "JOURNEY" | "SUPPORT" | "MILESTONE" | "PRODUCTIVITY" | null;
+            circle?: components["schemas"]["ModerationCircleSummaryDto"] | null;
             body?: string | null;
             revision?: number | null;
             /** Format: uuid */
@@ -4016,6 +4083,67 @@ export interface operations {
             };
         };
     };
+    CommunityController_listCircles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CircleListEnvelopeDto"];
+                };
+            };
+        };
+    };
+    CommunityController_joinCircle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CircleEnvelopeDto"];
+                };
+            };
+        };
+    };
+    CommunityController_leaveCircle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CircleEnvelopeDto"];
+                };
+            };
+        };
+    };
     CommunityController_listPosts: {
         parameters: {
             query?: {
@@ -4023,6 +4151,8 @@ export interface operations {
                 cursor?: string;
                 category?: "JOURNEY" | "SUPPORT" | "MILESTONE" | "PRODUCTIVITY";
                 bookmarkedOnly?: boolean;
+                /** @description Filter thread Recovery Circle aktif (D-037). Kosongkan untuk feed umum Ruang Cerita. */
+                circleId?: string;
             };
             header?: never;
             path?: never;

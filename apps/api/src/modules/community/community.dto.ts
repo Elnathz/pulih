@@ -55,6 +55,15 @@ export class CommunityFeedQueryDto extends CommunityPageQueryDto {
   )
   @IsBoolean()
   bookmarkedOnly?: boolean;
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    description: 'Filter thread Recovery Circle aktif (D-037). Kosongkan untuk feed umum Ruang Cerita.',
+  })
+  @IsOptional()
+  @IsUUID()
+  circleId?: string;
 }
 
 export class CreatePostDto {
@@ -66,6 +75,15 @@ export class CreatePostDto {
   @IsString()
   @Length(1, 1000)
   body!: string;
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    description: 'Opsional ID Recovery Circle tempat kiriman dibuat (wajib sudah bergabung, D-037).',
+  })
+  @IsOptional()
+  @IsUUID()
+  circleId?: string;
 }
 
 export class UpdatePostDto {
@@ -131,11 +149,33 @@ export class CommunityStatusEnvelopeDto {
   data!: CommunityStatusDto;
 }
 
+export class CircleSummaryDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() slug!: string;
+  @ApiProperty() title!: string;
+}
+
+export class CircleItemDto extends CircleSummaryDto {
+  @ApiProperty() description!: string;
+  @ApiProperty() rules!: string;
+  @ApiProperty({ type: 'integer' }) memberCount!: number;
+  @ApiProperty() joined!: boolean;
+}
+
+export class CircleEnvelopeDto {
+  @ApiProperty({ type: CircleItemDto }) data!: CircleItemDto;
+}
+
+export class CircleListEnvelopeDto {
+  @ApiProperty({ type: [CircleItemDto] }) data!: CircleItemDto[];
+}
+
 export class PostItemDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ format: 'uuid' }) authorId!: string;
   @ApiProperty() authorUsername!: string;
   @ApiProperty({ enum: PostCategory }) category!: PostCategory;
+  @ApiPropertyOptional({ type: CircleSummaryDto, nullable: true }) circle?: CircleSummaryDto | null;
   @ApiProperty() body!: string;
   @ApiProperty({ enum: ContentStatus }) status!: ContentStatus;
   @ApiProperty({ type: 'integer' }) revision!: number;
