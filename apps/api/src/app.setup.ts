@@ -24,6 +24,8 @@ const validationFields = new Set([
   'principalIdr', 'interestIdr', 'feeIdr', 'paidOn',
   'monthlyAllocationIdr', 'monthlyIncomeIdr', 'essentialsIdr', 'reserveIdr', 'mandatoryObligationsIdr',
   'name', 'targetIdr', 'allocatedOn',
+  'platform', 'target', 'observedAt', 'enableTracking', 'evidences',
+  'toStatus', 'forwardingChannel', 'officialReference',
 ]);
 
 // Only origins listed explicitly are allowed. No wildcard, so a missing
@@ -44,7 +46,10 @@ export function configureApp(app: INestApplication): void {
     next();
   });
   app.setGlobalPrefix(API_PREFIX);
-  app.enableCors({ origin: parseCorsOrigins(process.env.CORS_ORIGINS) });
+  app.enableCors({
+    origin: parseCorsOrigins(process.env.CORS_ORIGINS),
+    exposedHeaders: ['Retry-After'],
+  });
   app.useGlobalPipes(new ValidationPipe({
     transform: true, whitelist: true, forbidNonWhitelisted: true,
     validationError: { target: false, value: false },

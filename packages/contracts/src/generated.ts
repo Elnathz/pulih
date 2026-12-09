@@ -1247,6 +1247,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/upload-sign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReportingController_signUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReportingController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReportingController_listMine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReportingController_getDetail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/{id}/evidences/{evidenceId}/sign-download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReportingController_signEvidenceDownload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/moderation/gambling-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ModerationReportingController_listQueue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/moderation/gambling-reports/{id}/transition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ModerationReportingController_transition"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2866,6 +2978,230 @@ export interface components {
         };
         GoalAllocationActionEnvelopeDto: {
             data: components["schemas"]["GoalAllocationActionResultDto"];
+        };
+        SignReportEvidenceUploadDto: {
+            fileName: string;
+            /** @enum {string} */
+            mime: "application/pdf" | "image/jpeg" | "image/png";
+            sizeBytes: number;
+        };
+        ReportSignedUploadDto: {
+            objectKey: string;
+            uploadUrl: string;
+            token: string;
+            expiresInSeconds: number;
+            maxBytes: number;
+        };
+        ReportSignedUploadEnvelopeDto: {
+            data: components["schemas"]["ReportSignedUploadDto"];
+        };
+        ReportEvidenceInputDto: {
+            objectKey: string;
+            /** @enum {string} */
+            mime: "application/pdf" | "image/jpeg" | "image/png";
+            sizeBytes: number;
+        };
+        CreateGamblingReportDto: {
+            /** @enum {string} */
+            category: "SITE_URL" | "SOCIAL_ACCOUNT" | "PROMO_CONTENT" | "BANK_OR_EWALLET_ACCOUNT";
+            /** @example Website */
+            platform: string;
+            /** @description Teks biasa target yang dilaporkan (tidak pernah di-fetch dan tidak menjadi hyperlink). */
+            target: string;
+            description?: string;
+            /** Format: date-time */
+            observedAt: string;
+            /**
+             * @description Khusus Guest: aktifkan untuk menerima token pelacakan sekali pakai.
+             * @default true
+             */
+            enableTracking: boolean;
+            /** @description Khusus pengguna login; ditolak (422) bila dikirim oleh Guest. */
+            evidences?: components["schemas"]["ReportEvidenceInputDto"][];
+        };
+        OfficialReportChannelDto: {
+            /** @enum {string} */
+            code: "ADUAN_KONTEN" | "CEK_REKENING";
+            name: string;
+            /** Format: uri */
+            url: string;
+            guidance: string;
+        };
+        ReportEvidenceItemDto: {
+            /** Format: uuid */
+            id: string;
+            mime: string;
+            sizeBytes: number;
+            /** Format: date-time */
+            uploadedAt: string;
+        };
+        ReportStatusHistoryItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string|null} */
+            fromStatus: "SUBMITTED" | "UNDER_REVIEW" | "NEEDS_INFO" | "READY_TO_REPORT" | "FORWARDED" | "EXTERNAL_UPDATE" | "REJECTED" | null;
+            /** @enum {string} */
+            toStatus: "SUBMITTED" | "UNDER_REVIEW" | "NEEDS_INFO" | "READY_TO_REPORT" | "FORWARDED" | "EXTERNAL_UPDATE" | "REJECTED";
+            /** @enum {string} */
+            reasonCode: "INCOMPLETE_DETAILS" | "NOT_GAMBLING_RELATED" | "DUPLICATE_MERGED" | "READY_FOR_OFFICIAL_CHANNEL" | "FORWARDED_WITH_REFERENCE" | "EXTERNAL_STATUS_RECEIVED" | "INVALID_OR_ABUSE" | "OTHER";
+            /** Format: date-time */
+            createdAt: string;
+        };
+        CreateGamblingReportResultDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            reporterType: "USER" | "GUEST";
+            trackingEnabled: boolean;
+            /** @enum {string} */
+            category: "SITE_URL" | "SOCIAL_ACCOUNT" | "PROMO_CONTENT" | "BANK_OR_EWALLET_ACCOUNT";
+            platform: string;
+            /** @description Target dalam format teks non-klik (defanged). */
+            targetDisplay: string;
+            description: string | null;
+            /** Format: date-time */
+            observedAt: string;
+            /** @enum {string} */
+            status: "SUBMITTED" | "UNDER_REVIEW" | "NEEDS_INFO" | "READY_TO_REPORT" | "FORWARDED" | "EXTERNAL_UPDATE" | "REJECTED";
+            revision: number;
+            /** @enum {string|null} */
+            forwardingChannel: "ADUAN_KONTEN" | "CEK_REKENING" | "SELF_REPORTED_OFFICIAL" | null;
+            officialReference: string | null;
+            /** @description Ringkasan teks biasa non-klik tanpa URL aktif untuk disalin ke kanal resmi. */
+            safeSummary: string;
+            officialChannel: components["schemas"]["OfficialReportChannelDto"];
+            nonRewardNotice: string;
+            evidences: components["schemas"]["ReportEvidenceItemDto"][];
+            statusHistories: components["schemas"]["ReportStatusHistoryItemDto"][];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @description Token pelacakan Guest 256-bit yang hanya dikembalikan satu kali saat pembuatan awal. */
+            guestTrackingToken: string | null;
+        };
+        CreateGamblingReportEnvelopeDto: {
+            data: components["schemas"]["CreateGamblingReportResultDto"];
+        };
+        GamblingReportSummaryItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            category: "SITE_URL" | "SOCIAL_ACCOUNT" | "PROMO_CONTENT" | "BANK_OR_EWALLET_ACCOUNT";
+            platform: string;
+            /** @description Target dalam format teks non-klik (defanged). */
+            targetDisplay: string;
+            /** @enum {string} */
+            status: "SUBMITTED" | "UNDER_REVIEW" | "NEEDS_INFO" | "READY_TO_REPORT" | "FORWARDED" | "EXTERNAL_UPDATE" | "REJECTED";
+            revision: number;
+            /** Format: date-time */
+            observedAt: string;
+            /** @enum {string|null} */
+            forwardingChannel: "ADUAN_KONTEN" | "CEK_REKENING" | "SELF_REPORTED_OFFICIAL" | null;
+            officialChannel: components["schemas"]["OfficialReportChannelDto"];
+            evidenceCount: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        ReportCursorMetaDto: {
+            nextCursor?: string;
+        };
+        GamblingReportSummaryListEnvelopeDto: {
+            data: components["schemas"]["GamblingReportSummaryItemDto"][];
+            meta?: components["schemas"]["ReportCursorMetaDto"];
+        };
+        GamblingReportDetailDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            reporterType: "USER" | "GUEST";
+            trackingEnabled: boolean;
+            /** @enum {string} */
+            category: "SITE_URL" | "SOCIAL_ACCOUNT" | "PROMO_CONTENT" | "BANK_OR_EWALLET_ACCOUNT";
+            platform: string;
+            /** @description Target dalam format teks non-klik (defanged). */
+            targetDisplay: string;
+            description: string | null;
+            /** Format: date-time */
+            observedAt: string;
+            /** @enum {string} */
+            status: "SUBMITTED" | "UNDER_REVIEW" | "NEEDS_INFO" | "READY_TO_REPORT" | "FORWARDED" | "EXTERNAL_UPDATE" | "REJECTED";
+            revision: number;
+            /** @enum {string|null} */
+            forwardingChannel: "ADUAN_KONTEN" | "CEK_REKENING" | "SELF_REPORTED_OFFICIAL" | null;
+            officialReference: string | null;
+            /** @description Ringkasan teks biasa non-klik tanpa URL aktif untuk disalin ke kanal resmi. */
+            safeSummary: string;
+            officialChannel: components["schemas"]["OfficialReportChannelDto"];
+            nonRewardNotice: string;
+            evidences: components["schemas"]["ReportEvidenceItemDto"][];
+            statusHistories: components["schemas"]["ReportStatusHistoryItemDto"][];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        GamblingReportDetailEnvelopeDto: {
+            data: components["schemas"]["GamblingReportDetailDto"];
+        };
+        ReportSignedDownloadDto: {
+            objectKey: string;
+            downloadUrl: string;
+            expiresInSeconds: number;
+        };
+        ReportSignedDownloadEnvelopeDto: {
+            data: components["schemas"]["ReportSignedDownloadDto"];
+        };
+        ModerationGamblingReportItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            reporterType: "USER" | "GUEST";
+            trackingEnabled: boolean;
+            /** @enum {string} */
+            category: "SITE_URL" | "SOCIAL_ACCOUNT" | "PROMO_CONTENT" | "BANK_OR_EWALLET_ACCOUNT";
+            platform: string;
+            /** @description Target dalam format teks non-klik (defanged). */
+            targetDisplay: string;
+            description: string | null;
+            /** Format: date-time */
+            observedAt: string;
+            /** @enum {string} */
+            status: "SUBMITTED" | "UNDER_REVIEW" | "NEEDS_INFO" | "READY_TO_REPORT" | "FORWARDED" | "EXTERNAL_UPDATE" | "REJECTED";
+            revision: number;
+            /** @enum {string|null} */
+            forwardingChannel: "ADUAN_KONTEN" | "CEK_REKENING" | "SELF_REPORTED_OFFICIAL" | null;
+            officialReference: string | null;
+            /** @description Ringkasan teks biasa non-klik tanpa URL aktif untuk disalin ke kanal resmi. */
+            safeSummary: string;
+            officialChannel: components["schemas"]["OfficialReportChannelDto"];
+            nonRewardNotice: string;
+            evidences: components["schemas"]["ReportEvidenceItemDto"][];
+            statusHistories: components["schemas"]["ReportStatusHistoryItemDto"][];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @description Jumlah laporan dengan target_hash yang sama (hanya untuk moderasi, tanpa membuka pelapor lain). */
+            duplicateCount: number;
+            /** @description True jika laporan ini dibuat oleh moderator yang sedang melihat antrean (tidak boleh memoderasi laporan sendiri). */
+            isOwnReport: boolean;
+        };
+        ModerationGamblingReportListEnvelopeDto: {
+            data: components["schemas"]["ModerationGamblingReportItemDto"][];
+            meta?: components["schemas"]["ReportCursorMetaDto"];
+        };
+        TransitionGamblingReportDto: {
+            revision: number;
+            /** @enum {string} */
+            toStatus: "SUBMITTED" | "UNDER_REVIEW" | "NEEDS_INFO" | "READY_TO_REPORT" | "FORWARDED" | "EXTERNAL_UPDATE" | "REJECTED";
+            /** @enum {string} */
+            reasonCode: "INCOMPLETE_DETAILS" | "NOT_GAMBLING_RELATED" | "DUPLICATE_MERGED" | "READY_FOR_OFFICIAL_CHANNEL" | "FORWARDED_WITH_REFERENCE" | "EXTERNAL_STATUS_RECEIVED" | "INVALID_OR_ABUSE" | "OTHER";
+            /** @enum {string} */
+            forwardingChannel?: "ADUAN_KONTEN" | "CEK_REKENING" | "SELF_REPORTED_OFFICIAL";
+            officialReference?: string;
         };
     };
     responses: never;
@@ -5199,6 +5535,174 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GoalAllocationActionEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ReportingController_signUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignReportEvidenceUploadDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportSignedUploadEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ReportingController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID v4 */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateGamblingReportDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateGamblingReportEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ReportingController_listMine: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GamblingReportSummaryListEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ReportingController_getDetail: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Token pelacakan Guest sekali pakai (wajib bila tanpa Bearer token). */
+                "X-Report-Token"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GamblingReportDetailEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ReportingController_signEvidenceDownload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                evidenceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportSignedDownloadEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ModerationReportingController_listQueue: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+                status?: "SUBMITTED" | "UNDER_REVIEW" | "NEEDS_INFO" | "READY_TO_REPORT" | "FORWARDED" | "EXTERNAL_UPDATE" | "REJECTED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModerationGamblingReportListEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ModerationReportingController_transition: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID v4 */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransitionGamblingReportDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GamblingReportDetailEnvelopeDto"];
                 };
             };
         };

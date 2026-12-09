@@ -70,6 +70,8 @@ model Profile {
   debts                Debt[]
   financialGoals       FinancialGoal[]
   goalAllocations      GoalAllocation[]
+  gamblingReports      GamblingReport[]       @relation("GamblingReportReporter")
+  reportStatusChanges  ReportStatusHistory[]  @relation("ReportStatusActor")
 
   @@map("profiles")
   @@schema("pulih_private")
@@ -993,5 +995,107 @@ model GoalAllocation {
   @@index([goalId, allocatedOn(sort: Desc), createdAt(sort: Desc), id(sort: Desc)])
   @@index([userId, goalId, voidedAt])
   @@map("goal_allocations")
+  @@schema("pulih_private")
+}
+
+enum GamblingReportCategory {
+  SITE_URL
+  SOCIAL_ACCOUNT
+  PROMO_CONTENT
+  BANK_OR_EWALLET_ACCOUNT
+
+  @@schema("pulih_private")
+}
+
+enum GamblingReportStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  NEEDS_INFO
+  READY_TO_REPORT
+  FORWARDED
+  EXTERNAL_UPDATE
+  REJECTED
+
+  @@schema("pulih_private")
+}
+
+enum GamblingReportChannel {
+  ADUAN_KONTEN
+  CEK_REKENING
+  SELF_REPORTED_OFFICIAL
+
+  @@schema("pulih_private")
+}
+
+enum GamblingReportReasonCode {
+  INCOMPLETE_DETAILS
+  NOT_GAMBLING_RELATED
+  DUPLICATE_MERGED
+  READY_FOR_OFFICIAL_CHANNEL
+  FORWARDED_WITH_REFERENCE
+  EXTERNAL_STATUS_RECEIVED
+  INVALID_OR_ABUSE
+  OTHER
+
+  @@schema("pulih_private")
+}
+
+model GamblingReport {
+  id                          String                  @id @default(uuid()) @db.Uuid
+  reporterId                  String?                 @map("reporter_id") @db.Uuid
+  guestTokenHash              String?                 @map("guest_token_hash") @db.VarChar(64)
+  trackingEnabled             Boolean                 @default(true) @map("tracking_enabled")
+  guestIdempotencyKey         String?                 @map("guest_idempotency_key") @db.Uuid
+  guestRequestHash            String?                 @map("guest_request_hash") @db.VarChar(64)
+  category                    GamblingReportCategory
+  platform                    String                  @db.VarChar(80)
+  targetCiphertext            String                  @map("target_ciphertext") @db.Text
+  targetHash                  String                  @map("target_hash") @db.VarChar(64)
+  descriptionCiphertext       String?                 @map("description_ciphertext") @db.Text
+  observedAt                  DateTime                @map("observed_at") @db.Timestamptz(3)
+  status                      GamblingReportStatus    @default(SUBMITTED)
+  revision                    Int                     @default(1)
+  forwardingChannel           GamblingReportChannel?  @map("forwarding_channel")
+  officialReferenceCiphertext String?                 @map("official_reference_ciphertext") @db.Text
+  createdAt                   DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                   DateTime                @updatedAt @map("updated_at") @db.Timestamptz(3)
+  reporter                    Profile?                @relation("GamblingReportReporter", fields: [reporterId], references: [id], onDelete: Restrict)
+  evidences                   ReportEvidence[]
+  statusHistories             ReportStatusHistory[]
+
+  @@index([targetHash])
+  @@index([status, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([reporterId, createdAt(sort: Desc), id(sort: Desc)])
+  @@map("gambling_reports")
+  @@schema("pulih_private")
+}
+
+model ReportEvidence {
+  id         String         @id @default(uuid()) @db.Uuid
+  reportId   String         @map("report_id") @db.Uuid
+  objectKey  String         @unique @map("object_key") @db.Text
+  mime       String         @db.VarChar(120)
+  sizeBytes  Int            @map("size_bytes")
+  uploadedAt DateTime       @default(now()) @map("uploaded_at") @db.Timestamptz(3)
+  report     GamblingReport @relation(fields: [reportId], references: [id], onDelete: Restrict)
+
+  @@index([reportId, uploadedAt(sort: Asc)])
+  @@map("report_evidences")
+  @@schema("pulih_private")
+}
+
+model ReportStatusHistory {
+  id         String                   @id @default(uuid()) @db.Uuid
+  reportId   String                   @map("report_id") @db.Uuid
+  actorId    String?                  @map("actor_id") @db.Uuid
+  fromStatus GamblingReportStatus?    @map("from_status")
+  toStatus   GamblingReportStatus     @map("to_status")
+  reasonCode GamblingReportReasonCode @map("reason_code")
+  createdAt  DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  report     GamblingReport           @relation(fields: [reportId], references: [id], onDelete: Restrict)
+  actor      Profile?                 @relation("ReportStatusActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([reportId, createdAt(sort: Asc)])
+  @@map("report_status_histories")
   @@schema("pulih_private")
 }
