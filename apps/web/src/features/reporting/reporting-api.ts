@@ -12,6 +12,7 @@ import { queryKeys } from "@/lib/api/query-keys";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import {
   GUEST_TOKEN_STORAGE_KEY,
+  LAST_REPORT_ID_STORAGE_KEY,
   REPORT_EVIDENCE_MAX_ITEMS,
   REPORT_PAGE_SIZE,
   REPORT_QUEUE_PAGE_SIZE,
@@ -102,6 +103,15 @@ export function rememberGuestReportToken(reportId: string, token: string): void 
   window.sessionStorage.setItem(GUEST_TOKEN_STORAGE_KEY, JSON.stringify(parsed));
 }
 
+/**
+ * Remembers the report a guest just created so `/lapor/status` can prefill both
+ * fields. Stored beside the token, in `sessionStorage` only.
+ */
+export function rememberLastReportId(reportId: string): void {
+  if (typeof window === "undefined") return;
+  window.sessionStorage.setItem(LAST_REPORT_ID_STORAGE_KEY, reportId);
+}
+
 export function useCreateReport() {
   const queryClient = useQueryClient();
   const keys = useIdempotencyKeys();
@@ -128,6 +138,8 @@ export function useCreateReport() {
       // always read their report from `/reports/mine`.
       if (data.reporterType === "GUEST" && data.guestTrackingToken) {
         rememberGuestReportToken(data.id, data.guestTrackingToken);
+        // Prefill the status lookup, which is the only way back for a guest.
+        rememberLastReportId(data.id);
       }
       await invalidateReports(queryClient, null);
     },

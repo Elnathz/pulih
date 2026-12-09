@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithQueryClient } from "@/test/render";
 import {
@@ -192,8 +192,9 @@ describe("ReportWorkspace (guest)", () => {
   });
 
   it("blocks an empty submit with a field message instead of calling the API", async () => {
-    const fetchMock = vi.fn(async (_input: RequestInfo | URL) =>
-      jsonResponse({ data: {} }),
+    const fetchMock = vi.fn(
+      async (_input: RequestInfo | URL): Promise<Response> =>
+        jsonResponse({ data: {} }),
     );
     vi.stubGlobal("fetch", fetchMock);
 

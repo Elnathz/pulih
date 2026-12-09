@@ -115,6 +115,12 @@ export const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [
     roles: ["user"],
   },
   {
+    label: "Laporan Saya",
+    href: "/laporan-saya",
+    iconKey: "clipboard",
+    roles: ["user"],
+  },
+  {
     label: "Notifikasi",
     href: "/notifikasi",
     iconKey: "bell",

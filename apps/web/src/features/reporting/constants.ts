@@ -124,3 +124,5 @@ export const NON_CLICK_NOTICE =
   "Tautan dan rekening ditampilkan sebagai teks biasa supaya tidak bisa diklik.";
 
 export const GUEST_TOKEN_STORAGE_KEY = "pulih.report.guest-token";
+/** Last report a guest submitted, so the status page can prefill the id. */
+export const LAST_REPORT_ID_STORAGE_KEY = "pulih.report.last-id";
