@@ -3671,6 +3671,11 @@ export interface components {
         };
         CreateAvailabilitySlotDto: {
             /**
+             * Format: uuid
+             * @description Wajib diisi saat ADMIN menambah slot untuk profil profesional Mode Sandbox (user_id null); diabaikan/harus cocok untuk peran PROFESSIONAL.
+             */
+            professionalId?: string;
+            /**
              * Format: date-time
              * @example 2026-12-12T03:00:00Z
              */
@@ -3798,7 +3803,9 @@ export interface components {
             createdAt: string;
         };
         MessageListMetaDto: {
+            hasMore: boolean;
             nextCursor?: string;
+            prevCursor?: string;
         };
         MessageListEnvelopeDto: {
             data: components["schemas"]["MessageItemDto"][];
@@ -6784,7 +6791,10 @@ export interface operations {
         parameters: {
             query?: {
                 limit?: number;
+                /** @description Cursor maju untuk polling pesan lebih baru daripada cursor. Tidak boleh dipakai bersamaan dengan before. */
                 cursor?: string;
+                /** @description Cursor mundur untuk memuat riwayat pesan lebih lama sebelum cursor. Tanpa cursor/before, endpoint mengembalikan pesan terbaru. */
+                before?: string;
             };
             header?: never;
             path: {

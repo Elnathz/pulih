@@ -280,6 +280,21 @@ function makeInMemoryConsultationPrisma() {
           return slot;
         },
       ),
+      updateMany: vi.fn(
+        async ({
+          where,
+          data,
+        }: {
+          where: { id: string; status?: 'HELD' };
+          data: { status: 'OPEN' | 'HELD' | 'BOOKED' | 'CLOSED' };
+        }) => {
+          const slot = slots.get(where.id);
+          if (!slot) return { count: 0 };
+          if (where.status && slot.status !== where.status) return { count: 0 };
+          slot.status = data.status;
+          return { count: 1 };
+        },
+      ),
     },
     appointment: {
       findUnique: vi.fn(async ({ where }: { where: { id: string } }) =>
@@ -290,22 +305,67 @@ function makeInMemoryConsultationPrisma() {
           where,
         }: {
           where: {
-            OR: Array<
-              { userId?: string } | { professional?: { userId: string } }
+            status?: 'REQUESTED';
+            expiresAt?: { lte: Date };
+            professionalId?: string;
+            OR?: Array<
+              | { userId?: string }
+              | { demoOnly?: boolean; professional?: { userId: string | null } }
             >;
           };
         }) => {
-          const userClause = where.OR.find((entry) => 'userId' in entry) as
+          if (where.status === 'REQUESTED' && where.expiresAt?.lte) {
+            const cutoff = where.expiresAt.lte.getTime();
+            return [...appointments.values()]
+              .filter(
+                (row) =>
+                  row.status === 'REQUESTED' &&
+                  row.expiresAt !== null &&
+                  row.expiresAt.getTime() <= cutoff &&
+                  (!where.professionalId ||
+                    row.professionalId === where.professionalId),
+              )
+              .map((row) => hydrateAppointment(row));
+          }
+          const orList = where.OR ?? [];
+          const userClause = orList.find((entry) => 'userId' in entry) as
             | { userId: string }
             | undefined;
+          const adminSandboxClause = orList.some(
+            (entry) => 'demoOnly' in entry && entry.demoOnly === true,
+          );
           const uid = userClause?.userId;
           return [...appointments.values()]
             .filter((row) => {
               const professional = professionals.get(row.professionalId);
-              return row.userId === uid || professional?.userId === uid;
+              if (row.userId === uid || professional?.userId === uid) {
+                return true;
+              }
+              if (
+                adminSandboxClause &&
+                row.demoOnly &&
+                professional?.userId === null
+              ) {
+                return true;
+              }
+              return false;
             })
             .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
             .map((row) => hydrateAppointment(row));
+        },
+      ),
+      updateMany: vi.fn(
+        async ({
+          where,
+          data,
+        }: {
+          where: { id: string; status: 'REQUESTED' };
+          data: { status: 'EXPIRED' };
+        }) => {
+          const row = appointments.get(where.id);
+          if (!row || row.status !== where.status) return { count: 0 };
+          row.status = data.status;
+          return { count: 1 };
         },
       ),
       create: vi.fn(
@@ -645,5 +705,76 @@ describe('F06 Consultation Sandbox E2E (D-038)', () => {
       .set('Authorization', 'Bearer pro-user')
       .send({ startsAt, endsAt, kind: 'FREE_INTRO' })
       .expect(409);
+  });
+
+  it('allows ADMIN to replenish Sandbox slots, list Sandbox appointments, and lazily sweeps expired HELD slots', async () => {
+    const http = request(app.getHttpServer() as App);
+    const startsAt = new Date(Date.now() + 96 * 3_600_000).toISOString();
+    const endsAt = new Date(Date.now() + 97 * 3_600_000).toISOString();
+
+    const adminSlot = await http
+      .post('/api/v1/professional/slots')
+      .set('Authorization', 'Bearer admin-user')
+      .send({
+        professionalId: PRO_SANDBOX_ID,
+        startsAt,
+        endsAt,
+        kind: 'FREE_INTRO',
+      })
+      .expect(201);
+    const createdSlotId = adminSlot.body.data.id as string;
+    expect(adminSlot.body.data.demoOnly).toBe(true);
+
+    await http
+      .post('/api/v1/professional/slots')
+      .set('Authorization', 'Bearer admin-user')
+      .send({
+        professionalId: PRO_OWNED_ID,
+        startsAt: new Date(Date.now() + 120 * 3_600_000).toISOString(),
+        endsAt: new Date(Date.now() + 121 * 3_600_000).toISOString(),
+        kind: 'FREE_INTRO',
+      })
+      .expect(403);
+
+    const held = await http
+      .post('/api/v1/appointments')
+      .set('Authorization', 'Bearer user-a')
+      .set('Idempotency-Key', '77777777-7777-4777-8777-777777777777')
+      .send({ slotId: createdSlotId })
+      .expect(201);
+    const heldId = held.body.data.id as string;
+
+    const adminQueue = await http
+      .get('/api/v1/appointments')
+      .set('Authorization', 'Bearer admin-user')
+      .expect(200);
+    expect(
+      (adminQueue.body.data as Array<{ id: string }>).some(
+        (item) => item.id === heldId,
+      ),
+    ).toBe(true);
+
+    const heldRow = store.appointments.get(heldId);
+    if (heldRow) {
+      heldRow.expiresAt = new Date(Date.now() - 60_000);
+    }
+
+    const slotsAfterExpiry = await http
+      .get(`/api/v1/professionals/${PRO_SANDBOX_ID}/slots`)
+      .set('Authorization', 'Bearer user-b')
+      .expect(200);
+    expect(
+      (slotsAfterExpiry.body.data as Array<{ id: string }>).some(
+        (slot) => slot.id === createdSlotId,
+      ),
+    ).toBe(true);
+    expect(store.appointments.get(heldId)?.status).toBe('EXPIRED');
+
+    await http
+      .post('/api/v1/appointments')
+      .set('Authorization', 'Bearer user-b')
+      .set('Idempotency-Key', '88888888-8888-4888-8888-888888888888')
+      .send({ slotId: createdSlotId })
+      .expect(201);
   });
 });

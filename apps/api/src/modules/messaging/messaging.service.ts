@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import {
+  BadRequestException,
   ConflictException,
   HttpException,
   Injectable,
@@ -393,8 +394,12 @@ export class MessagingService {
     query: ListMessagesQueryDto,
     actor: MessagingActor,
   ): Promise<MessageListEnvelopeDto> {
+    if (query.cursor && query.before) {
+      throw new BadRequestException();
+    }
     const limit = query.limit ?? 30;
-    const cursor = query.cursor ? decodeMessageCursor(query.cursor) : null;
+    const afterCursor = query.cursor ? decodeMessageCursor(query.cursor) : null;
+    const beforeCursor = query.before ? decodeMessageCursor(query.before) : null;
 
     return this.withDatabase(async () => {
       const client = this.database.getClient();
@@ -411,22 +416,59 @@ export class MessagingService {
         throw new NotFoundException();
       }
 
-      const where: Prisma.MessageWhereInput = {
-        conversationId,
-        removedAt: null,
-        ...(cursor
-          ? {
-              OR: [
-                { createdAt: { gt: cursor.createdAt } },
-                { createdAt: cursor.createdAt, id: { gt: cursor.id } },
-              ],
-            }
-          : {}),
-      };
+      if (afterCursor) {
+        const rows = await client.message.findMany({
+          where: {
+            conversationId,
+            removedAt: null,
+            OR: [
+              { createdAt: { gt: afterCursor.createdAt } },
+              { createdAt: afterCursor.createdAt, id: { gt: afterCursor.id } },
+            ],
+          },
+          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+          take: limit + 1,
+          select: {
+            id: true,
+            conversationId: true,
+            senderId: true,
+            clientMessageId: true,
+            bodyCiphertext: true,
+            createdAt: true,
+            sender: { select: { username: true } },
+          },
+        });
+        const hasMore = rows.length > limit;
+        const page = hasMore ? rows.slice(0, limit) : rows;
+        const last = page[page.length - 1];
+        return {
+          data: page.map((row) => toMessageDto(row, actor.profileId)),
+          meta: {
+            hasMore,
+            ...(last
+              ? { nextCursor: encodeMessageCursor(last.createdAt, last.id) }
+              : {}),
+          },
+        };
+      }
 
       const rows = await client.message.findMany({
-        where,
-        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        where: {
+          conversationId,
+          removedAt: null,
+          ...(beforeCursor
+            ? {
+                OR: [
+                  { createdAt: { lt: beforeCursor.createdAt } },
+                  {
+                    createdAt: beforeCursor.createdAt,
+                    id: { lt: beforeCursor.id },
+                  },
+                ],
+              }
+            : {}),
+        },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         take: limit + 1,
         select: {
           id: true,
@@ -439,14 +481,21 @@ export class MessagingService {
         },
       });
       const hasMore = rows.length > limit;
-      const page = hasMore ? rows.slice(0, limit) : rows;
+      const pageDesc = hasMore ? rows.slice(0, limit) : rows;
+      const page = [...pageDesc].reverse();
+      const first = page[0];
       const last = page[page.length - 1];
       return {
         data: page.map((row) => toMessageDto(row, actor.profileId)),
-        meta:
-          hasMore && last
+        meta: {
+          hasMore,
+          ...(hasMore && first
+            ? { prevCursor: encodeMessageCursor(first.createdAt, first.id) }
+            : {}),
+          ...(last
             ? { nextCursor: encodeMessageCursor(last.createdAt, last.id) }
-            : {},
+            : {}),
+        },
       };
     });
   }

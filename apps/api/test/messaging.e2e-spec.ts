@@ -297,23 +297,71 @@ function makeInMemoryMessagingPrisma() {
       findMany: vi.fn(
         async ({
           where,
+          orderBy,
           take,
         }: {
-          where: { conversationId: string };
+          where: {
+            conversationId: string;
+            OR?: Array<{
+              createdAt: { gt?: Date; lt?: Date } | Date;
+              id?: { gt?: string; lt?: string };
+            }>;
+          };
+          orderBy?: Array<{ createdAt?: 'asc' | 'desc'; id?: 'asc' | 'desc' }>;
           take: number;
-        }) =>
-          messages
-            .filter(
-              (m) =>
-                m.conversationId === where.conversationId &&
-                m.removedAt === null,
-            )
-            .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+        }) => {
+          const isDesc = orderBy?.[0]?.createdAt === 'desc';
+          return messages
+            .filter((m) => {
+              if (
+                m.conversationId !== where.conversationId ||
+                m.removedAt !== null
+              ) {
+                return false;
+              }
+              if (where.OR && where.OR.length > 0) {
+                const firstCond = where.OR[0]?.createdAt as
+                  | { gt?: Date; lt?: Date }
+                  | undefined;
+                const secondId = where.OR[1]?.id;
+                if (firstCond?.gt) {
+                  const gtMs = firstCond.gt.getTime();
+                  const curMs = m.createdAt.getTime();
+                  if (
+                    !(
+                      curMs > gtMs ||
+                      (curMs === gtMs && Boolean(secondId?.gt && m.id > secondId.gt))
+                    )
+                  ) {
+                    return false;
+                  }
+                }
+                if (firstCond?.lt) {
+                  const ltMs = firstCond.lt.getTime();
+                  const curMs = m.createdAt.getTime();
+                  if (
+                    !(
+                      curMs < ltMs ||
+                      (curMs === ltMs && Boolean(secondId?.lt && m.id < secondId.lt))
+                    )
+                  ) {
+                    return false;
+                  }
+                }
+              }
+              return true;
+            })
+            .sort((a, b) => {
+              const diff = a.createdAt.getTime() - b.createdAt.getTime();
+              const cmp = diff !== 0 ? diff : a.id.localeCompare(b.id);
+              return isDesc ? -cmp : cmp;
+            })
             .slice(0, take)
             .map((m) => ({
               ...m,
               sender: { username: usernames.get(m.senderId) ?? 'user' },
-            })),
+            }));
+        },
       ),
       count: vi.fn(
         async ({
@@ -585,6 +633,46 @@ describe('F13 Messaging REST-first E2E (D-038)', () => {
       })
       .expect(429);
     expect(rateLimited.headers['retry-after']).toBe('60');
+
+    const latestPage = await http
+      .get(`/api/v1/conversations/${convId}/messages?limit=5`)
+      .set('Authorization', 'Bearer partner')
+      .expect(200);
+    expect(latestPage.body.data).toHaveLength(5);
+    expect(latestPage.body.data[0].text).toBe('Pesan ke-16');
+    expect(latestPage.body.data[4].text).toBe('Pesan ke-20');
+    expect(latestPage.body.meta.hasMore).toBe(true);
+    expect(latestPage.body.meta.prevCursor).toBeTruthy();
+    expect(latestPage.body.meta.nextCursor).toBeTruthy();
+
+    const olderPage = await http
+      .get(
+        `/api/v1/conversations/${convId}/messages?limit=5&before=${encodeURIComponent(latestPage.body.meta.prevCursor as string)}`,
+      )
+      .set('Authorization', 'Bearer partner')
+      .expect(200);
+    expect(olderPage.body.data).toHaveLength(5);
+    expect(olderPage.body.data[0].text).toBe('Pesan ke-11');
+    expect(olderPage.body.data[4].text).toBe('Pesan ke-15');
+    expect(olderPage.body.meta.hasMore).toBe(true);
+
+    const polled = await http
+      .get(
+        `/api/v1/conversations/${convId}/messages?limit=5&cursor=${encodeURIComponent(olderPage.body.meta.nextCursor as string)}`,
+      )
+      .set('Authorization', 'Bearer partner')
+      .expect(200);
+    expect(polled.body.data).toHaveLength(5);
+    expect(polled.body.data[0].text).toBe('Pesan ke-16');
+    expect(polled.body.data[4].text).toBe('Pesan ke-20');
+    expect(polled.body.meta.hasMore).toBe(false);
+
+    await http
+      .get(
+        `/api/v1/conversations/${convId}/messages?cursor=${encodeURIComponent(olderPage.body.meta.nextCursor as string)}&before=${encodeURIComponent(latestPage.body.meta.prevCursor as string)}`,
+      )
+      .set('Authorization', 'Bearer partner')
+      .expect(400);
 
     store.assignment.status = 'PAID';
     const inboxReadOnly = await http

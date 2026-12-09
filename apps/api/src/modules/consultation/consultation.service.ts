@@ -159,62 +159,70 @@ export class ConsultationService {
   constructor(private readonly database: PrismaService) {}
 
   async listProfessionals(): Promise<ProfessionalItemDto[]> {
-    return this.withDatabase(async () => {
-      const now = new Date();
-      const rows = await this.database.getClient().professional.findMany({
-        where: { active: true, verificationStatus: 'VERIFIED' },
-        include: {
-          slots: {
-            where: { status: 'OPEN', startsAt: { gt: now } },
-            select: { id: true },
+    return this.withDatabase(() =>
+      this.database.getClient().$transaction(async (tx) => {
+        const now = new Date();
+        await this.sweepExpiredHolds(tx, now);
+        const rows = await tx.professional.findMany({
+          where: { active: true, verificationStatus: 'VERIFIED' },
+          include: {
+            slots: {
+              where: { status: 'OPEN', startsAt: { gt: now } },
+              select: { id: true },
+            },
           },
-        },
-        orderBy: [{ displayName: 'asc' }, { id: 'asc' }],
-      });
-      return rows.map((row) => ({
-        id: row.id,
-        displayName: row.displayName,
-        category: row.category,
-        specialties: Array.isArray(row.specialties)
-          ? row.specialties.filter((item): item is string => typeof item === 'string')
-          : [],
-        serviceScope: row.serviceScope,
-        bio: row.bio,
-        demoOnly: row.demoOnly,
-        verifiedAt: row.verifiedAt ? row.verifiedAt.toISOString() : null,
-        openSlotCount: row.slots.length,
-        sandboxNotice: CONSULTATION_SANDBOX_NOTICE,
-        nonClinicalNotice: CONSULTATION_NON_CLINICAL_NOTICE,
-      }));
-    });
+          orderBy: [{ displayName: 'asc' }, { id: 'asc' }],
+        });
+        return rows.map((row) => ({
+          id: row.id,
+          displayName: row.displayName,
+          category: row.category,
+          specialties: Array.isArray(row.specialties)
+            ? row.specialties.filter(
+                (item): item is string => typeof item === 'string',
+              )
+            : [],
+          serviceScope: row.serviceScope,
+          bio: row.bio,
+          demoOnly: row.demoOnly,
+          verifiedAt: row.verifiedAt ? row.verifiedAt.toISOString() : null,
+          openSlotCount: row.slots.length,
+          sandboxNotice: CONSULTATION_SANDBOX_NOTICE,
+          nonClinicalNotice: CONSULTATION_NON_CLINICAL_NOTICE,
+        }));
+      }),
+    );
   }
 
   async listProfessionalSlots(
     professionalId: string,
   ): Promise<AvailabilitySlotItemDto[]> {
-    return this.withDatabase(async () => {
-      const now = new Date();
-      const professional = await this.database.getClient().professional.findUnique({
-        where: { id: professionalId },
-        select: { id: true, active: true, verificationStatus: true },
-      });
-      if (
-        !professional ||
-        !professional.active ||
-        professional.verificationStatus !== 'VERIFIED'
-      ) {
-        throw new NotFoundException();
-      }
-      const rows = await this.database.getClient().availabilitySlot.findMany({
-        where: {
-          professionalId,
-          status: 'OPEN',
-          startsAt: { gt: now },
-        },
-        orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
-      });
-      return rows.map(toSlotDto);
-    });
+    return this.withDatabase(() =>
+      this.database.getClient().$transaction(async (tx) => {
+        const now = new Date();
+        const professional = await tx.professional.findUnique({
+          where: { id: professionalId },
+          select: { id: true, active: true, verificationStatus: true },
+        });
+        if (
+          !professional ||
+          !professional.active ||
+          professional.verificationStatus !== 'VERIFIED'
+        ) {
+          throw new NotFoundException();
+        }
+        await this.sweepExpiredHolds(tx, now, professionalId);
+        const rows = await tx.availabilitySlot.findMany({
+          where: {
+            professionalId,
+            status: 'OPEN',
+            startsAt: { gt: now },
+          },
+          orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
+        });
+        return rows.map(toSlotDto);
+      }),
+    );
   }
 
   async createProfessionalSlot(
@@ -240,22 +248,56 @@ export class ConsultationService {
 
     return this.withDatabase(() =>
       this.database.getClient().$transaction(async (tx) => {
-        const professional = await tx.professional.findUnique({
-          where: { userId: actor.profileId },
-          select: {
-            id: true,
-            active: true,
-            verificationStatus: true,
-            demoOnly: true,
-          },
-        });
-        if (
-          !professional ||
-          !professional.active ||
-          professional.verificationStatus !== 'VERIFIED'
-        ) {
-          throw new ForbiddenException();
+        const isAdmin = actor.roles.includes('ADMIN');
+        let professional: {
+          id: string;
+          userId: string | null;
+          active: boolean;
+          verificationStatus: string;
+          demoOnly: boolean;
+        } | null = null;
+
+        if (isAdmin && input.professionalId) {
+          const target = await tx.professional.findUnique({
+            where: { id: input.professionalId },
+            select: {
+              id: true,
+              userId: true,
+              active: true,
+              verificationStatus: true,
+              demoOnly: true,
+            },
+          });
+          if (!target || !target.active || target.verificationStatus !== 'VERIFIED') {
+            throw new NotFoundException();
+          }
+          if (!target.demoOnly || target.userId !== null) {
+            throw new ForbiddenException();
+          }
+          professional = target;
+        } else {
+          const owned = await tx.professional.findUnique({
+            where: { userId: actor.profileId },
+            select: {
+              id: true,
+              userId: true,
+              active: true,
+              verificationStatus: true,
+              demoOnly: true,
+            },
+          });
+          if (
+            !owned ||
+            !owned.active ||
+            owned.verificationStatus !== 'VERIFIED' ||
+            (input.professionalId && input.professionalId !== owned.id)
+          ) {
+            throw new ForbiddenException();
+          }
+          professional = owned;
         }
+
+        await this.sweepExpiredHolds(tx, now, professional.id);
 
         const overlapping = await tx.availabilitySlot.findFirst({
           where: {
@@ -270,9 +312,10 @@ export class ConsultationService {
           throw new ConflictException();
         }
 
+        const slotId = randomUUID();
         const created = await tx.availabilitySlot.create({
           data: {
-            id: randomUUID(),
+            id: slotId,
             professionalId: professional.id,
             startsAt,
             endsAt,
@@ -280,6 +323,21 @@ export class ConsultationService {
             feeIdr,
             status: 'OPEN',
             demoOnly: professional.demoOnly,
+          },
+        });
+        await tx.auditLog.create({
+          data: {
+            actorId: actor.profileId,
+            action: 'CONSULTATION_SLOT_CREATED',
+            entityType: 'availability_slot',
+            entityId: slotId,
+            requestId: actor.requestId,
+            metadata: {
+              professionalId: professional.id,
+              demoOnly: professional.demoOnly,
+              kind,
+            },
+            occurredAt: now,
           },
         });
         return toSlotDto(created);
@@ -324,6 +382,7 @@ export class ConsultationService {
           return toAppointmentDto(existing);
         }
 
+        await this.sweepExpiredHolds(tx, now);
         const locked = await this.lockSlot(tx, input.slotId);
         if (!locked) {
           throw new NotFoundException();
@@ -403,20 +462,29 @@ export class ConsultationService {
   async listAppointments(
     actor: ConsultationActor,
   ): Promise<AppointmentItemDto[]> {
-    return this.withDatabase(async () => {
-      const rows = await this.database.getClient().appointment.findMany({
-        where: {
-          OR: [
-            { userId: actor.profileId },
-            { professional: { userId: actor.profileId } },
-          ],
-        },
-        include: appointmentInclude,
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        take: 50,
-      });
-      return rows.map(toAppointmentDto);
-    });
+    return this.withDatabase(() =>
+      this.database.getClient().$transaction(async (tx) => {
+        const now = new Date();
+        await this.sweepExpiredHolds(tx, now);
+        const orClauses: Prisma.AppointmentWhereInput[] = [
+          { userId: actor.profileId },
+          { professional: { userId: actor.profileId } },
+        ];
+        if (actor.roles.includes('ADMIN')) {
+          orClauses.push({
+            demoOnly: true,
+            professional: { userId: null },
+          });
+        }
+        const rows = await tx.appointment.findMany({
+          where: { OR: orClauses },
+          include: appointmentInclude,
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          take: 50,
+        });
+        return rows.map(toAppointmentDto);
+      }),
+    );
   }
 
   async confirmAppointment(
@@ -689,6 +757,7 @@ export class ConsultationService {
           throw new UnprocessableEntityException();
         }
 
+        await this.sweepExpiredHolds(tx, now);
         const newSlot = await this.lockSlot(tx, input.newSlotId);
         if (!newSlot) throw new NotFoundException();
         if (
@@ -867,6 +936,38 @@ export class ConsultationService {
         return toAppointmentDto(updated);
       }),
     );
+  }
+
+  private async sweepExpiredHolds(
+    tx: Prisma.TransactionClient,
+    now: Date,
+    professionalId?: string,
+  ): Promise<void> {
+    const expired = await tx.appointment.findMany({
+      where: {
+        status: 'REQUESTED',
+        expiresAt: { lte: now },
+        ...(professionalId ? { professionalId } : {}),
+      },
+      select: {
+        id: true,
+        slotId: true,
+        slot: { select: { startsAt: true, status: true } },
+      },
+      take: 50,
+    });
+    for (const row of expired) {
+      const result = await tx.appointment.updateMany({
+        where: { id: row.id, status: 'REQUESTED' },
+        data: { status: 'EXPIRED' },
+      });
+      if (result.count > 0 && row.slot.status === 'HELD') {
+        await tx.availabilitySlot.updateMany({
+          where: { id: row.slotId, status: 'HELD' },
+          data: { status: resolveSlotReleaseStatus(row.slot.startsAt, now) },
+        });
+      }
+    }
   }
 
   private async lockSlot(

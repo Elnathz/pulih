@@ -84,7 +84,7 @@ export class ConsultationController {
   }
 
   @Post('professional/slots')
-  @Roles('PROFESSIONAL')
+  @Roles('PROFESSIONAL', 'ADMIN')
   @ApiCreatedResponse({ type: AvailabilitySlotEnvelopeDto })
   async createSlot(
     @Body() input: CreateAvailabilitySlotDto,
@@ -121,7 +121,7 @@ export class ConsultationController {
   }
 
   @Get('appointments')
-  @Roles('USER', 'PROFESSIONAL')
+  @Roles('USER', 'PROFESSIONAL', 'ADMIN')
   @ApiOkResponse({ type: AppointmentListEnvelopeDto })
   async listAppointments(
     @Req() request: ConsultationRequest,

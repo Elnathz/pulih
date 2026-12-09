@@ -23,11 +23,25 @@ export class ListMessagesQueryDto {
   @Max(50)
   limit?: number;
 
-  @ApiPropertyOptional({ maxLength: 200 })
+  @ApiPropertyOptional({
+    maxLength: 200,
+    description:
+      'Cursor maju untuk polling pesan lebih baru daripada cursor. Tidak boleh dipakai bersamaan dengan before.',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(200)
   cursor?: string;
+
+  @ApiPropertyOptional({
+    maxLength: 200,
+    description:
+      'Cursor mundur untuk memuat riwayat pesan lebih lama sebelum cursor. Tanpa cursor/before, endpoint mengembalikan pesan terbaru.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  before?: string;
 }
 
 export class SendMessageDto {
@@ -139,8 +153,14 @@ export class MessageEnvelopeDto {
 }
 
 export class MessageListMetaDto {
+  @ApiProperty()
+  hasMore!: boolean;
+
   @ApiPropertyOptional({ type: String })
   nextCursor?: string;
+
+  @ApiPropertyOptional({ type: String })
+  prevCursor?: string;
 }
 
 export class MessageListEnvelopeDto {

@@ -16,6 +16,16 @@ import {
 } from '../../generated/prisma/enums.js';
 
 export class CreateAvailabilitySlotDto {
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    description:
+      'Wajib diisi saat ADMIN menambah slot untuk profil profesional Mode Sandbox (user_id null); diabaikan/harus cocok untuk peran PROFESSIONAL.',
+  })
+  @IsOptional()
+  @IsUUID()
+  professionalId?: string;
+
   @ApiProperty({ type: String, format: 'date-time', example: '2026-12-12T03:00:00Z' })
   @IsDateString()
   startsAt!: string;
