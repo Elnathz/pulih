@@ -312,6 +312,10 @@ function makeInMemoryNotificationsPrisma() {
     auditLog: {
       create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => data),
     },
+    // WBS 5.4: sendMessage also writes one outbox row in the same transaction.
+    messagingOutbox: {
+      create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => data),
+    },
     $transaction: vi.fn(
       async <T>(fn: (tx: typeof client) => Promise<T>): Promise<T> =>
         fn(client),

@@ -434,6 +434,11 @@ function makeInMemoryMessagingPrisma() {
         return data;
       }),
     },
+    // WBS 5.4: sendMessage writes one outbox row in the same transaction.
+    // The REST spec only asserts the row is created, not the socket drain.
+    messagingOutbox: {
+      create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => data),
+    },
     $transaction: vi.fn(
       async <T>(fn: (tx: typeof client) => Promise<T>): Promise<T> =>
         fn(client),

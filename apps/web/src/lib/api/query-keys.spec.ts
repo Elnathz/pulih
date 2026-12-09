@@ -29,6 +29,15 @@ describe("queryKeys and clearPrivateQueryCache", () => {
     });
     queryClient.setQueryData(queryKeys.financeKaryaImports("user-1"), []);
     queryClient.setQueryData(queryKeys.communityCircles("user-1"), []);
+    queryClient.setQueryData(queryKeys.notifications("user-1"), []);
+    queryClient.setQueryData(
+      queryKeys.assignmentConversation("user-1", "assign-1"),
+      {},
+    );
+    queryClient.setQueryData(
+      queryKeys.conversationMessages("user-1", "conv-1"),
+      [],
+    );
 
     clearPrivateQueryCache(queryClient);
 
@@ -68,5 +77,31 @@ describe("queryKeys and clearPrivateQueryCache", () => {
     expect(
       queryClient.getQueryData(queryKeys.communityCircles("user-1")),
     ).toBeUndefined();
+    expect(
+      queryClient.getQueryData(queryKeys.notifications("user-1")),
+    ).toBeUndefined();
+    expect(
+      queryClient.getQueryData(
+        queryKeys.assignmentConversation("user-1", "assign-1"),
+      ),
+    ).toBeUndefined();
+    expect(
+      queryClient.getQueryData(
+        queryKeys.conversationMessages("user-1", "conv-1"),
+      ),
+    ).toBeUndefined();
+  });
+
+  it("lets the notifications scope cover both the all and unread buckets", () => {
+    // Regression guard: `invalidateQueries` matches by prefix, so a scope key
+    // that stops being a prefix of both buckets would silently leave the unread
+    // list stale after a mark-read.
+    const scope = queryKeys.notificationsScope("user-1");
+    const all = queryKeys.notifications("user-1", false);
+    const unread = queryKeys.notifications("user-1", true);
+
+    expect(all.slice(0, scope.length)).toEqual([...scope]);
+    expect(unread.slice(0, scope.length)).toEqual([...scope]);
+    expect(all).not.toEqual(unread);
   });
 });

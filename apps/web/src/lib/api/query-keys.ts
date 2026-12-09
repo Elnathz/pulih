@@ -46,6 +46,10 @@ export const queryKeys = {
     ["user", userId, "karya", "assignments", filterKey] as const,
   karyaAssignment: (userId: string, assignmentId: string) =>
     ["user", userId, "karya", "assignment", assignmentId] as const,
+  assignmentConversation: (userId: string, assignmentId: string) =>
+    ["user", userId, "karya", "assignment", assignmentId, "conversation"] as const,
+  conversationMessages: (userId: string, conversationId: string) =>
+    ["user", userId, "conversations", conversationId, "messages"] as const,
   partnerProfile: (userId: string) =>
     ["user", userId, "partner", "profile"] as const,
   partnerJobs: (userId: string) =>
@@ -90,6 +94,15 @@ export const queryKeys = {
     ["user", userId, "moderation", "audit", entityType] as const,
   myReports: (userId: string) =>
     ["user", userId, "reports", "mine"] as const,
+  notificationsScope: (userId: string) =>
+    ["user", userId, "notifications"] as const,
+  notifications: (userId: string, unreadOnly = false) =>
+    [
+      "user",
+      userId,
+      "notifications",
+      unreadOnly ? "unread" : "all",
+    ] as const,
   moderationReportQueue: (userId: string, statusKey: string) =>
     ["user", userId, "moderation", "gambling-reports", statusKey] as const,
   adminPartners: (userId: string, statusKey: string) =>

@@ -77,12 +77,6 @@ export const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [
     primaryMobile: true,
   },
   {
-    label: "Rencana",
-    href: "/recovery",
-    iconKey: "compass",
-    roles: ["user"],
-  },
-  {
     label: "Ruang Cerita",
     href: "/cerita",
     iconKey: "message",
