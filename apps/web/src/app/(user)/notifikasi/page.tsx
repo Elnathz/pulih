@@ -1,12 +1,15 @@
-import { ModuleShellPage } from "@/components/shell/module-shell-page";
+import type { Metadata } from "next";
+import { NotificationList } from "@/features/notifications/notification-list";
 
+export const metadata: Metadata = {
+  title: "Notifikasi | Pulih",
+  robots: { index: false, follow: false },
+};
+
+/**
+ * Neutral in-app inbox (`WBS 5.5`). Protected route: the API scopes every row
+ * to the caller's own profile, so the page never needs an id in the URL.
+ */
 export default function NotifikasiPage() {
-  return (
-    <ModuleShellPage
-      title="Notifikasi"
-      description="Pembaruan status tugas Karya dan informasi akun tanpa notifikasi yang menekan."
-      wbsRef="WBS 5.5"
-      frRef="F13"
-    />
-  );
+  return <NotificationList />;
 }
