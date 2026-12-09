@@ -56,6 +56,7 @@ const IMMUTABLE_HISTORY_NO_DELETE_TABLES = [
   'job_submissions',
   'jobs',
   'messages',
+  'messaging_outbox',
   'moderation_actions',
   'notifications',
   'partners',

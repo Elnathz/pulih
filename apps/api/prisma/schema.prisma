@@ -1359,6 +1359,7 @@ model Conversation {
   appointment   Appointment?         @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
   members       ConversationMember[]
   messages      Message[]
+  outbox        MessagingOutbox[]
 
   @@index([kind, updatedAt(sort: Desc), id(sort: Desc)])
   @@map("conversations")
@@ -1390,10 +1391,35 @@ model Message {
   removedAt       DateTime?    @map("removed_at") @db.Timestamptz(3)
   conversation    Conversation @relation(fields: [conversationId], references: [id], onDelete: Restrict)
   sender          Profile      @relation("MessageSender", fields: [senderId], references: [id], onDelete: Restrict)
+  outbox          MessagingOutbox[]
 
   @@unique([conversationId, senderId, clientMessageId])
   @@index([conversationId, createdAt(sort: Asc), id(sort: Asc)])
   @@map("messages")
+  @@schema("pulih_private")
+}
+
+enum MessagingOutboxEvent {
+  MESSAGE_NEW
+
+  @@schema("pulih_private")
+}
+
+model MessagingOutbox {
+  id             String               @id @default(uuid()) @db.Uuid
+  conversationId String               @map("conversation_id") @db.Uuid
+  messageId      String               @map("message_id") @db.Uuid
+  eventType      MessagingOutboxEvent @default(MESSAGE_NEW) @map("event_type")
+  attempts       Int                  @default(0)
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  publishedAt    DateTime?            @map("published_at") @db.Timestamptz(3)
+  conversation   Conversation         @relation(fields: [conversationId], references: [id], onDelete: Restrict)
+  message        Message              @relation(fields: [messageId], references: [id], onDelete: Restrict)
+
+  @@unique([messageId, eventType])
+  /// The drain index is partial (published_at IS NULL), so it lives in SQL only,
+  /// same as notifications_recipient_unread_idx.
+  @@map("messaging_outbox")
   @@schema("pulih_private")
 }
 

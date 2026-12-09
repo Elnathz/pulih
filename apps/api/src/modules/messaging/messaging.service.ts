@@ -17,6 +17,7 @@ import type {
 import { TooManyRequestsException } from '../../common/api-exception.filter.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { emitNeutralNotification } from '../notifications/notifications-rules.js';
+import { MessagingGateway } from './messaging.gateway.js';
 import {
   MESSAGE_RATE_LIMIT_MAX,
   MESSAGE_RATE_LIMIT_WINDOW_MS,
@@ -196,7 +197,10 @@ function toMessageDto(
 
 @Injectable()
 export class MessagingService {
-  constructor(private readonly database: PrismaService) {}
+  constructor(
+    private readonly database: PrismaService,
+    private readonly messagingSocket: MessagingGateway,
+  ) {}
 
   private async countUnread(
     conversationId: string,
@@ -510,7 +514,7 @@ export class MessagingService {
     const clientMessageId = input.clientMessageId.toLowerCase();
     const now = new Date();
 
-    return this.withDatabase(() =>
+    const result = await this.withDatabase(() =>
       this.database.getClient().$transaction(async (tx) => {
         const conversation = await tx.conversation.findUnique({
           where: { id: conversationId },
@@ -554,7 +558,7 @@ export class MessagingService {
           },
         });
         if (existing && existing.removedAt === null) {
-          return toMessageDto(existing, actor.profileId);
+          return { dto: toMessageDto(existing, actor.profileId), fresh: false };
         }
 
         const effectiveStatus = resolveEffectiveStatus(conversation);
@@ -607,6 +611,14 @@ export class MessagingService {
             sender: { select: { username: true } },
           },
         });
+        await tx.messagingOutbox.create({
+          data: {
+            id: randomUUID(),
+            conversationId,
+            messageId,
+            eventType: 'MESSAGE_NEW',
+          },
+        });
         await tx.conversation.update({
           where: { id: conversationId },
           data: { updatedAt: now },
@@ -650,9 +662,18 @@ export class MessagingService {
             now,
           });
         }
-        return toMessageDto(created, actor.profileId);
+        return { dto: toMessageDto(created, actor.profileId), fresh: true };
       }),
     );
+
+    // The message is already committed. A socket or outbox read failure must
+    // never turn a saved message into a 5xx for the sender.
+    if (result.fresh) {
+      await this.messagingSocket
+        .publishPending(conversationId)
+        .catch(() => undefined);
+    }
+    return result.dto;
   }
 
   async markRead(
@@ -660,7 +681,7 @@ export class MessagingService {
     input: MarkConversationReadDto,
     actor: MessagingActor,
   ): Promise<ReadReceiptDto> {
-    return this.withDatabase(async () => {
+    const receipt = await this.withDatabase(async () => {
       const client = this.database.getClient();
       const membership = await client.conversationMember.findUnique({
         where: {
@@ -703,6 +724,17 @@ export class MessagingService {
         markedAt: new Date().toISOString(),
       };
     });
+
+    // Read receipts are a live hint only. Losing one costs a refetch, so a
+    // socket failure after the write must not fail the request.
+    this.messagingSocket.emitRead({
+      conversationId,
+      userId: actor.profileId,
+      lastReadMessageId: receipt.lastReadMessageId,
+      readAt: new Date(receipt.markedAt),
+    });
+
+    return receipt;
   }
 
   private async withDatabase<T>(action: () => Promise<T>): Promise<T> {
