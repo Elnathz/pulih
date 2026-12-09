@@ -5,6 +5,21 @@ Hanya Farros dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian
 
 Terakhir diperbarui: 9 Des 2026.
 
+## Pembaruan 9 Des 2026 (Larut Malam): Backend D-037 (F07 Recovery Circles), PR #97-#102 Merged
+
+- PR #97 (`D-036` backend, `b9d99bc`), PR #98 (`F08` polish, `b3b0005`), PR #99 (`TDD.md` + `graphify`, `ef6eb21`), dan PR #102 (`D-036` FE Paket 1 `hide_streak` + `Payday Checklist`, `a0aa0dc`) seluruhnya sudah merged dan live di staging.
+- Keputusan konsensus bulat `D-037` (Issue #103, disepakati Farros, Iqbal, dan Satria): membuka khusus **`F07 Recovery Circles`** (`PRD FR-07.1`, `TDD 4 / 5.4 / 6.2 / T07`) dengan batas keras tetap **14 Desember 2026 pukul 23.59 WIB** dan nol variabel env baru di VPS (`F06` booking & `F13` Messaging WSS tetap dibekukan).
+- Implementasi backend `F07 Recovery Circles` di `dev-eln`:
+  - Migrasi aditif `20261209163000_d037_recovery_circles` menambah `pulih_private.circles` (tanpa `DELETE` runtime, 4 circle dasar: `pemulihan`, `keluarga`, `keuangan`, `produktivitas`), `pulih_private.circle_members` (toggle `SELECT/INSERT/DELETE`), dan kolom opsional `posts.circle_id` (48 -> 50 tabel, `security-database.integration.spec.ts` diperbarui).
+  - Kontrak baru di `@pulih/contracts` dan `TDD 6.2` (`no-store`, non-breaking terhadap `apps/web` eksisting):
+    - `GET /api/v1/community/circles` (`@Roles('USER')`): daftar circle aktif dengan `memberCount` dan `joined`.
+    - `POST /api/v1/community/circles/:id/join` & `DELETE /api/v1/community/circles/:id/join`: join/leave idempotent (`404` bila circle tidak ditemukan/nonaktif).
+    - `GET /api/v1/community/posts?circleId=<uuid>`: filter post `APPROVED` per circle (tanpa `circleId` dan tanpa `bookmarkedOnly`, tetap menampilkan feed umum `circle_id IS NULL`; `bookmarkedOnly=true` tetap menampilkan semua bookmark milik sendiri).
+    - `POST /api/v1/community/posts`: opsional `circleId` (wajib anggota circle aktif -> `403` jika belum join, `404` jika circle tidak ditemukan/nonaktif; tetap `PENDING`, tunduk pada kill switch `community_write_enabled`, filter NFKC/URL/kontak/promo, dan antrean `/moderation`).
+    - `PostItemDto` dan `ModerationQueueItemDto` menyertakan opsional `circle?: { id, slug, title } | null`.
+  - Iqbal: UI dipasang sebagai sub-tampilan/tab di `/cerita` lebih dulu setelah Paket 2 `D-036` (`user_skills`), Issue #100/#101, dan integrasi aset Issue #70 tuntas; kontrak bersifat non-breaking terhadap semua test fixture web eksisting.
+  - Satria (DevOps): nol env baru VPS, migrasi `pulih-development` dijalankan oleh Farros sebelum deploy staging, lalu 1x rilis gabungan + backup drill (`50/50` tabel) ke `main` sebelum 14 Des 23.59 WIB.
+
 ## Pembaruan 9 Des 2026 (Malam): Backend D-036 (F05 Payday Checklist + WBS 5.1 hide_streak & user_skills), PR #94-#95 Merged
 
 - `F08 Lapor Judol` (`D-035`, Issue #91) tuntas di sisi backend (`PR #94`, `7b81682`) dan frontend (`PR #95`, `11e6602`, setelah perbaikan 3 temuan review pada `3e112ea`), keduanya sudah `APPROVED`, lulus CI, dan di-merge ke `develop` (staging).

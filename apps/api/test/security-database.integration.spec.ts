@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const EXPECTED_DELETE_ALLOWED_TABLES = new Set([
   'bookmarks',
+  'circle_members',
   'idempotency_keys',
   'job_skill_requirements',
   'payday_check_completions',
@@ -31,6 +32,7 @@ const APPEND_ONLY_NO_UPDATE_TABLES = [
 const IMMUTABLE_HISTORY_NO_DELETE_TABLES = [
   'articles',
   'audit_logs',
+  'circles',
   'comments',
   'consents',
   'content_reports',

@@ -30,6 +30,8 @@ import {
   BlockListEnvelopeDto,
   BlockStateEnvelopeDto,
   BookmarkStateEnvelopeDto,
+  CircleEnvelopeDto,
+  CircleListEnvelopeDto,
   CommentEnvelopeDto,
   CommentListEnvelopeDto,
   CommunityFeedQueryDto,
@@ -80,6 +82,49 @@ export class CommunityController {
     @Req() request: CommunityRequest,
   ): Promise<CommunityStatusEnvelopeDto> {
     return { data: await this.community.getStatus(actorOf(request).profileId) };
+  }
+
+  @Get('circles')
+  @ApiOkResponse({ type: CircleListEnvelopeDto })
+  async listCircles(
+    @Req() request: CommunityRequest,
+  ): Promise<CircleListEnvelopeDto> {
+    return {
+      data: await this.community.listCircles(actorOf(request).profileId),
+    };
+  }
+
+  @Post('circles/:id/join')
+  @HttpCode(200)
+  @ApiParam({ name: 'id', schema: { type: 'string', format: 'uuid' } })
+  @ApiOkResponse({ type: CircleEnvelopeDto })
+  async joinCircle(
+    @Req() request: CommunityRequest,
+    @Param('id', ParseUUIDPipe) circleId: string,
+  ): Promise<CircleEnvelopeDto> {
+    return {
+      data: await this.community.setCircleMembership(
+        circleId,
+        true,
+        actorOf(request),
+      ),
+    };
+  }
+
+  @Delete('circles/:id/join')
+  @ApiParam({ name: 'id', schema: { type: 'string', format: 'uuid' } })
+  @ApiOkResponse({ type: CircleEnvelopeDto })
+  async leaveCircle(
+    @Req() request: CommunityRequest,
+    @Param('id', ParseUUIDPipe) circleId: string,
+  ): Promise<CircleEnvelopeDto> {
+    return {
+      data: await this.community.setCircleMembership(
+        circleId,
+        false,
+        actorOf(request),
+      ),
+    };
   }
 
   @Get('posts')

@@ -161,6 +161,7 @@ export class ModerationService {
             createdAt: true,
             updatedAt: true,
             author: { select: { username: true } },
+            circle: { select: { id: true, slug: true, title: true } },
           },
           orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
           take: query.limit + 1,
@@ -175,6 +176,9 @@ export class ModerationService {
             postId: row.id,
             status: row.status,
             category: row.category,
+            circle: row.circle
+              ? { id: row.circle.id, slug: row.circle.slug, title: row.circle.title }
+              : null,
             body: row.body,
             revision: row.revision,
             authorId: row.authorId,
