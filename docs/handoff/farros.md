@@ -3,7 +3,24 @@
 Pemilik: Farros (Project Lead dan Backend Engineer). Branch kerja: `dev-eln`.
 Hanya Farros dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: 8 Des 2026 (sore).
+Terakhir diperbarui: 9 Des 2026.
+
+## Pembaruan 9 Des 2026: Backend F08 Lapor Judol (`D-035`), PR #86-#93 Merged
+
+- Seluruh PR pasca-cutover P0 sudah `APPROVED`, lulus CI, dan di-merge: PR #86 (`4f490dd`), PR #87 (`0a17810`, header Caddy & guard monitor), PR #88 (`7e9db92`, copy `Username` + smoke `WBS 7.3`), PR rilis #89 (`8de4409` ke `main`, terdeploy di produksi dengan header Caddy aktif & `39/39` E2E lulus), PR #90 (`8510566`, verifikasi pasca-deploy & walkthrough README `WBS 7.6`), PR #92 (`eb97b95`, checklist WBS `7.1` 100% tercentang), dan PR #93 (`05fca65`, auto-bootstrap profil, menutup Issue #78).
+- Keputusan konsensus `D-035` (Issue #91, disepakati Farros, Iqbal, dan Satria): membuka khusus 1 modul P1 yaitu **F08 Lapor Judol** dengan batas keras **14 Desember 2026 pukul 23.59 WIB**.
+- Implementasi backend `F08 Lapor Judol` di `dev-eln` (`apps/api/src/modules/reporting/`):
+  - Migrasi aditif `20261209090000_reporting_lapor_judol` menambahkan 4 enum (`GamblingReportCategory`, `GamblingReportStatus`, `GamblingReportChannel`, `GamblingReportReasonCode`) dan 3 tabel di `pulih_private` (`gambling_reports`, `report_evidences`, `report_status_histories`, 41 -> 44 tabel) dengan constraint XOR user/guest, tanpa `DELETE` runtime, dan `report_evidences`/`report_status_histories` append-only (`security-database.integration.spec.ts` diperbarui).
+  - Kontrak baru di `@pulih/contracts` dan `TDD 6.2` (`no-store`, nol perubahan DTO Karya):
+    - `POST /api/v1/reports/upload-sign` (`@Roles('USER')`, `PDF`/`JPEG`/`PNG` maks 5 MiB, 20/10 menit -> `429` + `Retry-After`)
+    - `POST /api/v1/reports/:id/evidences/:evidenceId/sign-download` (`@Roles('USER', 'MODERATOR', 'ADMIN')`, pemilik atau moderator, TTL 300 dtk)
+    - `POST /api/v1/reports` (`@OptionalAuth()`, header `Idempotency-Key` UUID; Guest teks saja tanpa lampiran menerima `guestTrackingToken` 256-bit sekali saja bila `enableTracking !== false`; User opsional maks 3 bukti terverifikasi `Storage.info()`; rate limit Guest 5/jam/IP, User 10/jam/profil -> `429` + `Retry-After`)
+    - `GET /api/v1/reports/mine` (`@Roles('USER')`, cursor pagination maks 50)
+    - `GET /api/v1/reports/:id` (`@OptionalAuth()`: pemilik, Moderator/Admin, atau Guest via header `X-Report-Token`; brute force dibatasi `(IP + reportId)` 10/15 menit & IP 30/15 menit -> `429` + `Retry-After`; ID asing atau token salah sama-sama `404`)
+    - `GET /api/v1/moderation/gambling-reports` (`@Roles('MODERATOR', 'ADMIN')`, filter `status?`, menyertakan `duplicateCount` berbasis `HMAC-SHA256(REPORT_HMAC_KEY)` tanpa membuka pelapor lain, dan `isOwnReport`)
+    - `POST /api/v1/moderation/gambling-reports/:id/transition` (`@Roles('MODERATOR', 'ADMIN')`, header `Idempotency-Key`, optimistic lock `revision` `409`, anti-self-moderation `403`, wajib `forwardingChannel` + `officialReference` pada `FORWARDED`/`EXTERNAL_UPDATE`).
+  - Iqbal (UI `/lapor`, `/laporan-saya`, dan tab antrean laporan judol di `/moderation`): render `targetDisplay` dan `safeSummary` murni sebagai teks biasa non-klik (sudah di-defang server tanpa `http://`/`https://` aktif maupun HTML), tampilkan tombol salin ringkasan serta tautan resmi dari objek terpisah `officialChannel` (`https://aduankonten.id/` atau `https://cekrekening.id/`), kirim token pelacakan Guest lewat header `X-Report-Token` (jangan pernah di URL/query string), baca header `Retry-After` pada `429`, dan tampilkan tombol unduh bukti lewat `POST /reports/:id/evidences/:evidenceId/sign-download`.
+  - Satria (DevOps): setelah PR backend ini di-merge ke `develop`, tidak ada variabel env baru di VPS (`REPORT_HMAC_KEY` dan `APP_ENCRYPTION_KEY` sudah terpasang di staging & produksi); migrasi `db:migrate` ke `pulih-development` dijalankan oleh Farros sebelum deploy staging, lalu ke `pulih-production` saat rilis `main` sebelum 14 Des 23.59 WIB.
 
 ## Pembaruan 8 Des 2026 (Sore): Cutover Produksi WBS 7.2 LIVE, Konten Awal, Penutupan Issue #35, dan PR #85
 
