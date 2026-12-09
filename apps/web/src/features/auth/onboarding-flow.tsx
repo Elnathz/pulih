@@ -110,9 +110,17 @@ function OnboardingSignOutButton() {
 function BootstrapProfileStep({
   userId,
   suggestedPseudonym,
+  autoBootstrap,
 }: {
   userId: string;
   suggestedPseudonym: string | null;
+  /**
+   * True only when `/register` already collected both the username and the 18+
+   * confirmation, so the step submits itself instead of asking the same two
+   * questions again. False on the Google OAuth path, where `user_metadata` has
+   * neither value.
+   */
+  autoBootstrap: boolean;
 }) {
   const queryClient = useQueryClient();
   const [apiError, setApiError] = React.useState<{
@@ -156,6 +164,57 @@ function BootstrapProfileStep({
     },
   });
 
+  // Runs once at most: a taken username or a flaky request must hand over to
+  // the human in the form below, never loop. The ref guard is what makes the
+  // effect idempotent, since a new `mutation` object re-runs it mid-flight.
+  const attempted = React.useRef(false);
+  const [autoRunning, setAutoRunning] = React.useState(autoBootstrap);
+
+  const attemptAutoBootstrap = React.useCallback(async () => {
+    try {
+      await mutation.mutateAsync({
+        pseudonym: suggestedPseudonym ?? "",
+        timezone: detectedTimezone,
+        adultConsent: true,
+      });
+    } catch (error) {
+      if (error instanceof ApiClientError) {
+        const applied = applyFieldErrors(
+          setError,
+          error.fields,
+          BOOTSTRAP_FIELDS,
+          { username: "pseudonym" },
+        );
+        if ([409, 422, 429, 503].includes(error.status)) {
+          if (error.status === 409) {
+            await queryClient.invalidateQueries({ queryKey: queryKeys.me(userId) });
+          }
+          if (applied === 0) {
+            setApiError({
+              status: error.status as AuthApiErrorCode,
+              requestId: error.requestId,
+            });
+          }
+        }
+      }
+    } finally {
+      setAutoRunning(false);
+    }
+  }, [
+    mutation,
+    setError,
+    suggestedPseudonym,
+    detectedTimezone,
+    queryClient,
+    userId,
+  ]);
+
+  React.useEffect(() => {
+    if (!autoBootstrap || attempted.current) return;
+    attempted.current = true;
+    void attemptAutoBootstrap();
+  }, [autoBootstrap, attemptAutoBootstrap]);
+
   const onSubmit = handleSubmit(async (values) => {
     setApiError(null);
     setFormError(null);
@@ -189,6 +248,11 @@ function BootstrapProfileStep({
       setFormError(authErrorMessage(error));
     }
   });
+
+  if (autoRunning) {
+    // Avoid a flash of the form the user would only see for one round trip.
+    return <LoadingState label="Menyiapkan profil…" />;
+  }
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
@@ -530,11 +594,14 @@ export function OnboardingFlow() {
   }
 
   if (isProfileSetupRequiredError(profile.error)) {
+    // Guard `session.username`: only accounts that came through /register have
+    // it, so Google OAuth still gets the form to pick its own username.
     return (
       <div className="flex flex-col gap-4">
         <BootstrapProfileStep
           userId={session.userId}
           suggestedPseudonym={session.username}
+          autoBootstrap={Boolean(session.username)}
         />
         <OnboardingSignOutButton />
       </div>
