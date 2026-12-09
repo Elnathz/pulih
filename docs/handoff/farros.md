@@ -5,6 +5,35 @@ Hanya Farros dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian
 
 Terakhir diperbarui: 10 Des 2026.
 
+## Pembaruan 10 Des 2026 (Siang): F13 Messaging Realtime Socket.IO (WBS 5.4, D-039)
+
+- `D-039` mengubah klausul "murni REST-first tanpa Socket.IO" pada `D-038` butir (2). Kontrak REST F13 tidak berubah; socket hanya menambah kanal petunjuk realtime. Track: `WBS 5.4`, `TDD 5.5`, `TDD 6.2`, `T13`.
+- Yang dibangun (masih belum di-commit, belum di-push):
+  - Migrasi aditif `20261210090000_wbs54_messaging_outbox` (57 -> 58 tabel): enum `MessagingOutboxEvent`, tabel `pulih_private.messaging_outbox` (identifier saja: `conversation_id`, `message_id`, `event_type`, `attempts`, `published_at`), unique `(message_id, event_type)`, partial index `WHERE published_at IS NULL`, `REVOKE ALL` + `GRANT SELECT, INSERT, UPDATE` ke `pulih_runtime`. Nol env baru.
+  - `sendMessage` sekarang menulis pesan, baris outbox, notifikasi netral, `lastReadMessageId`, dan audit dalam satu transaksi. Setelah commit, service memanggil `MessagingGateway.publishPending(conversationId)` dan kegagalan drain tidak mengubah respons 201.
+  - `markRead` mengirim `message:read` setelah update commit; kegagalan socket tidak menggagalkan permintaan.
+  - `MessagingGateway` (`apps/api/src/modules/messaging/messaging.gateway.ts`): handshake dari `handshake.auth.token` lewat `AuthService.authenticateSocket`, origin browser wajib cocok `CORS_ORIGINS`, role `USER`/`PARTNER`/`PROFESSIONAL`, consent lengkap, maks 10 koneksi aktif per pengguna (slot direservasi di middleware supaya dua handshake paralel tidak overshoot), 20 join/menit/socket, putus saat `exp`, room `conversation:{id}`, ack `NOT_FOUND` generik untuk "tidak ada" dan "bukan anggota".
+  - Gateway ditandai `@Public()` karena `AuthGuard` global memakai `switchToHttp()` dan tidak bisa membaca request di konteks socket; autentikasi socket ada di middleware sendiri, dan join memeriksa keanggotaan.
+  - Kontrak tipe di `packages/contracts/src/socket.ts` (nama event, kode ack, payload `message:new` dan `message:read`).
+- Perintah yang dijalankan dan hasil sebenarnya (10 Des 2026, Windows lokal):
+  - `pnpm --filter @pulih/api lint` exit 0.
+  - `pnpm --filter @pulih/api typecheck` exit 0.
+  - `pnpm --filter @pulih/api build` exit 0.
+  - `pnpm --filter @pulih/api test` 36 file lulus, 9 skipped; 220 tes lulus, 30 skipped.
+  - `pnpm exec vitest run --config ./vitest.config.e2e.ts` 26 file, 95 tes lulus.
+  - Suite socket dijalankan 3 kali berturut-turut, 7/7 lulus tiap kali.
+  - `prisma migrate diff --from-empty --to-schema prisma/schema.prisma` dipakai untuk memastikan nama unique index dan tipe kolom outbox sama dengan schema.
+- Belum teruji:
+  - Migrasi belum dijalankan ke database mana pun. Belum ada `db:migrate` ke Supabase dev/staging dari sesi ini, jadi belum ada bukti constraint asli, grant, dan partial index di PostgreSQL.
+  - Belum ada smoke socket di staging atau produksi, dan belum ada klien web yang memakai kanal ini.
+  - Multi-instance API belum didukung (adapter in-memory). Kalau instance ditambah, room dan drain outbox harus lewat adapter bersama dulu.
+  - Jalur pencabutan keanggotaan saat runtime belum ada di produk. `evictConversation` sudah tersedia tapi belum dipanggil siapa pun.
+- Urutan rilis: `db:migrate` dulu (aditif, aman untuk API versi lama), baru deploy image API. Production butuh `CORS_ORIGINS` yang benar-benar memuat origin web karena nilai yang sama sekarang menjadi gerbang handshake socket; bila kosong, semua origin browser ditolak (default deny).
+- Butuh dari anggota lain:
+  - Iqbal: panel chat F13 belum ada di `apps/web`. Pakai `MESSAGING_SOCKET_EVENTS` dari `@pulih/contracts`, koneksi `io(baseUrl, { path: '/socket.io', auth: { token } })`, `conversation:join` sebelum menampilkan room, dedupe `message:new` berdasarkan `id` (at-least-once), turunkan `isMine` dari `senderId`, refetch riwayat lewat REST saat connect/reconnect, dan tetap sediakan fallback polling bila handshake gagal (`UNAUTHORIZED`, `TOO_MANY_CONNECTIONS`). Jangan kirim data kesehatan atau isi pesan ke analytics.
+  - Satria: tidak ada env baru. Cek `CORS_ORIGINS` di staging dan produksi memuat origin web sebelum rilis API ini.
+- Blocker: PR belum dibuka dan belum ada commit karena menunggu instruksi Farros.
+
 ## Pembaruan 10 Des 2026: Backend WBS 5.5 Notifications & D-038 (F06 Booking Konsultasi + F13 Messaging)
 
 - PR #111 (`D-038` backend `F06` + `F13`) sudah `APPROVED` oleh Satria & Iqbal, lulus CI, dan di-merge ke `develop` (`09054a5`), bersama PR #104, PR #110, dan PR #112.
