@@ -668,19 +668,20 @@ Path relatif terhadap `/api/v1`.
 | PUT /finance/payday | User | Header `Idempotency-Key` UUID; body `paydayDay` (`1..31`), `reminderOptIn`, `note?` (dienkripsi AES-256-GCM), dan `items` (1–15 item: `id?`, `label` 2–80 karakter, `targetIdr` string integer positif). Item lama yang tidak dikirim di-soft-deactivate (`active = false`) agar riwayat siklus lama tetap utuh (`D-036`) |
 | PUT /finance/payday/cycles/:cycleMonth/items/:itemId | Pemilik | Header `Idempotency-Key` UUID; body `{ checked: boolean }`. Konfirmasi atau batalkan centang item pada siklus `YYYY-MM` secara idempotent (tolak item asing `404`, tolak item nonaktif saat `checked: true` `409`, `D-036`) |
 | GET /support/directory | Guest | Daftar rujukan terverifikasi |
-| GET /professionals | User | Aktif dan terverifikasi, P1 |
-| GET /professionals/:id/slots | User | Slot terbuka di masa depan |
-| POST /professional/slots | Profesional | Mulai dan selesai, cek tumpang tindih |
-| POST /appointments | User | slotId, idempotency key |
-| GET /appointments | Peserta | Booking milik sendiri |
-| POST /appointments/:id/confirm | Profesional | Hanya REQUESTED |
-| POST /appointments/:id/cancel | Peserta | Aturan pembatalan |
-| POST /appointments/:id/reschedule | Peserta | newSlotId, atomik |
-| POST /appointments/:id/complete | Profesional | Setelah sesi |
-| GET /conversations | Peserta | Room yang bisa diakses |
-| GET /conversations/:id/messages | Anggota | Riwayat cursor |
-| POST /conversations/:id/messages | Anggota | clientMessageId, text |
-| POST /conversations/:id/read | Anggota | lastReadMessageId |
+| GET /professionals | User, Professional, Admin | Daftar profesional aktif dan terverifikasi (`demoOnly`, `sandboxNotice`, `openSlotCount`, menyapu hold `REQUESTED` kedaluwarsa secara malas ke `EXPIRED`, Mode Sandbox Terlabel per `D-038`, `no-store`) |
+| GET /professionals/:id/slots | User, Professional, Admin | Daftar slot `OPEN` masa depan milik profesional aktif terverifikasi setelah menyapu hold kedaluwarsa (`404` bila tidak aktif/tidak ada, `D-038`, `no-store`) |
+| POST /professional/slots | Profesional, Admin (khusus Sandbox `user_id IS NULL`) | Body `professionalId?` (wajib bagi `ADMIN` untuk profil Sandbox terverifikasi `demoOnly: true` tanpa `user_id`), `startsAt`, `endsAt` (masa depan, 15–180 menit), `kind` (`FREE_INTRO`/`PAID_EXTERNAL`), `feeIdr?`. Tolak tumpang tindih slot aktif di bawah lock (`409`, diaudit di `audit_logs`, `D-038`) |
+| POST /appointments | User | Header `Idempotency-Key` UUID; body `slotId`, `note?` (catatan topik pra-sesi dibagikan antara pemesan & profesional/reviewer Sandbox, dienkripsi AES-256-GCM). Menyapu hold kedaluwarsa, lock slot `FOR UPDATE`, tolak slot penuh/kedaluwarsa (`409`), tolak self-booking (`403`), ubah slot `HELD`, buat `REQUESTED` (`demoOnly`, `nonClinicalNotice`, `D-038`) |
+| GET /appointments | Peserta (User, Professional, atau Admin untuk antrean Sandbox) | Daftar booking milik sendiri (atau seluruh booking Sandbox `demoOnly: true` tanpa `user_id` bagi `ADMIN`) setelah menyapu hold kedaluwarsa, beserta `demoOnly` dan `nonClinicalNotice` (`no-store`) |
+| POST /appointments/:id/confirm | Profesional pemilik (atau Admin pada demo sintetis) | Header `Idempotency-Key` UUID; hanya `REQUESTED -> CONFIRMED` dan slot `BOOKED`; siapkan conversation `CONSULTATION` bila akun profesional tertaut (`D-038`) |
+| POST /appointments/:id/cancel | Peserta | Header `Idempotency-Key` UUID; body `reason?`; hanya `REQUESTED`/`CONFIRMED -> CANCELLED`, bebaskan slot ke `OPEN` bila masa depan else `CLOSED`, ubah conversation terkait menjadi `READ_ONLY` (`D-038`) |
+| POST /appointments/:id/reschedule | User pemesan | Header `Idempotency-Key` UUID; body `newSlotId`, `note?`; menyapu hold kedaluwarsa, atomik batalkan lama + bebaskan slot lama + hold slot baru + buat penerus dengan `supersedesId` (`409` bila slot baru tidak tersedia, `D-038`) |
+| POST /appointments/:id/complete | Profesional pemilik (atau Admin pada demo sintetis) | Header `Idempotency-Key` UUID; hanya `CONFIRMED -> COMPLETED`, ubah conversation terkait menjadi `READ_ONLY` (`D-038`) |
+| POST /conversations/for-assignment/:assignmentId | Worker atau Partner pemilik assignment | Idempoten membuka/mengembalikan conversation scoped `JOB` untuk assignment Karya aktif (`404` bila asing, `D-038`) |
+| GET /conversations | Peserta | Daftar conversation scoped (`JOB`/`CONSULTATION`) yang bisa diakses beserta `status`, `canWrite`, `unreadCount`, dan `participants` (tanpa DM antarpengguna, `D-038`, `no-store`) |
+| GET /conversations/:id/messages | Anggota aktif | Riwayat pesan terdekripsi milik conversation maks 50 (`404` bila bukan anggota/dicabut, `no-store`). Muatan awal tanpa `cursor`/`before` mengembalikan `limit` pesan terbaru dalam urutan kronologis (`ASC`) dengan `meta: { hasMore, prevCursor?, nextCursor? }`; `before` memuat riwayat lebih lama dan `cursor` melakukan polling pesan lebih baru (`400` bila keduanya dikirim bersamaan, `D-038`) |
+| POST /conversations/:id/messages | Anggota aktif | Body `clientMessageId` UUID (idempoten) dan `text` (1–1000, teks biasa non-HTML, dienkripsi AES-256-GCM). Tolak jika `READ_ONLY`/`CLOSED` (`409`), rate limit 20 pesan/menit per user per conversation (`429` + `Retry-After`, `D-038`) |
+| POST /conversations/:id/read | Anggota aktif | Body `lastReadMessageId` UUID; memperbarui penanda baca secara idempoten (`404` bila pesan/room bukan miliknya, `D-038`) |
 | POST /uploads/sign | User atau Partner | Body `purpose` (`KARYA_SUBMISSION` PDF/JPEG/PNG/TXT/CSV maks 10 MiB / `KARYA_PAYMENT_PROOF` PDF/JPEG/PNG maks 5 MiB sesuai `D-029`), `assignmentId`, `fileName`, `mime`, `sizeBytes`. Rate limit 20/10 menit (`429`), validasi kepemilikan & status (`404`/`409`/`422`), kembalikan `{ objectKey, uploadUrl, token, expiresInSeconds, maxBytes }` (`expiresInSeconds` petunjuk UI; `503` bila Storage belum siap/gagal transport, tanpa log URL) |
 | POST /uploads/sign-download | Peserta atau Admin (sengketa `OPEN`) | Body `assignmentId` dan `objectKey` terdaftar pada `job_submission_files` atau `job_payments.proof_object_key` (`404` bila asing/tidak terdaftar/sengketa sudah `RESOLVED`). Kembalikan `{ objectKey, downloadUrl, expiresInSeconds: 300 }` (TTL maks 5 menit, tanpa query string) |
 | POST /reports/upload-sign | User aktif | Body `fileName`, `mime` (`application/pdf`, `image/jpeg`, `image/png`), `sizeBytes` (maks 5 MiB). Rate limit 20/10 menit (`429`), terpisah dari DTO Karya (`D-035`). Kembalikan `{ objectKey, uploadUrl, token, expiresInSeconds, maxBytes }` |
