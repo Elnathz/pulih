@@ -5,6 +5,20 @@ Hanya Iqbal dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 
 
 Terakhir diperbarui: 9 Des 2026 (malam)
 
+## 9 Des 2026 (malam, lanjutan) - `D-037` UI `F07 Recovery Circles` sebagai tab di `/cerita`
+
+Paket terakhir `D-037` (Issue #103), setelah backend `F07` merged (`PR #106`, `d398e0d`) dan antrean #70/#100/#101 tuntas. Tanpa migrasi, tanpa endpoint baru, tanpa env baru, tanpa dependensi baru, nol shell route baru.
+
+- **Tab baru `Lingkar`** di `apps/web/src/features/community/community-workspace.tsx` (urutan: Feed, Lingkar, Kiriman Saya, Blokir). Isinya `CircleDirectory` (baru) untuk daftar lingkaran + `PostComposer`/`PostList` khusus thread. Kontrak backend yang saya ikuti: `GET /community/posts?circleId=` boleh dibaca siapa pun yang login, sedangkan `POST /community/posts` dengan `circleId` wajib sudah bergabung (`403` bila belum). Jadi tombol **Gabung lingkaran** hanya menggerbangi tulis, bukan baca.
+- **`apps/web/src/features/community/circle-directory.tsx`** (baru): kartu per lingkaran dengan judul, badge `Diikuti`, jumlah anggota, deskripsi, aturan di `<details>` (fokus keyboard `focus-visible:outline-ring`), lalu aksi `Buka thread` + `Gabung lingkaran`/`Keluar`. Tombol `Buka thread` selalu ada supaya isi thread bisa dibaca tanpa join; composer baru muncul setelah join, dengan copy jujur bahwa bergabung diperlukan untuk menulis.
+- **`apps/web/src/features/community/post-list.tsx`** (baru): daftar kartu + `Muat kiriman lain` dipakai bersama feed umum dan thread lingkaran, supaya dua tempat itu tidak menyimpang. `PostCard` tidak berubah perilaku; hanya menambah badge `Lingkar <judul>` saat `post.circle` ada.
+- **`community-api.ts`**: `FeedFilters.circleId` (opsional) diteruskan sebagai query `circleId`, `feedFilterKey` menyertakan `circleId` agar cache feed umum dan feed lingkaran tidak saling menimpa, `useCreatePost` menerima `circleId` dan ikut ditandatangani pada `Idempotency-Key`, serta hook baru `useCommunityCircles` + `useSetCircleMembership` (POST/DELETE `/community/circles/:id/join`, invalidasi seluruh scope `community`). `queryKeys.communityCircles` ditambahkan di `lib/api/query-keys.ts`.
+- **Moderasi**: `queue-panel.tsx` menampilkan badge `Lingkar <judul>` dari `ModerationQueueItemDto.circle` yang sudah dikirim backend, jadi moderator tahu konteks thread sebelum memutuskan.
+- **Penanda produk** (`AGENTS 9`, `T07`): copy tab Lingkar menyebut thread internal termoderasi pra-tayang, bukan chat realtime, dan tanpa pesan pribadi. Kill switch `community_write_enabled` tetap berlaku karena composer memakai `writeBlockReason` yang sama.
+- **Tes**: `community-workspace.spec.tsx` menambah dua kasus — (1) gabung lingkaran lalu buka thread, kirim kiriman, dan pastikan body `POST /community/posts` memuat `circleId` yang benar; (2) sebelum bergabung, thread tetap bisa dibuka dan dibaca tetapi textarea composer tidak dirender. Total `src/features/community` + `src/features/moderation` 30 tes lulus.
+- **Gate lokal**: `pnpm --filter @pulih/web lint` exit 0, `typecheck` exit 0, `test` web seluruh suite lulus.
+- **Belum teruji**: klik nyata ke staging (menunggu deploy `develop`) dan tangkapan layar 360/768/1440 untuk review desain Satria.
+
 ## 9 Des 2026 (malam, lanjutan) - Issue #70 cover artikel edukasi
 
 PR kecil terpisah setelah PR #104 (aset Satria) merged `c7acdaa`. Tanpa migrasi, tanpa endpoint baru, tanpa env baru, tanpa dependensi baru.
@@ -123,7 +137,7 @@ Menindaklanjuti laporan Iqbal saat uji ulang Issue #73 dan #74 di staging (kedua
 2. Setelah PR merged: Issue #100 (sidebar desktop ikut tergulir) lalu Issue #101 (edit artikel admin), keduanya kecil dan sudah ada analisis lokasi.
 3. Review PR #104 (Satria, sampul artikel + `ASSETS.md`) dari sisi kesesuaian UI; Issue #70 `ArticleCover` baru bisa dikerjakan setelah aset masuk `apps/web/public/`.
 4. E2E `/karya` sebagai PR terpisah (login -> set skill level 2 -> reset), jalankan manual ke staging karena belum ada job E2E di CI.
-5. Issue #103 (`D-037` F07 Recovery Circles): ditahan sampai #100/#101 selesai. Rekomendasi UI `/circles` terpisah, bukan menumpang `/cerita`.
+5. Issue #103 (`D-037` F07 Recovery Circles): **UI sudah dikerjakan** sebagai tab `Lingkar` di `/cerita` (lihat bagian 9 Des malam lanjutan). Tinggal review desain Satria + verifikasi staging.
 6. Keputusan IA `/recovery`, `/konsultasi`, `/notifikasi` (masih `ModuleShellPage`) menunggu Satria + Farros.
 
 ## WBS 2.4 Nyala UI (`/check-in`, Checklist 2.4.1 & 2.4.2) — 3 Des

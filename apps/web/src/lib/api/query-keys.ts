@@ -78,6 +78,8 @@ export const queryKeys = {
     ["user", userId, "community", "post", postId, "comments"] as const,
   communityBlocks: (userId: string) =>
     ["user", userId, "community", "blocks"] as const,
+  communityCircles: (userId: string) =>
+    ["user", userId, "community", "circles"] as const,
   moderationQueue: (userId: string, scope: string, statusKey: string) =>
     ["user", userId, "moderation", "queue", scope, statusKey] as const,
   moderationSanctions: (userId: string, activeOnly: boolean) =>
