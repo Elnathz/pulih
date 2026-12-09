@@ -7,6 +7,10 @@ Terakhir diperbarui: 10 Des 2026
 
 ## Status terakhir
 
+- **Desain & Handoff Halaman 404, Galat 5xx, dan Respons Tak Terduga 3xx (Issue #117) (10 Des 2026):**
+  - Selesai membuat 16 frame di Figma `PULIH-TECHOMFEST` halaman `FIX DESIGN` (`node-id=458-2`) mencakup 5 kelompok kondisi (404 publik, 404 shell user & admin, halaman galat 5xx penuh, 3 varian blok galat inline `ErrorState` termasuk 429 dan copy 404 notifikasi PR #116, serta jaringan terputus `NETWORK_UNAVAILABLE` + Jeda Luring dan respons tidak valid `INVALID_RESPONSE` / 3xx) pada ukuran 1440px, 768px, dan 360px, terverifikasi visual dan kontras WCAG AA (`6.04:1`–`17.16:1`).
+  - Dokumen handoff lengkap ditulis di `docs/design/error-and-not-found-states.md` berisi tautan 16 frame Figma, peta keputusan 8 kondisi, kamus copy Bahasa Indonesia tenang (tanpa angka status mentah/stack trace/kalimat menyalahkan), aturan filter sentinel `requestId`, spesifikasi aksesibilitas, pemetaan komponen, fixture sintetis, dan daftar berkas implementasi untuk Iqbal (`@norelac`).
+  - Konfirmasi kesiapan produksi VPS DEPA (10 Des 2026): pemeriksaan baca-saja memastikan `REPORT_HMAC_KEY` sudah tersedia di `/opt/pulih/api.env` (`REPORT_HMAC_KEY_PRESENT=yes`), dan perpanjangan VPS DEPA otomatis berjalan lewat saldo dompet (sudah dikonfirmasi bersama Farros). Aset grafis lokal video demo (title card 1080p, end card 1080p, thumbnail 720p) juga sudah siap di luar repo.
 - **Pra-Produksi Video Demo (`WBS 7.4`), Pembaruan Runbook Rilis Gabungan (`WBS 7.7`), & Catatan Desain P1 (`WBS 5.6` / `5.13`) (10 Des 2026):**
   - `docs/release/wbs-7-4-video-demo-pack.md` dan `docs/release/wbs-7-4-subtitles-id.srt` selesai disusun (storyboard 8 segmen / 180 detik selaras `Rulebook-WebApp.md` Sub-Tema 3 Digital Wellbeing + SDG 3/8, naskah voiceover Bahasa Indonesia, checklist pra-rekam OBS 1080p tanpa data pribadi/kredensial, slot modular untuk fitur P1 yang lolos gerbang 14 Des, dan checklist tautan Google Drive viewer). Perekaman, editing, dan unggah dieksekusi 15–16 Desember dari `https://mulaipulih.my.id`.
   - `docs/release/wbs-7-7-production-runbook.md` diperbarui dengan log rilis ke-2 (`8de4409`, Caddy hardening PR #87, `WBS 7.3` `39/39` & `WBS 7.6` lulus), daftar periksa rilis gabungan 14 Desember (`41 -> 57` tabel `pulih_private` termasuk `WBS 5.5` Notifikasi PR #113, cek keberadaan `REPORT_HMAC_KEY` di `/opt/pulih/api.env` untuk `F08`, peringatan rotasi `KEY_VERSION`, dan prosedur tambah slot Sandbox `F06` hingga 31 Jan 2027 via `POST /api/v1/professional/slots`).
@@ -71,9 +75,9 @@ Terakhir diperbarui: 10 Des 2026
 
 ## Langkah berikutnya
 
-1. Verifikasi visual perbaikan Issue #100 (sidebar *sticky*) dan Issue #101 (navigasi admin + draf salinan artikel) di `https://dev.mulaipulih.my.id`, lalu tutup kedua issue tersebut bila sudah sesuai.
-2. Melakukan review desain *async* PR frontend Iqbal untuk `F07 Recovery Circles` (tab di `/cerita`), `F13 Messaging` (REST-first di `/karya/saya` & `/partner`), dan `F06 Booking Konsultasi` (Mode Sandbox Terlabel) pada 12–13 Desember sebelum batas keras 14 Desember 23.59 WIB.
-3. Pasca rilis gabungan `develop -> main` (14 Des malam): pastikan `REPORT_HMAC_KEY` aktif di `/opt/pulih/api.env`, deploy digest immutable terbaru, jalankan 1x `backup-and-restore-drill.sh` final (`57/57` tabel), perpanjang VPS DEPA sebelum 20 Desember 2026 (hingga melewati final 27 Januari 2027), dan tutup `WBS 7.7` bersama Farros.
+1. Menunggu persetujuan Farros (`@Elnathz`) dan Iqbal (`@norelac`) atas desain dan dokumen handoff Issue #117 (`docs/design/error-and-not-found-states.md`), lalu melakukan QA visual pasca implementasi.
+2. Melakukan review desain *async* PR frontend Iqbal untuk modul P1 (`F13 Messaging` & `F06 Booking Konsultasi`) pada 12–13 Desember sebelum batas keras 14 Desember 23.59 WIB (`F07` PR #114 sudah merged dan `WBS 5.5` PR #116 sudah `APPROVED` dari sisi Satria).
+3. Pasca rilis gabungan `develop -> main` (14 Des malam): deploy digest immutable terbaru (`REPORT_HMAC_KEY` sudah terkonfirmasi ada di `/opt/pulih/api.env`), jalankan 1x `backup-and-restore-drill.sh` final (`57/57` tabel), pantau perpanjangan otomatis VPS DEPA via dompet, dan tutup `WBS 7.7` bersama Farros.
 4. Merekam layar, merekam voiceover, menyunting, memasang `wbs-7-4-subtitles-id.srt`, mengekspor MP4 1080p, dan mengunggah video demo lomba (`WBS 7.4`) ke Google Drive (akses viewer) pada 15–16 Desember dari `https://mulaipulih.my.id`.
 
 ## Blocker
@@ -86,5 +90,5 @@ Terakhir diperbarui: 10 Des 2026
   1. Ping di PR saat UI `F07`, `F13`, dan `F06` siap direview *async* (12–13 Desember) beserta tangkapan layar 360/768/1440 data sintetis.
   2. Tinjau kesesuaian alur layar pada `docs/release/wbs-7-4-video-demo-pack.md` bila ada penyesuaian rute/label.
 - Farros:
-  1. Konfirmasi keberadaan nilai `REPORT_HMAC_KEY` khusus produksi di `/opt/pulih/api.env` sebelum rilis gabungan 14 Desember (untuk `F08 Lapor Judol`).
-  2. Tambah slot Sandbox `F06` hingga 31 Januari 2027 via `POST /api/v1/professional/slots` bila `F06` ikut naik ke `main`, serta konfirmasi akhir *handover* 2 maintainer `WBS 7.7` setelah perpanjangan VPS DEPA.
+  1. Review dan persetujuan desain + dokumen handoff Issue #117 (`docs/design/error-and-not-found-states.md`).
+  2. Tambah slot Sandbox `F06` hingga 31 Januari 2027 via `POST /api/v1/professional/slots` bila `F06` ikut naik ke `main`, serta konfirmasi akhir *handover* 2 maintainer `WBS 7.7`.
