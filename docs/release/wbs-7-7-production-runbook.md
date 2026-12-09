@@ -1,11 +1,11 @@
 # Runbook Cutover Produksi, Operasional, Pemulihan Akses, dan Keberlanjutan Layanan (WBS 7.2 & WBS 7.7)
 
-Tanggal penyusunan: 7 Desember 2026 (diperbarui pasca hardening `8de4409` dan keputusan `D-035`..`D-038`: 10 Desember 2026)
+Tanggal penyusunan: 7 Desember 2026 (diperbarui pasca hardening `8de4409` dan keputusan `D-035`..`D-039` / Issue #123: 10 Desember 2026)
 Pemilik: Satria (DevOps, `dev-satria`)
 Maintainer cadangan & reviewer keamanan: Farros (`dev-eln`)
 Verifikasi rilis web: Iqbal (`dev-iqbal`)
-Status: **Cutover `WBS 7.2`, smoke E2E produksi `WBS 7.3` (`39/39`), walkthrough Incognito `WBS 7.6`, dan hardening header Caddy (`8de4409`) sudah LIVE & lulus penuh**; tersisa 3 gerbang penutupan `WBS 7.7`: (1) rilis gabungan final `develop -> main` + backup drill final pasca 14 Des 23.59 WIB, (2) perpanjangan VPS DEPA sebelum 20 Desember 2026 (aman hingga melewati final 27 Januari 2027), dan (3) konfirmasi akhir 2 maintainer bersama Farros
-Acuan: `TDD 10`, `TDD 11 T16`, `SETUP 6` & `7`, `D-027`, `D-031`..`D-038`, `infra/vps-and-dns-plan.md`, `infra/deploy-and-ci-guide.md`, `docs/release/wbs-6-4-backup-rollback-monitoring.md`, `docs/release/wbs-7-1-production-readiness.md`, `docs/release/wbs-7-3-production-smoke.md`, `docs/release/wbs-7-6-readme-walkthrough.md`
+Status: **Cutover `WBS 7.2`, smoke E2E produksi `WBS 7.3` (`39/39`), walkthrough Incognito `WBS 7.6`, dan hardening header Caddy (`8de4409`) sudah LIVE & lulus penuh**; tersisa gerbang penutupan `WBS 7.7` (Issue #123): (1) rilis gabungan final `develop -> main` + backup drill final pasca 14 Des 23.59 WIB setelah gerbang QA (`#121`/`#122`/`#96`/`#107`) & persetujuan Farros, (2) verifikasi perpanjangan otomatis VPS DEPA via dompet melewati 27 Januari 2027, dan (3) konfirmasi akhir 2 maintainer bersama Farros
+Acuan: `TDD 10`, `TDD 11 T16`, `SETUP 6` & `7`, `D-027`, `D-031`..`D-039`, `Issue #123`, `infra/vps-and-dns-plan.md`, `infra/deploy-and-ci-guide.md`, `docs/release/wbs-6-4-backup-rollback-monitoring.md`, `docs/release/wbs-7-1-production-readiness.md`, `docs/release/wbs-7-3-production-smoke.md`, `docs/release/wbs-7-6-readme-walkthrough.md`
 
 Dokumen ini menjadi panduan operasional utama untuk menjalankan cutover produksi (`WBS 7.2`) dan menjaga ketersediaan Pulih sejak submission **18 Desember 2026** hingga final luring TECHCOMFEST 2027 di Politeknik Negeri Semarang pada **27 Januari 2027** (`WBS 7.7`). Tidak ada IP publik, kredensial, token, atau password yang disimpan di berkas ini.
 
@@ -100,20 +100,39 @@ Terverifikasi dan diisi oleh Farros (owner repo `Elnathz/pulih`) pada 7 Desember
 9. Laksanakan *smoke test* produksi bersama Iqbal (`WBS 7.3`) dan Farros memakai data sintetis di jendela Incognito (termasuk uji live Google OAuth produksi `D-034`, cek email verifikasi dan `/lupa-password` masuk inbox, dan verifikasi `community_write_enabled = false` tetap fail-closed kecuali moderator tim aktif).
 10. Opsional menjelang demo/final: jika ingin menyisakan seluruh headroom RAM 4 GB untuk produksi dengan menghentikan sementara stack staging (`/opt/pulih/staging`: `docker compose -f compose.staging.yml --env-file .env stop`), **wajib menyetel variabel repo `STAGING_MONITOR_ENABLED=false` pada waktu yang sama** agar `.github/workflows/uptime-monitor.yml` hanya memprobe produksi dan jadwal 3 jam tidak gagal merah terus-menerus selama periode final.
 
-### 2.5 Daftar Periksa Rilis Gabungan Final `develop -> main` (Target 14 Desember 2026 Pukul 23.59 WIB)
+### 2.5 Daftar Periksa Rilis Gabungan Final `develop -> main` (Target 14 Desember 2026 Pukul 23.59 WIB, Issue #123)
 
-Rilis gabungan pasca `D-035` (`F08`), `D-036` (`Payday Checklist` + `hide_streak` + `user_skills`), `D-037` (`F07 Recovery Circles`), `D-038` (`F06` Sandbox + `F13` REST-first), dan `WBS 5.5` (`Notifikasi In-App`, PR #113) dijalankan satu kali sebelum perekaman video demo `WBS 7.4` (15–16 Desember):
+Rilis gabungan pasca `D-035` (`F08`), `D-036` (`Payday Checklist` + `hide_streak` + `user_skills`), `D-037` (`F07 Recovery Circles`), `D-038` (`F06` Sandbox + `F13` REST-first), `WBS 5.5` (`Notifikasi In-App`, PR #113/#116), dan `D-039` (`WBS 5.4` Socket.IO *realtime* + *transactional outbox*, PR #119) dijalankan satu kali sebelum perekaman video demo `WBS 7.4` (15–16 Desember) **hanya setelah** gerbang QA (`#96`, `#107`, `#121`, `#122`) dan keputusan *go/no-go* per modul disetujui Farros di Issue #123.
 
-- [ ] **Migrasi produksi oleh Farros** (lewat `DIRECT_URL` non-pooler, tidak dari VPS): terapkan seluruh migrasi aditif terbaru pada `pulih-production` (`15 -> 20` migrasi, `41 -> 57` tabel `pulih_private`, hak least-privilege `pulih_runtime`).
+#### Perbandingan Baseline & Target Skema `pulih_private` (Dihitung dari `develop` `3f3dcfe`)
+
+| Tahap | Jumlah Migrasi | Jumlah Tabel `pulih_private` | Catatan |
+|---|---|---|---|
+| Baseline produksi aktif (`8de4409`, 8 Des 2026) | `15` migrasi | `41` tabel | Angka historis rilis awal `WBS 7.2` (tidak diubah). |
+| Target sebelum `D-039` (PR #113 dan sebelumnya) | `20` migrasi | `57` tabel | Jika `D-039` ditahan di `develop`. |
+| Target penuh termasuk `D-039` (PR #119 `wbs54_messaging_outbox`) | **`21` migrasi** | **`58` tabel** | Target penuh `develop` (`3f3dcfe`); paritas restore **`58/58`**. Wajib hitung ulang dari commit rilis final sebelum eksekusi. |
+
+#### Checklist Operasional Pra-Rilis & Rilis (`Issue #123`)
+
+- [ ] **Keputusan *go/no-go* & mekanisme rilis parsial konkret**: pastikan `#96`, `#107`, `#121` (QA fungsional), dan `#122` (QA visual) tercatat lulus di Issue #123. `#117` (halaman 404/5xx/3xx) hanya ikut rilis bila implementasi dan tesnya sudah lolos sebelum batas keras. Jika ada modul yang belum lolos QA, **dilarang** melakukan *blind merge* `develop -> main` lalu menganggap modul tertahan; gunakan cabang rilis terpisah dari `main` (`release/2026-12-14`) yang hanya membawa commit/migrasi terverifikasi (atau *route guard* / *feature flag* eksplisit yang lolos CI & memperhitungkan urutan dependensi migrasi) sebelum dipromosikan ke `main`.
+- [ ] **Migrasi produksi oleh Farros** (lewat `DIRECT_URL` non-pooler, tidak dari VPS, dijalankan **sebelum** deploy image API baru): terapkan migrasi aditif yang sesuai commit rilis final (`15 -> 21` migrasi, `41 -> 58` tabel `pulih_private` bila `D-039` ikut), lalu validasi *least privilege* `pulih_runtime` (termasuk `messaging_outbox`: `SELECT, INSERT, UPDATE` saja tanpa `DELETE`, `REVOKE ALL` dari `PUBLIC`/`anon`/`authenticated`).
 - [ ] **Verifikasi variabel env di `/opt/pulih/api.env` (tanpa mencetak isi secret)**:
-  - Pastikan `grep -q '^REPORT_HMAC_KEY=.' /opt/pulih/api.env` bernilai `0` untuk `F08 Lapor Judol` (`D-035`). Bila belum ada, minta nilai 32-byte base64 khusus produksi dari Farros lewat kanal privat.
-  - Konfirmasi nol variabel env baru lainnya (`APP_ENCRYPTION_KEY` dan `KEY_VERSION` sudah terpasang) dan nol perubahan konfigurasi Caddy (`F13` murni REST-first tanpa WSS).
+  - `REPORT_HMAC_KEY` (`D-035` / `F08`): sudah terkonfirmasi baca-saja pada 10 Desember 2026 (`REPORT_HMAC_KEY_PRESENT=yes` di `/opt/pulih/api.env`). Tetap cek ulang `grep -q '^REPORT_HMAC_KEY=.' /opt/pulih/api.env` tepat sebelum deploy.
+  - `CORS_ORIGINS` (`D-039` / Socket.IO): nol variabel env baru. `MessagingGateway` membaca `process.env.CORS_ORIGINS` secara dinamis per *handshake* (*default deny*, `credentials: false`, `maxHttpBufferSize: 16 KB`). Pastikan `CORS_ORIGINS=https://mulaipulih.my.id` di `/opt/pulih/api.env` (dan `https://dev.mulaipulih.my.id` di staging) sebelum menaikkan image API baru.
+  - Pastikan `APP_ENCRYPTION_KEY` dan `KEY_VERSION=1` tidak diubah di tempat (peringatan rotasi kunci di Bagian 2.4).
+- [ ] **Konfigurasi Caddy & Verifikasi `D-039` WSS / Outbox / Rollback**:
+  - `infra/caddy/Caddyfile` dan `infra/caddy/staging.caddy.example` sudah otomatis meneruskan upgrade WebSocket (`wss://`) untuk `/socket.io/*` ke `api:3001` / `pulih-api-staging:3001` tanpa perubahan konfigurasi proxy.
+  - Uji keamanan & kesehatan `D-039` di staging (dan setelah rilis di produksi): (1) `/api/v1/health` menjawab `200 ok`, (2) *handshake* `wss://` dengan JWT valid melewati Caddy berhasil dan *origin* asing / token ilegal ditolak, (3) `conversation:join` hanya mengizinkan anggota dan menolak akun asing dengan `NOT_FOUND` seragam, (4) bila integrasi klien Socket.IO di frontend sudah lulus `#107`, uji *reconnect*, *dedupe* `message:new`, dan *fallback* REST polling tanpa mencetak isi pesan ke log (catatan: per baseline `3f3dcfe` / PR #120, frontend masih memakai REST-first + polling ringan saja sehingga *fallback* otomatis Socket.IO belum boleh diklaim sebelum lulus `#107`), serta (5) baris `pulih_private.messaging_outbox` ter-drain (`published_at IS NOT NULL`) setelah commit.
+  - **Prosedur rollback `D-039` yang kompatibel (target RTO <= 2 menit, bukan hasil drill `D-039`)**:
+    - **Opsi A (Rollback pasangan `API_IMAGE` + `WEB_IMAGE` — default aman):** karena baseline produksi aktif `8de4409` mendahului PR #111/#113 (`F13`/`F06`/notifikasi), rollback `API_IMAGE` **saja** ke `8de4409` akan membuat frontend P1 memanggil endpoint yang belum ada. Jika belum tersedia digest API pra-`D-039` yang teruji terhadap skema final, lakukan rollback **berpasangan** (`API_IMAGE` + `WEB_IMAGE` kembali ke digest stabil `8de4409` di Bagian 6) dengan degradasi fitur yang eksplisit: seluruh modul P1 pasca `8de4409` nonaktif kembali ke baseline P0, sementara migrasi aditif `pulih_private` tetap aman di DB.
+    - **Opsi B (Rollback `API_IMAGE` saja ke digest pra-`D-039` teruji):** hanya boleh dijalankan bila sudah ditetapkan dan diuji satu digest `API_IMAGE` pasca PR #111/#113 (memuat endpoint REST `F13`/`F06`/notifikasi) yang kompatibel dengan skema final dan frontend P1 yang aktif.
+    - **Smoke wajib pasca rollback (tidak hanya `/api/v1/health`):** verifikasi `GET /api/v1/health` (`200`), `GET /api/v1/education/categories` (`200`), `GET /api/v1/me` terautentikasi (`200`), halaman web `/` & `/jeda` (`200`), serta endpoint fitur aktif sesuai pasangan rilis yang dipakai (mis. `/api/v1/karya/jobs` pada Opsi A, atau `/api/v1/conversations/...` REST pada Opsi B).
 - [ ] **Deploy digest immutable terbaru** dari workflow `main` (`release-api.yml` & `release-web.yml`), cadangkan `/opt/pulih/.env` ke `.env.prev.<YYYYMMDDTHHMM>` lebih dulu, jalankan `pull` + `up -d --wait`, lalu verifikasi `vps-health-check.sh` dan header keamanan Caddy (`X-Frame-Options: DENY`, `-X-Powered-By`, `-Server`).
-- [ ] **Satu kali `backup-and-restore-drill.sh` final terhadap `pulih-production`**: verifikasi paritas penuh `57/57` tabel (sesuai migrasi yang naik ke `main`), `sha256_match=true`, dan `RESTORE_DRILL_OK`.
+- [ ] **Satu kali `backup-and-restore-drill.sh` final terhadap `pulih-production`**: verifikasi paritas penuh aktual (`58/58` tabel bila `D-039` ikut, atau `57/57` bila ditahan), `sha256_match=true`, `RESTORE_DRILL_OK`, dan catat durasi di Bagian 6 dan Issue #123.
 - [ ] **Horizon slot Sandbox `F06` hingga 31 Januari 2027** (jika `F06` ikut naik ke `main`): Farros memanggil `POST /api/v1/professional/slots` memakai akun `ADMIN` produksi untuk menambah slot masa depan pada kedua profil profesional Sandbox (`demoOnly: true`, `userId = null`) hingga akhir Januari 2027 agar `openSlotCount > 0` selama seluruh penjurian hingga final luring 27 Januari 2027 (tercatat di `audit_logs`).
-- [ ] **Verifikasi pasca-rilis & perpanjangan VPS DEPA**:
-  - Jalankan `uptime-monitor.yml` via `workflow_dispatch` dan pastikan hijau.
-  - Selesaikan perpanjangan VPS DEPA sebelum **20 Desember 2026** (minimal +2 siklus agar aktif melewati final 27 Januari 2027), catat tanggal aktif baru di Bagian 5.2, lalu minta tanda tangan/konfirmasi 2 maintainer dari Farros untuk menutup `WBS 7.7`.
+- [ ] **Verifikasi pasca-rilis & keberlanjutan VPS DEPA**:
+  - Jalankan `uptime-monitor.yml` via `workflow_dispatch` dan pastikan hijau; Iqbal menjalankan smoke produksi dengan akun sintetis pada seluruh fitur yang benar-benar dirilis.
+  - Pastikan perpanjangan otomatis VPS DEPA lewat saldo dompet (dikonfirmasi Satria + Farros pada 10 Des 2026) tetap mencukupi hingga melewati final **27 Januari 2027**, lalu catat bukti akhir & konfirmasi 2 maintainer bersama Farros untuk menutup `WBS 7.7`.
 
 ---
 
@@ -181,12 +200,12 @@ Catatan keamanan kunci lokal: bila sewaktu-waktu *passphrase* kunci SSH lokal pe
 
 | Layanan | Paket | Estimasi Biaya | Masa Aktif / Kedaluwarsa | Status Aman s.d. 27 Jan 2027 |
 |---|---|---|---|---|
-| VPS DEPA (2 vCPU, 4 GB RAM, 30 GB disk, stateless) | Berbayar bulanan 30 hari (tanpa auto-backup DEPA) | Bulanan DEPA (aktif sejak 27 Nov 2026) | **27 Desember 2026** (30 hari sejak 27 Nov 2026) | **Wajib perpanjang**: aman s.d. submission 18 Des, tetapi wajib diperpanjang sebelum **20 Des 2026** (minimal +2 siklus agar aman hingga melewati final 27 Jan 2027) |
+| VPS DEPA (2 vCPU, 4 GB RAM, 30 GB disk, stateless) | Berbayar bulanan 30 hari (tanpa auto-backup DEPA) | Bulanan DEPA (aktif sejak 27 Nov 2026) | **27 Desember 2026** (perpanjangan otomatis via saldo dompet DEPA) | **Terpantau**: dikonfirmasi Satria & Farros (10 Des 2026) saldo dompet terisi untuk *auto-renew*; tetap cek bukti siklus baru melewati 27 Jan 2027 |
 | Domain `mulaipulih.my.id` | Tahunan registrar (RDAP PANDI: `PT JC Indonesia`) | Tahunan (terdaftar 1 Des 2026) | **1 Desember 2027** (`2027-12-01T23:59:59Z`) | **Aman** (jauh melewati final 27 Jan 2027) |
 | Cloudflare DNS | Free Tier | Rp 0 | Berkelanjutan | Aman |
 | Supabase `pulih-production` (`ap-southeast-1`) | Free Tier (`D-033`) | Rp 0 | Berkelanjutan (anti-pause via `uptime-monitor.yml`) | Aman |
 | Brevo Custom SMTP | Free Tier (300 email/hari) | Rp 0 | Berkelanjutan | Aman |
-| GitHub Actions & GHCR | Free Tier (2.000 menit/bulan) | Rp 0 | Berkelanjutan (~12% kuota untuk monitor 3 jam) | Aman |
+| GitHub Actions & GHCR | Public Repo (gratis tanpa batas menit standar sejak 10 Des 2026) | Rp 0 | Berkelanjutan | Aman |
 
 ---
 
@@ -196,7 +215,7 @@ Catatan keamanan kunci lokal: bila sewaktu-waktu *passphrase* kunci SSH lokal pe
 |---|---|---|---|---|---|
 | 2026-12-08 17:43–18:13 WIB | `2f1a3ae` (PR #83 + PR #84) | `ghcr.io/elnathz/pulih-api@sha256:f859b6fa7f493d915f09f673a8632709fb78580a72d2d4133317f2e863f15caf` | `ghcr.io/elnathz/pulih-web@sha256:049d3e0cceef7adfbc68d3dd6d4d6570da74f24a9bcab53e218396f9eab4addf` | Satria (cutover, backup drill & verifikasi API terautentikasi) + Farros (konten awal & Google OAuth live) | **Lulus `WBS 7.2`**: Web `/`, `/jeda`, `/privasi`, `/ketentuan`, `/fitur`, `/brand/pulih-mark-inverse.png` `200`, `/register` (`Username` 3 kecocokan), `/circles` & `/lapor` `404`; API publik `/health` `200 ok`, `/education/categories` `200` (`92 ms`), `/education/articles` `200` (`7` artikel editorial dual-review `D-023`), `/docs` `404`, `/me` tanpa token `401`; **API terautentikasi** (akun uji sintetis produksi tanpa menyimpan kredensial di repo): `GET /api/v1/me` `200` (`365 ms`, `ACTIVE`, `USER`, `Asia/Jakarta`), `/me/consents` `200`, `/dashboard` `200`, `/karya/jobs` `200` (`2` pekerjaan Sandbox `demoOnly=true` & `SANDBOX_FUNDED`); Google OAuth live produksi lulus (Issue #35 ditutup, `D-034` tuntas); `VPS_HEALTH_OK` (RAM `29%`, disk `32%`, 5 kontainer `running`/`healthy`); `PROD_MONITOR_ENABLED=true` + `uptime-monitor.yml` run `48045035073` `success`; `RESTORE_DRILL_OK` `pulih-production` (`41/41` tabel, `83/83` baris, `sha256_match=true`, `community_write_enabled=f`, total `10 dtk` vs RTO `7200 dtk`). |
 | 2026-12-08 22:45 WIB | `8de4409` (PR #85 + PR #87) | `ghcr.io/elnathz/pulih-api@sha256:78ee2a1aeb7e4f0b9cbfa98d3a61b7dea30b2415f64ea82d4f32517f036a6e84` | `ghcr.io/elnathz/pulih-web@sha256:0c3402042d6c8000240db91bd7e83956947556edd5e3ecfa061e66cdd1731605` | Satria (deploy digest + aktivasi Caddy hardening) + Iqbal (smoke E2E `WBS 7.3` & walkthrough `WBS 7.6`) | **Lulus `WBS 7.3` & `WBS 7.6`**: Header keamanan Caddy aktif (`X-Frame-Options: DENY`, `Permissions-Policy`, `-X-Powered-By`, `-Server` via `infra/caddy/Caddyfile` PR #87); `VPS_HEALTH_OK` (RAM `28%`, disk `34%`, 5 kontainer `healthy`); `39/39` E2E produksi lulus (`docs/release/wbs-7-3-production-smoke.md`) dan uji tamu Incognito `WBS 7.6` lulus (`docs/release/wbs-7-6-readme-walkthrough.md`). |
-| *(Menunggu 14 Des 2026)* | *Rilis gabungan `main`* | *(diisi saat deploy)* | *(diisi saat deploy)* | Satria + Farros + Iqbal | *Belum dieksekusi: menunggu batas keras 14 Des 23.59 WIB, backup drill final `57/57` tabel, dan perpanjangan VPS DEPA sebelum 20 Des.* |
+| *(Menunggu 14 Des 2026)* | *Rilis gabungan `main`* | *(diisi saat deploy)* | *(diisi saat deploy)* | Satria + Farros + Iqbal | *Belum dieksekusi: menunggu gerbang QA (`#121`/`#122`/`#96`/`#107`) & persetujuan Farros di Issue #123, migrasi `21` / `58` tabel (`D-039`), dan backup drill final `58/58` tabel.* |
 
 Catatan temuan operasional yang langsung dibereskan saat cutover 8 Desember 2026:
 1. Spasi di ujung baris `DATABASE_URL` (`sslmode=require `) sempat memicu `500 INTERNAL_ERROR` pada pembacaan DB pertama (`/education/categories`); dibersihkan dengan `sed -i "s/[[:space:]]*$//"` + recreate `pulih-api-1` dan langsung kembali `200` dalam `92 ms`.
