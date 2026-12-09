@@ -5,6 +5,15 @@ Hanya Iqbal dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 
 
 Terakhir diperbarui: 9 Des 2026 (malam)
 
+## 9 Des 2026 (malam, lanjutan) - Issue #70 cover artikel edukasi
+
+PR kecil terpisah setelah PR #104 (aset Satria) merged `c7acdaa`. Tanpa migrasi, tanpa endpoint baru, tanpa env baru, tanpa dependensi baru.
+
+- `apps/web/src/features/education/article-card.tsx`: `ARTICLE_COVERS` memetakan tujuh slug seed 1-ke-1 ke `/illustrations/edukasi-*.webp` sesuai `docs/design/ASSETS.md`. Tidak ada fallback berbasis kategori; slug di luar daftar tetap memakai cover token (lingkaran `napas`) sebagai netral.
+- `ArticleCover` sekarang menerima `slug` + `sizes` dan merender `<Image fill alt="" sizes={...} className="object-cover">` di atas gradien token. `alt=""` karena gambar dekoratif di samping judul kartu (tidak menduplikasi heading untuk pembaca layar). `sizes` disesuaikan grid: featured `(min-width: 768px) 42vw, 100vw`; kartu reguler `(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw`.
+- Tes baru `article-card.spec.tsx`: slug `menghadapi-kekambuhan-tanpa-rasa-bersalah` merender `img` dengan `src` berisi `edukasi-menghadapi-kekambuhan.webp`; slug di luar daftar tidak merender `img` sama sekali.
+- Catatan: `next.config.ts` tidak perlu `images.remotePatterns` karena semua aset lokal di `public/`. Build tetap `output: "standalone"`.
+
 ## 9 Des 2026 (malam) - Issue #100 sidebar *sticky* dan Issue #101 navigasi lintas workspace
 
 Dua PR kecil terpisah, keduanya tanpa migrasi, tanpa endpoint baru, tanpa env baru, tanpa dependensi baru.
