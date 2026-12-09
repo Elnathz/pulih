@@ -16,6 +16,7 @@ import type {
 } from '../../generated/prisma/enums.js';
 import { TooManyRequestsException } from '../../common/api-exception.filter.js';
 import { PrismaService } from '../database/prisma.service.js';
+import { emitNeutralNotification } from '../notifications/notifications-rules.js';
 import {
   MESSAGE_RATE_LIMIT_MAX,
   MESSAGE_RATE_LIMIT_WINDOW_MS,
@@ -516,16 +517,20 @@ export class MessagingService {
           select: {
             id: true,
             kind: true,
+            assignmentId: true,
             status: true,
-            assignment: { select: { status: true } },
+            assignment: { select: { status: true, workerId: true } },
             appointment: { select: { status: true } },
             members: {
-              where: { userId: actor.profileId, revokedAt: null },
+              where: { revokedAt: null },
               select: { userId: true },
             },
           },
         });
-        if (!conversation || conversation.members.length === 0) {
+        if (
+          !conversation ||
+          !conversation.members.some((m) => m.userId === actor.profileId)
+        ) {
           throw new NotFoundException();
         }
 
@@ -629,6 +634,22 @@ export class MessagingService {
             occurredAt: now,
           },
         });
+        for (const member of conversation.members) {
+          if (member.userId === actor.profileId) continue;
+          const actionHref =
+            conversation.kind === 'JOB' && conversation.assignmentId
+              ? member.userId === conversation.assignment?.workerId
+                ? `/karya/saya/${conversation.assignmentId}`
+                : '/partner'
+              : '/konsultasi';
+          await emitNeutralNotification(tx, {
+            recipientId: member.userId,
+            type: 'MESSAGE_RECEIVED',
+            entityId: conversationId,
+            actionHref,
+            now,
+          });
+        }
         return toMessageDto(created, actor.profileId);
       }),
     );

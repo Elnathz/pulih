@@ -691,8 +691,9 @@ Path relatif terhadap `/api/v1`.
 | GET /reports/:id | Pemilik, Moderator/Admin, atau Guest via header `X-Report-Token` | Status, riwayat status, `safeSummary` non-klik, dan `officialChannel` sesuai cakupan tanpa membuka pelapor lain. Brute force token Guest dibatasi `(IP + reportId)` 10/15 menit & IP 30/15 menit (`429` + `Retry-After`), ID tidak ada atau token salah sama-sama `404` |
 | GET /moderation/gambling-reports | Moderator atau Admin | Antrean laporan judol filter `status?`, cursor pagination maks 50; menyertakan `duplicateCount` internal berbasis `target_hash` tanpa membuka identitas/isi pelapor lain |
 | POST /moderation/gambling-reports/:id/transition | Moderator atau Admin | Header `Idempotency-Key` UUID; body `revision`, `toStatus`, `reasonCode`, `forwardingChannel?`, `officialReference?` (wajib non-kosong pada `FORWARDED`/`EXTERNAL_UPDATE`). Tolak self-moderation (`403`), konflik revisi (`409`), dan transisi ilegal (`422`) |
-| GET /notifications | Auth | Daftar milik sendiri |
-| POST /notifications/:id/read | Pemilik | Idempotent |
+| GET /notifications | Auth | Daftar notifikasi privat netral milik sendiri (urutan `(createdAt DESC, id DESC)`, maks 50, filter `unreadOnly?`, `meta: { unreadCount, hasMore, nextCursor? }`, tanpa isi sensitif, `WBS 5.5`, `no-store`) |
+| POST /notifications/:id/read | Pemilik | Menandai satu notifikasi sebagai terbaca secara idempoten (`404` bila milik pengguna lain atau tidak ada, `WBS 5.5`) |
+| POST /notifications/read-all | Auth | Menandai seluruh notifikasi belum terbaca milik sendiri sekaligus secara idempoten (`WBS 5.5`) |
 | GET /admin/flags | Admin | Daftar |
 | PATCH /admin/flags/:key | Admin | Audit dan gerbang |
 

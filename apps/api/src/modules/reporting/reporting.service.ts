@@ -16,6 +16,7 @@ import { TooManyRequestsException } from '../../common/api-exception.filter.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { extensionMatchesMime } from '../karya/karya-rules.js';
 import { StorageService } from '../karya/storage.service.js';
+import { emitNeutralNotification } from '../notifications/notifications-rules.js';
 import {
   NON_REWARD_NOTICE,
   assertNoRawHtml,
@@ -941,6 +942,8 @@ export class ReportingService {
         },
       });
 
+      const now = new Date();
+
       await tx.idempotencyKey.create({
         data: {
           userId: moderator.profileId,
@@ -949,7 +952,7 @@ export class ReportingService {
           requestHash,
           resourceId: reportId,
           resultStatus: 200,
-          expiresAt: new Date(Date.now() + IDEMPOTENCY_TTL_MS),
+          expiresAt: new Date(now.getTime() + IDEMPOTENCY_TTL_MS),
         },
       });
 
@@ -961,7 +964,7 @@ export class ReportingService {
           entityType: 'gambling_report',
           entityId: reportId,
           requestId: moderator.requestId,
-          occurredAt: new Date(),
+          occurredAt: now,
           metadata: {
             fromStatus: current.status,
             toStatus: input.toStatus,
@@ -971,6 +974,16 @@ export class ReportingService {
           },
         },
       });
+
+      if (current.reporterId) {
+        await emitNeutralNotification(tx, {
+          recipientId: current.reporterId,
+          type: 'REPORT_STATUS_UPDATED',
+          entityId: reportId,
+          actionHref: '/laporan-saya',
+          now,
+        });
+      }
 
       return (await tx.gamblingReport.findUnique({
         where: { id: reportId },

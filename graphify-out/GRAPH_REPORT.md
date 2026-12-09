@@ -1,17 +1,17 @@
-# Graph Report - lepas  (2026-12-09)
+# Graph Report - lepas  (2026-12-10)
 
 ## Corpus Check
-- 569 files · ~375,273 words
+- 593 files · ~395,841 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 21 file(s) not represented in the graph (top: (none) 11, .example 5, .csv 2)
 
 ## Summary
-- 4985 nodes · 14531 edges · 243 communities (181 shown, 62 thin omitted)
-- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 394 edges (avg confidence: 0.86)
+- 5261 nodes · 15379 edges · 256 communities (192 shown, 64 thin omitted)
+- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 432 edges (avg confidence: 0.86)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `d398e0d4`
+- Built from commit: `09054a56`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -19,7 +19,7 @@
 - intervention.service.ts
 - web/package.json
 - 20261129110000_initial_foundation/migration.sql
-- Product invariants (non-negotiable)
+- CI/CD release checklist and rollback
 - API TypeScript Config
 - Root Workspace Manifest
 - API Scripts
@@ -31,7 +31,7 @@
 - devDependencies
 - Design Brief and Invariants
 - API Package Metadata
-- partner-workspace.tsx
+- Badge
 - Decision log (docs/decisions.md)
 - pnpm Build Allowlist
 - api/package.json
@@ -41,9 +41,9 @@
 - Nest CLI Config
 - Shared Contract Types
 - Definition of Done and Handoff
-- CI/CD release checklist and rollback
+- Design system rules (tone, WCAG AA, undecided palette and fonts)
 - Prisma Configuration
-- auth.decorators.ts
+- @nestjs/swagger
 - ModuleShellPage
 - D-013 private schema and development database integration tests
 - users.controller.ts
@@ -71,7 +71,7 @@
 - moderation.service.ts
 - WBS 1.8: Autentikasi, otorisasi, dan consent
 - scripts
-- recovery.service.ts
+- finance-crypto.ts
 - recovery/constants.ts
 - WBS 1.7: Fondasi database
 - Badge
@@ -86,7 +86,7 @@
 - app.setup.ts
 - 2. Paket Fixture Data Sintetis Siap Pakai
 - edukasi/page.tsx
-- ref_node_crypto
+- education.service.ts
 - Nyala migration and smoke on Supabase dev; real JWT and web integration pending
 - ApiBearerAuth
 - dashboard.dto.ts
@@ -99,7 +99,7 @@
 - HttpCode
 - Post
 - with
-- cn
+- app-shell.tsx
 - index.ts
 - @nestjs/swagger
 - reporting.controller.ts
@@ -116,12 +116,12 @@
 - Root README (Pulih)
 - with
 - build-and-smoke
-- auth-routes.spec.tsx
+- messaging.service.ts
 - Handoff: Farros (Project Lead, Backend)
 - karya.dto.ts
 - karya.service.ts
 - Button
-- karya/constants.ts
+- consultation.service.ts
 - admin/constants.ts
 - Roles
 - caddy
@@ -159,7 +159,7 @@
 - 20261201013000_intervention_jeda/migration.sql
 - depends_on
 - environment
-- assignment-detail.tsx
+- index.ts
 - Onboarding and Education Implementation Plan
 - WBS 2.3 Nyala Backend Implementation Plan
 - release-api.yml
@@ -188,25 +188,25 @@
 - KaryaController
 - 20261203150000_karya_foundation/migration.sql
 - 20261203090000_moderation_actions/migration.sql
-- PartnerWorkspace
+- ConsultationController
 - setSupabaseDouble
 - ReportingService
-- class-validator
+- recovery.service.ts
 - Alert
 - FinanceController
 - 20261203173000_karya_submissions_disputes/migration.sql
 - finance.service.ts
-- use-session.spec.tsx
-- finance.service.ts
+- consultation.controller.ts
+- finance-rules.ts
 - FinanceService
 - .transition
 - deploy-staging
 - deploy-staging
-- upload.ts
+- ConsultationService
 - 20261203163000_karya_assignments/migration.sql
 - networks
 - environment
-- consent-panel.tsx
+- cn
 - deploy-staging.sh
 - test-deploy-staging.sh
 - formatIdr
@@ -220,7 +220,7 @@
 - @nestjs/swagger
 - .save
 - Laporan Design QA (WBS 4.11), UAT Lintas Peran, Triase Bug, dan Release Checklist (WBS 6.3)
-- .createSession
+- 20261209173000_d038_consultation_and_messaging/migration.sql
 - load-test-p0.mjs
 - partner-workspace.spec.tsx
 - ref_vitest
@@ -230,7 +230,7 @@
 - DashboardService
 - consent-panel.spec.tsx
 - legal-routes.spec.tsx
-- DashboardController
+- (public)/page.tsx
 - Token Desain Pulih
 - Checklist Kesiapan Produksi, Review Migrasi, dan Scope Freeze (WBS 7.1)
 - [slug]/page.tsx
@@ -238,8 +238,8 @@
 - backup-and-restore-drill.sh
 - ProtectedTestController
 - getSupabaseBrowserClient
-- CreateInterventionSessionDto
-- assignment-api.ts
+- 20261203050000_community_foundation/migration.sql
+- .list
 - @nestjs/common
 - main.ts
 - test-backup-and-restore-drill.sh
@@ -247,37 +247,50 @@
 - Aset Visual Pulih
 - partner-workspace.spec.tsx
 - eslint.config.mjs
-- nyala-workspace.spec.tsx
+- reporting-api.spec.tsx
+- navigation.ts
 - 20261209090000_reporting_lapor_judol/migration.sql
+- finance/schema.ts
+- help-directory.tsx
+- consultation-rules.ts
 - WBS 7.3 — Laporan Smoke Produksi Frontend
 - WBS 7.6 — Walkthrough README sebagai pembaca luar
 - 20261209140000_d036_payday_and_progressive_benefits/migration.sql
 - app/layout.tsx
-- Audit Copy Non-Klinis, Instrumen Skrining, Bantuan Resmi, dan Privasi (WBS 2.12 / Gate G02)
+- ListNotificationsQueryDto
+- 20261130150000_education_editorial/migration.sql
+- "pulih_private"."posts"
+- 20261201001500_recovery_checkins/migration.sql
+- article-panel.spec.tsx
+- pulih_private.notifications
+- Rancangan WBS 4.7 (4.7.1) — F05 Keuangan: Ledger Transaksi IDR, Ownership, dan Summary
+- payday-panel.spec.tsx
+- "pulih_private"."idempotency_keys"
+- report-workspace.spec.tsx
 
 ## God Nodes (most connected - your core abstractions)
 1. `Button` - 191 edges
-2. `@nestjs/common` - 121 edges
+2. `@nestjs/common` - 139 edges
 3. `react` - 108 edges
 4. `Badge()` - 102 edges
-5. `next` - 87 edges
-6. `cn()` - 87 edges
-7. `LoadingState()` - 78 edges
-8. `lucide-react` - 71 edges
-9. `ErrorState()` - 71 edges
-10. `Roles()` - 70 edges
+5. `Roles()` - 90 edges
+6. `next` - 87 edges
+7. `cn()` - 87 edges
+8. `LoadingState()` - 78 edges
+9. `PrismaService` - 74 edges
+10. `lucide-react` - 71 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Tahap A untuk WBS 2.8` --references--> `AppModule`  [INFERRED]
   docs/superpowers/specs/2026-12-01-wbs-2-7-screening-design.md → apps/api/src/app.module.ts
-- `2. Inventaris dan Hasil Audit Copy Aktual di `develop`` --references--> `evaluateKaryaEligibility()`  [INFERRED]
-  docs/design/copy-and-referral-review.md → apps/api/src/modules/intervention/intervention-rules.ts
+- `Tahap B setelah G02` --references--> `ConsentService`  [INFERRED]
+  docs/superpowers/specs/2026-12-01-wbs-2-7-screening-design.md → apps/api/src/modules/consent/consent.service.ts
+- `1. Tujuan dan Batas Invarian Produk` --references--> `FinanceModule`  [INFERRED]
+  docs/superpowers/specs/2026-12-04-wbs-4-8-finance-debts-goals-design.md → apps/api/src/modules/finance/finance.module.ts
 - `Tujuan dan batas` --references--> `DashboardService`  [INFERRED]
   docs/superpowers/specs/2026-12-02-wbs-2-9-dashboard-design.md → apps/api/src/modules/recovery/dashboard.service.ts
-- `3. Matriks rute tamu (GET anonim, redirect manual)` --references--> `loginRedirectUrl()`  [INFERRED]
-  docs/release/wbs-7-3-production-smoke.md → apps/web/src/middleware.ts
-- `Cakupan WBS 4.2 (Deliverable 4.2.1)` --references--> `SlotUnavailableException`  [INFERRED]
-  docs/superpowers/specs/2026-12-03-wbs-4-2-karya-claim-design.md → apps/api/src/common/api-exception.filter.ts
+- `2. E2E Playwright suite penuh lawan produksi` --references--> `hasE2ECredentials()`  [INFERRED]
+  docs/release/wbs-7-3-production-smoke.md → apps/web/e2e/helpers.ts
 
 ## Import Cycles
 - None detected.
@@ -289,23 +302,23 @@
 - **Design to implementation to release handoff chain** — docs_ui_ux_brief_handoff_flow, docs_setup_design_handoff, docs_ui_ux_brief_design_qa, agents_review_matrix [INFERRED 0.85]
 - **Web App competition requirements (rulebooks, submission, judging, restrictions)** — docs_rulebook_general_rulebook, docs_rulebook_webapp_rulebook, docs_rulebook_webapp_submission_requirements, docs_rulebook_webapp_judging_criteria, docs_rulebook_webapp_work_restrictions [INFERRED 0.85]
 
-## Communities (243 total, 62 thin omitted)
+## Communities (256 total, 64 thin omitted)
 
 ### Community 0 - "intervention.service.ts"
-Cohesion: 0.17
-Nodes (19): InterventionTrigger, asString(), buildCrisisReferral(), decodeSessionCursor(), encodeSessionCursor(), evaluateDistressState(), evaluateKaryaEligibility(), interventionDisclaimer (+11 more)
+Cohesion: 0.05
+Nodes (39): InterventionController, subject(), CreateInterventionSessionDto, CrisisReferralDto, InterventionSessionDto, InterventionSessionEnvelopeDto, InterventionSessionsListEnvelopeDto, InterventionSessionsMetaDto (+31 more)
 
 ### Community 1 - "web/package.json"
 Cohesion: 0.09
 Nodes (28): devDependencies, jsdom@^31.0.1, tailwindcss@4.3.3, @tailwindcss/turbopack@4.3.3, @testing-library/dom@^10.4.2, @testing-library/react@^16.3.3, @types/node@^20, @types/react@^19 (+20 more)
 
 ### Community 2 - "20261129110000_initial_foundation/migration.sql"
-Cohesion: 0.05
-Nodes (52): audit_logs_actor_id_idx, audit_logs_entity_type_entity_id_occurred_at_idx, consents_user_id_purpose_granted_at_idx, profiles_auth_user_id_key, profiles_username_lower_key, "pulih_private"."audit_logs", "pulih_private"."consents", "pulih_private"."profiles" (+44 more)
+Cohesion: 0.22
+Nodes (13): audit_logs_actor_id_idx, audit_logs_entity_type_entity_id_occurred_at_idx, consents_user_id_purpose_granted_at_idx, profiles_auth_user_id_key, profiles_username_lower_key, "pulih_private"."audit_logs", "pulih_private"."consents", "pulih_private"."profiles" (+5 more)
 
-### Community 3 - "Product invariants (non-negotiable)"
-Cohesion: 0.07
-Nodes (30): Backend standards (NestJS, Prisma, Supabase), Common pnpm commands and Vitest/ESM rule, TECHCOMFEST 2027 rules affecting work, Frontend standards (Next.js, accessibility, tokens, mock data), Milestones M1-M5 and release gates, Module map F00-F14 to NestJS modules, routes, tables, Optional tools: rtk and graphify, Pulih product context (five pillars, Recovery-to-Opportunity) (+22 more)
+### Community 3 - "CI/CD release checklist and rollback"
+Cohesion: 0.09
+Nodes (22): Backend standards (NestJS, Prisma, Supabase), Definition of Ready and Definition of Done, Milestones M1-M5 and release gates, Optional tools: rtk and graphify, Security and privacy rules, Per-task workflow (understand, check, propose, wait, implement, test, report), Plan, report, and cross-role request templates, Testing strategy and critical test cases (+14 more)
 
 ### Community 4 - "API TypeScript Config"
 Cohesion: 0.07
@@ -332,7 +345,7 @@ Cohesion: 0.20
 Nodes (4): HealthController, HealthModule, HealthService, HealthStatus
 
 ### Community 10 - "reporting.service.ts"
-Cohesion: 0.10
+Cohesion: 0.11
 Nodes (34): GamblingReportSummaryItemDto, ALLOWED_TRANSITIONS, assertNoRawHtml(), buildSafeSummary(), canTransitionReportStatus(), computeTargetHash(), decryptReportField(), defangPlainTextUrls() (+26 more)
 
 ### Community 11 - "devDependencies"
@@ -351,21 +364,21 @@ Nodes (16): description, devDependencies, typescript@^6.0.2, vitest@^4.1.2, expo
 Cohesion: 0.12
 Nodes (14): exclude, extends, compilerOptions, declaration, isolatedModules, module, moduleResolution, outDir (+6 more)
 
-### Community 15 - "partner-workspace.tsx"
-Cohesion: 0.15
-Nodes (29): metadata, PartnerPage(), jobStatusLabel(), KaryaReasonCode, PartnerProfile, partnerStatusLabel(), reasonLabel(), accessToken() (+21 more)
+### Community 15 - "Badge"
+Cohesion: 0.03
+Nodes (172): metadata, PartnerPage(), instant, JobDetailPage(), JobDetailPageProps, metadata, AssignmentDetailPage(), AssignmentDetailPageProps (+164 more)
 
 ### Community 16 - "Decision log (docs/decisions.md)"
 Cohesion: 0.09
 Nodes (21): Decision log (docs/decisions.md), D-002 to D-005 (GitHub identities, oxlint any=warn, F06 alignment, T07 test), WBS 1.7 database foundation and WBS 1.8 JWT auth and consent, WBS 1.5 monorepo scaffold (PR #3 and CI, 1.5 completed), CI GitHub Actions (WBS 1.12) needed for Linux verification, D-027 moves web from Vercel to standalone VPS hosting, Design tokens and Figma deliverables await team approval, Domain and HTTPS/WSS checks pending (+13 more)
 
 ### Community 17 - "pnpm Build Allowlist"
-Cohesion: 0.12
-Nodes (17): dependencies, class-validator@^0.15.1, @nestjs/common@^12.0.1, @nestjs/platform-express@^12.0.1, @nestjs/swagger@^12.1.3, @prisma/adapter-pg@^7.10.1, @prisma/client@^7.10.1, @pulih/contracts@workspace:* (+9 more)
+Cohesion: 0.11
+Nodes (18): dependencies, class-validator@^0.15.1, @nestjs/common@^12.0.1, @nestjs/core@^12.0.1, @nestjs/platform-express@^12.0.1, @nestjs/swagger@^12.1.3, @prisma/adapter-pg@^7.10.1, @prisma/client@^7.10.1 (+10 more)
 
 ### Community 18 - "api/package.json"
-Cohesion: 0.09
-Nodes (41): 90-second demo and submission plan, F01 P0 Pulih articles and attributed original external summaries, F01 P1 verified-user article submissions after moderation readiness, F01 independent reviewer and professional review for clinical guidance, F01 Kenali Judol (education and calculator), F02 Ruang Cerita (text-only community feed), F03 Nyala (check-in, streaks, milestones), F04 Karya (paid work from verified partners) (+33 more)
+Cohesion: 0.10
+Nodes (39): 90-second demo and submission plan, F01 P0 Pulih articles and attributed original external summaries, F01 P1 verified-user article submissions after moderation readiness, F01 independent reviewer and professional review for clinical guidance, F01 Kenali Judol (education and calculator), F02 Ruang Cerita (text-only community feed), F03 Nyala (check-in, streaks, milestones), F04 Karya (paid work from verified partners) (+31 more)
 
 ### Community 19 - "steps"
 Cohesion: 0.06
@@ -373,11 +386,11 @@ Nodes (30): concurrency, cancel-in-progress, group, if, name, runs-on, steps, ti
 
 ### Community 20 - "community.service.ts"
 Cohesion: 0.05
-Nodes (55): CommunityWriteDisabledException, TooManyRequestsException, actorOf(), CommunityController, CommunityRequest, requireIdempotencyKey(), BlockItemDto, BlockListEnvelopeDto (+47 more)
+Nodes (56): CommunityWriteDisabledException, TooManyRequestsException, actor, actorOf(), CommunityController, CommunityRequest, requireIdempotencyKey(), BlockItemDto (+48 more)
 
 ### Community 21 - "DevOps and Release"
 Cohesion: 0.13
-Nodes (16): applyRevision(), auditTransition(), category, categoryId(), contentTextFields, editable(), editorDetail, EditorialRow (+8 more)
+Nodes (17): applyRevision(), auditTransition(), category, categoryId(), contentTextFields, editable(), editorDetail, EditorialActor (+9 more)
 
 ### Community 22 - "Nest CLI Config"
 Cohesion: 0.22
@@ -391,17 +404,17 @@ Nodes (7): env, node, ignorePatterns, rules, typescript/no-explicit-any, typescr
 Cohesion: 0.27
 Nodes (11): AuditLog model, CheckinTrigger enum for predefined triggers, Consent model, DailyCheckin model with unique user and local date, PostgreSQL datasource, GamblingStatus enum NO YES SKIP, Profile model, ProfileStatus enum (+3 more)
 
-### Community 25 - "CI/CD release checklist and rollback"
-Cohesion: 0.13
-Nodes (16): Branch strategy (dev-eln/dev-iqbal/dev-satria to develop to main), Commit rules (atomic, no AI attribution), Definition of Ready and Definition of Done, Pull request rules and description contents, Definition of Done and CI pipeline, Daily development and local addresses, Staged design handoff schedule and rules, Docker multi-stage image, compose, and Caddy reverse proxy (+8 more)
+### Community 25 - "Design system rules (tone, WCAG AA, undecided palette and fonts)"
+Cohesion: 0.16
+Nodes (12): Branch strategy (dev-eln/dev-iqbal/dev-satria to develop to main), Commit rules (atomic, no AI attribution), TECHCOMFEST 2027 rules affecting work, Pull request rules and description contents, Daily development and local addresses, Git flow (work branch, PR to develop, merge commit), Competition rules affecting design (25% UI/UX, no templates), Component list, variants, and screen states (+4 more)
 
 ### Community 26 - "Prisma Configuration"
 Cohesion: 0.33
 Nodes (5): collection, compilerOptions, deleteOutDir, $schema, sourceRoot
 
-### Community 27 - "auth.decorators.ts"
-Cohesion: 0.08
-Nodes (20): @nestjs/core@^12.0.1, ALLOW_CONSENT_SETUP, ALLOW_UNINITIALIZED, AllowConsentSetup(), AllowUninitialized(), OPTIONAL_AUTH, Public(), PUBLIC_ROUTE (+12 more)
+### Community 27 - "@nestjs/swagger"
+Cohesion: 0.07
+Nodes (35): ALLOW_CONSENT_SETUP, ALLOW_UNINITIALIZED, AllowConsentSetup(), AllowUninitialized(), OPTIONAL_AUTH, Public(), PUBLIC_ROUTE, REPORT_PROFILE_SETUP_REQUIRED (+27 more)
 
 ### Community 28 - "ModuleShellPage"
 Cohesion: 0.33
@@ -409,27 +422,27 @@ Nodes (6): ProfessionalPage(), KonsultasiPage(), NotifikasiPage(), RecoveryPlanP
 
 ### Community 30 - "users.controller.ts"
 Cohesion: 0.05
-Nodes (29): UsernameTakenException, ReportProfileSetupRequired(), AuthenticatedProfileRow, BootstrapProfileDto, metadata, pipe, valid, ProfileEnvelopeDto (+21 more)
+Nodes (21): UsernameTakenException, BootstrapProfileDto, metadata, pipe, valid, metadata, pipe, UpdateProfileDto (+13 more)
 
 ### Community 31 - "RecordConsentDto"
-Cohesion: 0.14
-Nodes (13): ArchiveArticleDto, ArticlePageQuery, ArticleRevisionDto, ArticleSlugDto, ArticleSourceDto, CreateArticleDto, EditorialArticleQuery, PublicArticleQuery (+5 more)
+Cohesion: 0.15
+Nodes (12): ArchiveArticleDto, ArticlePageQuery, ArticleRevisionDto, ArticleSlugDto, ArticleSourceDto, CreateArticleDto, EditorialArticleQuery, PublicArticleQuery (+4 more)
 
 ### Community 32 - "auth-runtime.ts"
 Cohesion: 0.06
-Nodes (22): jose@^6.2.18, ProfileSetupRequiredException, AuthConfig, readAuthConfig(), valid, AuthRuntime, readEmailVerifierCacheTtlMs(), EmailVerifier (+14 more)
+Nodes (24): jose@^6.2.18, ProfileSetupRequiredException, AuthConfig, readAuthConfig(), valid, AuthGuard, setup(), AuthRuntime (+16 more)
 
 ### Community 33 - "Pulih Product Requirements Document v1.2"
-Cohesion: 0.15
-Nodes (15): AduanKonten and CekRekening official channels, Brand identity and asset specs, TECHCOMFEST 2027 competition fit and rules, Design direction (warm calm editorial), Design token rules (WCAG AA, light theme first), PRD references R1 to R15, F08 Lapor Judol (gambling reporting), Figma handoff packages and Design Ready/Done (+7 more)
+Cohesion: 0.12
+Nodes (21): Pulih Product Requirements Document v1.2, Actors and persona Andi, Brand identity and asset specs, TECHCOMFEST 2027 competition fit and rules, Design direction (warm calm editorial), Design token rules (WCAG AA, light theme first), PRD references R1 to R15, Figma handoff packages and Design Ready/Done (+13 more)
 
 ### Community 34 - "jeda-save-panel.tsx"
-Cohesion: 0.08
-Nodes (48): JedaPage(), metadata, LEVELS, UrgeLevelPicker(), UrgeLevelPickerProps, ConsentMutationInput, SessionStatus, buildStaticCrisisReferral() (+40 more)
+Cohesion: 0.09
+Nodes (45): JedaPage(), metadata, UrgeLevelPicker(), SessionStatus, buildStaticCrisisReferral(), computeHighDistress(), CreateInterventionSessionPayload, CrisisReferral (+37 more)
 
 ### Community 36 - "consent.controller.ts"
-Cohesion: 0.09
-Nodes (36): F00 Akun dan privasi (foundation), Non-functional requirements NFR-01 to NFR-10, Audit log and consent records, Authentication flow (Supabase JWT verified in NestJS), Professional booking service, Database schema and ERD, Deployment infrastructure: DEPA hosts web and API behind Caddy, GHCR images (D-027), Application-level envelope encryption (+28 more)
+Cohesion: 0.08
+Nodes (41): AduanKonten and CekRekening official channels, F00 Akun dan privasi (foundation), F08 Lapor Judol (gambling reporting), Non-functional requirements NFR-01 to NFR-10, Audit log and consent records, Authentication flow (Supabase JWT verified in NestJS), Professional booking service, Database schema and ERD (+33 more)
 
 ### Community 37 - "components.json"
 Cohesion: 0.11
@@ -437,11 +450,11 @@ Nodes (17): aliases, components, hooks, lib, ui, utils, iconLibrary, rsc (+9 mor
 
 ### Community 38 - "dependencies"
 Cohesion: 0.08
-Nodes (25): dependencies, class-variance-authority@^0.7.1, clsx@^2.1.1, @hookform/resolvers@^7.0.9, lucide-react@^1.83.0, next@16.4.6, @pulih/contracts@workspace:*, @radix-ui/react-dialog@^1.3.1 (+17 more)
+Nodes (24): dependencies, class-variance-authority@^0.7.1, clsx@^2.1.1, @hookform/resolvers@^7.0.9, lucide-react@^1.83.0, next@16.4.6, @pulih/contracts@workspace:*, @radix-ui/react-dialog@^1.3.1 (+16 more)
 
 ### Community 47 - "karya-api.ts"
-Cohesion: 0.14
-Nodes (26): JOB_PAGE_SIZE, KaryaSkill, SELF_DECLARED_SKILL_LEVELS, UpsertUserSkillInput, USER_SKILL_SOURCE_LABELS, UserSkill, JobFiltersProps, accessToken() (+18 more)
+Cohesion: 0.10
+Nodes (29): KaryaPage(), metadata, JOB_PAGE_SIZE, KaryaSkill, SELF_DECLARED_SKILL_LEVELS, UpsertUserSkillInput, USER_SKILL_SOURCE_LABELS, UserSkill (+21 more)
 
 ### Community 50 - "route.ts"
 Cohesion: 0.12
@@ -451,9 +464,13 @@ Nodes (25): ALLOWED_OTP_TYPES, applyCookies(), CallbackClientFactory, CallbackPa
 Cohesion: 0.18
 Nodes (10): 1. Kontrak dan konfigurasi, 2. Verifikasi JWT dan identitas, 3. Profil, role, dan ownership, 4. Consent dan audit, 5. Verifikasi dan handoff, Batas global, Fokus review, Keputusan untuk ditinjau (+2 more)
 
+### Community 54 - "Roles"
+Cohesion: 0.17
+Nodes (3): PublishArticleDto, editorialActor(), EditorialController
+
 ### Community 55 - "moderation.service.ts"
 Cohesion: 0.05
-Nodes (45): communityRequestHash(), actorOf(), ModerationController, ModerationRequest, requireIdempotencyKey(), CommunityWriteFlagDto, CommunityWriteFlagEnvelopeDto, CreateSanctionDto (+37 more)
+Nodes (44): communityRequestHash(), actorOf(), ModerationController, requireIdempotencyKey(), CommunityWriteFlagDto, CommunityWriteFlagEnvelopeDto, CreateSanctionDto, DismissReportDto (+36 more)
 
 ### Community 56 - "WBS 1.8: Autentikasi, otorisasi, dan consent"
 Cohesion: 0.25
@@ -463,33 +480,33 @@ Nodes (7): Identitas dan akses, Kontrak API, Pendekatan verifikasi, Riwayat cons
 Cohesion: 0.25
 Nodes (8): scripts, build, dev, lint, start, test, test:e2e, typecheck
 
-### Community 58 - "recovery.service.ts"
-Cohesion: 0.12
-Nodes (21): actor, computePaydayProgress(), computePaydayWindow(), MAX_PAYDAY_ITEMS, PAYDAY_DISCLAIMER, PaydayProgressComputed, PaydayProgressItemInput, PaydayWindowComputed (+13 more)
+### Community 58 - "finance-crypto.ts"
+Cohesion: 0.14
+Nodes (22): activeKey(), decryptDebtCreditorAlias(), decryptFinanceNote(), decryptPaydayNote(), decryptScoped(), encryptDebtCreditorAlias(), encryptPaydayNote(), encryptScoped() (+14 more)
 
 ### Community 59 - "recovery/constants.ts"
-Cohesion: 0.09
-Nodes (43): zod@^4.6.7, CheckInPage(), metadata, CheckinFormProps, describeSaveError(), CHECKIN_TRIGGER_OPTIONS, CheckinEntry, CheckinSaveResponse (+35 more)
+Cohesion: 0.10
+Nodes (36): zod@^4.6.7, CheckinFormProps, describeSaveError(), CHECKIN_TRIGGER_OPTIONS, CheckinEntry, CheckinSaveResponse, CheckinTrigger, EarnedMilestone (+28 more)
 
 ### Community 60 - "WBS 1.7: Fondasi database"
 Cohesion: 0.33
 Nodes (5): Bukti penerimaan, Data dan keamanan, Pendekatan, Tujuan dan batas, WBS 1.7: Fondasi database
 
 ### Community 61 - "Badge"
-Cohesion: 0.13
-Nodes (47): DashboardPage(), metadata, CrisisReferralCard(), CrisisReferralCardProps, CrisisReferralInfo, UnavailableState(), UnavailableStateProps, Badge() (+39 more)
+Cohesion: 0.12
+Nodes (48): CheckInPage(), metadata, DashboardPage(), metadata, CrisisReferralCard(), CrisisReferralCardProps, CrisisReferralInfo, UnavailableState() (+40 more)
 
 ### Community 62 - "WBS 1.7 Implementation Plan"
 Cohesion: 0.40
 Nodes (4): Batas, Kondisi yang harus diselesaikan, Langkah, WBS 1.7 Implementation Plan
 
 ### Community 63 - "query-keys.ts"
-Cohesion: 0.18
-Nodes (17): ArticleCategoriesEnvelopeDto, ArticleCategoryDto, ArticleDecisionReasonDto, ArticlePageMetaDto, ArticleSummaryDto, EditorialArticleDto, EditorialArticleEnvelopeDto, EditorialArticlesEnvelopeDto (+9 more)
+Cohesion: 0.21
+Nodes (15): ArticleCategoriesEnvelopeDto, ArticleCategoryDto, ArticleDecisionReasonDto, ArticlePageMetaDto, ArticleSummaryDto, EditorialArticleDto, EditorialArticleEnvelopeDto, EditorialArticlesEnvelopeDto (+7 more)
 
 ### Community 64 - "auth/schema.ts"
-Cohesion: 0.10
-Nodes (26): adultConsent, BootstrapProfileInput, bootstrapProfileSchema, CONSENT_PURPOSES, CONSENT_VERSIONS, email, LoginInput, loginSchema (+18 more)
+Cohesion: 0.07
+Nodes (37): ConsentDocument, consentErrorNode(), ConsentEntry, ConsentPanel(), grant(), revoke(), submit(), ConsentPanelProps (+29 more)
 
 ### Community 65 - "F01 DRAFT REVISION_REQUIRED PENDING_REVIEW PUBLISHED ARCHIVED editorial state machine"
 Cohesion: 0.17
@@ -497,27 +514,27 @@ Nodes (12): F01 P1 community editorial submissions with owner privacy, F01 admin
 
 ### Community 70 - "app.setup.ts"
 Cohesion: 0.05
-Nodes (69): AppModule, API_PREFIX, configureApp(), parseCorsOrigins(), validationFields, ApiExceptionFilter, messages, ValidationException (+61 more)
+Nodes (67): AppModule, API_PREFIX, configureApp(), parseCorsOrigins(), validationFields, ApiExceptionFilter, messages, ValidationException (+59 more)
 
 ### Community 71 - "2. Paket Fixture Data Sintetis Siap Pakai"
 Cohesion: 0.10
 Nodes (19): 0. Aturan Emas Data Uji dan Batas Cakupan, 1. Persona dan Akun Uji Sintetis per Peran, 2.1 Edukasi dan Kalkulator Dampak (`F01`), 2.2 Jeda (`F11`) dan Skrining Anonim (`F09`), 2.3 Check-in Harian Nyala (`F03`) dan Dashboard (`F10`), 2.4 Ruang Cerita dan Moderasi (`F02`, `F14`), 2.5 Karya Sandbox (`F04`, Gate G03), 2.6 Keuangan, Utang, Tujuan Dana, dan Guard Impor Karya (`F05`) (+11 more)
 
 ### Community 72 - "edukasi/page.tsx"
-Cohesion: 0.09
-Nodes (33): categories, detail, renderEdukasi(), summary, AnonymousScreeningBanner(), buildHref(), EdukasiPage(), EdukasiPageProps (+25 more)
+Cohesion: 0.13
+Nodes (22): categories, detail, renderEdukasi(), summary, AnonymousScreeningBanner(), buildHref(), EdukasiPage(), EdukasiPageProps (+14 more)
 
-### Community 73 - "ref_node_crypto"
-Cohesion: 0.05
-Nodes (22): pg@^8.23.1, client, roles, ConsentService, active, expected, grantedAt, revokedAt (+14 more)
+### Community 73 - "education.service.ts"
+Cohesion: 0.07
+Nodes (13): pg@^8.23.1, client, roles, ArticleSummaryRow, categoryFields, EducationService, publicSummary(), summaryFields (+5 more)
 
 ### Community 75 - "ApiBearerAuth"
 Cohesion: 0.50
 Nodes (4): Article model, ArticleCategory model, ArticleDecisionReason immutable-by-runtime model, ArticleEditor model
 
 ### Community 76 - "dashboard.dto.ts"
-Cohesion: 0.10
-Nodes (30): DashboardRequest, DashboardActionCode, dashboardActionCodes, DashboardActionDto, DashboardActionSource, dashboardActionSources, DashboardConsultationDto, DashboardDto (+22 more)
+Cohesion: 0.06
+Nodes (30): class-transformer@^0.5.1, DashboardController, DashboardActionCode, dashboardActionCodes, DashboardActionDto, DashboardActionSource, dashboardActionSources, DashboardConsultationDto (+22 more)
 
 ### Community 77 - "api-staging"
 Cohesion: 0.06
@@ -528,8 +545,8 @@ Cohesion: 0.10
 Nodes (20): concurrency, cancel-in-progress, group, PROD_MONITOR_ENABLED, STAGING_MONITOR_ENABLED, jobs, probe, name (+12 more)
 
 ### Community 80 - "report-workspace.tsx"
-Cohesion: 0.05
-Nodes (74): LaporPage(), metadata, LaporStatusPage(), metadata, ALLOWED_REPORT_TRANSITIONS, CreateGamblingReportRequest, CreateGamblingReportResult, DESCRIPTION_MAX_LENGTH (+66 more)
+Cohesion: 0.06
+Nodes (59): LaporPage(), metadata, ALLOWED_REPORT_TRANSITIONS, CreateGamblingReportRequest, CreateGamblingReportResult, DESCRIPTION_MAX_LENGTH, FORWARDING_CHANNELS, GamblingReportCategory (+51 more)
 
 ### Community 84 - "Post"
 Cohesion: 0.67
@@ -539,33 +556,33 @@ Nodes (3): Nyala frontend revision and idempotent retry integration handoff, Nya
 Cohesion: 0.12
 Nodes (16): with, build-args, cache-from, cache-to, context, file, images, labels (+8 more)
 
-### Community 86 - "cn"
-Cohesion: 0.05
-Nodes (72): nextConfig, AdminLayout(), metadata, AuthLayout(), metadata, PartnerLayout(), metadata, ProfessionalLayout() (+64 more)
+### Community 86 - "app-shell.tsx"
+Cohesion: 0.10
+Nodes (33): AdminLayout(), metadata, AuthLayout(), metadata, metadata, PartnerLayout(), metadata, ProfessionalLayout() (+25 more)
 
 ### Community 87 - "index.ts"
-Cohesion: 0.12
-Nodes (20): ApiClientError, apiRequest(), ApiRequestOptions, getApiHealth(), isApiErrorBody(), retryAfterSeconds(), LOGIN_PATH, redirectIfUnauthorized() (+12 more)
+Cohesion: 0.14
+Nodes (19): DashboardData, DashboardWindowDays, accessToken(), fetchDashboardSummary(), shouldRetryDashboardQuery(), useDashboardSummary(), ApiClientError, apiRequest() (+11 more)
 
 ### Community 88 - "@nestjs/swagger"
 Cohesion: 0.05
-Nodes (35): RequestIdentity, ConsentController, view(), asDocument(), assertCurrentConsentVersion(), asVersion(), listOptionalConsentVersions(), listRequiredConsentDocuments() (+27 more)
+Nodes (27): ConsentController, view(), asDocument(), assertCurrentConsentVersion(), asVersion(), listOptionalConsentVersions(), listRequiredConsentDocuments(), OptionalConsentPurpose (+19 more)
 
 ### Community 89 - "reporting.controller.ts"
-Cohesion: 0.14
-Nodes (10): OptionalAuth(), extractClientIp(), optionalActor(), ReportingController, ReportingRequest, requireActor(), requireIdempotencyKey(), CreateGamblingReportEnvelopeDto (+2 more)
+Cohesion: 0.13
+Nodes (11): OptionalAuth(), extractClientIp(), optionalActor(), ReportingController, ReportingRequest, requireActor(), requireIdempotencyKey(), CreateGamblingReportEnvelopeDto (+3 more)
 
 ### Community 90 - "register-form.tsx"
-Cohesion: 0.25
-Nodes (13): GoogleMark(), describedBy(), AuthErrorNotice(), AUTH_UNAVAILABLE_MESSAGE, AuthErrorContext, GoogleAuthButton(), LoginForm(), FIELDS (+5 more)
+Cohesion: 0.18
+Nodes (24): LupaPasswordPage(), metadata, GoogleMark(), describedBy(), AuthErrorNotice(), AUTH_UNAVAILABLE_MESSAGE, AuthErrorContext, authErrorMessage() (+16 more)
 
 ### Community 91 - "CreateGamblingReportDto"
 Cohesion: 0.17
 Nodes (7): CreateGamblingReportDto, ListReportsQueryDto, ModerationReportsQueryDto, ReportEvidenceInputDto, SignReportEvidenceUploadDto, TransitionGamblingReportDto, trim()
 
 ### Community 100 - "Root README (Pulih)"
-Cohesion: 0.12
-Nodes (31): AGENTS.md (Pulih coding agent instructions), Farros: Project Lead and Backend Engineer, Identify who is working (git config, branch, ask once), Iqbal: Frontend Engineer, Review matrix (who reviews which change type), Satria: UI/UX Designer and DevOps, app.setup.ts shared prefix and CORS setup, @pulih/api (NestJS backend) (+23 more)
+Cohesion: 0.10
+Nodes (34): AGENTS.md (Pulih coding agent instructions), Common pnpm commands and Vitest/ESM rule, Farros: Project Lead and Backend Engineer, Frontend standards (Next.js, accessibility, tokens, mock data), Identify who is working (git config, branch, ask once), Iqbal: Frontend Engineer, Module map F00-F14 to NestJS modules, routes, tables, Pulih product context (five pillars, Recovery-to-Opportunity) (+26 more)
 
 ### Community 101 - "with"
 Cohesion: 0.13
@@ -575,37 +592,37 @@ Nodes (15): with, cache-from, cache-to, context, file, images, labels, load (+7 
 Cohesion: 0.17
 Nodes (12): name, permissions, runs-on, timeout-minutes, concurrency, cancel-in-progress, group, jobs (+4 more)
 
-### Community 103 - "auth-routes.spec.tsx"
-Cohesion: 0.11
-Nodes (18): AturUlangPasswordPage(), metadata, KonfirmasiEmailPage(), metadata, metadata, LoginPage(), metadata, LupaPasswordPage() (+10 more)
+### Community 103 - "messaging.service.ts"
+Cohesion: 0.05
+Nodes (40): actorOf(), MessagingController, MessagingRequest, CONVERSATION_KINDS, CONVERSATION_STATUSES, ConversationEnvelopeDto, ConversationItemDto, ConversationListEnvelopeDto (+32 more)
 
 ### Community 104 - "Handoff: Farros (Project Lead, Backend)"
 Cohesion: 0.06
-Nodes (29): FinanceModule, DebtStatus, TransactionSourceType, Handoff: Farros (Project Lead, Backend), Aturan filter teks dan pre-moderasi, Cakupan PR 1 (WBS 3.1) dan pemisahan PR 2 (WBS 3.2), Cara kerja Kill Switch (`community_write_enabled`), Privasi, keamanan, dan batas laju (+21 more)
+Nodes (25): DebtStatus, Handoff: Farros (Project Lead, Backend), Pendekatan, Rancangan WBS 2.7.1 Kenali Diri, Tahap A untuk WBS 2.8, Tahap B setelah G02, Tujuan dan batas, Verifikasi dan handoff (+17 more)
 
 ### Community 105 - "karya.dto.ts"
-Cohesion: 0.06
-Nodes (59): KaryaRequest, KaryaRequest, AdminDisputeItemDto, AdminDisputeListEnvelopeDto, AdminDisputesQueryDto, AdminDisputeTarget, adminDisputeTargets, AdminJobDecision (+51 more)
+Cohesion: 0.07
+Nodes (54): AdminDisputeItemDto, AdminDisputesQueryDto, AdminDisputeTarget, adminDisputeTargets, AdminJobDecision, AdminJobDecisionDto, adminJobDecisions, AdminJobsQueryDto (+46 more)
 
 ### Community 106 - "karya.service.ts"
 Cohesion: 0.05
-Nodes (55): SignedUploadDto, ALLOWED_PAYMENT_PROOF_EXTENSIONS, ALLOWED_PAYMENT_PROOF_MIMES, ALLOWED_SAFE_EXTENSIONS, ALLOWED_SUBMISSION_MIMES, assertDeliverableRequirements(), assertFundingPublishInvariant(), buildPrivateObjectKey() (+47 more)
+Nodes (56): SignedUploadDto, ALLOWED_PAYMENT_PROOF_EXTENSIONS, ALLOWED_PAYMENT_PROOF_MIMES, ALLOWED_SAFE_EXTENSIONS, ALLOWED_SUBMISSION_MIMES, assertDeliverableRequirements(), assertFundingPublishInvariant(), buildPrivateObjectKey() (+48 more)
 
 ### Community 107 - "Button"
-Cohesion: 0.07
-Nodes (99): Button, ButtonProps, buttonVariants, Dialog, DialogClose, DialogContent, DialogDescription, DialogOverlay (+91 more)
+Cohesion: 0.08
+Nodes (84): Button, ButtonProps, buttonVariants, Dialog, DialogClose, DialogContent, DialogDescription, DialogOverlay (+76 more)
 
-### Community 108 - "karya/constants.ts"
-Cohesion: 0.07
-Nodes (32): ASSIGNMENT_STATUS_LABELS, ASSIGNMENT_STATUSES, DELIVERABLE_LABELS, DELIVERABLE_TYPES, deliverableLabel(), DISPUTABLE_STATUSES, DISPUTE_STATUS_LABELS, disputeStatusLabel() (+24 more)
+### Community 108 - "consultation.service.ts"
+Cohesion: 0.12
+Nodes (19): appointmentInclude, AppointmentRow, ConsultationActor, LockedSlotRow, SlotRow, NotificationRequest, NotificationEnvelopeDto, NotificationItemDto (+11 more)
 
 ### Community 109 - "admin/constants.ts"
 Cohesion: 0.05
-Nodes (101): accessToken(), adminErrorMessage(), ArticleTransition, ArticleWriteInput, fetchPage(), invalidateAdmin(), PageResult, shouldRetryQuery() (+93 more)
+Nodes (105): accessToken(), adminErrorMessage(), ArticleTransition, ArticleWriteInput, fetchPage(), invalidateAdmin(), PageResult, shouldRetryQuery() (+97 more)
 
 ### Community 110 - "Roles"
-Cohesion: 0.17
-Nodes (7): ClosePartnerJobDto, KaryaJobEnvelopeDto, PartnerProfileEnvelopeDto, actorOf(), KaryaRequest, PartnerController, requireIdempotencyKey()
+Cohesion: 0.18
+Nodes (6): ClosePartnerJobDto, KaryaJobEnvelopeDto, PartnerProfileEnvelopeDto, actorOf(), PartnerController, requireIdempotencyKey()
 
 ### Community 111 - "caddy"
 Cohesion: 0.22
@@ -633,11 +650,11 @@ Nodes (9): name, permissions, runs-on, timeout-minutes, build-and-smoke, permiss
 
 ### Community 117 - ".getClient"
 Cohesion: 0.13
-Nodes (17): KaryaAssignmentItemDto, KaryaJobItemDto, KaryaJobListEnvelopeDto, UserSkillItemDto, decodeKaryaCursor(), encodeKaryaCursor(), karyaRequestHash(), parseRewardIdr() (+9 more)
+Nodes (17): SlotUnavailableException, KaryaAssignmentItemDto, KaryaJobItemDto, decodeKaryaCursor(), encodeKaryaCursor(), fundingLabelOf(), karyaRequestHash(), parseRewardIdr() (+9 more)
 
 ### Community 118 - "finance-api.ts"
-Cohesion: 0.04
-Nodes (93): Debt, DEBT_STATUS_LABELS, DebtPayment, DebtProjection, DIRECTION_LABELS, FINANCE_TABS, FinanceCategory, FinanceCategorySummary (+85 more)
+Cohesion: 0.05
+Nodes (84): DEBT_STATUS_LABELS, DebtPayment, DebtProjection, FINANCE_TABS, FinanceCategory, FinanceCategorySummary, FinanceTab, FinancialGoal (+76 more)
 
 ### Community 119 - "community-workspace.tsx"
 Cohesion: 0.06
@@ -652,7 +669,7 @@ Cohesion: 0.18
 Nodes (10): 1. Catatan review CI existing (`.github/workflows/ci.yml`, D-012), 2. Alur build image Linux dan GHCR (`release-api.yml`), 3.1 Persiapan pertama kali di `/opt/pulih`, 3.2 Menjalankan rilis dan verifikasi, 3.3 Rollback cepat, 3. Langkah deploy dan rollback di VPS DEPA, 4.1 Lingkungan Staging Terpisah (`develop`) & Auto-Deploy (WBS 1.12), 4. Pipeline build & GHCR untuk `@pulih/web` (`release-web.yml`, D-027) (+2 more)
 
 ### Community 123 - "reporting.dto.ts"
-Cohesion: 0.13
+Cohesion: 0.12
 Nodes (18): CreateGamblingReportResultDto, GamblingReportDetailDto, GamblingReportSummaryListEnvelopeDto, ModerationGamblingReportItemDto, ModerationGamblingReportListEnvelopeDto, OfficialChannelCode, officialChannelCodes, OfficialReportChannelDto (+10 more)
 
 ### Community 128 - "screening-workspace.tsx"
@@ -660,12 +677,12 @@ Cohesion: 0.17
 Nodes (17): metadata, SkriningPage(), CurrentScreeningInstrument, DEFAULT_SCREENING_REFERRAL, EMPHASIZED_SCREENING_REFERRAL, REFLECTION_QUESTIONS, ReflectionOption, ReflectionQuestion (+9 more)
 
 ### Community 129 - "AdminKaryaController"
-Cohesion: 0.17
-Nodes (4): actorOf(), AdminKaryaController, requireIdempotencyKey(), AdminDisputeEnvelopeDto
+Cohesion: 0.13
+Nodes (8): actorOf(), AdminKaryaController, requireIdempotencyKey(), AdminDisputeEnvelopeDto, AdminDisputeListEnvelopeDto, AdminPartnerDecisionDto, KaryaJobListEnvelopeDto, PartnerListEnvelopeDto
 
 ### Community 130 - "lucide-react"
-Cohesion: 0.06
-Nodes (67): AdminPage(), ModerationPage(), ArticleNotFound(), instant, JobDetailPage(), JobDetailPageProps, metadata, KaryaPage() (+59 more)
+Cohesion: 0.09
+Nodes (41): AdminPage(), ModerationPage(), ArticleNotFound(), KeuanganPage(), LaporanSayaPage(), metadata, EmptyState(), EmptyStateProps (+33 more)
 
 ### Community 131 - "web"
 Cohesion: 0.22
@@ -684,8 +701,8 @@ Cohesion: 0.40
 Nodes (4): services, volumes, caddy_config, caddy_data
 
 ### Community 135 - "helpers.ts"
-Cohesion: 0.18
-Nodes (11): PROTECTED_ROUTES, E2E_EMAIL, E2E_PASSWORD, expectNoHorizontalOverflow(), hasE2ECredentials(), login(), PUBLIC_ROUTES, VIEWPORTS (+3 more)
+Cohesion: 0.20
+Nodes (10): PROTECTED_ROUTES, E2E_EMAIL, E2E_PASSWORD, expectNoHorizontalOverflow(), hasE2ECredentials(), login(), PUBLIC_ROUTES, VIEWPORTS (+2 more)
 
 ### Community 136 - "publish-ghcr"
 Cohesion: 0.25
@@ -727,9 +744,9 @@ Nodes (5): condition, depends_on, api, web, condition
 Cohesion: 0.50
 Nodes (5): environment, HOSTNAME, NODE_ENV, PORT, environment
 
-### Community 146 - "assignment-detail.tsx"
-Cohesion: 0.16
-Nodes (22): AssignmentDetailPage(), AssignmentDetailPageProps, instant, metadata, useKaryaAssignment(), ActionNotice(), AssignmentDetail(), AssignmentDetailProps (+14 more)
+### Community 146 - "index.ts"
+Cohesion: 0.11
+Nodes (22): AuthenticatedProfileRow, ConsentEnvelopeDto, ConsentListEnvelopeDto, ConsentResponseDto, CONSENT_PURPOSES, ConsentMutationInput, metadataUsername(), PENDING (+14 more)
 
 ### Community 147 - "Onboarding and Education Implementation Plan"
 Cohesion: 0.50
@@ -740,31 +757,31 @@ Cohesion: 0.33
 Nodes (5): concurrency, cancel-in-progress, group, jobs, name
 
 ### Community 151 - "onboarding-flow.tsx"
-Cohesion: 0.18
-Nodes (19): metadata, OnboardingPage(), Checkbox, CheckboxProps, ApiErrorNotice(), authErrorMessage(), isProfileSetupRequiredError(), BOOTSTRAP_FIELDS (+11 more)
+Cohesion: 0.14
+Nodes (27): metadata, OnboardingPage(), Checkbox, CheckboxProps, ApiErrorNotice(), ApiErrorNoticeProps, AuthApiErrorCode, AuthApiErrorContext (+19 more)
 
 ### Community 169 - "shell-mocks.ts"
 Cohesion: 0.40
 Nodes (4): DemoDashboardPreview, MOCK_DASHBOARD_PREVIEW, STATIC_JEDA_STEPS, StaticJedaStep
 
 ### Community 170 - "dashboard/constants.ts"
-Cohesion: 0.14
-Nodes (16): ACTION_SOURCE_LABELS, DashboardActionCode, DashboardActionSource, DashboardConsultation, DashboardData, DashboardFinance, DashboardJeda, DashboardKarya (+8 more)
+Cohesion: 0.13
+Nodes (14): ACTION_SOURCE_LABELS, DashboardAction, DashboardActionCode, DashboardActionSource, DashboardConsultation, DashboardFinance, DashboardJeda, DashboardKarya (+6 more)
 
 ### Community 171 - "env"
 Cohesion: 0.05
 Nodes (37): cancel-in-progress, group, concurrency, environment, name, runs-on, steps, timeout-minutes (+29 more)
 
 ### Community 172 - "moderation/constants.ts"
-Cohesion: 0.06
-Nodes (73): DecisionDialog(), DecisionDialogProps, DISMISS_REASONS, DismissDialogProps, AUDIT_ACTION_LABELS, AUDIT_ENTITY_TYPES, AUDIT_PAGE_SIZE, CATEGORY_LABELS (+65 more)
+Cohesion: 0.05
+Nodes (76): AuditPanel(), AuditPanelProps, DecisionDialogProps, DismissDialogProps, AUDIT_ACTION_LABELS, AUDIT_ENTITY_TYPES, AUDIT_PAGE_SIZE, auditActionLabel() (+68 more)
 
 ### Community 173 - "seed-dev-education.mjs"
 Cohesion: 0.17
 Nodes (10): prisma@7.10.1, adminAccounts, client, emailDomain, ensureAdminAuthUsers(), findAuthUsersByEmail(), roles, seedArticles (+2 more)
 
 ### Community 174 - "KaryaController"
-Cohesion: 0.17
+Cohesion: 0.15
 Nodes (6): Roles(), ExampleController, actorOf(), KaryaController, requireIdempotencyKey(), KaryaAssignmentEnvelopeDto
 
 ### Community 175 - "20261203150000_karya_foundation/migration.sql"
@@ -775,25 +792,25 @@ Nodes (7): jobs_partner_id_created_at_id_idx, jobs_status_deadline_at_id_idx, pa
 Cohesion: 0.70
 Nodes (4): moderation_actions_moderator_id_created_at_idx, moderation_actions_report_id_idx, moderation_actions_target_type_target_id_created_at_idx, "pulih_private"."moderation_actions"
 
-### Community 177 - "PartnerWorkspace"
-Cohesion: 0.18
-Nodes (15): CreatePartnerJobInput, JOB_LIMITS, UpdatePartnerJobInput, JobEditorProps, fromWibInput(), jobFormSchema, JobFormValues, skillRequirementSchema (+7 more)
+### Community 177 - "ConsultationController"
+Cohesion: 0.22
+Nodes (4): actorOf(), ConsultationController, requireIdempotencyKey(), AppointmentEnvelopeDto
 
 ### Community 178 - "setSupabaseDouble"
-Cohesion: 0.11
-Nodes (15): OAuthArgs, apiError(), DOCS, jsonResponse(), PROFILE, BASE_DASHBOARD, stubAuthenticatedUser(), API_MONEY_TEMPLATE (+7 more)
+Cohesion: 0.14
+Nodes (10): OAuthArgs, apiError(), DOCS, jsonResponse(), PROFILE, CATALOG, pathnameDouble, routerDouble (+2 more)
 
 ### Community 179 - "ReportingService"
-Cohesion: 0.22
-Nodes (5): ReportSignedDownloadDto, decodeCursor(), encodeCursor(), isModeratorOrAdmin(), ReportingService
+Cohesion: 0.12
+Nodes (10): extensionMatchesMime(), isObjectNotFoundError(), ReportSignedDownloadDto, decodeCursor(), encodeCursor(), isModeratorOrAdmin(), ReportingService, 1. Tujuan dan batas cakupan (+2 more)
 
-### Community 180 - "class-validator"
-Cohesion: 0.09
-Nodes (14): class-transformer@^0.5.1, RecoveryRequest, datePattern, CheckinEntryDto, CheckinListEnvelopeDto, CheckinRangeDto, CheckinSaveDto, CheckinSaveEnvelopeDto (+6 more)
+### Community 180 - "recovery.service.ts"
+Cohesion: 0.07
+Nodes (26): calendarRange(), checkEditWindow(), civilDate(), datePattern, CheckinEntryDto, CheckinListEnvelopeDto, CheckinRangeDto, CheckinSaveDto (+18 more)
 
 ### Community 181 - "Alert"
-Cohesion: 0.13
-Nodes (29): metadata, VerifikasiEmailPage(), Alert(), AlertDescription(), AlertProps, AlertTitle(), alertVariants, ApiErrorNoticeProps (+21 more)
+Cohesion: 0.09
+Nodes (39): nextConfig, AturUlangPasswordPage(), metadata, KonfirmasiEmailPage(), metadata, LoginPage(), metadata, metadata (+31 more)
 
 ### Community 182 - "FinanceController"
 Cohesion: 0.22
@@ -804,24 +821,24 @@ Cohesion: 0.27
 Nodes (11): job_disputes_assignment_id_created_at_idx, job_disputes_open_assignment_uidx, job_disputes_status_created_at_id_idx, job_payments_receiver_id_status_created_at_idx, job_reviews_reviewer_id_created_at_idx, job_submission_files_submission_id_id_idx, "pulih_private"."job_disputes", "pulih_private"."job_payments" (+3 more)
 
 ### Community 184 - "finance.service.ts"
-Cohesion: 0.09
-Nodes (51): FinanceRequest, CreateDebtDto, CreateFinancialGoalDto, CreateTransactionDto, DebtEnvelopeDto, DebtListEnvelopeDto, DebtPaymentActionEnvelopeDto, DebtPaymentActionResultDto (+43 more)
+Cohesion: 0.07
+Nodes (64): FinanceRequest, CreateDebtDto, CreateFinancialGoalDto, CreateTransactionDto, DebtEnvelopeDto, DebtListEnvelopeDto, DebtPaymentActionEnvelopeDto, DebtPaymentActionResultDto (+56 more)
 
-### Community 185 - "use-session.spec.tsx"
-Cohesion: 0.25
-Nodes (5): client, getSession, getUser, listeners, USER
+### Community 185 - "consultation.controller.ts"
+Cohesion: 0.17
+Nodes (11): ConsultationRequest, AppointmentListEnvelopeDto, AppointmentProfessionalSummaryDto, AvailabilitySlotEnvelopeDto, AvailabilitySlotListEnvelopeDto, CancelAppointmentDto, CreateAppointmentDto, CreateAvailabilitySlotDto (+3 more)
 
-### Community 186 - "finance.service.ts"
-Cohesion: 0.06
-Nodes (45): activeKey(), decryptDebtCreditorAlias(), decryptFinanceNote(), decryptPaydayNote(), decryptScoped(), encryptDebtCreditorAlias(), encryptPaydayNote(), encryptScoped() (+37 more)
+### Community 186 - "finance-rules.ts"
+Cohesion: 0.10
+Nodes (20): buildDefaultKaryaImportNote(), computeDebtProjection(), computeFinanceSummary(), computeGoalProgress(), DEBT_DEFICIT_SUPPORT_REFERRAL, DebtProjectionComputed, DebtProjectionInput, DecodedFinanceCursor (+12 more)
 
 ### Community 187 - "FinanceService"
-Cohesion: 0.15
-Nodes (14): encryptFinanceNote(), financeRequestHash(), DebtItemDto, FinancialGoalItemDto, PaydayOverviewDto, assertOccurredOnAllowed(), parsePositiveIdr(), resolveFinanceRange() (+6 more)
+Cohesion: 0.16
+Nodes (12): encryptFinanceNote(), financeRequestHash(), DebtItemDto, FinancialGoalItemDto, PaydayOverviewDto, assertOccurredOnAllowed(), parsePositiveIdr(), sanitizeFinanceText() (+4 more)
 
 ### Community 188 - ".transition"
-Cohesion: 0.11
-Nodes (6): ModerationReportingController, ModerationReportRequest, requireIdempotencyKey(), requireModerator(), GamblingReportDetailEnvelopeDto, ReportingActor
+Cohesion: 0.12
+Nodes (4): ModerationReportingController, requireIdempotencyKey(), requireModerator(), GamblingReportDetailEnvelopeDto
 
 ### Community 189 - "deploy-staging"
 Cohesion: 0.22
@@ -831,9 +848,9 @@ Nodes (9): if, name, needs, secrets, uses, with, deploy-staging, image_ref (+1 m
 Cohesion: 0.22
 Nodes (9): if, name, needs, secrets, uses, with, deploy-staging, image_ref (+1 more)
 
-### Community 191 - "upload.ts"
-Cohesion: 0.11
-Nodes (22): PaymentProofLink(), open(), KaryaAssignment, PAYMENT_PROOF_MAX_BYTES, PAYMENT_PROOF_MIMES, reviewDecisionLabel(), SUBMISSION_MAX_BYTES, SUBMISSION_MIMES (+14 more)
+### Community 191 - "ConsultationService"
+Cohesion: 0.25
+Nodes (9): AppointmentItemDto, AvailabilitySlotItemDto, consultationRequestHash(), resolveSlotReleaseStatus(), sanitizeConsultationText(), ConsultationService, toAppointmentDto(), toSlotDto() (+1 more)
 
 ### Community 192 - "20261203163000_karya_assignments/migration.sql"
 Cohesion: 0.53
@@ -847,9 +864,9 @@ Nodes (6): networks, pulih_edge, pulih_internal, driver, name, driver
 Cohesion: 0.40
 Nodes (5): environment, API_DOMAIN, STAGING_API_DOMAIN, STAGING_WEB_DOMAIN, WEB_DOMAIN
 
-### Community 195 - "consent-panel.tsx"
-Cohesion: 0.19
-Nodes (19): accessToken(), ConsentDocument, consentErrorNode(), shouldRetryConsentQuery(), useActiveConsents(), useConsentMutation(), useRequiredConsentDocuments(), ConsentEntry (+11 more)
+### Community 195 - "cn"
+Cohesion: 0.15
+Nodes (14): BOUNDARIES, FiturPage(), metadata, NYALA_DAYS, NyalaWeekPreview(), PREVIEW_ROWS, SECONDARY_FEATURES, LEVELS (+6 more)
 
 ### Community 196 - "deploy-staging.sh"
 Cohesion: 0.70
@@ -861,23 +878,23 @@ Nodes (4): assert_eq(), make_mock_docker(), setup_env(), test-deploy-staging.sh 
 
 ### Community 198 - "formatIdr"
 Cohesion: 0.16
-Nodes (16): calculateLoss(), CalculatorErrorField, CalculatorInput, CalculatorResult, MAX_FREQUENCY, MONTHS_PER_YEAR, CalculatorPanel(), handleSubmit() (+8 more)
+Nodes (11): CalculatorErrorField, CalculatorInput, CalculatorResult, MAX_FREQUENCY, MONTHS_PER_YEAR, GOAL_LABELS, LandingPillarsExplorer(), PillarCard (+3 more)
 
 ### Community 199 - "@testing-library/react"
 Cohesion: 0.12
-Nodes (12): USER, PENDING_POST, ACTIVE_SANCTION, SUMMARY, REPORT, isProtectedPath(), PROTECTED_PREFIXES, config (+4 more)
+Nodes (12): API_MONEY_TEMPLATE, PENDING_POST, ACTIVE_SANCTION, SUMMARY, REPORT, isProtectedPath(), PROTECTED_PREFIXES, config (+4 more)
 
 ### Community 200 - "3.3 Rincian lengkap dan rubrik penerimaan per contoh pekerjaan"
 Cohesion: 0.08
 Nodes (24): 1.1 Kondisi aktual tim per 5 Desember 2026, 1.2 Keputusan operasional rilis lomba, 1.3 Checklist aktivasi mitra nyata (pasca-lomba atau bila mitra nyata tersedia), 1. Keputusan Gate G03 (Mitra Nyata vs Mode Sandbox), 2.1 Pekerjaan yang diizinkan, 2.2 Pekerjaan yang wajib ditolak, 2. Standar Kurasi Mitra dan Larangan Pekerjaan Karya, 3.1 Profil mitra sintetis acuan (+16 more)
 
 ### Community 201 - "education.service.ts"
-Cohesion: 0.11
-Nodes (8): articlePage(), articlePageBoundary(), EducationController, ArticleSummaryRow, categoryFields, EducationService, publicSummary(), summaryFields
+Cohesion: 0.17
+Nodes (3): articlePage(), articlePageBoundary(), EducationController
 
 ### Community 202 - "storage.service.ts"
-Cohesion: 0.08
-Nodes (17): SlotUnavailableException, extensionMatchesMime(), isObjectNotFoundError(), MAX_SIGNED_DOWNLOAD_TTL_SECONDS, ObjectValidationOptions, readStorageConfig(), SIGNED_UPLOAD_TTL_SECONDS, SignedDownloadTicket (+9 more)
+Cohesion: 0.07
+Nodes (20): ConsentService, active, expected, grantedAt, revokedAt, setup(), ObjectValidationOptions, readStorageConfig() (+12 more)
 
 ### Community 203 - "WBS 6.2 — Laporan E2E Playwright P0"
 Cohesion: 0.18
@@ -892,28 +909,32 @@ Cohesion: 0.17
 Nodes (5): OPEN_STATUS, stubAuthenticatedUser(), CommunityStatus, OPEN_STATUS, stubAuthenticatedUser()
 
 ### Community 206 - "@nestjs/swagger"
-Cohesion: 0.19
-Nodes (5): SignedDownloadEnvelopeDto, SignedUploadEnvelopeDto, actorOf(), UploadRequest, UploadsController
+Cohesion: 0.20
+Nodes (4): SignedDownloadEnvelopeDto, SignedUploadEnvelopeDto, actorOf(), UploadsController
 
 ### Community 208 - "Laporan Design QA (WBS 4.11), UAT Lintas Peran, Triase Bug, dan Release Checklist (WBS 6.3)"
 Cohesion: 0.20
 Nodes (9): 1. Lingkungan & Akun Uji Sintetis, 2.1 Audit Responsif `360px` / `768px` / `1440px` — **51 / 51 Lulus (`0px` Overflow)**, 2.2 Audit Aksesibilitas & Desain Non-Pemicu (`Checklist 4.11.2`), 2. Design QA per Halaman & Audit Aksesibilitas (WBS `4.11` / `UAT-S02`), 3. Hasil Nyata UAT Lintas Peran (WBS `6.3`, `T00`..`T16`), 4. Rekap Sesi 5 Penguji Target (`Tester-01` sampai `Tester-05`), 5. Daftar Cacat & Triase Bug, 6. Verifikasi Gate Opsional & Release Checklist M4/M5 (+1 more)
+
+### Community 209 - "20261209173000_d038_consultation_and_messaging/migration.sql"
+Cohesion: 0.19
+Nodes (16): appointments_active_slot_uidx, appointments_professional_id_created_at_id_idx, appointments_user_id_created_at_id_idx, availability_slots_professional_id_starts_at_id_idx, conversation_members_user_id_joined_at_idx, conversations_appointment_id_uidx, conversations_assignment_id_uidx, conversations_kind_updated_at_id_idx (+8 more)
 
 ### Community 210 - "load-test-p0.mjs"
 Cohesion: 0.20
 Nodes (8): authedReadEndpoints, baseUrl, durationSec, percentile(), publicEndpoints, results, runScenario(), vus
 
 ### Community 211 - "partner-workspace.spec.tsx"
-Cohesion: 0.12
-Nodes (8): KaryaJob, stubAuthenticatedUser(), SKILLS, stubAuthenticatedUser(), errorResponse(), jsonResponse(), SKILLS, stubAuthenticatedUser()
+Cohesion: 0.33
+Nodes (4): errorResponse(), jsonResponse(), SKILLS, stubAuthenticatedUser()
 
 ### Community 212 - "ref_vitest"
 Cohesion: 0.10
-Nodes (10): APPEND_ONLY_NO_UPDATE_TABLES, EXPECTED_DELETE_ALLOWED_TABLES, IMMUTABLE_HISTORY_NO_DELETE_TABLES, CATEGORY, DETAIL, SUMMARY, EditorialArticle, renderDialog() (+2 more)
+Nodes (11): APPEND_ONLY_NO_UPDATE_TABLES, EXPECTED_DELETE_ALLOWED_TABLES, IMMUTABLE_HISTORY_NO_DELETE_TABLES, renderDialog(), searchParams, searchParams, client, getSession (+3 more)
 
 ### Community 213 - "keuangan-workspace.spec.tsx"
-Cohesion: 0.29
-Nodes (5): baseFetch(), DEFICIT_SUMMARY, jsonResponse(), SANDBOX_IMPORT, stubAuthenticatedUser()
+Cohesion: 0.18
+Nodes (9): Debt, FinanceSummary, FinanceTransaction, KaryaImportItem, baseFetch(), DEFICIT_SUMMARY, jsonResponse(), SANDBOX_IMPORT (+1 more)
 
 ### Community 214 - "20261204033000_finance_ledger/migration.sql"
 Cohesion: 0.36
@@ -935,6 +956,10 @@ Nodes (6): ACTIVE_RECORD, apiError(), jsonResponse(), startRevoke(), stubFetch()
 Cohesion: 0.27
 Nodes (10): KetentuanPage(), metadata, metadata, PrivasiPage(), LegalDocumentView(), LegalDocumentViewProps, LegalDocumentContent, LegalSection (+2 more)
 
+### Community 219 - "(public)/page.tsx"
+Cohesion: 0.21
+Nodes (14): ETHICS_PILLARS, HERO_LINKS, HomePage(), LatestEducationSection(), RECOVERY_STAGES, SectionLabel(), ARTICLE_COVERS, ArticleCard() (+6 more)
+
 ### Community 220 - "Token Desain Pulih"
 Cohesion: 0.29
 Nodes (6): Catatan, Gerak, Radius dan spasi, Tipografi, Token Desain Pulih, Warna
@@ -944,60 +969,72 @@ Cohesion: 0.29
 Nodes (6): 1. Keputusan Region dan Status Database Produksi (`pulih-production`), 2. Inventaris 15 Migrasi Prisma yang Diaudit (Urutan Wajib), 3. Remediations Supabase Security Advisor (Wajib Sebelum Go-Live), 4. Scope Freeze, Feature Flags, dan Gate Keputusan (Submission 18 Des 2026), 5. Checklist Approval Rilis (`develop` -> `main`) dan Rollback, Checklist Kesiapan Produksi, Review Migrasi, dan Scope Freeze (WBS 7.1)
 
 ### Community 222 - "[slug]/page.tsx"
-Cohesion: 0.30
-Nodes (8): ArticlePage(), ArticlePageProps, instant, ArticleBody(), ArticleBodyProps, SourcesList(), SourcesListProps, ArticleSource
+Cohesion: 0.26
+Nodes (10): ArticlePage(), ArticlePageProps, generateMetadata(), instant, ArticleBody(), ArticleBodyProps, SourcesList(), SourcesListProps (+2 more)
 
 ### Community 223 - "profile-form.tsx"
-Cohesion: 0.23
-Nodes (8): applyFieldErrors(), ALLOWED, Form, FIELDS, getAccessToken(), ProfileForm(), ProfileInput, TIMEZONES
+Cohesion: 0.18
+Nodes (13): metadata, PengaturanPage(), applyFieldErrors(), ALLOWED, Form, FIELDS, getAccessToken(), ProfileForm() (+5 more)
 
 ### Community 224 - "backup-and-restore-drill.sh"
 Cohesion: 0.60
 Nodes (3): normalize_pg_url(), backup-and-restore-drill.sh script, usage()
 
 ### Community 226 - "getSupabaseBrowserClient"
-Cohesion: 0.30
-Nodes (11): handleClick(), OnboardingSignOutButton(), handleSignOut(), RegisterForm(), bootstrap(), retryBootstrap(), SessionControls(), signOut() (+3 more)
+Cohesion: 0.31
+Nodes (8): OnboardingSignOutButton(), handleSignOut(), SessionControls(), signOut(), SessionControlsProps, clearPrivateQueryCache(), QueryScope, @tanstack/react-query
 
-### Community 227 - "CreateInterventionSessionDto"
-Cohesion: 0.14
-Nodes (14): InterventionRequest, CreateInterventionSessionDto, CrisisReferralDto, InterventionSessionDto, InterventionSessionEnvelopeDto, InterventionSessionsListEnvelopeDto, InterventionSessionsMetaDto, InterventionSessionsQueryDto (+6 more)
-
-### Community 228 - "assignment-api.ts"
-Cohesion: 0.21
-Nodes (16): accessToken(), ASSIGNMENT_PAGE_SIZE, assignmentFilterKey(), AssignmentFilters, AssignmentListBody, AssignmentRoleView, CreateSubmissionInput, invalidateAssignments() (+8 more)
+### Community 227 - "20261203050000_community_foundation/migration.sql"
+Cohesion: 0.19
+Nodes (15): bookmarks_user_id_created_at_idx, comments_author_id_created_at_idx, comments_post_id_status_created_at_id_idx, content_reports_open_comment_uidx, content_reports_open_post_uidx, "pulih_private"."bookmarks", "pulih_private"."comments", "pulih_private"."content_reports" (+7 more)
 
 ### Community 229 - "@nestjs/common"
-Cohesion: 0.13
-Nodes (10): AuthModule, CommunityModule, ConsentModule, EducationModule, InterventionModule, KaryaModule, ModerationModule, RecoveryModule (+2 more)
+Cohesion: 0.09
+Nodes (18): AuthModule, CommunityModule, ConsentModule, ConsultationModule, EducationModule, FinanceModule, InterventionModule, KaryaModule (+10 more)
 
 ### Community 230 - "main.ts"
-Cohesion: 0.46
-Nodes (5): API_DOCS_PATH, createApiDocument(), setupApiDocs(), shouldServeApiDocs(), bootstrap()
+Cohesion: 0.39
+Nodes (6): API_DOCS_PATH, createApiDocument(), setupApiDocs(), shouldServeApiDocs(), bootstrap(), @nestjs/core
 
 ### Community 233 - "Aset Visual Pulih"
 Cohesion: 0.25
 Nodes (7): Aset Visual Pulih, Catatan, Ikon, Ilustrasi, Merek, Merek pihak ketiga, Tipografi
 
 ### Community 234 - "partner-workspace.spec.tsx"
-Cohesion: 0.14
-Nodes (13): errorResponse(), jsonResponse(), stubAuthenticatedUser(), stubAuthenticatedUser(), AWAITING, stubAuthenticatedUser(), stubAuthenticatedUser(), SUBMITTED (+5 more)
+Cohesion: 0.10
+Nodes (19): BASE_DASHBOARD, stubAuthenticatedUser(), errorResponse(), jsonResponse(), stubAuthenticatedUser(), stubAuthenticatedUser(), stubAuthenticatedUser(), SKILLS (+11 more)
 
 ### Community 235 - "eslint.config.mjs"
 Cohesion: 0.33
 Nodes (5): eslintConfig, eslint@^9, eslint-config-next@16.4.6, eslint, eslint-config-next
 
-### Community 236 - "nyala-workspace.spec.tsx"
-Cohesion: 0.40
-Nodes (3): ACTIVE_SUMMARY, EMPTY_SUMMARY, stubAuthenticatedUser()
+### Community 236 - "reporting-api.spec.tsx"
+Cohesion: 0.14
+Nodes (7): USER, ACTIVE_SUMMARY, EMPTY_SUMMARY, stubAuthenticatedUser(), CREATE_INPUT, REPORT, queryKeys
+
+### Community 237 - "navigation.ts"
+Cohesion: 0.19
+Nodes (10): AppShellProps, ICON_MAP, CROSS_WORKSPACE_HREFS, getMobilePrimaryNav(), getNavItemsForRole(), NavIconKey, NavItem, PUBLIC_NAV_ITEMS (+2 more)
 
 ### Community 238 - "20261209090000_reporting_lapor_judol/migration.sql"
 Cohesion: 0.31
 Nodes (10): gambling_reports_guest_idempotency_key_uidx, gambling_reports_guest_token_hash_uidx, gambling_reports_reporter_id_created_at_id_idx, gambling_reports_status_created_at_id_idx, gambling_reports_target_hash_idx, "pulih_private"."gambling_reports", "pulih_private"."report_evidences", "pulih_private"."report_status_histories" (+2 more)
 
+### Community 239 - "finance/schema.ts"
+Cohesion: 0.18
+Nodes (13): isValidIsoDate(), debtFormSchema(), DebtFormValues, debtPaymentFormSchema(), DebtPaymentFormValues, goalAllocationFormSchema(), GoalAllocationFormValues, GoalFormValues (+5 more)
+
+### Community 240 - "help-directory.tsx"
+Cohesion: 0.20
+Nodes (11): BantuanPage(), metadata, CHANNEL_ACTIONS, HelpDirectory(), hostOf(), OFFICIAL_HELP_CHANNELS, OfficialHelpChannel, PRACTICAL_FIRST_STEPS (+3 more)
+
+### Community 241 - "consultation-rules.ts"
+Cohesion: 0.36
+Nodes (9): activeKey(), CONSULTATION_NON_CLINICAL_NOTICE, CONSULTATION_SANDBOX_NOTICE, decryptAppointmentNote(), encryptAppointmentNote(), noteAad(), seal(), unseal() (+1 more)
+
 ### Community 242 - "WBS 7.3 — Laporan Smoke Produksi Frontend"
-Cohesion: 0.13
-Nodes (14): 1. Lingkungan, 3. Matriks rute tamu (GET anonim, redirect manual), 4. Pemeriksaan shell publik dengan peramban sungguhan, 5. Tangkapan layar data nyata-aplikasi (tanpa data pribadi), 6. Temuan, 7. Yang belum tercakup, 8. Kesimpulan, 9. Verifikasi ulang pasca-deploy `8de4409` (8 Des 2026, 22:50-22:52 WIB) (+6 more)
+Cohesion: 0.12
+Nodes (15): 1. Lingkungan, 2. E2E Playwright suite penuh lawan produksi, 3. Matriks rute tamu (GET anonim, redirect manual), 4. Pemeriksaan shell publik dengan peramban sungguhan, 5. Tangkapan layar data nyata-aplikasi (tanpa data pribadi), 6. Temuan, 7. Yang belum tercakup, 8. Kesimpulan (+7 more)
 
 ### Community 243 - "WBS 7.6 — Walkthrough README sebagai pembaca luar"
 Cohesion: 0.22
@@ -1011,29 +1048,49 @@ Nodes (7): payday_check_completions_user_id_cycle_month_idx, payday_plan_items_p
 Cohesion: 0.36
 Nodes (5): metadata, plusJakartaSans, RootLayout(), makeQueryClient(), QueryProvider()
 
-### Community 247 - "Audit Copy Non-Klinis, Instrumen Skrining, Bantuan Resmi, dan Privasi (WBS 2.12 / Gate G02)"
+### Community 247 - "20261130150000_education_editorial/migration.sql"
+Cohesion: 0.36
+Nodes (9): article_categories_slug_key, articles_category_id_status_published_at_id_idx, articles_slug_key, articles_status_created_at_id_idx, articles_status_published_at_id_idx, "pulih_private"."article_categories", "pulih_private"."article_decision_reasons", "pulih_private"."article_editors" (+1 more)
+
+### Community 248 - ""pulih_private"."posts""
+Cohesion: 0.31
+Nodes (8): posts_author_id_created_at_id_idx, posts_status_created_at_id_idx, "pulih_private"."posts", circle_members_user_id_joined_at_idx, circles_active_slug_idx, posts_circle_id_status_created_at_id_idx, "pulih_private"."circle_members", "pulih_private"."circles"
+
+### Community 249 - "20261201001500_recovery_checkins/migration.sql"
+Cohesion: 0.47
+Nodes (5): daily_checkins_user_id_local_date_key, milestones_code_key, "pulih_private"."daily_checkins", "pulih_private"."milestones", "pulih_private"."user_milestones"
+
+### Community 250 - "article-panel.spec.tsx"
 Cohesion: 0.33
-Nodes (5): 1. Keputusan Resmi Gate G02 (`WBS 2.7` dan `WBS 2.12`), 2. Inventaris dan Hasil Audit Copy Aktual di `develop`, 3. Verifikasi Daftar Saluran Resmi (`/bantuan`), 4. Tindak Lanjut Handoff, Audit Copy Non-Klinis, Instrumen Skrining, Bantuan Resmi, dan Privasi (WBS 2.12 / Gate G02)
+Nodes (4): CATEGORY, DETAIL, SUMMARY, EditorialArticle
+
+### Community 251 - "pulih_private.notifications"
+Cohesion: 0.60
+Nodes (3): notifications_recipient_created_idx, notifications_recipient_unread_idx, pulih_private.notifications
+
+### Community 252 - "Rancangan WBS 4.7 (4.7.1) — F05 Keuangan: Ledger Transaksi IDR, Ownership, dan Summary"
+Cohesion: 0.40
+Nodes (4): TransactionSourceType, 2. Skema Database (`20261204033000_finance_ledger`), 4. Strategi Pengujian, Rancangan WBS 4.7 (4.7.1) — F05 Keuangan: Ledger Transaksi IDR, Ownership, dan Summary
 
 ## Knowledge Gaps
 - **118 isolated node(s):** `RFC-3339`, `RFC-3339`, `Jeda public approved templates, non-clinical scope and crisis referral`, `Jeda public static fallback when API unavailable`, `InterventionSession linked to profile, template and consent` (+113 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1682 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **62 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1740 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **64 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `@nestjs/common` connect `app.setup.ts` to `intervention.service.ts`, `Public`, `reporting.service.ts`, `devDependencies`, `pnpm Build Allowlist`, `community.service.ts`, `DevOps and Release`, `auth.decorators.ts`, `users.controller.ts`, `auth-runtime.ts`, `class-validator`, `moderation.service.ts`, `finance.service.ts`, `recovery.service.ts`, `finance.service.ts`, `.transition`, `query-keys.ts`, `ref_node_crypto`, `education.service.ts`, `storage.service.ts`, `dashboard.dto.ts`, `@nestjs/swagger`, `@nestjs/swagger`, `reporting.controller.ts`, `CreateInterventionSessionDto`, `@nestjs/common`, `main.ts`, `karya.dto.ts`, `karya.service.ts`, `Roles`?**
-  _High betweenness centrality (0.076) - this node is a cross-community bridge._
+- **Why does `@nestjs/common` connect `@nestjs/common` to `intervention.service.ts`, `Public`, `reporting.service.ts`, `devDependencies`, `pnpm Build Allowlist`, `community.service.ts`, `DevOps and Release`, `@nestjs/swagger`, `users.controller.ts`, `auth-runtime.ts`, `recovery.service.ts`, `moderation.service.ts`, `finance.service.ts`, `consultation.controller.ts`, `finance-rules.ts`, `finance-crypto.ts`, `app.setup.ts`, `education.service.ts`, `storage.service.ts`, `dashboard.dto.ts`, `@nestjs/swagger`, `reporting.controller.ts`, `main.ts`, `messaging.service.ts`, `karya.service.ts`, `consultation.service.ts`, `consultation-rules.ts`?**
+  _High betweenness centrality (0.081) - this node is a cross-community bridge._
 - **What connects `RFC-3339`, `RFC-3339`, `Jeda public approved templates, non-clinical scope and crisis referral` to the rest of the system?**
   _118 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `intervention.service.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.05432098765432099 - nodes in this community are weakly interconnected._
+- **Why does `Roles()` connect `KaryaController` to `intervention.service.ts`, `AdminKaryaController`, `community.service.ts`, `@nestjs/swagger`, `users.controller.ts`, `ConsultationController`, `Roles`, `moderation.service.ts`, `FinanceController`, `consultation.controller.ts`, `finance.service.ts`, `.transition`, `app.setup.ts`, `dashboard.dto.ts`, `@nestjs/swagger`, `.save`, `@nestjs/swagger`, `reporting.controller.ts`, `ProtectedTestController`, `.list`, `messaging.service.ts`, `consultation.service.ts`, `Roles`?**
+  _High betweenness centrality (0.071) - this node is a cross-community bridge._
 - **Should `web/package.json` be split into smaller, more focused modules?**
   _Cohesion score 0.09425287356321839 - nodes in this community are weakly interconnected._
-- **Why does `Handoff: Farros (Project Lead, Backend)` connect `Handoff: Farros (Project Lead, Backend)` to `Root README (Pulih)`, `ref_node_crypto`, `devDependencies`, `Decision log (docs/decisions.md)`, `DashboardService`?**
-  _High betweenness centrality (0.069) - this node is a cross-community bridge._
-- **Should `20261129110000_initial_foundation/migration.sql` be split into smaller, more focused modules?**
-  _Cohesion score 0.05254237288135593 - nodes in this community are weakly interconnected._
-- **Why does `PrismaService` connect `app.setup.ts` to `intervention.service.ts`, `@nestjs/common`, `finance.service.ts`, `ref_node_crypto`, `education.service.ts`, `karya.service.ts`, `storage.service.ts`, `dashboard.dto.ts`, `reporting.service.ts`, `community.service.ts`, `.getClient`, `DevOps and Release`, `moderation.service.ts`, `@nestjs/swagger`, `recovery.service.ts`, `FinanceService`, `users.controller.ts`?**
-  _High betweenness centrality (0.036) - this node is a cross-community bridge._
-- **Should `Product invariants (non-negotiable)` be split into smaller, more focused modules?**
-  _Cohesion score 0.06507936507936508 - nodes in this community are weakly interconnected._
+- **Why does `Handoff: Farros (Project Lead, Backend)` connect `Handoff: Farros (Project Lead, Backend)` to `Root README (Pulih)`, `devDependencies`, `Decision log (docs/decisions.md)`, `ReportingService`, `DashboardService`, `Rancangan WBS 4.7 (4.7.1) — F05 Keuangan: Ledger Transaksi IDR, Ownership, dan Summary`?**
+  _High betweenness centrality (0.060) - this node is a cross-community bridge._
+- **Should `CI/CD release checklist and rollback` be split into smaller, more focused modules?**
+  _Cohesion score 0.08666666666666667 - nodes in this community are weakly interconnected._

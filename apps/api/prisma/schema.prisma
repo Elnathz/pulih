@@ -81,6 +81,7 @@ model Profile {
   appointments         Appointment[]          @relation("AppointmentUser")
   conversationMembers  ConversationMember[]
   messagesSent         Message[]              @relation("MessageSender")
+  notifications        Notification[]
 
   @@map("profiles")
   @@schema("pulih_private")
@@ -1393,5 +1394,37 @@ model Message {
   @@unique([conversationId, senderId, clientMessageId])
   @@index([conversationId, createdAt(sort: Asc), id(sort: Asc)])
   @@map("messages")
+  @@schema("pulih_private")
+}
+
+enum NotificationType {
+  MESSAGE_RECEIVED
+  CONSULTATION_REQUESTED
+  CONSULTATION_CONFIRMED
+  CONSULTATION_CANCELLED
+  CONSULTATION_COMPLETED
+  KARYA_SUBMISSION_REVIEWED
+  KARYA_PAYMENT_CLAIMED
+  KARYA_PAYMENT_CONFIRMED
+  REPORT_STATUS_UPDATED
+
+  @@schema("pulih_private")
+}
+
+model Notification {
+  id          String           @id @default(uuid()) @db.Uuid
+  recipientId String           @map("recipient_id") @db.Uuid
+  type        NotificationType
+  entityType  String           @map("entity_type") @db.VarChar(40)
+  entityId    String?          @map("entity_id") @db.Uuid
+  title       String           @db.VarChar(120)
+  body        String           @db.VarChar(240)
+  actionHref  String?          @map("action_href") @db.VarChar(160)
+  readAt      DateTime?        @map("read_at") @db.Timestamptz(3)
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  recipient   Profile          @relation(fields: [recipientId], references: [id], onDelete: Restrict)
+
+  @@index([recipientId, createdAt(sort: Desc), id(sort: Desc)])
+  @@map("notifications")
   @@schema("pulih_private")
 }
