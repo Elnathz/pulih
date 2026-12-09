@@ -36,16 +36,29 @@ tetap, bukan token tema Pulih.
 | Berkas | Isi | Sumber | Lisensi / pemilik |
 |---|---|---|---|
 | `apps/web/public/illustrations/app-screen.png` | Tangkapan layar aplikasi demo (Nyala, Jeda, keuangan) untuk mockup ponsel hero | Figma `362:728`, diekspor tim pada 3x (900x1920) | Dibuat tim, milik Pulih |
+| `apps/web/public/illustrations/edukasi-kanal-bantuan-profesional.webp` | Cover editorial artikel `mengenali-kanal-bantuan-dan-kapan-menghubungi-profesional` (`dukungan`, 1376x768 WebP, ruang percakapan hangat sintetis) | Dibuat tim (Satria) memakai generator gambar sintetis dengan arahan palet Pulih (Issue #70) | Aset sintetis buatan tim, milik Pulih (tanpa foto orang nyata/watermark/simbol judi) |
+| `apps/web/public/illustrations/edukasi-menata-ulang-cicilan.webp` | Cover editorial artikel `menata-ulang-cicilan-tanpa-menambah-utang` (`pemulihan`, 1376x768 WebP, meja kayu dengan buku catatan dan pena hijau) | Dibuat tim (Satria) memakai generator gambar sintetis dengan arahan palet Pulih (Issue #70) | Aset sintetis buatan tim, milik Pulih (tanpa wajah orang/watermark/simbol judi) |
+| `apps/web/public/illustrations/edukasi-menghadapi-kekambuhan.webp` | Cover editorial artikel `menghadapi-kekambuhan-tanpa-rasa-bersalah` (`pemulihan`, 1376x768 WebP, tunas hijau dalam pot terakota di samping jurnal terbuka) | Dibuat tim (Satria) memakai generator gambar sintetis dengan arahan palet Pulih (Issue #70) | Aset sintetis buatan tim, milik Pulih (tanpa orang/watermark/simbol judi) |
+| `apps/web/public/illustrations/edukasi-mengenali-pemicu-pengalihan.webp` | Cover editorial artikel `mengenali-pemicu-rawan-dan-pengalihan` (`kenali-judol`, 1376x768 WebP, tangan meletakkan ponsel telungkup sambil mengambil cangkir teh hangat) | Dibuat tim (Satria) memakai generator gambar sintetis dengan arahan palet Pulih (Issue #70) | Aset sintetis buatan tim, milik Pulih (tanpa wajah orang/watermark/simbol judi) |
+| `apps/web/public/illustrations/edukasi-kanal-bantuan-pelaporan-resmi.webp` | Cover editorial artikel `kanal-bantuan-resmi-dan-pelaporan-judi-online` (`dukungan`, 1376x768 WebP, meja kerja tenang dengan laptop dan tanaman pot terakota) | Dibuat tim (Satria) memakai generator gambar sintetis dengan arahan palet Pulih (Issue #70) | Aset sintetis buatan tim, milik Pulih (tanpa wajah orang/watermark/simbol judi) |
+| `apps/web/public/illustrations/edukasi-cara-kerja-judi-online.webp` | Cover editorial artikel `memahami-pola-candu-judi-online` (`kenali-judol`, 1376x768 WebP, ponsel berlayar gelap, prisma kaca jernih, dan tali di atas meja kayu) | Dibuat tim (Satria) memakai generator gambar sintetis dengan arahan palet Pulih (Issue #70) | Aset sintetis buatan tim, milik Pulih (tanpa orang/watermark/simbol judi) |
+| `apps/web/public/illustrations/edukasi-memberi-jeda-saat-dorongan.webp` | Cover editorial artikel `langkah-praktis-saat-dorongan-muncul` (`pemulihan`, 1376x768 WebP, siluet dari belakang menikmati cangkir hangat di dekat jendela dengan ponsel diletakkan menjauh) | Dibuat tim (Satria) memakai generator gambar sintetis dengan arahan palet Pulih (Issue #70) | Aset sintetis buatan tim, milik Pulih (tanpa wajah teridentifikasi/watermark/simbol judi) |
 
 Mockup dipakai sebagai gambar dekoratif di hero beranda dengan teks alternatif
 yang menjelaskan isinya. Isinya data sintetis, bukan data pengguna nyata. Bingkai
 ponsel (bezel, notch, tombol samping) digambar di kode pada
 `apps/web/src/features/public/hero-device.tsx`, tidak ikut di dalam berkas PNG.
 
-Cover kartu artikel digambar di kode pada
-`apps/web/src/features/education/article-card.tsx` memakai token: gradien
-`secondary`→`accent` dengan cincin napas dan satu garis aksen terakota, tanpa
-berkas gambar dan tanpa teks di dalamnya.
+Ketujuh berkas WebP editorial artikel edukasi (`edukasi-*.webp`, 1376x768,
+51–117 KB per berkas, lokal tanpa hotlink eksternal) dipetakan murni di sisi
+frontend berdasarkan `article.slug` dengan fallback `category.slug`:
+- `kenali-judol` -> `/illustrations/edukasi-mengenali-pemicu-pengalihan.webp`
+- `pemulihan` -> `/illustrations/edukasi-menghadapi-kekambuhan.webp`
+- `dukungan` -> `/illustrations/edukasi-kanal-bantuan-pelaporan-resmi.webp`
+
+Cover kartu artikel berbasis token di
+`apps/web/src/features/education/article-card.tsx` tetap dipertahankan sebagai
+fallback akhir apabila kategori baru belum terdaftar di peta aset.
 
 ## Tipografi
 
@@ -60,8 +73,11 @@ Ikon antarmuka memakai [Lucide](https://lucide.dev) lewat paket
 
 ## Catatan
 
-- Tidak ada foto artikel dari Figma yang dipakai. Gambar pada frame Edukasi
-  belum jelas lisensinya, jadi kartu artikel memakai cover token di dalam kode
-  sebagai placeholder sampai aset berlisensi tersedia.
-- Kepemilikan dan lisensi akhir aset merek menunggu konfirmasi Satria sebelum
-  rilis (AGENTS 8.3 dan 17).
+- Tidak ada foto artikel stok tanpa lisensi yang dipakai. Seluruh 7 gambar
+  artikel edukasi di atas (`edukasi-*.webp`) adalah aset visual sintetis yang
+  dibuat oleh tim (Satria) dengan bantuan alat generatif gambar sesuai arahan
+  palet Pulih (transparansi alat AI sesuai AGENTS 13), tanpa foto orang nyata,
+  tanpa watermark media, dan tanpa tangkapan layar maupun simbol situs judi.
+- Konfirmasi akhir kepemilikan dan lisensi aset merek (`pulih-mark*.svg/png`,
+  `icon.svg`) serta ilustrasi/cover (`app-screen.png`, `edukasi-*.webp`) telah
+  diverifikasi dan disetujui Satria pada 9 Desember 2026 (AGENTS 4, 8.3, dan 17).
