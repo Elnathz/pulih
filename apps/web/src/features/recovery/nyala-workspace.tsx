@@ -14,6 +14,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { useProfile } from "@/features/auth/profile-form";
 import { useSession } from "@/features/auth/use-session";
 import { ApiClientError } from "@/lib/api/client";
 import { formatDateId } from "@/lib/format";
@@ -128,6 +129,7 @@ export function NyalaWorkspace() {
   const session = useSession();
   const enabled = session.status === "masuk" && Boolean(session.userId);
 
+  const profileQuery = useProfile(enabled ? session.userId : null);
   const summaryQuery = useRecoverySummary(session.userId, enabled);
   const localToday = summaryQuery.data?.localToday ?? null;
 
@@ -259,7 +261,10 @@ export function NyalaWorkspace() {
         </p>
       </div>
 
-      <StreakSummary summary={summary} />
+      <StreakSummary
+        summary={summary}
+        hideStreak={Boolean(profileQuery.data?.hideStreak)}
+      />
 
       <div className="grid min-w-0 gap-6 lg:grid-cols-12 lg:items-start">
         <div className="flex min-w-0 flex-col gap-6 lg:col-span-7">

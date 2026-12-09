@@ -89,6 +89,9 @@ describe("NyalaWorkspace", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
         const url = String(input);
+        if (url.includes("/me")) {
+          return jsonResponse({ data: { hideStreak: false } });
+        }
         if (url.includes("/recovery/summary")) {
           return jsonResponse({ data: EMPTY_SUMMARY });
         }
@@ -124,6 +127,9 @@ describe("NyalaWorkspace", () => {
 
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
+      if (url.includes("/me")) {
+        return jsonResponse({ data: { hideStreak: false } });
+      }
       if (url.includes("/recovery/summary")) {
         return jsonResponse({ data: ACTIVE_SUMMARY });
       }
@@ -178,6 +184,9 @@ describe("NyalaWorkspace", () => {
 
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
+      if (url.includes("/me")) {
+        return jsonResponse({ data: { hideStreak: false } });
+      }
       if (url.includes("/recovery/summary")) {
         return jsonResponse({ data: ACTIVE_SUMMARY });
       }
@@ -274,6 +283,9 @@ describe("NyalaWorkspace", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
+        if (url.includes("/me")) {
+          return jsonResponse({ data: { hideStreak: false } });
+        }
         if (url.includes("/recovery/summary")) {
           return jsonResponse({ data: ACTIVE_SUMMARY });
         }
@@ -342,6 +354,9 @@ describe("NyalaWorkspace", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
         const url = String(input);
+        if (url.includes("/me")) {
+          return jsonResponse({ data: { hideStreak: false } });
+        }
         if (url.includes("/recovery/summary")) {
           return jsonResponse({ data: ACTIVE_SUMMARY });
         }
@@ -375,5 +390,37 @@ describe("NyalaWorkspace", () => {
     failEditWindow = false;
     fireEvent.click(screen.getAllByRole("button", { name: "Coba lagi" })[0]!);
     expect(await screen.findByText(/Check-in hari ini/i)).toBeTruthy();
+  });
+
+  it("hides streak day numbers calmly when profile hideStreak is enabled", async () => {
+    stubAuthenticatedUser();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/me")) {
+          return jsonResponse({ data: { hideStreak: true } });
+        }
+        if (url.includes("/recovery/summary")) {
+          return jsonResponse({ data: ACTIVE_SUMMARY });
+        }
+        if (url.includes("/recovery/checkins")) {
+          return jsonResponse({ data: [] });
+        }
+        throw new Error(`Unexpected request: ${url}`);
+      }),
+    );
+
+    renderWithQueryClient(<NyalaWorkspace />);
+
+    expect(
+      await screen.findByText(/Angka streak disembunyikan/i),
+    ).toBeTruthy();
+    expect(screen.queryByText("4 hari")).toBeNull();
+    expect(screen.queryByText("3 hari")).toBeNull();
+    expect(screen.getByText(/Total tercatat: 11 hari/i)).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: /Atur di Pengaturan/i }).getAttribute("href"),
+    ).toBe("/pengaturan");
   });
 });

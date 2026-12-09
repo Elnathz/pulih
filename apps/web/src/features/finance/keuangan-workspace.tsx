@@ -17,6 +17,7 @@ import { DebtPanel } from "./debt-panel";
 import { FinanceSummaryPanel } from "./finance-summary-panel";
 import { GoalPanel } from "./goal-panel";
 import { KaryaImportPanel } from "./karya-import-panel";
+import { PaydayPanel } from "./payday-panel";
 import { TransactionPanel } from "./transaction-panel";
 
 const TAB_ITEMS = FINANCE_TABS.map((tab) => ({ id: tab.id, label: tab.label }));
@@ -121,6 +122,13 @@ export function KeuanganWorkspace() {
             userId={session.userId}
             localToday={localToday}
             onNotice={setNotice}
+          />
+        </div>
+        <div {...getTabPanelProps("keuangan", "gajian", tab === "gajian")}>
+          <PaydayPanel
+            userId={session.userId}
+            onNotice={setNotice}
+            enabled={enabled && tab === "gajian"}
           />
         </div>
       </Tabs>

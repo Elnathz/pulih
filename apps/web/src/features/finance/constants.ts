@@ -13,6 +13,12 @@ export type FinancialGoal = components["schemas"]["FinancialGoalItemDto"];
 export type GoalAllocation = components["schemas"]["GoalAllocationItemDto"];
 export type KaryaImportItem =
   components["schemas"]["FinanceKaryaImportItemDto"];
+export type PaydayOverview = components["schemas"]["PaydayOverviewDto"];
+export type PaydayPlanItem = components["schemas"]["PaydayPlanItemDto"];
+export type UpsertPaydayPlanRequest =
+  components["schemas"]["UpsertPaydayPlanDto"];
+export type TogglePaydayItemRequest =
+  components["schemas"]["TogglePaydayItemDto"];
 
 export type TransactionDirection =
   components["schemas"]["CreateTransactionDto"]["direction"];
@@ -20,13 +26,18 @@ export type TransactionSourceType = FinanceTransaction["sourceType"];
 export type DebtStatus = Debt["status"];
 
 export const TRANSACTION_PAGE_SIZE = 20;
+export const MAX_PAYDAY_ITEMS = 15;
+export const PAYDAY_NOTE_MAX_LENGTH = 500;
+export const PAYDAY_MANUAL_FALLBACK_NOTICE =
+  "Daftar gajian ini adalah checklist perencanaan manual pribadi, bukan transfer otomatis, escrow, atau saldo rekening bank.";
 
-export type FinanceTab = "catatan" | "utang" | "tujuan";
+export type FinanceTab = "catatan" | "utang" | "tujuan" | "gajian";
 
 export const FINANCE_TABS: ReadonlyArray<{ id: FinanceTab; label: string }> = [
   { id: "catatan", label: "Catatan" },
   { id: "utang", label: "Utang" },
   { id: "tujuan", label: "Tujuan" },
+  { id: "gajian", label: "Gajian" },
 ];
 
 export const DIRECTION_LABELS: Record<TransactionDirection, string> = {
