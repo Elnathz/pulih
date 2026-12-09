@@ -5,6 +5,20 @@ Hanya Iqbal dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 
 
 Terakhir diperbarui: 9 Des 2026 (malam)
 
+## 9 Des 2026 (malam) - Issue #100 sidebar *sticky* dan Issue #101 navigasi lintas workspace
+
+Dua PR kecil terpisah, keduanya tanpa migrasi, tanpa endpoint baru, tanpa env baru, tanpa dependensi baru.
+
+- **Issue #100 (PR #109, merged `906ebaf`).** `<aside aria-label="Navigasi samping">` di `app-shell.tsx` ikut tergulir bersama `<main>`, jadi menu hilang saat halaman panjang di-scroll. Satu baris kelas Tailwind: tambah `md:sticky md:top-0 md:h-dvh md:overflow-y-auto md:overscroll-contain`. `md:h-dvh` menjaga `justify-between` tetap menaruh `Bantuan Resmi` dan `SessionControls` di dasar sidebar; `md:overscroll-contain` mencegah scroll sidebar merambat ke halaman. Kelas `hidden`/`md:flex` tidak berubah sehingga bottom nav 360px tidak tersentuh. APPROVED `@Jo9looo`, CI hijau.
+- **Issue #101 (PR terpisah).** Mengikuti keputusan `@Elnathz` di issue: artikel `PUBLISHED` tetap terkunci di backend (`TDD 5.6`, `D-023`), hanya UI yang diperbaiki.
+  - `getCrossWorkspaceNavItems(backendRoles, currentRole)` baru di `apps/web/src/lib/navigation.ts`. Admin masuk sebagai `USER` dan mendarat di `/dashboard`, jadi `/admin` dan `/moderation` kini diambil dari `profile.roles` asli `GET /api/v1/me`, bukan dari peran statis rute. Guest selalu kosong; shell yang sudah memiliki item tidak menduplikasinya (shell `admin` hanya mendapat `/dashboard`).
+  - `app-shell.tsx` merender seksi `<nav aria-label="Workspace lain">` dengan `SectionLabel`, dan item yang sama ikut `mobileOverflow` agar muncul di drawer `Lainnya` 360px.
+  - `article-panel.tsx`: detail artikel `PUBLISHED` menampilkan keterangan jujur soal penguncian, dan tombol **Buat draf salinan** yang mengisi awal form `POST /admin/articles` yang sudah ada (slug `<slug>-salinan`, judul `<judul> (salinan)`, isi/sumber/kategori tersalin). Tombol `Sunting` tetap tidak muncul karena `articleEditable()` tidak diubah.
+  - Tes: `navigation.spec.ts` (dua kasus baru: admin di shell `user` mendapat `/moderation` + `/admin`, dan shell pemilik item tidak menduplikasi) serta `article-panel.spec.tsx` (artikel tayang terkunci + draf salinan terisi).
+- **Review PR #104 (Satria) diubah jadi APPROVED.** Tiga temuan blocking saya sebelumnya sudah dibereskan di `8292ffc`: tidak ada lagi uang dolar AS/potret Franklin di `edukasi-menata-ulang-cicilan.webp`, tidak ada wajah fotorealistis di dua berkas lain, dan fallback `category.slug` dihapus (pemetaan 1-ke-1 `article.slug`, artikel lain jatuh ke cover token). Saya verifikasi ulang ketujuh berkas: WebP valid `1376x768`, tanpa `EXIF`/`XMP`, total 572.072 byte (klaim `~572 KB` di `ASSETS.md` cocok), dan tujuh slug di `ASSETS.md` persis sama dengan `seed-dev-education.mjs`.
+- **Review PR #106 (Farros, backend F07 Circles) APPROVED.** Migrasi aditif dengan 4 circle seed, index cocok, idempotensi hash memuat `circleId`, moderasi membawa `circle`, kontrak opsional non-breaking untuk web, feed umum hanya `circle_id IS NULL`. Catatan non-blocker: baca thread tanpa join sesuai T07, join/leave tidak kena `assertWriteAllowed`, grant `INSERT/UPDATE` pada `circles` sesuai teks `D-037`. PR sudah merged lewat `d398e0d`.
+
+
 ## 9 Des 2026 (malam) - `D-036` Frontend: `user_skills` & `skillMatch` di `/karya`
 
 Paket 2 dari `D-036` (Issue #96). Backend sudah merge lebih dulu (`PR #98`); ini sisi frontend. Tanpa migrasi, tanpa endpoint baru, tanpa env baru, tanpa dependensi baru.
