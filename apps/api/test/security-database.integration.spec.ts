@@ -57,6 +57,7 @@ const IMMUTABLE_HISTORY_NO_DELETE_TABLES = [
   'jobs',
   'messages',
   'moderation_actions',
+  'notifications',
   'partners',
   'payday_plan_items',
   'payday_plans',
