@@ -3,9 +3,18 @@
 Pemilik: Satria (UI/UX Designer dan DevOps). Branch kerja: `dev-satria`.
 Hanya Satria dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: 8 Des 2026
+Terakhir diperbarui: 9 Des 2026
 
 ## Status terakhir
+
+- **Issue #70 (Aset Visual Artikel Edukasi & Konfirmasi Lisensi `docs/design/ASSETS.md`):**
+  - Tujuh berkas cover editorial WebP ringan (`1376x768`, `51–117 KB` per berkas, total `~572 KB`, bebas EXIF/XMP, bebas watermark, bebas wajah orang, bebas uang tunai, dan bebas simbol/tangkapan layar situs judi) selesai disiapkan dan dinamai konsisten di `apps/web/public/illustrations/edukasi-*.webp` untuk pemetaan 1-ke-1 `article.slug` seluruh 7 artikel produksi, dengan fallback langsung ke cover token `ArticleCover` (tanpa fallback `category.slug` yang berisiko salah makna).
+  - Sumber, pemetaan `article.slug`, catatan transparansi alat generatif gambar (`AGENTS 13`), serta konfirmasi akhir kepemilikan aset merek Pulih sudah dicatat lengkap di `docs/design/ASSETS.md`. Siap diintegrasikan oleh Iqbal pada `apps/web/src/features/education/article-card.tsx`.
+- **Produksi pasca-cutover (`8de4409`), hardening Caddy, & koordinasi `D-035`/`D-036` (9 Des 2026):**
+  - PR #85 (`9e3c344`) dan PR #87 (`0a17810`) merged; rilis `main` `8de4409` terdeploy ke VPS DEPA (`/opt/pulih`) dengan header keamanan Caddy aktif (`X-Frame-Options: DENY`, `Permissions-Policy`, `-X-Powered-By`, `-Server`), `VPS_HEALTH_OK` (RAM `28%`, disk `34%`), dan terverifikasi `39/39` E2E produksi oleh Iqbal (`WBS 7.3` & `7.6` selesai).
+  - Review PR #94 (`F08` BE), PR #95 (`F08` FE), PR #97 (`D-036` BE), PR #98 (`F08` polish tanda terima), PR #99 (TDD/graphify), dan PR #102 (`D-036` FE Paket 1) selesai `APPROVED` dan seluruhnya sudah merged ke `develop`.
+  - Issue baru dibuka dari pengujian langsung: Issue #100 (*sticky* sidebar desktop `AppShell`) dan Issue #101 (akses navigasi `/admin` dari `/dashboard` & alur edit artikel `PUBLISHED`).
+  - Spreadsheet WBS: `6.3` (`6.3.1`) dan `7.2` (`7.2.1`) sudah `Selesai` (`15/17` P0 Satria selesai; tersisa `WBS 7.4` video demo dan finalisasi `WBS 7.7`).
 
 - WBS 7.2 (`Production deploy + DNS SSL WSS smoke`) & WBS 7.7 (`Runbook, monitoring, saldo dan uptime final`):
   - **Cutover produksi `https://mulaipulih.my.id` & `https://api.mulaipulih.my.id` LIVE pada 8 Desember 2026** dari `main` `2f1a3ae` (`API_IMAGE` `@sha256:f859b6fa...`, `WEB_IMAGE` `@sha256:049d3e0c...`) terhubung ke `pulih-production` Singapura (`eblintpbhbzmifkswgxd`, `aws-1-ap-southeast-1.pooler.supabase.com:6543`).
@@ -58,18 +67,19 @@ Terakhir diperbarui: 8 Des 2026
 
 ## Langkah berikutnya
 
-1. Menunggu review PR #85 (`uselibpqcompat` + bukti `WBS 7.2`) dan smoke test frontend produksi `WBS 7.3` bersama Iqbal.
-2. Menyiapkan 3 ilustrasi SVG lokal orisinal artikel edukasi (`Issue #70`, non-blocking sebelum 14 Des) dan merapikan konfirmasi akhir di `docs/design/ASSETS.md`.
-3. Menyusun storyboard final, merekam, mengedit, dan mengekspor video demo lomba (`WBS 7.4`) dari lingkungan produksi `https://mulaipulih.my.id`.
-4. Menjalankan 2 sesi penguji eksternal sintetis (`Tester-04` & `Tester-05`) untuk menutup penuh `WBS 6.3.1`, serta memperpanjang VPS DEPA sebelum 20 Desember 2026 (jatuh tempo 27 Des 2026) untuk finalisasi `WBS 7.7`.
+1. Handoff 7 berkas cover editorial WebP (`Issue #70`) ke Iqbal agar dipasang pada `apps/web/src/features/education/article-card.tsx` berdasarkan pemetaan 1-ke-1 `article.slug` + fallback cover token.
+2. Menyiapkan naskah final, merekam (15 sampai 16 Des pasca batas keras rilis `main` 14 Des 23.59 WIB), mengedit, dan mengekspor video demo lomba (`WBS 7.4`) dari `https://mulaipulih.my.id`.
+3. Memperpanjang VPS DEPA sebelum 20 Desember 2026 (jatuh tempo 27 Des 2026), menjalankan 1x rilis gabungan + backup drill final (`48/48` tabel), dan memfinalisasi `docs/release/wbs-7-7-production-runbook.md` (`WBS 7.7`).
 
 ## Blocker
 
-- Tidak ada blocker teknis P0 terbuka. Produksi `https://mulaipulih.my.id`, 7 artikel edukasi, 2 tugas Karya Sandbox, dan Google OAuth produksi (`D-034`) sudah aktif.
+- Tidak ada blocker teknis P0 terbuka. Produksi `https://mulaipulih.my.id`, header keamanan Caddy, 7 artikel edukasi, 2 tugas Karya Sandbox, dan Google OAuth produksi (`D-034`) sudah aktif.
 
 ## Butuh dari anggota lain
 
-- Farros:
-  1. Review perbaikan `uselibpqcompat` pada `infra/scripts/backup-and-restore-drill.sh` dan bukti lengkap `WBS 7.2` di PR #85.
 - Iqbal:
-  1. Eksekusi smoke test frontend produksi (`WBS 7.3`) dan walkthrough Incognito (`WBS 7.6`) di `https://mulaipulih.my.id`.
+  1. Integrasi 7 berkas `apps/web/public/illustrations/edukasi-*.webp` ke `apps/web/src/features/education/article-card.tsx` (`Issue #70`).
+  2. Tindak lanjut Issue #100 (*sticky* sidebar desktop `AppShell`) dan navigasi role pada Issue #101.
+- Farros:
+  1. Keputusan alur editorial artikel `PUBLISHED` pada Issue #101.
+  2. Review PR aset Issue #70 dan konfirmasi akhir *handover* akses `WBS 7.7` setelah perpanjangan VPS DEPA.
