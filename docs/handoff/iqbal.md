@@ -3,8 +3,14 @@
 Pemilik: Iqbal (Frontend Engineer). Branch kerja: `dev-iqbal`.
 Hanya Iqbal dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: 10 Des 2026 (dini hari)
+Terakhir diperbarui: 10 Des 2026 (03:40 WIB)
 
+- **PR #116 (`WBS 5.5` `/notifikasi`) merged** (`5db0b1b`) dan **PR #118 (`/recovery` redirect)** merged (`3b298a9`) ke `develop`. WBS & Checklist sheet diperbarui (`5.2` `Testing`, `5.12` `Testing`, `5.5` `Berjalan`).
+- **PR #119 (Farros, `D-039` Socket.IO outbox `WBS 5.4`)** sudah saya review & `APPROVED` (bersama `@Jo9looo`). Kontrak REST F13 tetap non-breaking.
+- **UI `F13 Messaging` (`WBS 5.5` bagian Job chat, REST-first + polling 10 detik) selesai dikodekan** di `dev-iqbal`:
+  - `features/karya/messaging-api.ts` + `assignment-messages-panel.tsx` (reset bersih via `key`, muat riwayat `before`, polling `cursor` menjaga cursor terakhir saat respons kosong, `clientMessageId` UUID idempoten saat retry teks identik, blokir `<`/`>` dan `429 Retry-After`, state `READ_ONLY`/`CLOSED` menonaktifkan input dengan alasan tertulis, auto-mark-read + invalidasi `notificationsScope`).
+  - Dipasang di `assignment-detail.tsx` (`/karya/saya/[id]`) dan toggle lazy `"Diskusi tugas"` pada `IncomingAssignmentRow` di `partner/partner-workspace.tsx` (`/partner`), tanpa route shell baru.
+  - Tes: `assignment-messages-panel.spec.tsx` (5 kasus), `assignment-detail.spec.tsx` (10), `partner-workspace.spec.tsx` (12), `query-keys.spec.ts` (2) -> `29/29` lulus; `lint`, `typecheck`, `build` (`40/40`) exit `0`.
 - **`/recovery` dipensiunkan** sesuai keputusan IA Issue #107: entri nav `Rencana` dihapus dari `WORKSPACE_NAV_ITEMS` dan `app/(user)/recovery/page.tsx` sekarang `redirect("/dashboard")`, jadi tidak ada lagi `ModuleShellPage` placeholder di jalur user. `/recovery` sengaja tetap ada di `PROTECTED_PREFIXES` karena redirect tetap butuh sesi. Tes: `navigation.spec.ts` memastikan label/href `Rencana` hilang, dan `recovery-route.spec.tsx` mengunci `redirect("/dashboard")` sekaligus prefix middleware-nya. Ikon `compass` tetap dipakai item guest "Fitur".
 - **PR #114 merged** ke `develop` (`2ddefcd`, 9 Des 18:48Z) setelah `@Elnathz` dan `@Jo9looo` sama-sama `APPROVED` dan CI hijau di head `77de9f2`. `D-037` UI `F07` tuntas; Issue #103 tinggal verifikasi staging + tangkapan layar.
 - **PR #113 (Farros, `WBS 5.5` Notifikasi) merged** ke `develop` (`6a95696`) setelah review saya `APPROVED` di `0793b8d`.

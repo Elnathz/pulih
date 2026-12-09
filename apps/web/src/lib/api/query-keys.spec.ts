@@ -30,6 +30,14 @@ describe("queryKeys and clearPrivateQueryCache", () => {
     queryClient.setQueryData(queryKeys.financeKaryaImports("user-1"), []);
     queryClient.setQueryData(queryKeys.communityCircles("user-1"), []);
     queryClient.setQueryData(queryKeys.notifications("user-1"), []);
+    queryClient.setQueryData(
+      queryKeys.assignmentConversation("user-1", "assign-1"),
+      {},
+    );
+    queryClient.setQueryData(
+      queryKeys.conversationMessages("user-1", "conv-1"),
+      [],
+    );
 
     clearPrivateQueryCache(queryClient);
 
@@ -71,6 +79,16 @@ describe("queryKeys and clearPrivateQueryCache", () => {
     ).toBeUndefined();
     expect(
       queryClient.getQueryData(queryKeys.notifications("user-1")),
+    ).toBeUndefined();
+    expect(
+      queryClient.getQueryData(
+        queryKeys.assignmentConversation("user-1", "assign-1"),
+      ),
+    ).toBeUndefined();
+    expect(
+      queryClient.getQueryData(
+        queryKeys.conversationMessages("user-1", "conv-1"),
+      ),
     ).toBeUndefined();
   });
 
