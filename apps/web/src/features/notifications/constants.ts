@@ -18,10 +18,16 @@ export const NOTIFICATION_PAGE_SIZE = 20;
  * with `notifications_action_href_rel_chk CHECK (action_href LIKE '/%')`, but
  * `//host` and `/\host` also start with a slash and would leave the app, so the
  * client rejects them as well instead of trusting the row blindly.
+ *
+ * Control characters are rejected too: the WHATWG URL parser strips tabs and
+ * newlines before parsing, so `"/\t/evil.example"` would resolve to
+ * `//evil.example` and leave the app even though it starts with `/` and no
+ * backslash.
  */
 export function safeNotificationHref(href: string | null): string | null {
   if (!href) return null;
   if (!href.startsWith("/")) return null;
   if (href.startsWith("//") || href.startsWith("/\\")) return null;
+  if (/[\u0000-\u001f\u007f]/.test(href)) return null;
   return href;
 }

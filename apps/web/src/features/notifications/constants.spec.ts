@@ -15,4 +15,13 @@ describe("safeNotificationHref", () => {
     expect(safeNotificationHref("//evil.example")).toBeNull();
     expect(safeNotificationHref("/\\evil.example")).toBeNull();
   });
+
+  it("rejects control characters the URL parser would strip", () => {
+    // WHATWG drops tabs/newlines before parsing, so these would resolve to
+    // `//evil.example` and leave the app.
+    expect(safeNotificationHref("/\t/evil.example")).toBeNull();
+    expect(safeNotificationHref("/\n/evil.example")).toBeNull();
+    expect(safeNotificationHref("/\r/evil.example")).toBeNull();
+    expect(safeNotificationHref("/karya\u0000saya")).toBeNull();
+  });
 });

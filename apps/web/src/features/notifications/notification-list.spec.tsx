@@ -89,9 +89,11 @@ describe("NotificationList", () => {
   });
 
   it("marks a single notification as read through POST /notifications/:id/read", async () => {
+    const requests: { url: string; method: string }[] = [];
     const fetchMock = vi.fn(
-      async (input: RequestInfo | URL, _init?: RequestInit) => {
+      async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
+        requests.push({ url, method: init?.method ?? "GET" });
         if (url.endsWith("/read")) {
           return jsonResponse({
             data: { ...UNREAD, readAt: "2026-12-09T04:00:00.000Z" },
@@ -112,19 +114,56 @@ describe("NotificationList", () => {
     );
 
     await waitFor(() => {
-      const call = fetchMock.mock.calls.find(([url]) =>
-        String(url).endsWith(`/notifications/${UNREAD.id}/read`),
-      );
-      expect(call).toBeTruthy();
-      expect(call?.[1]?.method).toBe("POST");
+      expect(requests).toContainEqual({
+        url: expect.stringContaining(`/notifications/${UNREAD.id}/read`),
+        method: "POST",
+      });
     });
   });
 
+  it("refetches the unread bucket after marking one read", async () => {
+    // Regression: invalidating only `queryKeys.notifications(userId)` (bucket
+    // "all") left the "unread" list stale, so a row kept showing "Belum dibaca"
+    // even though the server had already marked it read.
+    let markedRead = false;
+    const unreadRequests: string[] = [];
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/read")) {
+        markedRead = true;
+        return jsonResponse({
+          data: { ...UNREAD, readAt: "2026-12-09T04:00:00.000Z" },
+        });
+      }
+      if (url.includes("unreadOnly=true")) unreadRequests.push(url);
+      return jsonResponse({
+        data: markedRead ? [] : [UNREAD],
+        meta: { unreadCount: markedRead ? 0 : 1, hasMore: false },
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderWithQueryClient(<NotificationList />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Hanya belum dibaca" }));
+    expect(
+      await screen.findByText("Hasil tinjauan tugas Karya"),
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Tandai dibaca" }));
+
+    // The unread list is fetched again and the now-read row leaves the view.
+    expect(await screen.findByText("Tidak ada notifikasi baru")).toBeTruthy();
+    expect(unreadRequests.length).toBeGreaterThanOrEqual(2);
+  });
+
   it("marks everything read and reports how many rows changed", async () => {
+    const methods: string[] = [];
     const fetchMock = vi.fn(
-      async (input: RequestInfo | URL, _init?: RequestInit) => {
+      async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
         if (url.endsWith("/notifications/read-all")) {
+          methods.push(init?.method ?? "GET");
           return jsonResponse({
             data: { markedCount: 2, markedAt: "2026-12-09T04:00:00.000Z" },
           });
@@ -147,6 +186,7 @@ describe("NotificationList", () => {
     expect(
       await screen.findByText("2 notifikasi ditandai sudah dibaca."),
     ).toBeTruthy();
+    expect(methods).toEqual(["POST"]);
   });
 
   it("shows a calm empty state and points at Tugas Saya", async () => {
@@ -184,6 +224,45 @@ describe("NotificationList", () => {
       await screen.findByText("Hasil tinjauan tugas Karya"),
     ).toBeTruthy();
     expect(screen.queryAllByRole("link", { name: "Buka" })).toHaveLength(0);
+  });
+
+  it("sends unreadOnly=true and follows meta.nextCursor for the next page", async () => {
+    const urls: string[] = [];
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      urls.push(url);
+      if (url.includes("cursor=page-2")) {
+        return jsonResponse({
+          data: [{ ...READ, id: "44444444-4444-4444-8444-444444444444" }],
+          meta: { unreadCount: 1, hasMore: false },
+        });
+      }
+      return jsonResponse({
+        data: [UNREAD],
+        meta: { unreadCount: 1, hasMore: true, nextCursor: "page-2" },
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderWithQueryClient(<NotificationList />);
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Hanya belum dibaca" }),
+    );
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Muat notifikasi lain" }),
+    );
+
+    expect(
+      await screen.findByText("Status laporan diperbarui"),
+    ).toBeTruthy();
+
+    const filtered = urls.filter((url) => url.includes("unreadOnly=true"));
+    expect(filtered.length).toBeGreaterThanOrEqual(2);
+    // `limit` stays inside the API's 1..50 window and the cursor is forwarded.
+    expect(filtered[0]).toContain("limit=20");
+    expect(filtered.some((url) => url.includes("cursor=page-2"))).toBe(true);
   });
 
   it("does not call the API before a session exists", async () => {

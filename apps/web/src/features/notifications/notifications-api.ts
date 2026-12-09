@@ -47,8 +47,11 @@ function invalidateNotifications(
   userId: string | null,
 ) {
   if (!userId) return Promise.resolve();
+  // Invalidate the scope, not one bucket: `queryKeys.notifications(userId)`
+  // defaults to `"all"`, and TanStack matches query keys by prefix, so an
+  // `"all"`-only key would leave the `"unread"` list stale after a mark-read.
   return queryClient.invalidateQueries({
-    queryKey: queryKeys.notifications(userId),
+    queryKey: queryKeys.notificationsScope(userId),
   });
 }
 
@@ -126,7 +129,7 @@ export function notificationsErrorMessage(error: unknown): string {
       return "Sesimu sudah berakhir. Masuk lagi untuk membuka notifikasi.";
     }
     if (error.status === 404) {
-      return "Notifikasi tidak ditemukan. Mungkin sudah dihapus atau bukan milik akun ini.";
+      return "Notifikasi tidak ditemukan atau bukan milik akun ini.";
     }
     if (error.status === 429) {
       const wait = error.retryAfterSeconds;
