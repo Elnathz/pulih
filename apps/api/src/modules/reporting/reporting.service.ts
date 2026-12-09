@@ -942,6 +942,8 @@ export class ReportingService {
         },
       });
 
+      const now = new Date();
+
       await tx.idempotencyKey.create({
         data: {
           userId: moderator.profileId,
@@ -950,7 +952,7 @@ export class ReportingService {
           requestHash,
           resourceId: reportId,
           resultStatus: 200,
-          expiresAt: new Date(Date.now() + IDEMPOTENCY_TTL_MS),
+          expiresAt: new Date(now.getTime() + IDEMPOTENCY_TTL_MS),
         },
       });
 
@@ -962,7 +964,7 @@ export class ReportingService {
           entityType: 'gambling_report',
           entityId: reportId,
           requestId: moderator.requestId,
-          occurredAt: new Date(),
+          occurredAt: now,
           metadata: {
             fromStatus: current.status,
             toStatus: input.toStatus,
@@ -978,6 +980,8 @@ export class ReportingService {
           recipientId: current.reporterId,
           type: 'REPORT_STATUS_UPDATED',
           entityId: reportId,
+          actionHref: '/laporan-saya',
+          now,
         });
       }
 

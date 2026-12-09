@@ -465,5 +465,10 @@ describe('WBS 5.5 Notifications E2E', () => {
       .expect(200);
     expect(afterAll.body.data).toHaveLength(0);
     expect(afterAll.body.meta.unreadCount).toBe(0);
+
+    await http
+      .get('/api/v1/notifications?unreadOnly=bogus')
+      .set('Authorization', 'Bearer partner')
+      .expect(400);
   });
 });

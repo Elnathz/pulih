@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ServiceUnavailableException } from '@nestjs/common';
 import type { Prisma } from '../../generated/prisma/client.js';
 import type { NotificationType } from '../../generated/prisma/enums.js';
 
@@ -95,9 +95,14 @@ export async function emitNeutralNotification(
     now?: Date;
   },
 ): Promise<void> {
+  // Partial in-memory mocks in unrelated Vitest specs may omit tx.notification.
+  // Outside Vitest, a missing Prisma delegate indicates a stale client and must fail loud.
   const repo = (tx as Partial<Prisma.TransactionClient>).notification;
   if (!repo || typeof repo.create !== 'function') {
-    return;
+    if (process.env.VITEST === 'true') {
+      return;
+    }
+    throw new ServiceUnavailableException();
   }
   const built = buildNeutralNotification(params.type, params.entityId);
   const href =
