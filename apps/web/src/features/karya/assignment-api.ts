@@ -15,6 +15,7 @@ import type {
   KaryaAssignmentStatus,
   KaryaDispute,
 } from "./constants";
+import { invalidateSkillConsumers } from "./karya-api";
 
 type AssignmentListBody = KaryaAssignment[];
 
@@ -221,6 +222,9 @@ export function useConfirmPayment(userId: string | null) {
     onSuccess: async (_data, assignmentId) => {
       keys.reset();
       await invalidateAssignments(queryClient, userId, assignmentId);
+      // A confirmed payment can promote skills to VERIFIED_WORK, so the skill
+      // panel and every job match summary must be refetched (`D-036`).
+      await invalidateSkillConsumers(queryClient, userId);
     },
   });
 }
