@@ -3,13 +3,17 @@
 Pemilik: Satria (UI/UX Designer dan DevOps). Branch kerja: `dev-satria`.
 Hanya Satria dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: 9 Des 2026
+Terakhir diperbarui: 10 Des 2026
 
 ## Status terakhir
 
-- **Issue #70 (Aset Visual Artikel Edukasi & Konfirmasi Lisensi `docs/design/ASSETS.md`):**
-  - Tujuh berkas cover editorial WebP ringan (`1376x768`, `51–117 KB` per berkas, total `~572 KB`, bebas EXIF/XMP, bebas watermark, bebas wajah orang, bebas uang tunai, dan bebas simbol/tangkapan layar situs judi) selesai disiapkan dan dinamai konsisten di `apps/web/public/illustrations/edukasi-*.webp` untuk pemetaan 1-ke-1 `article.slug` seluruh 7 artikel produksi, dengan fallback langsung ke cover token `ArticleCover` (tanpa fallback `category.slug` yang berisiko salah makna).
-  - Sumber, pemetaan `article.slug`, catatan transparansi alat generatif gambar (`AGENTS 13`), serta konfirmasi akhir kepemilikan aset merek Pulih sudah dicatat lengkap di `docs/design/ASSETS.md`. Siap diintegrasikan oleh Iqbal pada `apps/web/src/features/education/article-card.tsx`.
+- **Pra-Produksi Video Demo (`WBS 7.4`), Pembaruan Runbook Rilis Gabungan (`WBS 7.7`), & Catatan Desain P1 (`WBS 5.6` / `5.13`) (10 Des 2026):**
+  - `docs/release/wbs-7-4-video-demo-pack.md` dan `docs/release/wbs-7-4-subtitles-id.srt` selesai disusun (storyboard 8 segmen / 180 detik selaras `Rulebook-WebApp.md` Sub-Tema 3 Digital Wellbeing + SDG 3/8, naskah voiceover Bahasa Indonesia, checklist pra-rekam OBS 1080p tanpa data pribadi/kredensial, slot modular untuk fitur P1 yang lolos gerbang 14 Des, dan checklist tautan Google Drive viewer). Perekaman, editing, dan unggah dieksekusi 15–16 Desember dari `https://mulaipulih.my.id`.
+  - `docs/release/wbs-7-7-production-runbook.md` diperbarui dengan log rilis ke-2 (`8de4409`, Caddy hardening PR #87, `WBS 7.3` `39/39` & `WBS 7.6` lulus), daftar periksa rilis gabungan 14 Desember (`41 -> 57` tabel `pulih_private` termasuk `WBS 5.5` Notifikasi PR #113, cek keberadaan `REPORT_HMAC_KEY` di `/opt/pulih/api.env` untuk `F08`, peringatan rotasi `KEY_VERSION`, dan prosedur tambah slot Sandbox `F06` hingga 31 Jan 2027 via `POST /api/v1/professional/slots`).
+  - `docs/design/p1-design-and-gate-notes.md` selesai dibuat untuk mencatat Gate G04 (`WBS 5.6`: Mode Sandbox Terlabel `demoOnly: true` & dominasi `Healing119`) serta rekap + kriteria desain seluruh modul P1 (`WBS 5.13`: `D-035`..`D-038`), selaras dengan konfirmasi jadwal review *async* 12–13 Desember di Issue #107 (`#issuecomment-7560725457`).
+- **Issue #70, #100, #101 & Review PR Sprint 4/5 (9–10 Des 2026):**
+  - PR #104 (7 cover editorial WebP `1376x768`, total `~572 KB`, bebas EXIF/XMP/wajah/uang tunai + `docs/design/ASSETS.md`) sudah `APPROVED` Farros & Iqbal lalu merged (`c7acdaa`); integrasi ke `article-card.tsx` + smoke E2E `/karya` (PR #112) juga sudah `APPROVED` dan merged (`3d8ded4`).
+  - Review PR #105 (`D-036` FE `user_skills`), PR #106 (`D-037` BE `F07`), PR #108 (`graphify`), PR #109 (`#100` sidebar sticky), PR #110 (`#101` navigasi lintas workspace & draf salinan artikel `PUBLISHED`), dan PR #111 (`D-038` BE `F06` Sandbox + `F13` REST-first) selesai `APPROVED` dan seluruhnya sudah merged ke `develop`.
 - **Produksi pasca-cutover (`8de4409`), hardening Caddy, & koordinasi `D-035`/`D-036` (9 Des 2026):**
   - PR #85 (`9e3c344`) dan PR #87 (`0a17810`) merged; rilis `main` `8de4409` terdeploy ke VPS DEPA (`/opt/pulih`) dengan header keamanan Caddy aktif (`X-Frame-Options: DENY`, `Permissions-Policy`, `-X-Powered-By`, `-Server`), `VPS_HEALTH_OK` (RAM `28%`, disk `34%`), dan terverifikasi `39/39` E2E produksi oleh Iqbal (`WBS 7.3` & `7.6` selesai).
   - Review PR #94 (`F08` BE), PR #95 (`F08` FE), PR #97 (`D-036` BE), PR #98 (`F08` polish tanda terima), PR #99 (TDD/graphify), dan PR #102 (`D-036` FE Paket 1) selesai `APPROVED` dan seluruhnya sudah merged ke `develop`.
@@ -67,19 +71,20 @@ Terakhir diperbarui: 9 Des 2026
 
 ## Langkah berikutnya
 
-1. Handoff 7 berkas cover editorial WebP (`Issue #70`) ke Iqbal agar dipasang pada `apps/web/src/features/education/article-card.tsx` berdasarkan pemetaan 1-ke-1 `article.slug` + fallback cover token.
-2. Menyiapkan naskah final, merekam (15 sampai 16 Des pasca batas keras rilis `main` 14 Des 23.59 WIB), mengedit, dan mengekspor video demo lomba (`WBS 7.4`) dari `https://mulaipulih.my.id`.
-3. Memperpanjang VPS DEPA sebelum 20 Desember 2026 (jatuh tempo 27 Des 2026), menjalankan 1x rilis gabungan + backup drill final (`48/48` tabel), dan memfinalisasi `docs/release/wbs-7-7-production-runbook.md` (`WBS 7.7`).
+1. Verifikasi visual perbaikan Issue #100 (sidebar *sticky*) dan Issue #101 (navigasi admin + draf salinan artikel) di `https://dev.mulaipulih.my.id`, lalu tutup kedua issue tersebut bila sudah sesuai.
+2. Melakukan review desain *async* PR frontend Iqbal untuk `F07 Recovery Circles` (tab di `/cerita`), `F13 Messaging` (REST-first di `/karya/saya` & `/partner`), dan `F06 Booking Konsultasi` (Mode Sandbox Terlabel) pada 12–13 Desember sebelum batas keras 14 Desember 23.59 WIB.
+3. Pasca rilis gabungan `develop -> main` (14 Des malam): pastikan `REPORT_HMAC_KEY` aktif di `/opt/pulih/api.env`, deploy digest immutable terbaru, jalankan 1x `backup-and-restore-drill.sh` final (`57/57` tabel), perpanjang VPS DEPA sebelum 20 Desember 2026 (hingga melewati final 27 Januari 2027), dan tutup `WBS 7.7` bersama Farros.
+4. Merekam layar, merekam voiceover, menyunting, memasang `wbs-7-4-subtitles-id.srt`, mengekspor MP4 1080p, dan mengunggah video demo lomba (`WBS 7.4`) ke Google Drive (akses viewer) pada 15–16 Desember dari `https://mulaipulih.my.id`.
 
 ## Blocker
 
-- Tidak ada blocker teknis P0 terbuka. Produksi `https://mulaipulih.my.id`, header keamanan Caddy, 7 artikel edukasi, 2 tugas Karya Sandbox, dan Google OAuth produksi (`D-034`) sudah aktif.
+- Tidak ada blocker teknis P0 terbuka. Produksi `https://mulaipulih.my.id`, header keamanan Caddy, 7 artikel edukasi, 2 tugas Karya Sandbox, Google OAuth produksi (`D-034`), smoke `WBS 7.3` (`39/39`), dan walkthrough `WBS 7.6` sudah aktif dan lulus.
 
 ## Butuh dari anggota lain
 
 - Iqbal:
-  1. Integrasi 7 berkas `apps/web/public/illustrations/edukasi-*.webp` ke `apps/web/src/features/education/article-card.tsx` (`Issue #70`).
-  2. Tindak lanjut Issue #100 (*sticky* sidebar desktop `AppShell`) dan navigasi role pada Issue #101.
+  1. Ping di PR saat UI `F07`, `F13`, dan `F06` siap direview *async* (12–13 Desember) beserta tangkapan layar 360/768/1440 data sintetis.
+  2. Tinjau kesesuaian alur layar pada `docs/release/wbs-7-4-video-demo-pack.md` bila ada penyesuaian rute/label.
 - Farros:
-  1. Keputusan alur editorial artikel `PUBLISHED` pada Issue #101.
-  2. Review PR aset Issue #70 dan konfirmasi akhir *handover* akses `WBS 7.7` setelah perpanjangan VPS DEPA.
+  1. Konfirmasi keberadaan nilai `REPORT_HMAC_KEY` khusus produksi di `/opt/pulih/api.env` sebelum rilis gabungan 14 Desember (untuk `F08 Lapor Judol`).
+  2. Tambah slot Sandbox `F06` hingga 31 Januari 2027 via `POST /api/v1/professional/slots` bila `F06` ikut naik ke `main`, serta konfirmasi akhir *handover* 2 maintainer `WBS 7.7` setelah perpanjangan VPS DEPA.

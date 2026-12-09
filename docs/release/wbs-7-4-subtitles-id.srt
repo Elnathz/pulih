@@ -1,0 +1,109 @@
+1
+00:00:00,000 --> 00:00:06,500
+Judi online bukan hanya menguras keuangan,
+tetapi juga menekan kesehatan mental dan produktivitas.
+
+2
+00:00:06,500 --> 00:00:13,000
+Untuk Sub-Tema Smart Lifestyle & Digital Wellbeing TECHCOMFEST 2027,
+kami menghadirkan Pulih.
+
+3
+00:00:13,000 --> 00:00:18,000
+Web pendamping pemulihan yang menyambungkan pemulihan perilaku
+dengan kesempatan produktif lewat lima pilar terpadu.
+
+4
+00:00:18,000 --> 00:00:25,500
+Pada pilar Awareness, siapa pun dapat membaca edukasi berilustrasi orisinal
+dan menghitung perkiraan dampak finansial tanpa membuat akun.
+
+5
+00:00:25,500 --> 00:00:33,000
+Tersedia skrining refleksi mandiri yang sepenuhnya anonim,
+tanpa mengirim data ke server dan bukan diagnosis medis.
+
+6
+00:00:33,000 --> 00:00:42,000
+Saat dorongan muncul, panduan bantu diri non-klinis Jeda siap dibuka,
+lengkap dengan rujukan resmi Healing119 dari Kementerian Kesehatan.
+
+7
+00:00:42,000 --> 00:00:49,500
+Pada pilar Behavioral Recovery, fitur Nyala membantu pengguna
+mencatat kondisi harian secara jujur.
+
+8
+00:00:49,500 --> 00:00:57,500
+Kekambuhan tidak pernah menghapus pencapaian ataupun akses bantuan,
+dan tampilan streak dapat disembunyikan bila dirasa menekan.
+
+9
+00:00:57,500 --> 00:01:05,000
+Di Dashboard, ringkasan pemulihan dan rekomendasi langkah berikutnya
+dihitung langsung dari data asli di server.
+
+10
+00:01:05,000 --> 00:01:13,000
+Nilai pembeda Pulih adalah Recovery-to-Opportunity melalui Karya dan Keuangan.
+Pengguna menandai keterampilan sendiri untuk melihat kecocokan tugas.
+
+11
+00:01:13,000 --> 00:01:21,000
+Khusus untuk demo lomba, seluruh tugas berjalan di Mode Sandbox Terlabel
+tanpa janji uang nyata dan bukan dompet maupun escrow.
+
+12
+00:01:21,000 --> 00:01:28,500
+Di portal mitra, mitra hanya melihat hasil kerja tanpa mengakses data pemulihan pekerja.
+Status baru selesai setelah pekerja mengonfirmasi bukti simulasi.
+
+13
+00:01:28,500 --> 00:01:40,000
+Di Keuangan privat, arus kas, daftar periksa hari gajian, rencana utang pokok,
+dan tujuan dana tercatat rapi dan terpisah penuh dari simulasi Sandbox.
+
+14
+00:01:40,000 --> 00:01:48,000
+Untuk dukungan sosial yang aman, Ruang Cerita dirancang
+bebas pesan pribadi dan bebas tautan eksternal.
+
+15
+00:01:48,000 --> 00:01:57,000
+Frasa promosi judi langsung diblokir otomatis oleh server,
+sedangkan cerita baru melewati antrean moderasi sebelum tayang publik.
+
+16
+00:01:57,000 --> 00:02:05,000
+Setiap keputusan moderator tercatat dengan alasan yang jelas
+agar komunitas tetap suportif dan bersih dari promosi.
+
+17
+00:02:05,000 --> 00:02:13,500
+Pada pilar Digital Protection, Lapor Judol membantu mencatat temuan situs
+atau rekening mencurigakan dan meneruskannya ke AduanKonten dan CekRekening.
+
+18
+00:02:13,500 --> 00:02:22,000
+Target disamarkan otomatis menjadi teks non-klik tanpa server membuka situs judi,
+dengan bukti unggahan pengguna terverifikasi tersimpan privat.
+
+19
+00:02:22,000 --> 00:02:31,000
+Seluruh antarmuka Pulih berjalan responsif hingga layar ponsel 360 piksel
+dengan navigasi yang tenang dan mudah dijangkau.
+
+20
+00:02:31,000 --> 00:02:42,000
+Di sisi server, otorisasi peran diperiksa ketat di backend NestJS,
+data sensitif dienkripsi AES-256-GCM, header Caddy aktif, dan backup restore teruji.
+
+21
+00:02:42,000 --> 00:02:51,000
+Memadukan kesehatan mental SDG 3 dan pemberdayaan ekonomi produktif SDG 8,
+Pulih hadir sebagai ruang aman untuk memulai kembali.
+
+22
+00:02:51,000 --> 00:03:00,000
+Kunjungi mulaipulih.my.id.
+Pulih — masa depan bukan taruhan.
