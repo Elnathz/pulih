@@ -24,6 +24,8 @@ const validationFields = new Set([
   'principalIdr', 'interestIdr', 'feeIdr', 'paidOn',
   'monthlyAllocationIdr', 'monthlyIncomeIdr', 'essentialsIdr', 'reserveIdr', 'mandatoryObligationsIdr',
   'name', 'targetIdr', 'allocatedOn',
+  'platform', 'target', 'observedAt', 'enableTracking', 'evidences',
+  'toStatus', 'forwardingChannel', 'officialReference',
 ]);
 
 // Only origins listed explicitly are allowed. No wildcard, so a missing

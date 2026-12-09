@@ -39,7 +39,7 @@ export class SlotUnavailableException extends ConflictException {}
 export class CommunityWriteDisabledException extends ServiceUnavailableException {}
 
 export class TooManyRequestsException extends HttpException {
-  constructor() {
+  constructor(readonly retryAfterSeconds?: number) {
     super('Too Many Requests', 429);
   }
 }
@@ -63,6 +63,16 @@ export class ApiExceptionFilter implements ExceptionFilter {
     const fields = exception instanceof ValidationException || exception instanceof UsernameTakenException
       ? { fields: exception.fields }
       : {};
+    if (
+      exception instanceof TooManyRequestsException &&
+      typeof exception.retryAfterSeconds === 'number' &&
+      exception.retryAfterSeconds > 0
+    ) {
+      response.setHeader(
+        'Retry-After',
+        String(Math.ceil(exception.retryAfterSeconds)),
+      );
+    }
     response.status(status).json({ error: {
       ...safe, requestId: request.requestId ?? randomUUID(),
       ...fields,
