@@ -34,8 +34,10 @@ function unseal(key: Buffer, value: string, scope: Buffer): Buffer {
   return Buffer.concat([decipher.update(blob.subarray(28)), decipher.final()]);
 }
 
+type FinanceCryptoDomain = 'finance-note' | 'debt-creditor' | 'payday-note';
+
 function scopedAad(
-  domain: 'finance-note' | 'debt-creditor',
+  domain: FinanceCryptoDomain,
   userId: string,
   entityId: string,
   version: string,
@@ -45,7 +47,7 @@ function scopedAad(
 }
 
 function encryptScoped(
-  domain: 'finance-note' | 'debt-creditor',
+  domain: FinanceCryptoDomain,
   plaintext: string,
   userId: string,
   entityId: string,
@@ -66,7 +68,7 @@ function encryptScoped(
 }
 
 function decryptScoped(
-  domain: 'finance-note' | 'debt-creditor',
+  domain: FinanceCryptoDomain,
   value: string,
   userId: string,
   entityId: string,
@@ -122,6 +124,22 @@ export function decryptDebtCreditorAlias(
   debtId: string,
 ): string {
   return decryptScoped('debt-creditor', value, userId, debtId);
+}
+
+export function encryptPaydayNote(
+  note: string,
+  userId: string,
+  planId: string,
+): string {
+  return encryptScoped('payday-note', note, userId, planId);
+}
+
+export function decryptPaydayNote(
+  value: string,
+  userId: string,
+  planId: string,
+): string {
+  return decryptScoped('payday-note', value, userId, planId);
 }
 
 export function financeRequestHash(parts: readonly unknown[]): string {

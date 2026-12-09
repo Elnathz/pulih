@@ -10,11 +10,11 @@ const requestId = '33333333-3333-4333-8333-333333333333';
 const input = { username: 'samaran', timezone: 'Asia/Jakarta', adultConsent: true } as const;
 const row = {
   id: profileId, username: input.username, timezone: input.timezone, locale: 'id', status: 'ACTIVE',
-  adultConfirmedAt: new Date('2026-11-29T00:00:00Z'), roles: [{ role: { code: 'USER' } }],
+  adultConfirmedAt: new Date('2026-11-29T00:00:00Z'), hideStreak: false, roles: [{ role: { code: 'USER' } }],
 };
 const expected = {
   id: profileId, username: input.username, timezone: input.timezone, locale: 'id', status: 'ACTIVE',
-  adultConfirmed: true, roles: ['USER'],
+  adultConfirmed: true, hideStreak: false, roles: ['USER'],
 };
 
 function setup(existing: typeof row | null, rolePresent = true) {
@@ -113,6 +113,29 @@ describe('UsersService updateProfile', () => {
     const service = new UsersService({ getClient: () => ({ $transaction: (fn: (value: typeof tx) => unknown) => fn(tx) }) } as unknown as PrismaService);
     await expect(service.updateProfile(subject, profileId, { timezone: 'Asia/Jakarta' })).rejects.toBeInstanceOf(ForbiddenException);
     expect(tx.profile.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('updates hideStreak alone without requiring username or timezone', async () => {
+    const updatedRow = { ...row, hideStreak: true };
+    const tx = {
+      $queryRaw: vi.fn().mockResolvedValue([{ id: profileId }]),
+      consent: { findMany: vi.fn().mockResolvedValue([{ purpose: 'terms' }, { purpose: 'privacy' }]) },
+      profile: {
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+        findUnique: vi.fn().mockResolvedValue(updatedRow),
+      },
+    };
+    const service = new UsersService({
+      getClient: () => ({ $transaction: (fn: (value: typeof tx) => unknown) => fn(tx) }),
+    } as unknown as PrismaService);
+    await expect(
+      service.updateProfile(subject, profileId, { hideStreak: true } as never),
+    ).resolves.toEqual({ ...expected, hideStreak: true });
+    expect(tx.profile.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ hideStreak: true }),
+      }),
+    );
   });
 
   it('signals a safe username conflict when updating to a taken username', async () => {

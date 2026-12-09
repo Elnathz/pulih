@@ -52,13 +52,14 @@ describe('AuthService', () => {
       locale: 'id',
       status: 'ACTIVE',
       adult_confirmed_at: new Date(),
+      hide_streak: false,
       roles: ['USER'],
       has_terms_consent: true,
       has_privacy_consent: true,
     };
     const { service, $queryRaw } = setup([
       [row],
-      [{ ...row, status: 'SUSPENDED', roles: [], has_privacy_consent: false }],
+      [{ ...row, status: 'SUSPENDED', hide_streak: true, roles: [], has_privacy_consent: false }],
     ]);
 
     await expect(service.authenticate('synthetic')).resolves.toEqual({
@@ -70,6 +71,7 @@ describe('AuthService', () => {
         locale: 'id',
         status: 'ACTIVE',
         adultConfirmed: true,
+        hideStreak: false,
         roles: ['USER'],
       },
       hasRequiredConsents: true,
@@ -84,6 +86,7 @@ describe('AuthService', () => {
         locale: 'id',
         status: 'SUSPENDED',
         adultConfirmed: true,
+        hideStreak: true,
         roles: [],
       },
       hasRequiredConsents: false,

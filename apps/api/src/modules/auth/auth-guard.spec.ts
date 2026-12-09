@@ -19,7 +19,7 @@ class ExampleController {
 
 const active: RequestIdentity = {
   authUserId: '11111111-1111-4111-8111-111111111111',
-  profile: { id: '22222222-2222-4222-8222-222222222222', username: 'samaran', timezone: 'Asia/Jakarta', locale: 'id', status: 'ACTIVE', adultConfirmed: true, roles: ['USER'] },
+  profile: { id: '22222222-2222-4222-8222-222222222222', username: 'samaran', timezone: 'Asia/Jakarta', locale: 'id', status: 'ACTIVE', adultConfirmed: true, hideStreak: false, roles: ['USER'] },
 };
 
 function setup(handler: keyof ExampleController, method: string, identity: RequestIdentity = active, authorization = 'Bearer synthetic') {

@@ -52,6 +52,7 @@ const BASE_DASHBOARD: DashboardData = {
     ],
     todayStatus: null,
     recentRelapseDate: "2026-12-01",
+    hideStreak: false,
   },
   triggerPattern: {
     sufficientData: false,

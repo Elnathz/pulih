@@ -28,6 +28,7 @@ export class DashboardService {
     userId: string,
     timezone: string,
     windowDays: DashboardWindowDays,
+    hideStreak = false,
   ): Promise<DashboardDto> {
     const now = new Date();
     const generatedAt = now.toISOString();
@@ -119,6 +120,7 @@ export class DashboardService {
               ...recoverySummary,
               todayStatus,
               recentRelapseDate,
+              hideStreak,
             },
             triggerPattern,
             jeda: {

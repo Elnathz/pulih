@@ -16,6 +16,7 @@ interface AuthenticatedProfileRow {
   locale: string;
   status: UserProfile['status'];
   adult_confirmed_at: Date | null;
+  hide_streak: boolean;
   roles: string[];
   has_terms_consent: boolean;
   has_privacy_consent: boolean;
@@ -42,6 +43,7 @@ export class AuthService {
           p.locale,
           p.status::text AS status,
           p.adult_confirmed_at,
+          p.hide_streak,
           COALESCE(
             ARRAY(
               SELECT r.code
@@ -77,6 +79,7 @@ export class AuthService {
               locale: profile.locale,
               status: profile.status,
               adultConfirmed: profile.adult_confirmed_at !== null,
+              hideStreak: Boolean(profile.hide_streak),
               roles: Array.isArray(profile.roles) ? profile.roles : [],
             }
           : null,

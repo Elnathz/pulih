@@ -6,19 +6,20 @@ import type { BootstrapProfileDto } from './dto/bootstrap-profile.dto.js';
 import type { UpdateProfileDto } from './dto/update-profile.dto.js';
 
 const profileSelect = {
-  id: true, username: true, timezone: true, locale: true, status: true, adultConfirmedAt: true,
+  id: true, username: true, timezone: true, locale: true, status: true, adultConfirmedAt: true, hideStreak: true,
   roles: { select: { role: { select: { code: true } } } },
 } as const;
 
 type ProfileRecord = {
   id: string; username: string; timezone: string; locale: string; status: UserProfile['status'];
-  adultConfirmedAt: Date | null; roles: { role: { code: string } }[];
+  adultConfirmedAt: Date | null; hideStreak?: boolean; roles: { role: { code: string } }[];
 };
 
 function profileView(profile: ProfileRecord): UserProfile {
   return {
     id: profile.id, username: profile.username, timezone: profile.timezone, locale: profile.locale,
     status: profile.status, adultConfirmed: profile.adultConfirmedAt !== null,
+    hideStreak: Boolean(profile.hideStreak),
     roles: profile.roles.map(({ role }) => role.code),
   };
 }
@@ -77,7 +78,13 @@ export class UsersService {
   }
 
   async updateProfile(authUserId: string, profileId: string, input: UpdateProfileDto): Promise<UserProfile> {
-    if (input.username === undefined && input.timezone === undefined) throw new BadRequestException();
+    if (
+      input.username === undefined &&
+      input.timezone === undefined &&
+      input.hideStreak === undefined
+    ) {
+      throw new BadRequestException();
+    }
     try {
       return await this.database.getClient().$transaction(async (tx) => {
         const profiles = await tx.$queryRaw<{ id: string }[]>`
@@ -96,7 +103,11 @@ export class UsersService {
             id: profileId, authUserId, status: 'ACTIVE', adultConfirmedAt: { not: null },
             roles: { some: { role: { code: { in: ['USER', 'PARTNER', 'PROFESSIONAL', 'MODERATOR', 'ADMIN'] } } } },
           },
-          data: { username: input.username, timezone: input.timezone },
+          data: {
+            ...(input.username !== undefined ? { username: input.username } : {}),
+            ...(input.timezone !== undefined ? { timezone: input.timezone } : {}),
+            ...(input.hideStreak !== undefined ? { hideStreak: input.hideStreak } : {}),
+          },
         });
         if (result.count !== 1) throw new NotFoundException();
         const profile = await tx.profile.findUnique({ where: { id: profileId }, select: profileSelect });
