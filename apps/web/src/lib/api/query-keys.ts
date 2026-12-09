@@ -90,6 +90,15 @@ export const queryKeys = {
     ["user", userId, "moderation", "audit", entityType] as const,
   myReports: (userId: string) =>
     ["user", userId, "reports", "mine"] as const,
+  notificationsScope: (userId: string) =>
+    ["user", userId, "notifications"] as const,
+  notifications: (userId: string, unreadOnly = false) =>
+    [
+      "user",
+      userId,
+      "notifications",
+      unreadOnly ? "unread" : "all",
+    ] as const,
   moderationReportQueue: (userId: string, statusKey: string) =>
     ["user", userId, "moderation", "gambling-reports", statusKey] as const,
   adminPartners: (userId: string, statusKey: string) =>
