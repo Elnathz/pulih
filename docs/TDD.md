@@ -629,7 +629,7 @@ Path relatif terhadap `/api/v1`.
 | GET /moderation/audit-logs | Moderator atau Admin | Paginasi cursor `(occurredAt DESC, id DESC)` khusus entitas moderasi (`post`, `comment`, `content_report`, `sanction`, `feature_flag`), metadata minimal tanpa teks sensitif |
 | GET /karya/skills | User, Partner, Admin | Daftar kompetensi aktif untuk filter Karya dan form editor mitra |
 | GET /karya/my-skills | User aktif | Daftar keterampilan milik pengguna sendiri (`skillCode`, `skillName`, `level` 1–4, `source`, `verifiedAt`, `updatedAt`, `D-036`, `no-store`) |
-| PUT /karya/my-skills/:skillCode | User aktif | Header `Idempotency-Key` UUID opsional/idempotent; body `{ level }` (`1..2` untuk `SELF_DECLARED`, `422` bila > 2 atau skill tidak aktif; tidak menurunkan atau menimpa `VERIFIED_WORK`/`ADMIN_VERIFIED` `409`) |
+| PUT /karya/my-skills/:skillCode | User aktif | Body `{ level }` (`1..2` untuk `SELF_DECLARED`, `422` bila `level` di luar `1..2`, `404` bila skill tidak ditemukan/tidak aktif; tolak menimpa `VERIFIED_WORK`/`ADMIN_VERIFIED` `409`) |
 | DELETE /karya/my-skills/:skillCode | User aktif | Hapus keterampilan `SELF_DECLARED` milik sendiri (`409` bila `VERIFIED_WORK` atau `ADMIN_VERIFIED`, `404` bila belum dimiliki) |
 | GET /karya/jobs | User | Query `q?`, `skillCode?`, `demoOnly?`, `cursor?`, `limit` (1–50). Hanya job `OPEN`, mitra `VERIFIED`, `fundingStatus` `CONFIRMED`/`SANDBOX_FUNDED`, `deadlineAt > now`, beserta `remainingSlots`, `fundingLabel`, `nonEscrowNotice`, dan ringkasan non-blocking `skillMatch` (`D-036`, `no-store`) |
 | GET /karya/jobs/:id | User | Ketentuan, persyaratan, label pendanaan, `demoOnly`, `rewardIdr` string integer, dan ringkasan non-blocking `skillMatch` (`D-036`); selain job tayang -> `404` |
