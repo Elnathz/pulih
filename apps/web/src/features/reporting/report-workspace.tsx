@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Info, Paperclip, ShieldCheck } from "lucide-react";
+import { ExternalLink, Info, Paperclip, ShieldCheck } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -152,8 +152,23 @@ export function ReportWorkspace() {
     }
   });
 
+  function startNewReport() {
+    setResult(null);
+    setFormError(null);
+    setEvidence([]);
+    setEvidenceError(null);
+    reset({
+      category: "SITE_URL",
+      platform: "",
+      target: "",
+      description: "",
+      observedAt: localNow(),
+      enableTracking: true,
+    });
+  }
+
   if (result) {
-    return <ReportReceipt result={result} />;
+    return <ReportReceipt result={result} onReset={startNewReport} />;
   }
 
   return (
@@ -393,7 +408,13 @@ function EvidenceField({
  * Receipt screen. The guest tracking token is shown exactly once: it is the
  * only way a guest can reopen the report, and the API never returns it again.
  */
-function ReportReceipt({ result }: { result: CreateGamblingReportResult }) {
+function ReportReceipt({
+  result,
+  onReset,
+}: {
+  result: CreateGamblingReportResult;
+  onReset: () => void;
+}) {
   const [copied, setCopied] = React.useState(false);
   const [copiedSummary, setCopiedSummary] = React.useState(false);
 
@@ -500,6 +521,7 @@ function ReportReceipt({ result }: { result: CreateGamblingReportResult }) {
               className="inline-flex w-fit items-center gap-1 rounded-sm text-foreground underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               {result.officialChannel.name}
+              <ExternalLink className="h-4 w-4" aria-hidden="true" />
             </Link>
             <span className="text-muted-foreground">
               {result.officialChannel.guidance}
@@ -511,6 +533,27 @@ function ReportReceipt({ result }: { result: CreateGamblingReportResult }) {
           </p>
         </CardContent>
       </Card>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="button" onClick={onReset}>
+          Buat laporan lagi
+        </Button>
+        {result.reporterType === "USER" ? (
+          <Link
+            href="/laporan-saya"
+            className="inline-flex min-h-11 items-center rounded-sm text-sm font-medium text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            Lihat laporan saya
+          </Link>
+        ) : !result.guestTrackingToken ? (
+          <Link
+            href="/lapor/status"
+            className="inline-flex min-h-11 items-center rounded-sm text-sm font-medium text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            Cek status laporan
+          </Link>
+        ) : null}
+      </div>
     </div>
   );
 }

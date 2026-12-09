@@ -241,5 +241,50 @@ describe("ReportWorkspace (guest)", () => {
     expect(
       screen.getByRole("link", { name: /Cek status laporan/i }).getAttribute("href"),
     ).toBe("/lapor/status");
+    expect(
+      screen
+        .getByRole("link", { name: /Aduan Konten/i })
+        .querySelector("svg"),
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /Buat laporan lagi/i }));
+    expect(await screen.findByRole("button", { name: "Kirim laporan" })).toBeTruthy();
+    expect((screen.getByLabelText("Tempatnya") as HTMLInputElement).value).toBe("");
+  });
+
+  it("offers a Lihat laporan saya link on the receipt for a signed-in user", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        jsonResponse(
+          {
+            data: {
+              ...CREATED,
+              reporterType: "USER",
+              guestTrackingToken: null,
+            },
+          },
+          201,
+        ),
+      ),
+    );
+
+    renderWithQueryClient(<ReportWorkspace />);
+
+    fireEvent.change(screen.getByLabelText("Tempatnya"), {
+      target: { value: "Website" },
+    });
+    fireEvent.change(screen.getByLabelText("Yang dilaporkan"), {
+      target: { value: "https://situs-judol.test" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Kirim laporan" }));
+
+    const myReportsLink = await screen.findByRole("link", {
+      name: /Lihat laporan saya/i,
+    });
+    expect(myReportsLink.getAttribute("href")).toBe("/laporan-saya");
+    expect(
+      screen.getByRole("button", { name: /Buat laporan lagi/i }),
+    ).toBeTruthy();
   });
 });
