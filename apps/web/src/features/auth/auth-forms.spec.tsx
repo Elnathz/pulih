@@ -188,6 +188,28 @@ describe("RegisterForm with Supabase", () => {
     setSupabaseDouble(null);
   });
 
+  it("carries username and adult confirmation into sign-up metadata", async () => {
+    const signUp = vi.fn().mockResolvedValue({
+      data: { session: null, user: { id: "u1" } },
+      error: null,
+    });
+    setSupabaseDouble(makeAuthDouble({ signUp }));
+
+    render(<RegisterForm />);
+    fill();
+    fireEvent.click(screen.getByRole("button", { name: "Buat akun" }));
+
+    await waitFor(() => {
+      expect(signUp).toHaveBeenCalled();
+    });
+    expect(signUp.mock.calls[0][0].options.data).toEqual({
+      username: "langit_biru",
+      adultConsent: true,
+    });
+
+    setSupabaseDouble(null);
+  });
+
   it("sends the user to verify-email when no session comes back", async () => {
     const client = makeAuthDouble({
       signUp: vi.fn().mockResolvedValue({

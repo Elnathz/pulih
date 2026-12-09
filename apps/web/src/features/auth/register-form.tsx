@@ -111,7 +111,7 @@ export function RegisterForm() {
       email: values.email,
       password: values.password,
       options: {
-        data: { username: values.pseudonym },
+        data: { username: values.pseudonym, adultConsent: true },
         emailRedirectTo: `${window.location.origin}/auth/callback`,
       },
     });
