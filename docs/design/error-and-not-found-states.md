@@ -12,21 +12,24 @@
 
 ## 1. Tautan Frame Figma (`PULIH-TECHOMFEST`)
 
-Seluruh frame ditempatkan di file Figma `PULIH-TECHOMFEST` (`W1G618brdZXX1Z6Gi2tMkI`), halaman `FIX DESIGN` (`node-id=330-3045`), di dalam satu section terpadu:
+Seluruh frame ditempatkan di file Figma `PULIH-TECHOMFEST` (`W1G618brdZXX1Z6Gi2tMkI`), halaman **`Error page Design`** (`node-id=465-1094`), di dalam satu section terpadu yang menyelaraskan maskot vektor orisinal Pulih dengan `PublicHeader`, `PublicFooter` hijau `#184735`, dan `AppShell` (User & Admin pasca PR #110 dan PR #118 tanpa menu `Rencana`):
 
-- **Section Induk (`Error & Not Found States — Issue #117 (Antislop)`):** https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=458-2
+- **Section Induk (`Issue #117 — Error & Not Found States (Fix Pulih Shell + Maskot)`):** https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=473-2
 
 ### Daftar 16 Frame (1440px, 768px, 360px)
 
 | Baris | Kondisi | Desktop 1440px | Tablet 768px | Mobile 360px |
 |---|---|---|---|---|
-| Baris 1 | Halaman Tidak Ditemukan Publik (Guest) | [1440px (`458:6`)](https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=458-6) | [768px (`458:53`)](https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=458-53) | [360px (`458:98`)](https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=458-98) |
-| Baris 2 | Halaman Tidak Ditemukan Shell User & Admin | [User 1440px (`458:139`)](https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=458-139) / [Admin 1440px (`458:190`)](https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=458-190) | [User 768px (`458:231`)](https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=458-231) | [User 360px (`458:282`)](https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=458-282) |
-| Baris 3 | Halaman Galat Penuh (5xx / Galat Render) | [1440px (`458:310`)](https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=458-310) | [768px (`458:353`)](https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=458-353) | [360px (`458:394`)](https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=458-394) |
-| Baris 4 | Blok Galat Inline (`ErrorState` 3 Varian: A Retryable 5xx, B Non-Retryable 404/403, C Rate-Limit 429) | [1440px (`459:5`)](https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=459-5) | [768px (`459:42`)](https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=459-42) | [360px (`459:79`)](https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=459-79) |
-| Baris 5 | Jaringan Terputus (`NETWORK_UNAVAILABLE` + Jeda Luring) & Respons Tidak Valid (`INVALID_RESPONSE` / 3xx) | [1440px (`459:119`)](https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=459-119) | [768px (`459:153`)](https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=459-153) | [360px (`459:187`)](https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=459-187) |
+| Baris 1 | Halaman Tidak Ditemukan Publik (Guest — Maskot `?`) | [1440px (`465:1233`)](https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=465-1233) | [768px (`468:3`)](https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=468-3) | [360px (`465:1306`)](https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=465-1306) |
+| Baris 2 | Halaman Tidak Ditemukan di `AppShell` Asli (User & Admin — Maskot `?`) | [User 1440px (`473:5`)](https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=473-5) / [Admin 1440px (`473:139`)](https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=473-139) | [User 768px (`473:245`)](https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=473-245) | [User 360px (`473:378`)](https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=473-378) |
+| Baris 3 | Halaman Galat Penuh (5xx / Galat Render — `PublicHeader`, Maskot `!`, `Kode rujukan`, `PublicFooter` Hijau) | [1440px (`474:3`)](https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=474-3) | [768px (`474:129`)](https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=474-129) | [360px (`474:251`)](https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=474-251) |
+| Baris 4 | Blok Galat Inline di `AppShell` Asli (`ErrorState` 3 Varian: A Retryable 5xx, B Non-Retryable 404/403 PR #116, C Rate-Limit 429) | [1440px (`474:368`)](https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=474-368) | [768px (`474:503`)](https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=474-503) | [360px (`474:638`)](https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=474-638) |
+| Baris 5 | Jaringan Terputus (`NETWORK_UNAVAILABLE` + `Buka Jeda (Luring)`) & Respons Tidak Valid (`INVALID_RESPONSE` / 3xx) dengan `PublicHeader` & `PublicFooter` Hijau | [1440px (`474:735`)](https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=474-735) | [768px (`474:841`)](https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=474-841) | [360px (`474:944`)](https://www.figma.com/design/W1G618brdZXX1Z6Gi2tMkI/PULIH-TECHOMFEST?node-id=474-944) |
 
-Seluruh frame sudah diverifikasi secara visual pada ketiga ukuran layar (tidak ada teks terpotong, tidak ada luapan horizontal, dan kontras warna memenuhi WCAG AA).
+Catatan aset maskot & penyelarasan:
+- Maskot vektor orisinal (`pulih_mascot_kaget_vector_svg`) memakai balon `?` (untuk 404) dan `!` (untuk 5xx) tanpa menampilkan angka status HTTP mentah (`404`/`500`). Saat implementasi, `@norelac` dapat memakai ilustrasi SVG orisinal tersebut (diekspor dari Figma ke `apps/web/public/illustrations/` dan dicatat di `docs/design/ASSETS.md`) atau memulai dari tata letak teks + komponen `StatusPage` terlebih dahulu lalu menyisipkan SVG agar tidak menghambat jadwal.
+- Pada frame 404 publik (`465:1233`, `468:3`, `465:1306`), bila tim menyepakati judul yang lebih tenang saat review, ubah headline `"OOPS!"` menjadi `"Halaman ini tidak tersedia"` sesuai kamus copy Bagian 3 dan pastikan tombol header publik untuk tamu menampilkan `"Masuk"` (bukan `"Buka Dashboard"`).
+- Seluruh 16 frame sudah diverifikasi secara visual pada ketiga ukuran layar (tidak ada teks terpotong, tidak ada luapan horizontal, dan kontras warna memenuhi WCAG AA).
 
 ---
 
@@ -98,7 +101,7 @@ Selaras dengan temuan di Issue #117, lima berkas API fitur berikut saat ini masi
 3. `apps/web/src/features/finance/finance-api.ts` (sekitar baris 664)
 4. `apps/web/src/features/karya/karya-api.ts` (sekitar baris 250)
 5. `apps/web/src/features/moderation/moderation-api.ts` (sekitar baris 338)
-6. Ditambah `apps/web/src/features/notifications/notifications-api.ts` (PR #116) untuk menyelaraskan copy 404 notifikasi.
+6. Ditambah `apps/web/src/features/notifications/notifications-api.ts` (PR #116) untuk menyelaraskan copy 404 notifikasi, serta `apps/web/src/features/karya/messaging-api.ts` (PR #120) untuk mengganti fallback `error.message`.
 
 Rekomendasi: buat satu helper terpusat di `apps/web/src/lib/api/error-copy.ts` (`mapApiErrorToUiCopy(error, context?)`) yang memetakan `ApiClientError` (berdasarkan `code` dan rentang `status`: `NETWORK_UNAVAILABLE`, `INVALID_RESPONSE`, `3xx`, `404/403`, `429`, `5xx`) langsung ke objek `{ variant, title, description, canRetry, requestId, showOfflineJeda }` sesuai kamus di atas. Pesan validasi domain `400`/`422` dari backend tetap boleh ditampilkan untuk field form spesifik, tetapi `3xx`, `404`, `429`, `5xx`, `NETWORK_UNAVAILABLE`, dan `INVALID_RESPONSE` **tidak boleh** menampilkan `error.message` mentah.
 
