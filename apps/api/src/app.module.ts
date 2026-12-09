@@ -11,6 +11,7 @@ import { InterventionModule } from './modules/intervention/intervention.module.j
 import { KaryaModule } from './modules/karya/karya.module.js';
 import { MessagingModule } from './modules/messaging/messaging.module.js';
 import { ModerationModule } from './modules/moderation/moderation.module.js';
+import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { RecoveryModule } from './modules/recovery/recovery.module.js';
 import { ReportingModule } from './modules/reporting/reporting.module.js';
 import { ScreeningModule } from './modules/screening/screening.module.js';
@@ -32,6 +33,7 @@ import { ScreeningModule } from './modules/screening/screening.module.js';
     ReportingModule,
     ConsultationModule,
     MessagingModule,
+    NotificationsModule,
   ],
 })
 export class AppModule {}

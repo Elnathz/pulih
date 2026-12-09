@@ -16,6 +16,7 @@ import type {
   ProfessionalCategory,
 } from '../../generated/prisma/enums.js';
 import { PrismaService } from '../database/prisma.service.js';
+import { emitNeutralNotification } from '../notifications/notifications-rules.js';
 import {
   CONSULTATION_NON_CLINICAL_NOTICE,
   CONSULTATION_SANDBOX_NOTICE,
@@ -454,6 +455,16 @@ export class ConsultationService {
           },
         });
 
+        if (locked.professional_user_id) {
+          await emitNeutralNotification(tx, {
+            recipientId: locked.professional_user_id,
+            type: 'CONSULTATION_REQUESTED',
+            entityId: appointmentId,
+            actionHref: '/professional',
+            now,
+          });
+        }
+
         return toAppointmentDto(created);
       }),
     );
@@ -596,6 +607,14 @@ export class ConsultationService {
           },
         });
 
+        await emitNeutralNotification(tx, {
+          recipientId: row.userId,
+          type: 'CONSULTATION_CONFIRMED',
+          entityId: row.id,
+          actionHref: '/konsultasi',
+          now,
+        });
+
         return toAppointmentDto(updated);
       }),
     );
@@ -698,6 +717,21 @@ export class ConsultationService {
             occurredAt: now,
           },
         });
+
+        const notifyTarget =
+          actor.profileId === row.userId
+            ? row.professional.userId
+            : row.userId;
+        if (notifyTarget) {
+          await emitNeutralNotification(tx, {
+            recipientId: notifyTarget,
+            type: 'CONSULTATION_CANCELLED',
+            entityId: row.id,
+            actionHref:
+              notifyTarget === row.userId ? '/konsultasi' : '/professional',
+            now,
+          });
+        }
 
         return toAppointmentDto(updated);
       }),
@@ -931,6 +965,14 @@ export class ConsultationService {
             metadata: { oldStatus: 'CONFIRMED', newStatus: 'COMPLETED' },
             occurredAt: now,
           },
+        });
+
+        await emitNeutralNotification(tx, {
+          recipientId: row.userId,
+          type: 'CONSULTATION_COMPLETED',
+          entityId: row.id,
+          actionHref: '/konsultasi',
+          now,
         });
 
         return toAppointmentDto(updated);

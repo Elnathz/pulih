@@ -28,7 +28,7 @@ const validationFields = new Set([
   'toStatus', 'forwardingChannel', 'officialReference',
   'hideStreak', 'level', 'paydayDay', 'reminderOptIn', 'items', 'id', 'label', 'checked', 'cycleMonth',
   'circleId',
-  'startsAt', 'endsAt', 'slotId', 'newSlotId', 'professionalId', 'clientMessageId', 'text', 'lastReadMessageId', 'before',
+  'startsAt', 'endsAt', 'slotId', 'newSlotId', 'professionalId', 'clientMessageId', 'text', 'lastReadMessageId', 'before', 'unreadOnly',
 ]);
 
 // Only origins listed explicitly are allowed. No wildcard, so a missing

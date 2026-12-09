@@ -1647,6 +1647,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NotificationsController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["NotificationsController_markAllRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["NotificationsController_markRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3832,6 +3880,42 @@ export interface components {
         };
         ReadReceiptEnvelopeDto: {
             data: components["schemas"]["ReadReceiptDto"];
+        };
+        NotificationItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "MESSAGE_RECEIVED" | "CONSULTATION_REQUESTED" | "CONSULTATION_CONFIRMED" | "CONSULTATION_CANCELLED" | "CONSULTATION_COMPLETED" | "KARYA_SUBMISSION_REVIEWED" | "KARYA_PAYMENT_CLAIMED" | "KARYA_PAYMENT_CONFIRMED" | "REPORT_STATUS_UPDATED";
+            entityType: string;
+            /** Format: uuid */
+            entityId: string | null;
+            title: string;
+            body: string;
+            actionHref: string | null;
+            /** Format: date-time */
+            readAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        NotificationListMetaDto: {
+            unreadCount: number;
+            hasMore: boolean;
+            nextCursor?: string;
+        };
+        NotificationListEnvelopeDto: {
+            data: components["schemas"]["NotificationItemDto"][];
+            meta: components["schemas"]["NotificationListMetaDto"];
+        };
+        NotificationReadAllDto: {
+            markedCount: number;
+            /** Format: date-time */
+            markedAt: string;
+        };
+        NotificationReadAllEnvelopeDto: {
+            data: components["schemas"]["NotificationReadAllDto"];
+        };
+        NotificationEnvelopeDto: {
+            data: components["schemas"]["NotificationItemDto"];
         };
     };
     responses: never;
@@ -6860,6 +6944,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReadReceiptEnvelopeDto"];
+                };
+            };
+        };
+    };
+    NotificationsController_list: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+                unreadOnly?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationListEnvelopeDto"];
+                };
+            };
+        };
+    };
+    NotificationsController_markAllRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationReadAllEnvelopeDto"];
+                };
+            };
+        };
+    };
+    NotificationsController_markRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationEnvelopeDto"];
                 };
             };
         };
