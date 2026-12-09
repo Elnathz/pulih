@@ -233,11 +233,13 @@ describe('F08 Lapor Judol reporting endpoints (e2e)', () => {
   const prevEncKey = process.env.APP_ENCRYPTION_KEY;
   const prevHmacKey = process.env.REPORT_HMAC_KEY;
   const prevKeyVersion = process.env.KEY_VERSION;
+  const prevCorsOrigins = process.env.CORS_ORIGINS;
 
   beforeAll(async () => {
     process.env.APP_ENCRYPTION_KEY = Buffer.alloc(32, 11).toString('base64');
     process.env.REPORT_HMAC_KEY = Buffer.alloc(32, 23).toString('base64');
     process.env.KEY_VERSION = '1';
+    process.env.CORS_ORIGINS = 'https://web.example.test';
 
     const auth = {
       authenticate: vi.fn(async (token: string) => {
@@ -293,6 +295,8 @@ describe('F08 Lapor Judol reporting endpoints (e2e)', () => {
     else process.env.REPORT_HMAC_KEY = prevHmacKey;
     if (prevKeyVersion === undefined) delete process.env.KEY_VERSION;
     else process.env.KEY_VERSION = prevKeyVersion;
+    if (prevCorsOrigins === undefined) delete process.env.CORS_ORIGINS;
+    else process.env.CORS_ORIGINS = prevCorsOrigins;
   });
 
   it('rejects invalid Bearer token on optional-auth routes rather than downgrading to guest', async () => {
@@ -349,10 +353,14 @@ describe('F08 Lapor Judol reporting endpoints (e2e)', () => {
 
     const rateLimited = await request(server)
       .get(`/api/v1/reports/${reportId}`)
+      .set('Origin', 'https://web.example.test')
       .set('X-Forwarded-For', '198.51.100.77')
       .set('X-Report-Token', 'invalid-token-attempt-00000000')
       .expect(429);
     expect(Number(rateLimited.headers['retry-after'])).toBeGreaterThan(0);
+    expect(rateLimited.headers['access-control-expose-headers']).toContain(
+      'Retry-After',
+    );
   });
 
   it('supports authenticated upload-sign, report creation with evidence, owner isolation, sign-download, and moderator transitions', async () => {
