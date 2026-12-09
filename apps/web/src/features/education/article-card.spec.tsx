@@ -47,4 +47,23 @@ describe("ArticleCard", () => {
     expect(screen.queryByText(/25 Nov 2026/)).toBeNull();
     expect(screen.queryByText(/Tim Editorial Pulih/)).toBeNull();
   });
+
+  it("uses the generated cover only for a mapped article slug", () => {
+    const { container, rerender } = render(
+      <ArticleCard
+        article={{
+          ...article,
+          slug: "menghadapi-kekambuhan-tanpa-rasa-bersalah",
+        }}
+      />,
+    );
+
+    const cover = container.querySelector("img");
+    expect(cover?.getAttribute("src")).toContain(
+      "edukasi-menghadapi-kekambuhan.webp",
+    );
+
+    rerender(<ArticleCard article={article} />);
+    expect(container.querySelector("img")).toBeNull();
+  });
 });

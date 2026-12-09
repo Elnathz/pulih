@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { PublicArticleSummary } from "@/lib/api/education";
 import { cn } from "@/lib/utils";
@@ -18,12 +19,48 @@ function readingLabel(article: PublicArticleSummary): string {
 }
 
 /**
+ * Covers generated for the seven seeded editorial articles (Issue #70). The
+ * mapping is purely `article.slug` 1-to-1 so a newly published article never
+ * inherits a themed image that does not match its content; anything outside
+ * this list keeps the token cover below. Recorded in docs/design/ASSETS.md.
+ */
+const ARTICLE_COVERS: Record<string, string> = {
+  "memahami-pola-candu-judi-online":
+    "/illustrations/edukasi-cara-kerja-judi-online.webp",
+  "langkah-praktis-saat-dorongan-muncul":
+    "/illustrations/edukasi-memberi-jeda-saat-dorongan.webp",
+  "kanal-bantuan-resmi-dan-pelaporan-judi-online":
+    "/illustrations/edukasi-kanal-bantuan-pelaporan-resmi.webp",
+  "mengenali-pemicu-rawan-dan-pengalihan":
+    "/illustrations/edukasi-mengenali-pemicu-pengalihan.webp",
+  "menghadapi-kekambuhan-tanpa-rasa-bersalah":
+    "/illustrations/edukasi-menghadapi-kekambuhan.webp",
+  "menata-ulang-cicilan-tanpa-menambah-utang":
+    "/illustrations/edukasi-menata-ulang-cicilan.webp",
+  "mengenali-kanal-bantuan-dan-kapan-menghubungi-profesional":
+    "/illustrations/edukasi-kanal-bantuan-profesional.webp",
+};
+
+/**
  * Token-based cover standing in for the Figma article photos, which have no
  * confirmed license (AGENTS 8.3). Concentric rings read as "napas" so the
- * stand-in still belongs to the brand; no copy is baked in, so swapping to a
- * real image later is a one-line change. Recorded in docs/design/ASSETS.md.
+ * stand-in still belongs to the brand; no copy is baked in. Articles without a
+ * generated cover keep this version. Recorded in docs/design/ASSETS.md.
+ *
+ * The generated covers are decorative next to the card title, so they carry an
+ * empty alt instead of repeating the heading for screen readers.
  */
-function ArticleCover({ className }: { className?: string }) {
+function ArticleCover({
+  slug,
+  sizes,
+  className,
+}: {
+  slug: string;
+  sizes: string;
+  className?: string;
+}) {
+  const src = ARTICLE_COVERS[slug];
+
   return (
     <div
       aria-hidden="true"
@@ -36,6 +73,9 @@ function ArticleCover({ className }: { className?: string }) {
       <span className="absolute -right-12 -top-12 size-44 rounded-full border border-primary/25" />
       <span className="absolute right-6 top-7 size-16 rounded-full border border-warm-cta/30" />
       <span className="absolute bottom-6 left-6 h-px w-10 bg-warm-cta/70" />
+      {src ? (
+        <Image src={src} alt="" fill sizes={sizes} className="object-cover" />
+      ) : null}
     </div>
   );
 }
@@ -88,14 +128,22 @@ export function ArticleCard({ article, featured = false }: ArticleCardProps) {
           </p>
           <CardLink slug={article.slug} label="Baca selengkapnya" />
         </div>
-        <ArticleCover className="min-h-48 border-t border-border md:col-span-5 md:min-h-full md:border-l md:border-t-0" />
+        <ArticleCover
+          slug={article.slug}
+          sizes="(min-width: 768px) 42vw, 100vw"
+          className="min-h-48 border-t border-border md:col-span-5 md:min-h-full md:border-l md:border-t-0"
+        />
       </article>
     );
   }
 
   return (
     <article className="flex h-full flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
-      <ArticleCover className="aspect-[16/10] rounded-md" />
+      <ArticleCover
+        slug={article.slug}
+        sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+        className="aspect-[16/10] rounded-md"
+      />
       <div className="mt-5 flex flex-1 flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
           <span className={CATEGORY_EYEBROW_CLASS}>
