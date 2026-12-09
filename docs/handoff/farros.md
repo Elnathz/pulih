@@ -3,7 +3,22 @@
 Pemilik: Farros (Project Lead dan Backend Engineer). Branch kerja: `dev-eln`.
 Hanya Farros dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: 9 Des 2026.
+Terakhir diperbarui: 10 Des 2026.
+
+## Pembaruan 10 Des 2026: Backend D-038 (F06 Booking Konsultasi Mode Sandbox + F13 Messaging REST-first)
+
+- Keputusan Project Lead `D-038` (Issue #107, mencabut pembekuan P1 tersisa dengan batas keras rilis tetap 14 Desember 2026 pukul 23.59 WIB dan nol variabel env baru di VPS):
+  - Migrasi aditif tunggal `20261209173000_d038_consultation_and_messaging` menambahkan 7 enum dan 6 tabel di `pulih_private` (`professionals`, `availability_slots`, `appointments`, `conversations`, `conversation_members`, `messages`, membawa skema dari 50 -> 56 tabel) dengan partial unique index anti-double-booking (`appointments_active_slot_uidx`), partial unique index percakapan unik per assignment/appointment (`conversations_assignment_id_uidx`, `conversations_appointment_id_uidx`), seed awal 2 profesional Sandbox sintetis + 4 slot uji masa depan (`demo_only = true`), serta hak akses least-privilege `pulih_runtime` tanpa `DELETE` pada seluruh 6 tabel (`security-database.integration.spec.ts` diperbarui).
+  - Kontrak baru di `@pulih/contracts` dan `TDD 6.2` (`no-store`, 100% aditif dan non-breaking terhadap `apps/web` eksisting):
+    - `F06 Booking Konsultasi` (`WBS 5.7`, Mode Sandbox Terlabel `demoOnly: true`, tanpa proses pembayaran, tanpa klaim terapi/diagnosis medis):
+      - `GET /api/v1/professionals`, `GET /api/v1/professionals/:id/slots` (`@Roles('USER', 'PROFESSIONAL', 'ADMIN')`).
+      - `POST /api/v1/professional/slots` (`@Roles('PROFESSIONAL')`, durasi 15-180 menit, anti-bentrok slot).
+      - `POST /api/v1/appointments`, `GET /api/v1/appointments`, `POST /api/v1/appointments/:id/confirm`, `POST /api/v1/appointments/:id/cancel`, `POST /api/v1/appointments/:id/reschedule`, `POST /api/v1/appointments/:id/complete` (`Idempotency-Key` UUID wajib pada mutasi, `FOR UPDATE` pada slot, catatan terenkripsi AES-256-GCM terikat `(userId, appointmentId)`, reschedule atomik melepas slot lama dan menautkan `supersedesId`).
+    - `F13 Messaging` (`WBS 5.4`, REST-first tanpa Socket.IO `wss://` demi stabilitas VPS DEPA, nol DM antar-pengguna, ketat untuk konteks assignment Karya `JOB` dan janji konsultasi `CONSULTATION`):
+      - `POST /api/v1/conversations/for-assignment/:assignmentId` (`@Roles('USER', 'PARTNER')`, idempotent, hanya pekerja/mitra pemilik, `404` untuk pihak asing).
+      - `GET /api/v1/conversations`, `GET /api/v1/conversations/:id/messages` (paginasi cursor maks 50), `POST /api/v1/conversations/:id/messages` (idempoten lewat `clientMessageId` UUID, isi pesan terenkripsi AES-256-GCM terikat `(conversationId, messageId)`, rate limit 20 pesan/menit per pengguna per percakapan -> `429` + `Retry-After`, otomatis `READ_ONLY` / `409` bila assignment `PAID`/`CANCELLED`/`EXPIRED` atau janji konsultasi selesai/batal), dan `POST /api/v1/conversations/:id/read`.
+  - Iqbal: semua endpoint sudah tersedia lewat `@pulih/contracts`. Untuk F06 di `/konsultasi`, wajib tampilkan badge Sandbox dan notice non-klinis dari field `sandboxNotice` & `nonClinicalNotice` serta jangan menghapus direktori bantuan resmi Healing119. Untuk F13 di workspace Karya/Konsultasi, gunakan REST polling berkala (tanpa WebSocket) dan kirim `clientMessageId` UUID unik per tombol kirim untuk proteksi double-submit.
+  - Satria (DevOps): nol env baru di VPS (`APP_ENCRYPTION_KEY` & `KEY_VERSION` sudah terpasang); migrasi `db:migrate` ke `pulih-development` dijalankan Farros lebih dulu, lalu 1x rilis gabungan + backup drill (`56/56` tabel) ke `main` sebelum 14 Des 23.59 WIB.
 
 ## Pembaruan 9 Des 2026 (Larut Malam): Backend D-037 (F07 Recovery Circles), PR #97-#102 Merged
 
