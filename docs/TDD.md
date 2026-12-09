@@ -577,8 +577,8 @@ Path relatif terhadap `/api/v1`.
 | GET /health | Publik | Liveness saja, tanpa secret |
 | GET /ready | Ops terbatas | Kesehatan DB, status 200 atau 503 |
 | POST /me/bootstrap | Auth | username, adultConsent, timezone, hasilnya profil. Ulangan dengan data sama mengembalikan profil; data berbeda menghasilkan 409 (D-016) |
-| GET /me | Auth | Profil sendiri beserta role dan flag. 409 PROFILE_SETUP_REQUIRED jika email sudah terverifikasi dan profil belum dibuat |
-| PATCH /me | User | Hanya field dalam allowlist |
+| GET /me | Auth | Profil sendiri beserta role, flag, dan preferensi `hideStreak` (`D-036`). 409 PROFILE_SETUP_REQUIRED jika email sudah terverifikasi dan profil belum dibuat |
+| PATCH /me | User | Hanya field dalam allowlist (`username?`, `timezone?`, `locale?`, `hideStreak?` per `D-036`) |
 | GET /me/consents | User | Daftar consent aktif milik pengguna, termasuk ID untuk pencabutan |
 | GET /me/consent-versions | User dengan profil | Daftar `purpose`, `version`, dan `documentUrl` untuk Terms dan Privacy. Tersedia sebelum consent aktif. 503 bila dokumen wajib belum lengkap |
 | GET /me/optional-consent-versions | User dengan profil | Daftar `purpose`, `version`, dan `documentUrl?` untuk tujuan opsional (`screening`, `intervention`, `partner_summary`, `notifications`) yang dikonfigurasi di `CONSENT_CURRENT_VERSIONS`. Mengembalikan `[]` jika belum disetel; terpisah dari `/me/consent-versions` agar tidak memblokir onboarding wajib |
@@ -606,7 +606,7 @@ Path relatif terhadap `/api/v1`.
 | GET /interventions/templates | Guest | Query opsional `trigger` dan `urgeLevel` (0–10). Template `APPROVED` berversi dengan penanda `NON_CLINICAL_SELF_HELP`, `clinicalReviewed`, dan rujukan krisis selalu tersedia (D-026); ada fallback statis di web |
 | POST /interventions/sessions | User aktif, pemilik | Header `Idempotency-Key` UUID; mensyaratkan consent `intervention` aktif di database. Body `templateId`, `triggerCode`, `beforeLevel?`, `afterLevel?`, `chosenActions`, `skippedSteps?`, `readyForKarya?`, `completed?` |
 | GET /interventions/sessions | User, pemilik | Riwayat sesi Jeda milik sendiri dengan paginasi cursor `(createdAt, id)` maksimal 50 dan `no-store` |
-| GET /dashboard | User aktif, pemilik | Query opsional `windowDays` (`7`, `30`, `60`, `90`, default `30`). Agregasi `recovery` (sama dengan `/recovery/summary` plus `todayStatus` dan `recentRelapseDate`), `triggerPattern` (min 7 check-in berpemicu dalam `windowDays`), `jeda`, modul `karya`/`finance`/`consultation` bertanda `available: false` sampai siap, `crisisReferral`, dan `actions` deterministik dengan `reasonCode`/`source`/`updatedAt` (`D-028`, `no-store`) |
+| GET /dashboard | User aktif, pemilik | Query opsional `windowDays` (`7`, `30`, `60`, `90`, default `30`). Agregasi `recovery` (sama dengan `/recovery/summary` plus `todayStatus`, `recentRelapseDate`, dan `hideStreak` per `D-036`), `triggerPattern` (min 7 check-in berpemicu dalam `windowDays`), `jeda`, modul `karya`/`finance`/`consultation` bertanda `available: false` sampai siap, `crisisReferral`, dan `actions` deterministik dengan `reasonCode`/`source`/`updatedAt` (`D-028`, `no-store`) |
 | GET /community/status | User | Status kill switch (`writeEnabled`) dan pembatasan tulis (`suspendedUntil`) untuk banner mode baca-saja di UI (`no-store`) |
 | GET /community/posts | User | Query `category?`, `bookmarkedOnly?`, `cursor?`, `limit` (1–50, default 20). Hanya post `APPROVED` yang tidak terblokir dua arah, urutan kronologis `(createdAt DESC, id DESC)` |
 | GET /community/posts/mine | User | Daftar kiriman milik sendiri (`PENDING`, `APPROVED`, `REJECTED`, `REMOVED`) dengan paginasi cursor agar penulis bisa memantau status moderasi |
@@ -628,8 +628,11 @@ Path relatif terhadap `/api/v1`.
 | GET dan PUT /moderation/feature-flags/community-write | Moderator atau Admin | Membaca dan mengubah kill switch `community_write_enabled` (`enabled`, `reasonCode`, `Idempotency-Key`) dengan audit `oldEnabled`/`newEnabled` |
 | GET /moderation/audit-logs | Moderator atau Admin | Paginasi cursor `(occurredAt DESC, id DESC)` khusus entitas moderasi (`post`, `comment`, `content_report`, `sanction`, `feature_flag`), metadata minimal tanpa teks sensitif |
 | GET /karya/skills | User, Partner, Admin | Daftar kompetensi aktif untuk filter Karya dan form editor mitra |
-| GET /karya/jobs | User | Query `q?`, `skillCode?`, `demoOnly?`, `cursor?`, `limit` (1–50). Hanya job `OPEN`, mitra `VERIFIED`, `fundingStatus` `CONFIRMED`/`SANDBOX_FUNDED`, `deadlineAt > now`, beserta `remainingSlots`, `fundingLabel`, `nonEscrowNotice` (`no-store`) |
-| GET /karya/jobs/:id | User | Ketentuan, persyaratan, label pendanaan, `demoOnly`, `rewardIdr` string integer; selain job tayang -> `404` |
+| GET /karya/my-skills | User aktif | Daftar keterampilan milik pengguna sendiri (`skillCode`, `skillName`, `level` 1–4, `source`, `verifiedAt`, `updatedAt`, `D-036`, `no-store`) |
+| PUT /karya/my-skills/:skillCode | User aktif | Header `Idempotency-Key` UUID opsional/idempotent; body `{ level }` (`1..2` untuk `SELF_DECLARED`, `422` bila > 2 atau skill tidak aktif; tidak menurunkan atau menimpa `VERIFIED_WORK`/`ADMIN_VERIFIED` `409`) |
+| DELETE /karya/my-skills/:skillCode | User aktif | Hapus keterampilan `SELF_DECLARED` milik sendiri (`409` bila `VERIFIED_WORK` atau `ADMIN_VERIFIED`, `404` bila belum dimiliki) |
+| GET /karya/jobs | User | Query `q?`, `skillCode?`, `demoOnly?`, `cursor?`, `limit` (1–50). Hanya job `OPEN`, mitra `VERIFIED`, `fundingStatus` `CONFIRMED`/`SANDBOX_FUNDED`, `deadlineAt > now`, beserta `remainingSlots`, `fundingLabel`, `nonEscrowNotice`, dan ringkasan non-blocking `skillMatch` (`D-036`, `no-store`) |
+| GET /karya/jobs/:id | User | Ketentuan, persyaratan, label pendanaan, `demoOnly`, `rewardIdr` string integer, dan ringkasan non-blocking `skillMatch` (`D-036`); selain job tayang -> `404` |
 | GET dan POST /partner/profile | User / Partner | Lihat profil mitra sendiri atau ajukan profil mitra baru (`Idempotency-Key`, status awal `PENDING`, tidak bisa self-verify) |
 | GET /partner/jobs dan GET /partner/jobs/:id | Partner pemilik | Daftar dan detail semua job milik mitra sendiri (termasuk `reviewReasonCode`/`reviewNote`) |
 | POST /partner/jobs | Partner terverifikasi | Header `Idempotency-Key` UUID; buat `DRAFT` dengan validasi `rewardIdr` string integer dan filter anti-deposit/promosi judi (`422`). Mitra `demoOnly` dipaksa job `demoOnly` |
@@ -661,8 +664,9 @@ Path relatif terhadap `/api/v1`.
 | GET /finance/debts/:id/projection | Pemilik | Query `monthlyAllocationIdr` atau breakdown `monthlyIncomeIdr`/`essentialsIdr`/`reserveIdr`/`mandatoryObligationsIdr`. Hitung ceiling `BigInt` murni tanpa bunga, tolak proyeksi palsu pada utang berbunga (`INTEREST_NOT_PROJECTED`), tampilkan defisit jujur + rujukan dukungan |
 | GET, POST, dan PATCH /finance/goals | User | Daftar (`status?`), buat (`Idempotency-Key`), dan ubah/arsipkan tujuan dana milik sendiri beserta progres aktual dan penafian bukan saldo bank |
 | POST /finance/goals/:id/allocations dan .../void | Pemilik | Header `Idempotency-Key` UUID; catat atau batalkan alokasi aktual (`amountIdr > 0`, `allocatedOn`), terpisah dari transaksi pengeluaran, boleh melewati target (`displayPercent` maks 100) |
-| GET dan POST /finance/payday-plans | User | Plan P1 |
-| PATCH /finance/payday-items/:id | Pemilik | Konfirmasi item, P1 |
+| GET /finance/payday | User | Query opsional `cycleMonth` (`YYYY-MM`, default bulan lokal sesuai timezone profil). Mengembalikan rencana payday, `isPaydayWindow` (H-1 s.d. H+2 dengan clamping akhir bulan), `items` (item aktif + item nonaktif yang punya centang di siklus itu), `completedCount`, `totalActiveCount`, `completedTargetIdr`, `totalTargetIdr`, `note` terdekripsi milik sendiri, dan `disclaimer` checklist manual non-transfer (`D-036`, `no-store`) |
+| PUT /finance/payday | User | Header `Idempotency-Key` UUID; body `paydayDay` (`1..31`), `reminderOptIn`, `note?` (dienkripsi AES-256-GCM), dan `items` (1–15 item: `id?`, `label` 2–80 karakter, `targetIdr` string integer positif). Item lama yang tidak dikirim di-soft-deactivate (`active = false`) agar riwayat siklus lama tetap utuh (`D-036`) |
+| PUT /finance/payday/cycles/:cycleMonth/items/:itemId | Pemilik | Header `Idempotency-Key` UUID; body `{ checked: boolean }`. Konfirmasi atau batalkan centang item pada siklus `YYYY-MM` secara idempotent (tolak item asing `404`, tolak item nonaktif saat `checked: true` `409`, `D-036`) |
 | GET /support/directory | Guest | Daftar rujukan terverifikasi |
 | GET /professionals | User | Aktif dan terverifikasi, P1 |
 | GET /professionals/:id/slots | User | Slot terbuka di masa depan |

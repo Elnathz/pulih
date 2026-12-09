@@ -1,6 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
   IsBoolean,
   IsEnum,
   IsInt,
@@ -768,4 +771,149 @@ export class FinanceKaryaImportItemDto {
 export class FinanceKaryaImportListEnvelopeDto {
   @ApiProperty({ type: () => [FinanceKaryaImportItemDto] })
   data!: FinanceKaryaImportItemDto[];
+}
+
+export class PaydayQueryDto {
+  @ApiPropertyOptional({
+    type: String,
+    example: '2026-12',
+    description: 'Siklus bulanan format YYYY-MM (default bulan lokal timezone profil).',
+  })
+  @IsOptional()
+  @IsString()
+  @Matches(/^\d{4}-(0[1-9]|1[0-2])$/)
+  cycleMonth?: string;
+}
+
+export class PaydayPlanItemInputDto {
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    description: 'ID item eksisting bila memperbarui item lama; kosongkan untuk membuat item baru.',
+  })
+  @IsOptional()
+  @IsUUID()
+  id?: string;
+
+  @ApiProperty({ type: String, minLength: 2, maxLength: 80, example: 'Kebutuhan pokok rumah tangga' })
+  @IsString()
+  @MinLength(2)
+  @MaxLength(80)
+  label!: string;
+
+  @ApiProperty({ type: String, example: '1500000' })
+  @IsString()
+  @Matches(/^[1-9]\d{0,11}$/)
+  targetIdr!: string;
+}
+
+export class UpsertPaydayPlanDto {
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: 31, example: 25 })
+  @IsInt()
+  @Min(1)
+  @Max(31)
+  paydayDay!: number;
+
+  @ApiProperty({ type: Boolean, example: true })
+  @IsBoolean()
+  reminderOptIn!: boolean;
+
+  @ApiPropertyOptional({
+    type: String,
+    maxLength: 500,
+    description: 'Catatan pribadi opsional (dienkripsi AES-256-GCM). Kirim kosong untuk menghapus catatan.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  note?: string;
+
+  @ApiProperty({ type: () => [PaydayPlanItemInputDto], minItems: 1, maxItems: 15 })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(15)
+  @ValidateNested({ each: true })
+  @Type(() => PaydayPlanItemInputDto)
+  items!: PaydayPlanItemInputDto[];
+}
+
+export class TogglePaydayItemDto {
+  @ApiProperty({ type: Boolean })
+  @IsBoolean()
+  checked!: boolean;
+}
+
+export class PaydayPlanItemDto {
+  @ApiProperty({ type: String, format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ type: String })
+  label!: string;
+
+  @ApiProperty({ type: String, example: '1500000' })
+  targetIdr!: string;
+
+  @ApiProperty({ type: 'integer' })
+  sortOrder!: number;
+
+  @ApiProperty({ type: Boolean })
+  active!: boolean;
+
+  @ApiProperty({ type: Boolean })
+  checked!: boolean;
+
+  @ApiPropertyOptional({ type: String, format: 'date-time', nullable: true })
+  completedAt!: string | null;
+}
+
+export class PaydayOverviewDto {
+  @ApiProperty({ type: Boolean })
+  hasPlan!: boolean;
+
+  @ApiProperty({ type: String, example: '2026-12' })
+  cycleMonth!: string;
+
+  @ApiProperty({ type: String, format: 'date', example: '2026-12-09' })
+  localToday!: string;
+
+  @ApiPropertyOptional({ type: 'integer', nullable: true })
+  paydayDay!: number | null;
+
+  @ApiPropertyOptional({ type: String, format: 'date', nullable: true })
+  effectivePaydayDate!: string | null;
+
+  @ApiProperty({ type: Boolean })
+  isPaydayWindow!: boolean;
+
+  @ApiProperty({ type: Boolean })
+  reminderOptIn!: boolean;
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  note!: string | null;
+
+  @ApiProperty({ type: () => [PaydayPlanItemDto] })
+  items!: PaydayPlanItemDto[];
+
+  @ApiProperty({ type: 'integer' })
+  completedCount!: number;
+
+  @ApiProperty({ type: 'integer' })
+  totalActiveCount!: number;
+
+  @ApiProperty({ type: String, example: '1500000' })
+  completedTargetIdr!: string;
+
+  @ApiProperty({ type: String, example: '2000000' })
+  totalTargetIdr!: string;
+
+  @ApiProperty({ type: String })
+  disclaimer!: string;
+
+  @ApiPropertyOptional({ type: String, format: 'date-time', nullable: true })
+  updatedAt!: string | null;
+}
+
+export class PaydayOverviewEnvelopeDto {
+  @ApiProperty({ type: () => PaydayOverviewDto })
+  data!: PaydayOverviewDto;
 }

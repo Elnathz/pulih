@@ -5,9 +5,11 @@ const EXPECTED_DELETE_ALLOWED_TABLES = new Set([
   'bookmarks',
   'idempotency_keys',
   'job_skill_requirements',
+  'payday_check_completions',
   'reactions',
   'user_blocks',
   'user_roles',
+  'user_skills',
 ]);
 
 const APPEND_ONLY_NO_UPDATE_TABLES = [
@@ -49,6 +51,8 @@ const IMMUTABLE_HISTORY_NO_DELETE_TABLES = [
   'jobs',
   'moderation_actions',
   'partners',
+  'payday_plan_items',
+  'payday_plans',
   'posts',
   'profiles',
   'report_evidences',

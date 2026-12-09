@@ -59,6 +59,11 @@ export class DashboardRecoveryDto extends RecoverySummaryDto {
 
   @ApiProperty({ type: String, format: 'date', nullable: true })
   recentRelapseDate!: string | null;
+
+  @ApiProperty({
+    description: 'Preferensi menyembunyikan angka streak di UI tanpa menghapus hitungan backend (D-036).',
+  })
+  hideStreak!: boolean;
 }
 
 export class TriggerCountDto {

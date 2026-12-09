@@ -32,6 +32,7 @@ model Profile {
   adultConfirmedAt DateTime?     @map("adult_confirmed_at") @db.Timestamptz(6)
   status           ProfileStatus
   locale           String        @db.VarChar(8)
+  hideStreak       Boolean       @default(false) @map("hide_streak")
   createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt        DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
   roles            UserRole[]
@@ -72,6 +73,9 @@ model Profile {
   goalAllocations      GoalAllocation[]
   gamblingReports      GamblingReport[]       @relation("GamblingReportReporter")
   reportStatusChanges  ReportStatusHistory[]  @relation("ReportStatusActor")
+  userSkills           UserSkill[]
+  paydayPlan           PaydayPlan?
+  paydayCheckCompletions PaydayCheckCompletion[]
 
   @@map("profiles")
   @@schema("pulih_private")
@@ -617,11 +621,12 @@ model Partner {
 }
 
 model Skill {
-  id       String                @id @default(uuid()) @db.Uuid
-  code     String                @unique @db.VarChar(48)
-  name     String                @db.VarChar(100)
-  active   Boolean               @default(true)
-  jobLinks JobSkillRequirement[]
+  id         String                @id @default(uuid()) @db.Uuid
+  code       String                @unique @db.VarChar(48)
+  name       String                @db.VarChar(100)
+  active     Boolean               @default(true)
+  jobLinks   JobSkillRequirement[]
+  userSkills UserSkill[]
 
   @@map("skills")
   @@schema("pulih_private")
@@ -1097,5 +1102,76 @@ model ReportStatusHistory {
 
   @@index([reportId, createdAt(sort: Asc)])
   @@map("report_status_histories")
+  @@schema("pulih_private")
+}
+
+enum UserSkillSource {
+  SELF_DECLARED
+  VERIFIED_WORK
+  ADMIN_VERIFIED
+
+  @@schema("pulih_private")
+}
+
+model UserSkill {
+  userId     String          @map("user_id") @db.Uuid
+  skillId    String          @map("skill_id") @db.Uuid
+  level      Int             @db.SmallInt
+  source     UserSkillSource
+  verifiedAt DateTime?       @map("verified_at") @db.Timestamptz(3)
+  updatedAt  DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user       Profile         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  skill      Skill           @relation(fields: [skillId], references: [id], onDelete: Restrict)
+
+  @@id([userId, skillId])
+  @@index([skillId, level])
+  @@map("user_skills")
+  @@schema("pulih_private")
+}
+
+model PaydayPlan {
+  id             String           @id @default(uuid()) @db.Uuid
+  userId         String           @unique @map("user_id") @db.Uuid
+  paydayDay      Int              @map("payday_day") @db.SmallInt
+  reminderOptIn  Boolean          @default(false) @map("reminder_opt_in")
+  noteCiphertext String?          @map("note_ciphertext") @db.Text
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user           Profile          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  items          PaydayPlanItem[]
+
+  @@map("payday_plans")
+  @@schema("pulih_private")
+}
+
+model PaydayPlanItem {
+  id          String                  @id @default(uuid()) @db.Uuid
+  planId      String                  @map("plan_id") @db.Uuid
+  label       String                  @db.VarChar(80)
+  targetIdr   BigInt                  @map("target_idr")
+  sortOrder   Int                     @default(0) @map("sort_order") @db.SmallInt
+  active      Boolean                 @default(true)
+  createdAt   DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime                @updatedAt @map("updated_at") @db.Timestamptz(3)
+  plan        PaydayPlan              @relation(fields: [planId], references: [id], onDelete: Restrict)
+  completions PaydayCheckCompletion[]
+
+  @@index([planId, active, sortOrder(sort: Asc), id(sort: Asc)])
+  @@map("payday_plan_items")
+  @@schema("pulih_private")
+}
+
+model PaydayCheckCompletion {
+  id          String         @id @default(uuid()) @db.Uuid
+  userId      String         @map("user_id") @db.Uuid
+  itemId      String         @map("item_id") @db.Uuid
+  cycleMonth  String         @map("cycle_month") @db.VarChar(7)
+  completedAt DateTime       @default(now()) @map("completed_at") @db.Timestamptz(3)
+  user        Profile        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  item        PaydayPlanItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+
+  @@unique([itemId, cycleMonth])
+  @@index([userId, cycleMonth])
+  @@map("payday_check_completions")
   @@schema("pulih_private")
 }

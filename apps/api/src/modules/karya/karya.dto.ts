@@ -27,6 +27,7 @@ import {
   JobReviewDecision,
   JobStatus,
   PartnerStatus,
+  UserSkillSource,
 } from '../../generated/prisma/enums.js';
 
 export const assignmentRoleViews = ['WORKER', 'PARTNER'] as const;
@@ -488,6 +489,12 @@ export class PartnerListEnvelopeDto {
   @ApiPropertyOptional({ type: KaryaCursorMetaDto }) meta?: KaryaCursorMetaDto;
 }
 
+export class JobSkillMatchDto {
+  @ApiProperty({ type: 'integer' }) matchedCount!: number;
+  @ApiProperty({ type: 'integer' }) totalRequired!: number;
+  @ApiProperty() eligible!: boolean;
+}
+
 export class KaryaJobItemDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ format: 'uuid' }) partnerId!: string;
@@ -515,6 +522,7 @@ export class KaryaJobItemDto {
   @ApiProperty({ type: String, nullable: true }) reviewReasonCode!: string | null;
   @ApiProperty({ type: String, nullable: true }) reviewNote!: string | null;
   @ApiProperty({ type: [JobSkillRequirementDto] }) skills!: JobSkillRequirementDto[];
+  @ApiPropertyOptional({ type: JobSkillMatchDto }) skillMatch?: JobSkillMatchDto;
   @ApiProperty({ type: String, format: 'date-time' }) createdAt!: string;
   @ApiProperty({ type: String, format: 'date-time' }) updatedAt!: string;
 }
@@ -733,4 +741,44 @@ export class SubmitPaymentProofDto {
   @IsString()
   @Matches(/^\d{1,12}$/)
   amountIdr!: string;
+}
+
+export class UpsertUserSkillDto {
+  @ApiProperty({
+    type: 'integer',
+    minimum: 1,
+    maximum: 4,
+    description: 'Level keterampilan (self-declared dibatasi 1..2; level lebih tinggi berasal dari pekerjaan terverifikasi).',
+  })
+  @IsInt()
+  @Min(1)
+  @Max(4)
+  level!: number;
+}
+
+export class UserSkillItemDto {
+  @ApiProperty({ format: 'uuid' }) skillId!: string;
+  @ApiProperty() skillCode!: string;
+  @ApiProperty() skillName!: string;
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: 4 }) level!: number;
+  @ApiProperty({ enum: UserSkillSource }) source!: UserSkillSource;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true }) verifiedAt!: string | null;
+  @ApiProperty({ type: String, format: 'date-time' }) updatedAt!: string;
+}
+
+export class UserSkillEnvelopeDto {
+  @ApiProperty({ type: UserSkillItemDto }) data!: UserSkillItemDto;
+}
+
+export class UserSkillListEnvelopeDto {
+  @ApiProperty({ type: [UserSkillItemDto] }) data!: UserSkillItemDto[];
+}
+
+export class DeleteUserSkillResultDto {
+  @ApiProperty() deleted!: boolean;
+  @ApiProperty() skillCode!: string;
+}
+
+export class DeleteUserSkillEnvelopeDto {
+  @ApiProperty({ type: DeleteUserSkillResultDto }) data!: DeleteUserSkillResultDto;
 }

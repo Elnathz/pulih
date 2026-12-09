@@ -48,6 +48,11 @@ import {
   validateSubmissionFiles,
   validateUploadRequest,
 } from './karya-rules.js';
+import {
+  computeJobSkillMatch,
+  MAX_SELF_DECLARED_SKILL_LEVEL,
+  resolveVerifiedWorkLevel,
+} from './karya-skills-rules.js';
 import type {
   AdminDisputeItemDto,
   AdminDisputeListEnvelopeDto,
@@ -60,6 +65,7 @@ import type {
   ClosePartnerJobDto,
   CreatePartnerJobDto,
   CreateSubmissionDto,
+  DeleteUserSkillResultDto,
   JobDisputeItemDto,
   KaryaAssignmentItemDto,
   KaryaAssignmentListEnvelopeDto,
@@ -81,6 +87,8 @@ import type {
   SkillRequirementInputDto,
   SubmitPaymentProofDto,
   UpdatePartnerJobDto,
+  UpsertUserSkillDto,
+  UserSkillItemDto,
 } from './karya.dto.js';
 import {
   MAX_SIGNED_DOWNLOAD_TTL_SECONDS,
@@ -588,7 +596,12 @@ function toPartnerDto(row: PartnerRow): PartnerProfileDto {
   };
 }
 
-function toJobDto(row: JobRow, now: Date, includeReviewFeedback: boolean): KaryaJobItemDto {
+function toJobDto(
+  row: JobRow,
+  now: Date,
+  includeReviewFeedback: boolean,
+  userSkillLevels?: ReadonlyMap<string, number>,
+): KaryaJobItemDto {
   const remainingSlots = Math.max(0, row.quota - row.claimedCount);
   const isClaimable =
     row.status === 'OPEN' &&
@@ -597,6 +610,11 @@ function toJobDto(row: JobRow, now: Date, includeReviewFeedback: boolean): Karya
       row.fundingStatus === 'SANDBOX_FUNDED') &&
     row.deadlineAt.getTime() > now.getTime() &&
     remainingSlots > 0;
+  const skills = row.skillRequirements.map((req) => ({
+    skillCode: req.skill.code,
+    skillName: req.skill.name,
+    minLevel: req.minLevel,
+  }));
 
   return {
     id: row.id,
@@ -634,11 +652,10 @@ function toJobDto(row: JobRow, now: Date, includeReviewFeedback: boolean): Karya
     revision: row.revision,
     reviewReasonCode: includeReviewFeedback ? row.reviewReasonCode : null,
     reviewNote: includeReviewFeedback ? row.reviewNote : null,
-    skills: row.skillRequirements.map((req) => ({
-      skillCode: req.skill.code,
-      skillName: req.skill.name,
-      minLevel: req.minLevel,
-    })),
+    skills,
+    ...(userSkillLevels !== undefined
+      ? { skillMatch: computeJobSkillMatch(skills, userSkillLevels) }
+      : {}),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -675,7 +692,132 @@ export class KaryaService {
     });
   }
 
-  async listOpenJobs(query: KaryaJobsQueryDto): Promise<KaryaJobListEnvelopeDto> {
+  async listMySkills(actor: KaryaActor): Promise<UserSkillItemDto[]> {
+    return this.withDatabase(async () => {
+      const rows = await this.database.getClient().userSkill.findMany({
+        where: { userId: actor.profileId },
+        include: {
+          skill: { select: { id: true, code: true, name: true } },
+        },
+        orderBy: [{ skill: { code: 'asc' } }],
+      });
+      return rows.map((row) => ({
+        skillId: row.skill.id,
+        skillCode: row.skill.code,
+        skillName: row.skill.name,
+        level: row.level,
+        source: row.source,
+        verifiedAt: row.verifiedAt ? row.verifiedAt.toISOString() : null,
+        updatedAt: row.updatedAt.toISOString(),
+      }));
+    });
+  }
+
+  async upsertMySkill(
+    rawSkillCode: string,
+    input: UpsertUserSkillDto,
+    actor: KaryaActor,
+  ): Promise<UserSkillItemDto> {
+    const skillCode = rawSkillCode.trim().toUpperCase();
+    if (!skillCode || skillCode.length > 48) {
+      throw new NotFoundException();
+    }
+    if (
+      !Number.isInteger(input.level) ||
+      input.level < 1 ||
+      input.level > MAX_SELF_DECLARED_SKILL_LEVEL
+    ) {
+      throw new UnprocessableEntityException();
+    }
+    return this.withDatabase(() =>
+      this.database.getClient().$transaction(async (tx) => {
+        const skill = await tx.skill.findUnique({
+          where: { code: skillCode },
+          select: { id: true, code: true, name: true, active: true },
+        });
+        if (!skill || !skill.active) {
+          throw new NotFoundException();
+        }
+        const existing = await tx.userSkill.findUnique({
+          where: {
+            userId_skillId: { userId: actor.profileId, skillId: skill.id },
+          },
+        });
+        if (existing && existing.source !== 'SELF_DECLARED') {
+          throw new ConflictException();
+        }
+        const saved = await tx.userSkill.upsert({
+          where: {
+            userId_skillId: { userId: actor.profileId, skillId: skill.id },
+          },
+          create: {
+            userId: actor.profileId,
+            skillId: skill.id,
+            level: input.level,
+            source: 'SELF_DECLARED',
+            verifiedAt: null,
+          },
+          update: {
+            level: input.level,
+            source: 'SELF_DECLARED',
+            verifiedAt: null,
+          },
+        });
+        return {
+          skillId: skill.id,
+          skillCode: skill.code,
+          skillName: skill.name,
+          level: saved.level,
+          source: saved.source,
+          verifiedAt: saved.verifiedAt ? saved.verifiedAt.toISOString() : null,
+          updatedAt: saved.updatedAt.toISOString(),
+        };
+      }),
+    );
+  }
+
+  async deleteMySkill(
+    rawSkillCode: string,
+    actor: KaryaActor,
+  ): Promise<DeleteUserSkillResultDto> {
+    const skillCode = rawSkillCode.trim().toUpperCase();
+    if (!skillCode || skillCode.length > 48) {
+      throw new NotFoundException();
+    }
+    return this.withDatabase(() =>
+      this.database.getClient().$transaction(async (tx) => {
+        const skill = await tx.skill.findUnique({
+          where: { code: skillCode },
+          select: { id: true, code: true },
+        });
+        if (!skill) {
+          throw new NotFoundException();
+        }
+        const existing = await tx.userSkill.findUnique({
+          where: {
+            userId_skillId: { userId: actor.profileId, skillId: skill.id },
+          },
+        });
+        if (!existing) {
+          throw new NotFoundException();
+        }
+        if (existing.source !== 'SELF_DECLARED') {
+          throw new ConflictException();
+        }
+        await tx.userSkill.delete({
+          where: {
+            userId_skillId: { userId: actor.profileId, skillId: skill.id },
+          },
+        });
+        return { deleted: true, skillCode: skill.code };
+      }),
+    );
+  }
+
+  async listOpenJobs(
+    query: KaryaJobsQueryDto,
+    userId?: string,
+  ): Promise<KaryaJobListEnvelopeDto> {
     const cursor = query.cursor ? decodeKaryaCursor(query.cursor) : null;
     return this.withDatabase(async () => {
       const now = new Date();
@@ -722,11 +864,12 @@ export class KaryaService {
         take: query.limit + 1,
       });
 
+      const userSkillLevels = await this.loadUserSkillLevelMap(userId);
       const hasMore = rows.length > query.limit;
       const page = hasMore ? rows.slice(0, query.limit) : rows;
       const last = page[page.length - 1];
       return {
-        data: page.map((row) => toJobDto(row, now, false)),
+        data: page.map((row) => toJobDto(row, now, false, userSkillLevels)),
         ...(hasMore && last
           ? {
               meta: {
@@ -741,7 +884,7 @@ export class KaryaService {
     });
   }
 
-  async getOpenJob(jobId: string): Promise<KaryaJobItemDto> {
+  async getOpenJob(jobId: string, userId?: string): Promise<KaryaJobItemDto> {
     return this.withDatabase(async () => {
       const now = new Date();
       const row = await this.database.getClient().job.findUnique({
@@ -756,8 +899,68 @@ export class KaryaService {
       ) {
         throw new NotFoundException();
       }
-      return toJobDto(row, now, false);
+      const userSkillLevels = await this.loadUserSkillLevelMap(userId);
+      return toJobDto(row, now, false, userSkillLevels);
     });
+  }
+
+  private async loadUserSkillLevelMap(
+    userId?: string,
+  ): Promise<ReadonlyMap<string, number> | undefined> {
+    if (!userId) return undefined;
+    const client = this.database.getClient();
+    if (!client.userSkill) return new Map();
+    const rows = await client.userSkill.findMany({
+      where: { userId },
+      select: {
+        level: true,
+        skill: { select: { code: true } },
+      },
+    });
+    const levels = new Map<string, number>();
+    for (const row of rows) {
+      levels.set(row.skill.code, row.level);
+    }
+    return levels;
+  }
+
+  private async promoteSkillsFromPaidJob(
+    tx: Prisma.TransactionClient,
+    jobId: string,
+    workerId: string,
+    now: Date,
+  ): Promise<void> {
+    if (!tx.jobSkillRequirement || !tx.userSkill) return;
+    const requirements = await tx.jobSkillRequirement.findMany({
+      where: { jobId },
+      select: { skillId: true, minLevel: true },
+    });
+    for (const req of requirements) {
+      const existing = await tx.userSkill.findUnique({
+        where: {
+          userId_skillId: { userId: workerId, skillId: req.skillId },
+        },
+        select: { level: true, source: true, verifiedAt: true },
+      });
+      const resolved = resolveVerifiedWorkLevel(existing, req.minLevel, now);
+      await tx.userSkill.upsert({
+        where: {
+          userId_skillId: { userId: workerId, skillId: req.skillId },
+        },
+        create: {
+          userId: workerId,
+          skillId: req.skillId,
+          level: resolved.level,
+          source: resolved.source,
+          verifiedAt: resolved.verifiedAt,
+        },
+        update: {
+          level: resolved.level,
+          source: resolved.source,
+          verifiedAt: resolved.verifiedAt,
+        },
+      });
+    }
   }
 
   async getMyPartnerProfile(ownerId: string): Promise<PartnerProfileDto> {
@@ -3142,6 +3345,13 @@ export class KaryaService {
           data: { status: 'PAID' },
           include: assignmentDetailInclude,
         });
+
+        await this.promoteSkillsFromPaidJob(
+          tx,
+          locked.job_id,
+          actor.profileId,
+          now,
+        );
 
         await tx.idempotencyKey.create({
           data: {

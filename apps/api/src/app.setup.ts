@@ -26,6 +26,7 @@ const validationFields = new Set([
   'name', 'targetIdr', 'allocatedOn',
   'platform', 'target', 'observedAt', 'enableTracking', 'evidences',
   'toStatus', 'forwardingChannel', 'officialReference',
+  'hideStreak', 'level', 'paydayDay', 'reminderOptIn', 'items', 'id', 'label', 'checked', 'cycleMonth',
 ]);
 
 // Only origins listed explicitly are allowed. No wildcard, so a missing

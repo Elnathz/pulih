@@ -5,6 +5,19 @@ Hanya Farros dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian
 
 Terakhir diperbarui: 9 Des 2026.
 
+## Pembaruan 9 Des 2026 (Malam): Backend D-036 (F05 Payday Checklist + WBS 5.1 hide_streak & user_skills), PR #94-#95 Merged
+
+- `F08 Lapor Judol` (`D-035`, Issue #91) tuntas di sisi backend (`PR #94`, `7b81682`) dan frontend (`PR #95`, `11e6602`, setelah perbaikan 3 temuan review pada `3e112ea`), keduanya sudah `APPROVED`, lulus CI, dan di-merge ke `develop` (staging).
+- Keputusan konsensus bulat `D-036` (Issue #96, disepakati Farros, Iqbal, dan Satria): membuka khusus **F05 Payday Checklist** (`PRD FR-05.3`) dan **WBS 5.1 / F12 ringan** (`hide_streak` `FR-12.1` / `D-028` + `user_skills` `FR-12.2`) dengan batas keras tetap **14 Desember 2026 pukul 23.59 WIB** dan nol variabel env baru di VPS. Modul P1 lain (`F06` booking, `F07` Circles, `F13` Messaging) tetap dibekukan.
+- Implementasi backend `D-036` di `dev-eln`:
+  - Migrasi aditif `20261209140000_d036_payday_and_progressive_benefits` menambah kolom `profiles.hide_streak BOOLEAN NOT NULL DEFAULT false`, enum `UserSkillSource`, dan 4 tabel di `pulih_private` (`user_skills`, `payday_plans`, `payday_plan_items`, `payday_check_completions`, 44 -> 48 tabel) dengan `CHECK` constraint lengkap, tanpa `DELETE` runtime pada `payday_plans`/`payday_plan_items` (`security-database.integration.spec.ts` diperbarui).
+  - Kontrak baru di `@pulih/contracts` dan `TDD 6.2` (`no-store`):
+    - `hide_streak`: `PATCH /api/v1/me` menerima opsional `hideStreak?: boolean`; `GET /api/v1/me` dan `GET /api/v1/dashboard` (`recovery.hideStreak`) mengembalikan `hideStreak: boolean` tanpa menghapus hitungan streak maupun milestone permanen di backend.
+    - `user_skills`: `GET /api/v1/karya/my-skills`, `PUT /api/v1/karya/my-skills/:skillCode` (`level` 1..2 `SELF_DECLARED`, tolak >2 `422`, tolak menimpa `VERIFIED_WORK`/`ADMIN_VERIFIED` `409`), `DELETE /api/v1/karya/my-skills/:skillCode` (tolak `VERIFIED_WORK`/`ADMIN_VERIFIED` `409`), promosi otomatis `VERIFIED_WORK` saat assignment Karya dikonfirmasi `PAID` (kekambuhan tidak pernah menurunkan level), serta `skillMatch: { matchedCount, totalRequired, eligible }` non-blocking di `GET /api/v1/karya/jobs` & `GET /api/v1/karya/jobs/:id`.
+    - `F05 Payday Checklist`: `GET /api/v1/finance/payday?cycleMonth=YYYY-MM` (default bulan lokal timezone profil, `isPaydayWindow` H-1 s.d. H+2 dengan clamping akhir bulan, `disclaimer` checklist manual non-transfer), `PUT /api/v1/finance/payday` (`Idempotency-Key`, `paydayDay` 1..31, `reminderOptIn`, `note?` AES-256-GCM, 1..15 item `label` + `targetIdr` string integer positif, soft-deactivate item lama via `active = false`), dan `PUT /api/v1/finance/payday/cycles/:cycleMonth/items/:itemId` (`Idempotency-Key`, `{ checked: boolean }`, tolak item asing `404`, tolak centang item nonaktif `409`).
+  - Iqbal: PR ini juga menyelaraskan 1 baris fixture mock `hideStreak: false` di `apps/web/src/features/dashboard/dashboard-workspace.spec.tsx` agar typecheck monorepo tetap hijau; mohon ikut direview. UI disepakati bertahap: `hide_streak` + `Payday Checklist` dulu, lalu `user_skills`.
+  - Satria (DevOps): nol env baru di VPS; migrasi `db:migrate` ke `pulih-development` dijalankan oleh Farros sebelum deploy staging, lalu rilis tunggal gabungan (`F08` + `D-036`) ke `main` sebelum 14 Des 23.59 WIB.
+
 ## Pembaruan 9 Des 2026: Backend F08 Lapor Judol (`D-035`), PR #86-#93 Merged
 
 - Seluruh PR pasca-cutover P0 sudah `APPROVED`, lulus CI, dan di-merge: PR #86 (`4f490dd`), PR #87 (`0a17810`, header Caddy & guard monitor), PR #88 (`7e9db92`, copy `Username` + smoke `WBS 7.3`), PR rilis #89 (`8de4409` ke `main`, terdeploy di produksi dengan header Caddy aktif & `39/39` E2E lulus), PR #90 (`8510566`, verifikasi pasca-deploy & walkthrough README `WBS 7.6`), PR #92 (`eb97b95`, checklist WBS `7.1` 100% tercentang), dan PR #93 (`05fca65`, auto-bootstrap profil, menutup Issue #78).

@@ -639,6 +639,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/karya/my-skills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["KaryaController_listMySkills"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/karya/my-skills/{skillCode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["KaryaController_upsertMySkill"];
+        post?: never;
+        delete: operations["KaryaController_deleteMySkill"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/karya/jobs": {
         parameters: {
             query?: never;
@@ -1247,6 +1279,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/payday": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceController_getPayday"];
+        put: operations["FinanceController_upsertPaydayPlan"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/payday/cycles/{cycleMonth}/items/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["FinanceController_togglePaydayItem"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/upload-sign": {
         parameters: {
             query?: never;
@@ -1379,6 +1443,7 @@ export interface components {
             /** @enum {string} */
             status: "ACTIVE" | "SUSPENDED" | "DELETION_PENDING";
             adultConfirmed: boolean;
+            hideStreak: boolean;
             roles: string[];
         };
         ProfileEnvelopeDto: {
@@ -1398,6 +1463,8 @@ export interface components {
             username?: string;
             /** @example Asia/Jakarta */
             timezone?: string;
+            /** @description Sembunyikan angka streak di antarmuka tanpa menghapus hitungan otoritatif (D-036). */
+            hideStreak?: boolean;
         };
         ConsentDocumentDto: {
             /** @enum {string} */
@@ -1726,6 +1793,8 @@ export interface components {
             todayStatus: "NO" | "YES" | "SKIP" | null;
             /** Format: date */
             recentRelapseDate: string | null;
+            /** @description Preferensi menyembunyikan angka streak di UI tanpa menghapus hitungan backend (D-036). */
+            hideStreak: boolean;
         };
         TriggerCountDto: {
             /** @enum {string} */
@@ -2246,6 +2315,36 @@ export interface components {
         SkillListEnvelopeDto: {
             data: components["schemas"]["SkillItemDto"][];
         };
+        UserSkillItemDto: {
+            /** Format: uuid */
+            skillId: string;
+            skillCode: string;
+            skillName: string;
+            level: number;
+            /** @enum {string} */
+            source: "SELF_DECLARED" | "VERIFIED_WORK" | "ADMIN_VERIFIED";
+            /** Format: date-time */
+            verifiedAt: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        UserSkillListEnvelopeDto: {
+            data: components["schemas"]["UserSkillItemDto"][];
+        };
+        UpsertUserSkillDto: {
+            /** @description Level keterampilan (self-declared dibatasi 1..2; level lebih tinggi berasal dari pekerjaan terverifikasi). */
+            level: number;
+        };
+        UserSkillEnvelopeDto: {
+            data: components["schemas"]["UserSkillItemDto"];
+        };
+        DeleteUserSkillResultDto: {
+            deleted: boolean;
+            skillCode: string;
+        };
+        DeleteUserSkillEnvelopeDto: {
+            data: components["schemas"]["DeleteUserSkillResultDto"];
+        };
         PartnerSummaryDto: {
             /** Format: uuid */
             id: string;
@@ -2260,6 +2359,11 @@ export interface components {
             skillCode: string;
             skillName: string;
             minLevel: number;
+        };
+        JobSkillMatchDto: {
+            matchedCount: number;
+            totalRequired: number;
+            eligible: boolean;
         };
         KaryaJobItemDto: {
             /** Format: uuid */
@@ -2295,6 +2399,7 @@ export interface components {
             reviewReasonCode: string | null;
             reviewNote: string | null;
             skills: components["schemas"]["JobSkillRequirementDto"][];
+            skillMatch?: components["schemas"]["JobSkillMatchDto"];
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -2978,6 +3083,70 @@ export interface components {
         };
         GoalAllocationActionEnvelopeDto: {
             data: components["schemas"]["GoalAllocationActionResultDto"];
+        };
+        PaydayPlanItemDto: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+            /** @example 1500000 */
+            targetIdr: string;
+            sortOrder: number;
+            active: boolean;
+            checked: boolean;
+            /** Format: date-time */
+            completedAt?: string | null;
+        };
+        PaydayOverviewDto: {
+            hasPlan: boolean;
+            /** @example 2026-12 */
+            cycleMonth: string;
+            /**
+             * Format: date
+             * @example 2026-12-09
+             */
+            localToday: string;
+            paydayDay?: number | null;
+            /** Format: date */
+            effectivePaydayDate?: string | null;
+            isPaydayWindow: boolean;
+            reminderOptIn: boolean;
+            note?: string | null;
+            items: components["schemas"]["PaydayPlanItemDto"][];
+            completedCount: number;
+            totalActiveCount: number;
+            /** @example 1500000 */
+            completedTargetIdr: string;
+            /** @example 2000000 */
+            totalTargetIdr: string;
+            disclaimer: string;
+            /** Format: date-time */
+            updatedAt?: string | null;
+        };
+        PaydayOverviewEnvelopeDto: {
+            data: components["schemas"]["PaydayOverviewDto"];
+        };
+        PaydayPlanItemInputDto: {
+            /**
+             * Format: uuid
+             * @description ID item eksisting bila memperbarui item lama; kosongkan untuk membuat item baru.
+             */
+            id?: string;
+            /** @example Kebutuhan pokok rumah tangga */
+            label: string;
+            /** @example 1500000 */
+            targetIdr: string;
+        };
+        UpsertPaydayPlanDto: {
+            /** @example 25 */
+            paydayDay: number;
+            /** @example true */
+            reminderOptIn: boolean;
+            /** @description Catatan pribadi opsional (dienkripsi AES-256-GCM). Kirim kosong untuk menghapus catatan. */
+            note?: string;
+            items: components["schemas"]["PaydayPlanItemInputDto"][];
+        };
+        TogglePaydayItemDto: {
+            checked: boolean;
         };
         SignReportEvidenceUploadDto: {
             fileName: string;
@@ -4451,6 +4620,71 @@ export interface operations {
             };
         };
     };
+    KaryaController_listMySkills: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserSkillListEnvelopeDto"];
+                };
+            };
+        };
+    };
+    KaryaController_upsertMySkill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                skillCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertUserSkillDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserSkillEnvelopeDto"];
+                };
+            };
+        };
+    };
+    KaryaController_deleteMySkill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                skillCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeleteUserSkillEnvelopeDto"];
+                };
+            };
+        };
+    };
     KaryaController_listOpenJobs: {
         parameters: {
             query?: {
@@ -5535,6 +5769,81 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GoalAllocationActionEnvelopeDto"];
+                };
+            };
+        };
+    };
+    FinanceController_getPayday: {
+        parameters: {
+            query?: {
+                /** @description Siklus bulanan format YYYY-MM (default bulan lokal timezone profil). */
+                cycleMonth?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaydayOverviewEnvelopeDto"];
+                };
+            };
+        };
+    };
+    FinanceController_upsertPaydayPlan: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertPaydayPlanDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaydayOverviewEnvelopeDto"];
+                };
+            };
+        };
+    };
+    FinanceController_togglePaydayItem: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                cycleMonth: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TogglePaydayItemDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaydayOverviewEnvelopeDto"];
                 };
             };
         };

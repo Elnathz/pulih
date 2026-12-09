@@ -8,6 +8,7 @@ export class ProfileResponseDto implements UserProfile {
   @ApiProperty() locale!: string;
   @ApiProperty({ enum: ['ACTIVE', 'SUSPENDED', 'DELETION_PENDING'] }) status!: UserProfile['status'];
   @ApiProperty() adultConfirmed!: boolean;
+  @ApiProperty() hideStreak!: boolean;
   @ApiProperty({ type: [String] }) roles!: string[];
 }
 
