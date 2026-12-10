@@ -1,4 +1,5 @@
 import { ApiClientError } from "@/lib/api/client";
+import { safeErrorMessage } from "@/lib/api/error-copy";
 
 export type AuthErrorContext = "login" | "register" | "oauth" | "reset";
 
@@ -35,7 +36,7 @@ export function authErrorMessage(
     if (error.status >= 500) {
       return "Server sedang tidak tersedia. Coba lagi beberapa saat.";
     }
-    return error.message;
+    return safeErrorMessage(error);
   }
 
   const status =

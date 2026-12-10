@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/card";
 import { useSession } from "@/features/auth/use-session";
 import { ApiClientError } from "@/lib/api/client";
+import { safeErrorMessage } from "@/lib/api/error-copy";
 import { formatDateId, formatIdr } from "@/lib/format";
 import {
   formatGamblingStatusLabel,
@@ -149,9 +150,12 @@ export function DashboardWorkspace() {
           description={
             forbidden
               ? "Pastikan akun pemulihanmu sudah aktif dan persetujuan Ketentuan serta Privasi sudah diberikan."
-              : dashboardQuery.error instanceof Error
-                ? dashboardQuery.error.message
-                : "Terjadi kendala saat mengambil data dashboard dari server."
+              : safeErrorMessage(dashboardQuery.error)
+          }
+          requestId={
+            dashboardQuery.error instanceof ApiClientError
+              ? dashboardQuery.error.requestId
+              : undefined
           }
           onRetry={() => void dashboardQuery.refetch()}
         />

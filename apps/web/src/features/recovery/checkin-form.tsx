@@ -19,6 +19,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { FieldMessage } from "@/components/ui/field-message";
 import { ApiClientError } from "@/lib/api/client";
+import { safeErrorMessage } from "@/lib/api/error-copy";
 import { formatDateId } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
@@ -60,7 +61,7 @@ function describeSaveError(error: unknown): string {
   if (error.status === 429) {
     return "Terlalu banyak percobaan simpan berturut-turut. Tunggu sejenak sebelum mencoba lagi.";
   }
-  return error.message || "Layanan check-in sedang tidak tersedia.";
+  return safeErrorMessage(error);
 }
 
 /**

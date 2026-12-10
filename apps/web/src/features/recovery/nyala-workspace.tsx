@@ -17,6 +17,7 @@ import {
 import { useProfile } from "@/features/auth/profile-form";
 import { useSession } from "@/features/auth/use-session";
 import { ApiClientError } from "@/lib/api/client";
+import { safeErrorMessage } from "@/lib/api/error-copy";
 import { formatDateId } from "@/lib/format";
 import { CheckinForm } from "./checkin-form";
 import {
@@ -214,9 +215,12 @@ export function NyalaWorkspace() {
           description={
             forbidden
               ? "Pastikan akun pemulihanmu sudah aktif dan persetujuan Ketentuan serta Privasi sudah diberikan."
-              : summaryQuery.error instanceof Error
-                ? summaryQuery.error.message
-                : "Terjadi kendala saat mengambil data Nyala dari server."
+              : safeErrorMessage(summaryQuery.error)
+          }
+          requestId={
+            summaryQuery.error instanceof ApiClientError
+              ? summaryQuery.error.requestId
+              : undefined
           }
           onRetry={() => void summaryQuery.refetch()}
         />
@@ -274,10 +278,11 @@ export function NyalaWorkspace() {
             ) : editWindowQuery.isError ? (
               <ErrorState
                 title="Gagal memuat catatan 7 hari terakhir"
-                description={
-                  editWindowQuery.error instanceof Error
-                    ? editWindowQuery.error.message
-                    : "Terjadi kendala saat mengambil riwayat check-in terbaru."
+                description={safeErrorMessage(editWindowQuery.error)}
+                requestId={
+                  editWindowQuery.error instanceof ApiClientError
+                    ? editWindowQuery.error.requestId
+                    : undefined
                 }
                 onRetry={() => void editWindowQuery.refetch()}
               />
