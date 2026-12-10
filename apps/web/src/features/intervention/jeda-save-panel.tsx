@@ -8,6 +8,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ApiClientError } from "@/lib/api/client";
+import { safeErrorMessage } from "@/lib/api/error-copy";
 import type { SessionStatus } from "@/features/auth/use-session";
 import type {
   CreateInterventionSessionPayload,
@@ -62,7 +63,7 @@ function describeSaveError(error: unknown): string {
   if (error.status === 429) {
     return "Terlalu banyak percobaan simpan beruntun. Tunggu sejenak sebelum mencoba lagi.";
   }
-  return error.message || "Layanan simpan sesi sedang tidak tersedia.";
+  return safeErrorMessage(error);
 }
 
 /**

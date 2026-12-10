@@ -6,6 +6,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { apiRequest, ApiClientError } from "@/lib/api/client";
+import { safeErrorMessage } from "@/lib/api/error-copy";
 import { queryKeys } from "@/lib/api/query-keys";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import {
@@ -125,23 +126,28 @@ export function useMarkAllNotificationsRead(userId: string | null) {
  */
 export function notificationsErrorMessage(error: unknown): string {
   if (error instanceof ApiClientError) {
+    if (
+      error.code === "NETWORK_UNAVAILABLE" ||
+      error.code === "INVALID_RESPONSE"
+    ) {
+      return safeErrorMessage(error, { resourceKind: "notification" });
+    }
     if (error.status === 401) {
       return "Sesimu sudah berakhir. Masuk lagi untuk membuka notifikasi.";
     }
     if (error.status === 404) {
-      return "Notifikasi tidak ditemukan atau bukan milik akun ini.";
+      return "Pemberitahuan yang dipilih sudah tidak ada atau tidak dapat diakses dari akun ini. Kembali ke daftar notifikasi untuk melihat pembaruan lain.";
     }
     if (error.status === 429) {
       const wait = error.retryAfterSeconds;
       return wait
-        ? `Terlalu banyak permintaan. Coba lagi dalam ${wait} detik.`
-        : "Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.";
+        ? `Permintaan dikirim terlalu cepat. Tunggu sekitar ${wait} detik, lalu tekan Coba lagi.`
+        : "Permintaan dikirim terlalu cepat. Tunggu beberapa saat, lalu tekan Coba lagi.";
     }
     if (error.status === 503) {
       return "Layanan notifikasi sedang tidak tersedia. Coba lagi nanti.";
     }
-    return error.message;
+    return safeErrorMessage(error, { resourceKind: "notification" });
   }
-  if (error instanceof Error) return error.message;
-  return "Terjadi kendala saat menghubungi server.";
+  return safeErrorMessage(error, { resourceKind: "notification" });
 }

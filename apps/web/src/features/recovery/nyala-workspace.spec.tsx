@@ -382,14 +382,56 @@ describe("NyalaWorkspace", () => {
     renderWithQueryClient(<NyalaWorkspace />);
 
     expect(
-      await screen.findByText("Gagal memuat catatan 7 hari terakhir"),
+      await screen.findByText("Bagian ini belum bisa dimuat"),
     ).toBeTruthy();
+    expect(
+      screen
+        .getAllByRole("alert")
+        .some((el) => el.textContent?.includes("Kode rujukan: req-503")),
+    ).toBe(true);
+    expect(screen.queryByText(/Gagal membaca riwayat/)).toBeNull();
     expect(screen.getByText("Riwayat bulan ini gagal dimuat dari server.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Simpan check-in" })).toBeNull();
 
     failEditWindow = false;
     fireEvent.click(screen.getAllByRole("button", { name: "Coba lagi" })[0]!);
     expect(await screen.findByText(/Check-in hari ini/i)).toBeTruthy();
+  });
+
+  it("renders neutral 403 state on Nyala summary without retry button or requestId", async () => {
+    stubAuthenticatedUser();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/me")) {
+          return jsonResponse({ data: { hideStreak: false } });
+        }
+        return jsonResponse(
+          {
+            error: {
+              code: "FORBIDDEN",
+              message: "Consent required",
+              requestId: "req-nyala-403",
+            },
+          },
+          403,
+        );
+      }),
+    );
+
+    renderWithQueryClient(<NyalaWorkspace />);
+
+    expect(
+      await screen.findByText("Check-in Nyala belum aktif untuk akun ini"),
+    ).toBeTruthy();
+    expect(screen.getByRole("status")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Coba lagi" })).toBeNull();
+    expect(screen.queryByText(/Kode rujukan/)).toBeNull();
+    expect(
+      screen.getByRole("link", { name: "Buka Persetujuan Akun" }),
+    ).toBeTruthy();
   });
 
   it("hides streak day numbers calmly when profile hideStreak is enabled", async () => {

@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import { CalendarClock } from "lucide-react";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
@@ -17,6 +16,7 @@ import {
 import { useProfile } from "@/features/auth/profile-form";
 import { useSession } from "@/features/auth/use-session";
 import { ApiClientError } from "@/lib/api/client";
+import { mapApiErrorToUiCopy } from "@/lib/api/error-copy";
 import { formatDateId } from "@/lib/format";
 import { CheckinForm } from "./checkin-form";
 import {
@@ -200,33 +200,38 @@ export function NyalaWorkspace() {
   }
 
   if (summaryQuery.isError || !summaryQuery.data || !localToday || !selectedDate || !activeMonthKey) {
+    const mapped = mapApiErrorToUiCopy(summaryQuery.error);
     const forbidden =
       summaryQuery.error instanceof ApiClientError &&
       summaryQuery.error.status === 403;
+    const secondaryAction = forbidden
+      ? { label: "Buka Persetujuan Akun", href: "/onboarding" }
+      : mapped.isAuthExpired
+        ? { label: "Masuk kembali", href: "/login?sesi=kedaluwarsa" }
+        : mapped.showJedaShortcut
+          ? { label: "Buka Jeda", href: "/jeda" }
+          : undefined;
     return (
       <div className="flex flex-col gap-4">
         <ErrorState
+          tone={mapped.variant}
+          eyebrow={mapped.eyebrow}
           title={
             forbidden
               ? "Check-in Nyala belum aktif untuk akun ini"
-              : "Gagal memuat ringkasan Nyala"
+              : mapped.title
           }
           description={
             forbidden
-              ? "Pastikan akun pemulihanmu sudah aktif dan persetujuan Ketentuan serta Privasi sudah diberikan."
-              : summaryQuery.error instanceof Error
-                ? summaryQuery.error.message
-                : "Terjadi kendala saat mengambil data Nyala dari server."
+              ? "Pastikan akun pemulihan Anda sudah aktif dan persetujuan Ketentuan serta Privasi sudah diberikan."
+              : mapped.description
           }
-          onRetry={() => void summaryQuery.refetch()}
+          requestId={mapped.requestId}
+          onRetry={
+            mapped.canRetry ? () => void summaryQuery.refetch() : undefined
+          }
+          secondaryAction={secondaryAction}
         />
-        {forbidden ? (
-          <div>
-            <Button asChild variant="outline" className="min-h-11">
-              <Link href="/onboarding">Buka Persetujuan Akun</Link>
-            </Button>
-          </div>
-        ) : null}
       </div>
     );
   }
@@ -272,15 +277,33 @@ export function NyalaWorkspace() {
             editWindowQuery.isLoading ? (
               <LoadingState label="Memuat catatan 7 hari terakhir..." />
             ) : editWindowQuery.isError ? (
-              <ErrorState
-                title="Gagal memuat catatan 7 hari terakhir"
-                description={
-                  editWindowQuery.error instanceof Error
-                    ? editWindowQuery.error.message
-                    : "Terjadi kendala saat mengambil riwayat check-in terbaru."
-                }
-                onRetry={() => void editWindowQuery.refetch()}
-              />
+              (() => {
+                const editMapped = mapApiErrorToUiCopy(editWindowQuery.error);
+                return (
+                  <ErrorState
+                    tone={editMapped.variant}
+                    eyebrow={editMapped.eyebrow}
+                    title={editMapped.title}
+                    description={editMapped.description}
+                    requestId={editMapped.requestId}
+                    onRetry={
+                      editMapped.canRetry
+                        ? () => void editWindowQuery.refetch()
+                        : undefined
+                    }
+                    secondaryAction={
+                      editMapped.isAuthExpired
+                        ? {
+                            label: "Masuk kembali",
+                            href: "/login?sesi=kedaluwarsa",
+                          }
+                        : editMapped.showJedaShortcut
+                          ? { label: "Buka Jeda", href: "/jeda" }
+                          : undefined
+                    }
+                  />
+                );
+              })()
             ) : (
               <CheckinForm
                 key={`${selectedDate}:${selectedEntry?.revision ?? 0}`}

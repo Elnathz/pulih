@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-query";
 import type { components } from "@pulih/contracts";
 import { apiRequest, ApiClientError } from "@/lib/api/client";
+import { safeErrorMessage } from "@/lib/api/error-copy";
 import { useIdempotencyKeys } from "@/lib/api/idempotency";
 import { queryKeys } from "@/lib/api/query-keys";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -451,6 +452,12 @@ export function useReportContent(userId: string | null) {
 /** Copy for a rejected write, mapped from the API error envelope. */
 export function communityErrorMessage(error: unknown): string {
   if (error instanceof ApiClientError) {
+    if (
+      error.code === "NETWORK_UNAVAILABLE" ||
+      error.code === "INVALID_RESPONSE"
+    ) {
+      return safeErrorMessage(error);
+    }
     if (error.status === 503) {
       return "Ruang Cerita sedang mode baca-saja. Coba lagi saat moderator membuka kembali fitur tulis.";
     }
@@ -466,10 +473,9 @@ export function communityErrorMessage(error: unknown): string {
     if (error.status === 409) {
       return "Isi kiriman sudah berubah di tab lain, atau laporan serupa masih terbuka. Muat ulang lalu coba lagi.";
     }
-    return error.message;
+    return safeErrorMessage(error);
   }
-  if (error instanceof Error) return error.message;
-  return "Terjadi kendala saat menghubungi server.";
+  return safeErrorMessage(error);
 }
 
 export { POST_MAX_LENGTH, COMMENT_MAX_LENGTH };

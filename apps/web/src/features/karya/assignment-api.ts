@@ -7,6 +7,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { apiRequest, ApiClientError } from "@/lib/api/client";
+import { safeErrorMessage } from "@/lib/api/error-copy";
 import { useIdempotencyKeys } from "@/lib/api/idempotency";
 import { queryKeys } from "@/lib/api/query-keys";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -232,6 +233,12 @@ export function useConfirmPayment(userId: string | null) {
 /** Copy for a rejected assignment action, mapped from the API error envelope. */
 export function assignmentErrorMessage(error: unknown): string {
   if (error instanceof ApiClientError) {
+    if (
+      error.code === "NETWORK_UNAVAILABLE" ||
+      error.code === "INVALID_RESPONSE"
+    ) {
+      return safeErrorMessage(error);
+    }
     if (error.status === 403) {
       return "Aksi ini bukan untuk akunmu pada pekerjaan tersebut.";
     }
@@ -250,8 +257,7 @@ export function assignmentErrorMessage(error: unknown): string {
     if (error.status === 503) {
       return "Layanan Karya atau penyimpanan berkas sedang tidak tersedia. Coba lagi sebentar.";
     }
-    return error.message;
+    return safeErrorMessage(error);
   }
-  if (error instanceof Error) return error.message;
-  return "Terjadi kendala saat menghubungi server.";
+  return safeErrorMessage(error);
 }

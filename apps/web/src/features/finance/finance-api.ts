@@ -9,6 +9,7 @@ import {
 } from "@tanstack/react-query";
 import type { components } from "@pulih/contracts";
 import { apiRequest, ApiClientError } from "@/lib/api/client";
+import { safeErrorMessage } from "@/lib/api/error-copy";
 import { useIdempotencyKeys } from "@/lib/api/idempotency";
 import { queryKeys } from "@/lib/api/query-keys";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -643,6 +644,12 @@ export function useTogglePaydayItem(userId: string | null) {
 /** Copy for a rejected finance read or write, mapped from the API envelope. */
 export function financeErrorMessage(error: unknown): string {
   if (error instanceof ApiClientError) {
+    if (
+      error.code === "NETWORK_UNAVAILABLE" ||
+      error.code === "INVALID_RESPONSE"
+    ) {
+      return safeErrorMessage(error);
+    }
     if (error.status === 403) {
       return "Fitur Keuangan belum aktif untuk akun ini. Pastikan profil aktif dan persetujuan dasar sudah selesai.";
     }
@@ -661,8 +668,7 @@ export function financeErrorMessage(error: unknown): string {
     if (error.status === 503) {
       return "Layanan Keuangan sedang tidak tersedia. Coba lagi sebentar.";
     }
-    return error.message;
+    return safeErrorMessage(error);
   }
-  if (error instanceof Error) return error.message;
-  return "Terjadi kendala saat menghubungi server.";
+  return safeErrorMessage(error);
 }

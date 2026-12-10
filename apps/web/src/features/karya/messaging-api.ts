@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-query";
 import type { components } from "@pulih/contracts";
 import { ApiClientError, apiRequest } from "@/lib/api/client";
+import { safeErrorMessage } from "@/lib/api/error-copy";
 import { queryKeys } from "@/lib/api/query-keys";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
@@ -64,6 +65,12 @@ export function validateMessageDraft(raw: string): string | null {
 
 export function messagingErrorMessage(error: unknown): string {
   if (error instanceof ApiClientError) {
+    if (
+      error.code === "NETWORK_UNAVAILABLE" ||
+      error.code === "INVALID_RESPONSE"
+    ) {
+      return safeErrorMessage(error);
+    }
     if (error.status === 401) {
       return "Sesimu sudah berakhir. Masuk lagi untuk melanjutkan diskusi.";
     }
@@ -90,8 +97,7 @@ export function messagingErrorMessage(error: unknown): string {
     }
     return "Permintaan diskusi gagal diproses. Coba lagi sebentar.";
   }
-  if (error instanceof Error) return error.message;
-  return "Terjadi kendala saat menghubungi server.";
+  return safeErrorMessage(error);
 }
 
 function newUuid(): string {

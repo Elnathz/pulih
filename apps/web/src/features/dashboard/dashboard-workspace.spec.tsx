@@ -243,7 +243,7 @@ describe("DashboardWorkspace", () => {
     });
   });
 
-  it("shows onboarding link and retry button on 403 forbidden without technical role leakage", async () => {
+  it("renders neutral 403 state with onboarding link, no retry button, and no requestId", async () => {
     stubAuthenticatedUser();
     vi.stubGlobal(
       "fetch",
@@ -266,10 +266,70 @@ describe("DashboardWorkspace", () => {
     expect(
       await screen.findByText("Dashboard belum aktif untuk akun ini"),
     ).toBeTruthy();
+    expect(screen.getByRole("status")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByText(/`USER`/)).toBeNull();
+    expect(screen.queryByText(/Kode rujukan/)).toBeNull();
+    expect(screen.queryByText(/req-403/)).toBeNull();
     expect(
       screen.getByRole("link", { name: "Buka Persetujuan Akun" }),
     ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Coba lagi" })).toBeNull();
+  });
+
+  it("renders neutral 404 without retry/requestId and destructive 5xx with retry and server requestId", async () => {
+    stubAuthenticatedUser();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        jsonResponse(
+          {
+            error: {
+              code: "NOT_FOUND",
+              message: "Dashboard record not found",
+              requestId: "req-404",
+            },
+          },
+          404,
+        ),
+      ),
+    );
+
+    const { unmount } = renderWithQueryClient(<DashboardWorkspace />);
+
+    expect(
+      await screen.findByText("Catatan ini tidak tersedia"),
+    ).toBeTruthy();
+    expect(screen.getByRole("status")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Coba lagi" })).toBeNull();
+    expect(screen.queryByText(/Kode rujukan/)).toBeNull();
+    expect(screen.queryByText(/Dashboard record not found/)).toBeNull();
+    unmount();
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        jsonResponse(
+          {
+            error: {
+              code: "INTERNAL_ERROR",
+              message: "raw db pool timeout",
+              requestId: "req-503-dash",
+            },
+          },
+          503,
+        ),
+      ),
+    );
+
+    renderWithQueryClient(<DashboardWorkspace />);
+
+    expect(
+      await screen.findByText("Bagian ini belum bisa dimuat"),
+    ).toBeTruthy();
+    expect(screen.getByRole("alert")).toBeTruthy();
+    expect(screen.getByText(/Kode rujukan: req-503-dash/)).toBeTruthy();
+    expect(screen.queryByText(/raw db pool timeout/)).toBeNull();
     expect(screen.getByRole("button", { name: "Coba lagi" })).toBeTruthy();
   });
 
