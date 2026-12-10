@@ -510,7 +510,7 @@ export class ConsultationService {
       appointmentId,
     ]);
 
-    return this.withDatabase(() =>
+    const result = await this.withDatabase(() =>
       this.database.getClient().$transaction(async (tx) => {
         const now = new Date();
         const replay = await this.findIdempotentReplay(
@@ -527,9 +527,10 @@ export class ConsultationService {
             include: appointmentInclude,
           });
           if (!existing) throw new ConflictException();
-          return toAppointmentDto(existing);
+          return { outcome: 'ok' as const, dto: toAppointmentDto(existing) };
         }
 
+        await this.lockAppointment(tx, appointmentId);
         const row = await tx.appointment.findUnique({
           where: { id: appointmentId },
           include: appointmentInclude,
@@ -544,10 +545,15 @@ export class ConsultationService {
         if (!isOwningProfessional && !isAdminSandbox) {
           throw new ForbiddenException();
         }
+        if (this.isHoldExpired(row, now)) {
+          await this.expireHoldInTx(tx, row, now);
+          return { outcome: 'expired' as const };
+        }
         if (row.status !== 'REQUESTED') {
           throw new ConflictException();
         }
 
+        await this.lockSlot(tx, row.slotId);
         await tx.availabilitySlot.update({
           where: { id: row.slotId },
           data: { status: 'BOOKED' },
@@ -615,9 +621,13 @@ export class ConsultationService {
           now,
         });
 
-        return toAppointmentDto(updated);
+        return { outcome: 'ok' as const, dto: toAppointmentDto(updated) };
       }),
     );
+    if (result.outcome === 'expired') {
+      throw new ConflictException();
+    }
+    return result.dto;
   }
 
   async cancelAppointment(
@@ -638,7 +648,7 @@ export class ConsultationService {
       reason,
     ]);
 
-    return this.withDatabase(() =>
+    const result = await this.withDatabase(() =>
       this.database.getClient().$transaction(async (tx) => {
         const now = new Date();
         const replay = await this.findIdempotentReplay(
@@ -655,9 +665,10 @@ export class ConsultationService {
             include: appointmentInclude,
           });
           if (!existing) throw new ConflictException();
-          return toAppointmentDto(existing);
+          return { outcome: 'ok' as const, dto: toAppointmentDto(existing) };
         }
 
+        await this.lockAppointment(tx, appointmentId);
         const row = await tx.appointment.findUnique({
           where: { id: appointmentId },
           include: appointmentInclude,
@@ -670,12 +681,19 @@ export class ConsultationService {
         if (!isParticipant) {
           throw new NotFoundException();
         }
+        if (this.isHoldExpired(row, now)) {
+          await this.expireHoldInTx(tx, row, now);
+          return { outcome: 'expired' as const };
+        }
         if (row.status !== 'REQUESTED' && row.status !== 'CONFIRMED') {
           throw new ConflictException();
         }
 
-        await tx.availabilitySlot.update({
-          where: { id: row.slotId },
+        await this.lockSlot(tx, row.slotId);
+        const expectedCancelSlotStatus =
+          row.status === 'CONFIRMED' ? 'BOOKED' : 'HELD';
+        await tx.availabilitySlot.updateMany({
+          where: { id: row.slotId, status: expectedCancelSlotStatus },
           data: { status: resolveSlotReleaseStatus(row.slot.startsAt, now) },
         });
 
@@ -733,9 +751,13 @@ export class ConsultationService {
           });
         }
 
-        return toAppointmentDto(updated);
+        return { outcome: 'ok' as const, dto: toAppointmentDto(updated) };
       }),
     );
+    if (result.outcome === 'expired') {
+      throw new ConflictException();
+    }
+    return result.dto;
   }
 
   async rescheduleAppointment(
@@ -757,7 +779,7 @@ export class ConsultationService {
       cleanedNote,
     ]);
 
-    return this.withDatabase(() =>
+    const result = await this.withDatabase(() =>
       this.database.getClient().$transaction(async (tx) => {
         const now = new Date();
         const replay = await this.findIdempotentReplay(
@@ -774,15 +796,20 @@ export class ConsultationService {
             include: appointmentInclude,
           });
           if (!existing) throw new ConflictException();
-          return toAppointmentDto(existing);
+          return { outcome: 'ok' as const, dto: toAppointmentDto(existing) };
         }
 
+        await this.lockAppointment(tx, appointmentId);
         const oldRow = await tx.appointment.findUnique({
           where: { id: appointmentId },
           include: appointmentInclude,
         });
         if (!oldRow || oldRow.userId !== actor.profileId) {
           throw new NotFoundException();
+        }
+        if (this.isHoldExpired(oldRow, now)) {
+          await this.expireHoldInTx(tx, oldRow, now);
+          return { outcome: 'expired' as const };
         }
         if (oldRow.status !== 'REQUESTED' && oldRow.status !== 'CONFIRMED') {
           throw new ConflictException();
@@ -792,7 +819,14 @@ export class ConsultationService {
         }
 
         await this.sweepExpiredHolds(tx, now);
-        const newSlot = await this.lockSlot(tx, input.newSlotId);
+        const [firstSlotId, secondSlotId] =
+          oldRow.slotId < input.newSlotId
+            ? [oldRow.slotId, input.newSlotId]
+            : [input.newSlotId, oldRow.slotId];
+        const firstLocked = await this.lockSlot(tx, firstSlotId);
+        const secondLocked = await this.lockSlot(tx, secondSlotId);
+        const newSlot =
+          firstSlotId === input.newSlotId ? firstLocked : secondLocked;
         if (!newSlot) throw new NotFoundException();
         if (
           !newSlot.professional_active ||
@@ -806,8 +840,10 @@ export class ConsultationService {
           throw new ForbiddenException();
         }
 
-        await tx.availabilitySlot.update({
-          where: { id: oldRow.slotId },
+        const expectedOldSlotStatus =
+          oldRow.status === 'CONFIRMED' ? 'BOOKED' : 'HELD';
+        await tx.availabilitySlot.updateMany({
+          where: { id: oldRow.slotId, status: expectedOldSlotStatus },
           data: { status: resolveSlotReleaseStatus(oldRow.slot.startsAt, now) },
         });
         await tx.appointment.update({
@@ -877,9 +913,13 @@ export class ConsultationService {
           },
         });
 
-        return toAppointmentDto(successor);
+        return { outcome: 'ok' as const, dto: toAppointmentDto(successor) };
       }),
     );
+    if (result.outcome === 'expired') {
+      throw new ConflictException();
+    }
+    return result.dto;
   }
 
   async completeAppointment(
@@ -914,6 +954,7 @@ export class ConsultationService {
           return toAppointmentDto(existing);
         }
 
+        await this.lockAppointment(tx, appointmentId);
         const row = await tx.appointment.findUnique({
           where: { id: appointmentId },
           include: appointmentInclude,
@@ -980,6 +1021,59 @@ export class ConsultationService {
     );
   }
 
+  private isHoldExpired(
+    row: { status: AppointmentStatus; expiresAt: Date | null },
+    now: Date,
+  ): boolean {
+    return (
+      row.status === 'REQUESTED' &&
+      row.expiresAt !== null &&
+      row.expiresAt.getTime() <= now.getTime()
+    );
+  }
+
+  private async expireHoldInTx(
+    tx: Prisma.TransactionClient,
+    row: AppointmentRow,
+    now: Date,
+  ): Promise<void> {
+    await this.lockSlot(tx, row.slotId);
+    await tx.appointment.updateMany({
+      where: { id: row.id, status: 'REQUESTED' },
+      data: { status: 'EXPIRED' },
+    });
+    await tx.availabilitySlot.updateMany({
+      where: { id: row.slotId, status: 'HELD' },
+      data: { status: resolveSlotReleaseStatus(row.slot.startsAt, now) },
+    });
+    await tx.conversation.updateMany({
+      where: { appointmentId: row.id },
+      data: { status: 'READ_ONLY' },
+    });
+  }
+
+  private async lockAppointment(
+    tx: Prisma.TransactionClient,
+    appointmentId: string,
+  ): Promise<void> {
+    const rawExecutor = (
+      tx as unknown as {
+        $queryRaw?: <R = unknown>(
+          query: TemplateStringsArray,
+          ...values: unknown[]
+        ) => Promise<R>;
+      }
+    ).$queryRaw;
+    if (typeof rawExecutor === 'function') {
+      await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT a.id
+        FROM pulih_private.appointments a
+        WHERE a.id = ${appointmentId}::uuid
+        FOR UPDATE
+      `;
+    }
+  }
+
   private async sweepExpiredHolds(
     tx: Prisma.TransactionClient,
     now: Date,
@@ -996,18 +1090,25 @@ export class ConsultationService {
         slotId: true,
         slot: { select: { startsAt: true, status: true } },
       },
+      orderBy: [{ expiresAt: 'asc' }, { id: 'asc' }],
       take: 50,
     });
     for (const row of expired) {
       const result = await tx.appointment.updateMany({
-        where: { id: row.id, status: 'REQUESTED' },
+        where: { id: row.id, status: 'REQUESTED', expiresAt: { lte: now } },
         data: { status: 'EXPIRED' },
       });
-      if (result.count > 0 && row.slot.status === 'HELD') {
-        await tx.availabilitySlot.updateMany({
-          where: { id: row.slotId, status: 'HELD' },
-          data: { status: resolveSlotReleaseStatus(row.slot.startsAt, now) },
+      if (result.count > 0) {
+        await tx.conversation.updateMany({
+          where: { appointmentId: row.id },
+          data: { status: 'READ_ONLY' },
         });
+        if (row.slot.status === 'HELD') {
+          await tx.availabilitySlot.updateMany({
+            where: { id: row.slotId, status: 'HELD' },
+            data: { status: resolveSlotReleaseStatus(row.slot.startsAt, now) },
+          });
+        }
       }
     }
   }

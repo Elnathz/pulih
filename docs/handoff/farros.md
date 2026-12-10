@@ -3,7 +3,19 @@
 Pemilik: Farros (Project Lead dan Backend Engineer). Branch kerja: `dev-eln`.
 Hanya Farros dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: 10 Des 2026 (Sore - Monotonic Read Receipt).
+Terakhir diperbarui: 10 Des 2026 (Sore - F06 Expiry/Concurrency Fix & Release Verification).
+
+## Pembaruan 10 Des 2026 (Sore): F06 Expiry & State Machine Concurrency + Verifikasi Rilis (#107, #96, #117, #121)
+
+- **F06 Booking Konsultasi (`apps/api/src/modules/consultation/consultation.service.ts`, #107)**:
+  - Menemukan 3 celah konkurensi/expiry sebelum lazy sweep: `confirmAppointment` bisa meng-confirm `REQUESTED` yang sudah melewati `expiresAt` atau membalap `sweepExpiredHolds`; `rescheduleAppointment` memanggil `sweepExpiredHolds` setelah mengecek `oldRow.status` sehingga state basi `oldRow` bisa menimpa `EXPIRED` menjadi `CANCELLED` dan melepas slot lagi; `cancelAppointment` tanpa row lock berisiko double release saat concurrent dengan `rescheduleAppointment`.
+  - Perbaikan: menambahkan `lockAppointment` (`SELECT ... FOR UPDATE`) di `confirmAppointment`, `cancelAppointment`, `rescheduleAppointment`, dan `completeAppointment`; menerapkan helper `isHoldExpired` + `expireHoldInTx` (`EXPIRED`, lepas slot ke `OPEN`/`CLOSED`, dan conversation `READ_ONLY` di dalam `$transaction` sebelum melempar `ConflictException` `409`); deterministic ascending UUID lock order pada `rescheduleAppointment`; serta guard status slot `'HELD'|'BOOKED'` saat rilis dan sweep `conversation` menjadi `READ_ONLY` saat hold kedaluwarsa.
+  - Verifikasi: `test/consultation.concurrency.integration.spec.ts` (`CONSULTATION_CONCURRENCY_TEST=1`, 17 skenario pada PostgreSQL `pulih-development` + barrier `pg_backend_pid()`) dan `test/consultation.e2e-spec.ts` (4/4) lulus penuh.
+- **F13 Monotonic Read Receipt**: PR #130 sudah `MERGED` ke `develop` (`4efedf4`).
+- **D-036 (#96) & F08 (#121) & Issue #117**:
+  - Issue #117 disetujui di level produk berbasis dokumentasi (`docs/design/error-and-not-found-states.md`), menunggu QA visual & implementasi.
+  - Issue #121 (Network A 5x 201 -> ke-6 429 `Retry-After: 3594` + spoofing `X-Forwarded-For` tetap 429, record sintetis dibersihkan) tercatat **partial**, menunggu probe Network B dari `@Jo9looo`.
+  - Issue #96 D-036 (`hideStreak`, F05 Payday Checklist, `user_skills` & `skillMatch` + promosi `VERIFIED_WORK` pasca-`PAID`) terverifikasi lulus lewat E2E dan integration test PostgreSQL `test/d036.database.integration.spec.ts`.
 
 ## Pembaruan 10 Des 2026 (Sore): Monotonic Read Receipt Backend F13 (Issue #107)
 
