@@ -1,12 +1,14 @@
-import { ModuleShellPage } from "@/components/shell/module-shell-page";
+import type { Metadata } from "next";
+
+import { ProfessionalWorkspace } from "@/features/consultation/professional-workspace";
+
+export const metadata: Metadata = {
+  title: "Workspace Profesional | Pulih",
+  description:
+    "Pengelolaan slot ketersediaan dan koordinasi janji temu Mode Sandbox.",
+  robots: { index: false, follow: false },
+};
 
 export default function ProfessionalPage() {
-  return (
-    <ModuleShellPage
-      title="Workspace Profesional"
-      description="Pengelolaan jadwal ketersediaan dan koordinasi appointment terverifikasi (fitur P1 bersyarat)."
-      wbsRef="WBS 5.8"
-      frRef="F06"
-    />
-  );
+  return <ProfessionalWorkspace />;
 }

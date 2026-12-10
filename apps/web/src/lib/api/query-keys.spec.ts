@@ -38,6 +38,18 @@ describe("queryKeys and clearPrivateQueryCache", () => {
       queryKeys.conversationMessages("user-1", "conv-1"),
       [],
     );
+    queryClient.setQueryData(
+      queryKeys.consultationProfessionals("user-1"),
+      [],
+    );
+    queryClient.setQueryData(
+      queryKeys.professionalSlots("user-1", "prof-1"),
+      [],
+    );
+    queryClient.setQueryData(
+      queryKeys.consultationAppointments("user-1"),
+      [],
+    );
 
     clearPrivateQueryCache(queryClient);
 
@@ -89,6 +101,15 @@ describe("queryKeys and clearPrivateQueryCache", () => {
       queryClient.getQueryData(
         queryKeys.conversationMessages("user-1", "conv-1"),
       ),
+    ).toBeUndefined();
+    expect(
+      queryClient.getQueryData(queryKeys.consultationProfessionals("user-1")),
+    ).toBeUndefined();
+    expect(
+      queryClient.getQueryData(queryKeys.professionalSlots("user-1", "prof-1")),
+    ).toBeUndefined();
+    expect(
+      queryClient.getQueryData(queryKeys.consultationAppointments("user-1")),
     ).toBeUndefined();
   });
 
