@@ -130,10 +130,14 @@ function SlotPicker({
 function AppointmentCard({
   appointment,
   userId,
+  canUserReschedule,
+  canUserCancel,
   onNoticed,
 }: {
   appointment: AppointmentItem;
   userId: string | null;
+  canUserReschedule: boolean;
+  canUserCancel: boolean;
   onNoticed: (message: string) => void;
 }) {
   const [cancelOpen, setCancelOpen] = React.useState(false);
@@ -152,8 +156,10 @@ function AppointmentCard({
   const cancelMutation = useCancelAppointment(userId);
   const rescheduleMutation = useRescheduleAppointment(userId);
 
-  const canCancel = canCancelAppointment(appointment.status);
-  const canReschedule = canRescheduleAppointment(appointment.status);
+  const canCancel =
+    canUserCancel && canCancelAppointment(appointment.status);
+  const canReschedule =
+    canUserReschedule && canRescheduleAppointment(appointment.status);
 
   function submitCancel(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -286,8 +292,20 @@ function AppointmentCard({
               className="min-h-11"
               aria-expanded={rescheduleOpen}
               onClick={() => {
-                setRescheduleOpen((prev) => !prev);
+                setRescheduleOpen((prev) => {
+                  const next = !prev;
+                  if (!next) {
+                    setNewSlotId(null);
+                    setRescheduleNote("");
+                    setRescheduleClientError(null);
+                    rescheduleMutation.reset();
+                  }
+                  return next;
+                });
                 setCancelOpen(false);
+                setCancelReason("");
+                setCancelClientError(null);
+                cancelMutation.reset();
               }}
             >
               {rescheduleOpen ? "Tutup ubah jadwal" : "Jadwalkan ulang"}
@@ -301,8 +319,20 @@ function AppointmentCard({
               className="min-h-11"
               aria-expanded={cancelOpen}
               onClick={() => {
-                setCancelOpen((prev) => !prev);
+                setCancelOpen((prev) => {
+                  const next = !prev;
+                  if (!next) {
+                    setCancelReason("");
+                    setCancelClientError(null);
+                    cancelMutation.reset();
+                  }
+                  return next;
+                });
                 setRescheduleOpen(false);
+                setNewSlotId(null);
+                setRescheduleNote("");
+                setRescheduleClientError(null);
+                rescheduleMutation.reset();
               }}
             >
               {cancelOpen ? "Tutup pembatalan" : "Batalkan janji"}
@@ -430,8 +460,19 @@ export function KonsultasiWorkspace() {
   const createAppointment = useCreateAppointment(userId);
 
   const professionals = professionalsQuery.data ?? [];
-  const appointments = appointmentsQuery.data ?? [];
-  const firstNoticeSource = professionals[0] ?? appointments[0] ?? null;
+  const allAppointments = appointmentsQuery.data ?? [];
+  const actorProfileId = session.profile?.id ?? null;
+  const roles = session.profile?.roles ?? [];
+  const hasUserRole = roles.includes("USER");
+  const canCancelRole = hasUserRole || roles.includes("PROFESSIONAL");
+  const canManageWorkspace =
+    roles.includes("PROFESSIONAL") || roles.includes("ADMIN");
+  const ownAppointments = allAppointments.filter(
+    (item) => Boolean(actorProfileId) && item.userId === actorProfileId,
+  );
+  const managedCount = allAppointments.length - ownAppointments.length;
+  const firstNoticeSource =
+    professionals[0] ?? ownAppointments[0] ?? allAppointments[0] ?? null;
 
   function handleBook(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -690,12 +731,22 @@ export function KonsultasiWorkspace() {
         className="flex flex-col gap-4"
         aria-labelledby="janji-saya-title"
       >
-        <h2
-          id="janji-saya-title"
-          className="text-lg font-semibold text-foreground"
-        >
-          Janji Temu Saya
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2
+            id="janji-saya-title"
+            className="text-lg font-semibold text-foreground"
+          >
+            Janji Temu Saya
+          </h2>
+          {managedCount > 0 && canManageWorkspace ? (
+            <Link
+              href="/professional"
+              className="inline-flex min-h-11 items-center text-xs font-medium text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              Kelola {managedCount} jadwal masuk di Workspace Profesional
+            </Link>
+          ) : null}
+        </div>
 
         {appointmentsQuery.isLoading ? (
           <LoadingState label="Memuat daftar janji temu..." rows={2} />
@@ -705,19 +756,21 @@ export function KonsultasiWorkspace() {
             description={consultationErrorMessage(appointmentsQuery.error)}
             onRetry={() => void appointmentsQuery.refetch()}
           />
-        ) : appointments.length === 0 ? (
+        ) : ownAppointments.length === 0 ? (
           <EmptyState
             icon={<Calendar className="h-5 w-5" aria-hidden="true" />}
-            title="Belum ada janji temu"
+            title="Belum ada janji temu pribadi"
             description="Pilih pendamping Sandbox di atas untuk mencoba alur penjadwalan, atau buka Bantuan Resmi jika membutuhkan dukungan nyata."
           />
         ) : (
           <ul className="flex list-none flex-col gap-3">
-            {appointments.map((item) => (
+            {ownAppointments.map((item) => (
               <li key={item.id} className="min-w-0">
                 <AppointmentCard
                   appointment={item}
                   userId={userId}
+                  canUserReschedule={hasUserRole}
+                  canUserCancel={canCancelRole}
                   onNoticed={setNotice}
                 />
               </li>

@@ -24,6 +24,7 @@ import {
   canConfirmAppointment,
   slotKindLabel,
   validateConsultationText,
+  type AppointmentItem,
   type AvailabilitySlotKind,
 } from "./constants";
 import {
@@ -37,18 +38,242 @@ import {
 } from "./consultation-api";
 import { SandboxModeBanner } from "./sandbox-notices";
 
+function detectBrowserTimeZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "zona perangkat";
+  } catch {
+    return "zona perangkat";
+  }
+}
+
+function CancelIncomingForm({
+  appointmentId,
+  userId,
+  onSuccess,
+}: {
+  appointmentId: string;
+  userId: string | null;
+  onSuccess: () => void;
+}) {
+  const [cancelReason, setCancelReason] = React.useState("");
+  const [cancelClientError, setCancelClientError] = React.useState<
+    string | null
+  >(null);
+  const cancelMutation = useCancelAppointment(userId);
+
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const err = validateConsultationText(
+      cancelReason,
+      CANCEL_REASON_MAX_LENGTH,
+      "Alasan pembatalan",
+    );
+    if (err) {
+      setCancelClientError(err);
+      return;
+    }
+    setCancelClientError(null);
+    const trimmed = cancelReason.trim();
+    cancelMutation.mutate(
+      {
+        appointmentId,
+        body: trimmed ? { reason: trimmed } : {},
+      },
+      {
+        onSuccess: () => {
+          onSuccess();
+        },
+      },
+    );
+  }
+
+  const cancelError =
+    cancelClientError ??
+    (cancelMutation.isError
+      ? consultationErrorMessage(cancelMutation.error)
+      : null);
+
+  return (
+    <form
+      className="flex flex-col gap-2 rounded-md border border-border bg-muted p-3"
+      onSubmit={handleSubmit}
+      noValidate
+    >
+      <label
+        htmlFor={`prof-cancel-${appointmentId}`}
+        className="text-xs font-medium text-foreground"
+      >
+        Alasan pembatalan (opsional)
+      </label>
+      <Textarea
+        id={`prof-cancel-${appointmentId}`}
+        rows={2}
+        maxLength={CANCEL_REASON_MAX_LENGTH}
+        value={cancelReason}
+        onChange={(event) => setCancelReason(event.target.value)}
+      />
+      {cancelError ? (
+        <FieldMessage invalid role="alert">
+          {cancelError}
+        </FieldMessage>
+      ) : null}
+      <Button
+        type="submit"
+        variant="outline"
+        className="min-h-11 w-fit"
+        disabled={cancelMutation.isPending}
+      >
+        {cancelMutation.isPending
+          ? "Membatalkan..."
+          : "Konfirmasi pembatalan"}
+      </Button>
+    </form>
+  );
+}
+
+function IncomingAppointmentCard({
+  item,
+  userId,
+  canCancelByRole,
+  isCancelling,
+  onToggleCancel,
+  onNoticed,
+}: {
+  item: AppointmentItem;
+  userId: string | null;
+  canCancelByRole: boolean;
+  isCancelling: boolean;
+  onToggleCancel: (appointmentId: string | null) => void;
+  onNoticed: (message: string) => void;
+}) {
+  const confirmMutation = useConfirmAppointment(userId);
+  const completeMutation = useCompleteAppointment(userId);
+
+  const canConfirm = canConfirmAppointment(item.status);
+  const canComplete = canCompleteAppointment(item.status);
+  const canCancel = canCancelByRole && canCancelAppointment(item.status);
+
+  const actionError = confirmMutation.isError
+    ? consultationErrorMessage(confirmMutation.error)
+    : completeMutation.isError
+      ? consultationErrorMessage(completeMutation.error)
+      : null;
+
+  return (
+    <article className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-4 sm:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-base font-semibold text-foreground">
+              {item.professional.displayName}
+            </h3>
+            {item.demoOnly ? (
+              <Badge variant="outline">Mode Sandbox</Badge>
+            ) : null}
+          </div>
+          <p className="text-sm text-foreground">
+            {formatDateTimeId(item.slot.startsAt)} s.d.{" "}
+            {formatDateTimeId(item.slot.endsAt)}{" "}
+            <span className="text-xs text-muted-foreground">(WIB)</span>
+          </p>
+          <p className="text-xs text-muted-foreground">
+            {slotKindLabel(item.slot.kind)}
+            {item.slot.kind === "PAID_EXTERNAL" && item.slot.feeIdr
+              ? ` · Perkiraan eksternal ${formatIdr(item.slot.feeIdr)}`
+              : ""}
+          </p>
+        </div>
+        <Badge variant="secondary">{appointmentStatusLabel(item.status)}</Badge>
+      </div>
+
+      {item.note ? (
+        <p className="break-words rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground">
+          Catatan pengguna: {item.note}
+        </p>
+      ) : null}
+
+      {actionError ? (
+        <FieldMessage invalid role="alert">
+          {actionError}
+        </FieldMessage>
+      ) : null}
+
+      {canConfirm || canComplete || canCancel ? (
+        <div className="flex flex-wrap gap-2">
+          {canConfirm ? (
+            <Button
+              type="button"
+              className="min-h-11"
+              disabled={confirmMutation.isPending}
+              onClick={() => {
+                completeMutation.reset();
+                confirmMutation.mutate(item.id, {
+                  onSuccess: () => onNoticed("Janji temu dikonfirmasi."),
+                });
+              }}
+            >
+              Konfirmasi jadwal
+            </Button>
+          ) : null}
+          {canComplete ? (
+            <Button
+              type="button"
+              className="min-h-11"
+              disabled={completeMutation.isPending}
+              onClick={() => {
+                confirmMutation.reset();
+                completeMutation.mutate(item.id, {
+                  onSuccess: () => onNoticed("Janji temu ditandai selesai."),
+                });
+              }}
+            >
+              Tandai selesai
+            </Button>
+          ) : null}
+          {canCancel ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11"
+              aria-expanded={isCancelling}
+              onClick={() => onToggleCancel(isCancelling ? null : item.id)}
+            >
+              {isCancelling ? "Tutup" : "Batalkan"}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+
+      {isCancelling && canCancel ? (
+        <CancelIncomingForm
+          appointmentId={item.id}
+          userId={userId}
+          onSuccess={() => {
+            onToggleCancel(null);
+            onNoticed("Janji temu dibatalkan.");
+          }}
+        />
+      ) : null}
+    </article>
+  );
+}
+
 /**
  * `/professional` workspace (`WBS 5.8`, `D-038`, Issue #107).
  * Allows `PROFESSIONAL` or `ADMIN` Sandbox accounts to add slots and
- * confirm, complete, or cancel incoming appointments.
+ * manage incoming appointments within backend RBAC boundaries.
  */
 export function ProfessionalWorkspace() {
   const session = useSession();
   const userId = session.userId;
+  const actorProfileId = session.profile?.id ?? null;
   const roles = session.profile?.roles ?? [];
   const isProfessional = roles.includes("PROFESSIONAL");
   const isAdmin = roles.includes("ADMIN");
-  const allowed = session.status === "masuk" && Boolean(userId) && (isProfessional || isAdmin);
+  const allowed =
+    session.status === "masuk" &&
+    Boolean(userId) &&
+    (isProfessional || isAdmin);
 
   const [notice, setNotice] = React.useState<string | null>(null);
   const [professionalId, setProfessionalId] = React.useState("");
@@ -59,22 +284,21 @@ export function ProfessionalWorkspace() {
   const [slotClientError, setSlotClientError] = React.useState<string | null>(
     null,
   );
-
   const [cancellingId, setCancellingId] = React.useState<string | null>(null);
-  const [cancelReason, setCancelReason] = React.useState("");
-  const [cancelError, setCancelError] = React.useState<string | null>(null);
 
   const professionalsQuery = useProfessionals(userId, allowed && isAdmin);
   const appointmentsQuery = useAppointments(userId, allowed);
   const createSlot = useCreateProfessionalSlot(userId);
-  const confirmAppointment = useConfirmAppointment(userId);
-  const completeAppointment = useCompleteAppointment(userId);
-  const cancelAppointment = useCancelAppointment(userId);
 
   const professionals = professionalsQuery.data ?? [];
-  const appointments = appointmentsQuery.data ?? [];
+  const allAppointments = appointmentsQuery.data ?? [];
+  const incomingAppointments = allAppointments.filter(
+    (item) => !actorProfileId || item.userId !== actorProfileId,
+  );
+  const ownBookingCount = allAppointments.length - incomingAppointments.length;
   const effectiveProfessionalId =
     professionalId || professionals[0]?.id || "";
+  const browserTimeZone = React.useMemo(() => detectBrowserTimeZone(), []);
 
   function handleCreateSlot(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -130,37 +354,6 @@ export function ProfessionalWorkspace() {
     );
   }
 
-  function handleCancelSubmit(
-    event: React.FormEvent<HTMLFormElement>,
-    appointmentId: string,
-  ) {
-    event.preventDefault();
-    const err = validateConsultationText(
-      cancelReason,
-      CANCEL_REASON_MAX_LENGTH,
-      "Alasan pembatalan",
-    );
-    if (err) {
-      setCancelError(err);
-      return;
-    }
-    setCancelError(null);
-    const trimmed = cancelReason.trim();
-    cancelAppointment.mutate(
-      {
-        appointmentId,
-        body: trimmed ? { reason: trimmed } : {},
-      },
-      {
-        onSuccess: () => {
-          setCancellingId(null);
-          setCancelReason("");
-          setNotice("Janji temu dibatalkan.");
-        },
-      },
-    );
-  }
-
   if (session.loading) {
     return <LoadingState label="Menyiapkan workspace profesional..." />;
   }
@@ -208,8 +401,14 @@ export function ProfessionalWorkspace() {
       </header>
 
       <SandboxModeBanner
-        sandboxNotice={appointments[0]?.sandboxNotice}
-        nonClinicalNotice={appointments[0]?.nonClinicalNotice}
+        sandboxNotice={
+          incomingAppointments[0]?.sandboxNotice ??
+          allAppointments[0]?.sandboxNotice
+        }
+        nonClinicalNotice={
+          incomingAppointments[0]?.nonClinicalNotice ??
+          allAppointments[0]?.nonClinicalNotice
+        }
       />
 
       {notice ? (
@@ -234,14 +433,24 @@ export function ProfessionalWorkspace() {
         className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:p-5"
         aria-labelledby="tambah-slot-title"
       >
-        <h2
-          id="tambah-slot-title"
-          className="text-lg font-semibold text-foreground"
-        >
-          Tambah slot ketersediaan
-        </h2>
+        <div className="flex flex-col gap-1">
+          <h2
+            id="tambah-slot-title"
+            className="text-lg font-semibold text-foreground"
+          >
+            Tambah slot ketersediaan
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            Input waktu memakai zona perangkat ({browserTimeZone}) lalu disimpan
+            UTC dan ditampilkan dalam WIB (Asia/Jakarta).
+          </p>
+        </div>
 
-        <form className="flex flex-col gap-3" onSubmit={handleCreateSlot} noValidate>
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={handleCreateSlot}
+          noValidate
+        >
           {isAdmin ? (
             <div className="flex flex-col gap-1.5">
               <label
@@ -270,7 +479,7 @@ export function ProfessionalWorkspace() {
                 htmlFor="slot-starts-at"
                 className="text-sm font-medium text-foreground"
               >
-                Waktu mulai
+                Waktu mulai ({browserTimeZone})
               </label>
               <Input
                 id="slot-starts-at"
@@ -285,7 +494,7 @@ export function ProfessionalWorkspace() {
                 htmlFor="slot-ends-at"
                 className="text-sm font-medium text-foreground"
               >
-                Waktu selesai
+                Waktu selesai ({browserTimeZone})
               </label>
               <Input
                 id="slot-ends-at"
@@ -355,12 +564,22 @@ export function ProfessionalWorkspace() {
         className="flex flex-col gap-4"
         aria-labelledby="daftar-jadwal-masuk-title"
       >
-        <h2
-          id="daftar-jadwal-masuk-title"
-          className="text-lg font-semibold text-foreground"
-        >
-          Daftar jadwal masuk
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2
+            id="daftar-jadwal-masuk-title"
+            className="text-lg font-semibold text-foreground"
+          >
+            Daftar jadwal masuk
+          </h2>
+          {ownBookingCount > 0 ? (
+            <Link
+              href="/konsultasi"
+              className="inline-flex min-h-11 items-center text-xs font-medium text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              Lihat {ownBookingCount} janji temu pribadimu di Konsultasi
+            </Link>
+          ) : null}
+        </div>
 
         {appointmentsQuery.isLoading ? (
           <LoadingState label="Memuat jadwal masuk..." rows={2} />
@@ -370,10 +589,10 @@ export function ProfessionalWorkspace() {
             description={consultationErrorMessage(appointmentsQuery.error)}
             onRetry={() => void appointmentsQuery.refetch()}
           />
-        ) : appointments.length === 0 ? (
+        ) : incomingAppointments.length === 0 ? (
           <EmptyState
             icon={<Calendar className="h-5 w-5" aria-hidden="true" />}
-            title="Belum ada permintaan janji"
+            title="Belum ada permintaan janji masuk"
             description="Tambahkan slot di atas supaya pengguna uji dapat mengajukan janji temu Sandbox."
             action={
               <Button asChild variant="outline" className="min-h-11">
@@ -383,144 +602,19 @@ export function ProfessionalWorkspace() {
           />
         ) : (
           <ul className="flex list-none flex-col gap-3">
-            {appointments.map((item) => {
-              const canConfirm = canConfirmAppointment(item.status);
-              const canComplete = canCompleteAppointment(item.status);
-              const canCancel = canCancelAppointment(item.status);
-              const isCancelling = cancellingId === item.id;
+            {incomingAppointments.map((item) => {
+              const canCancelByRole =
+                isProfessional && (!isAdmin || !item.demoOnly);
               return (
                 <li key={item.id} className="min-w-0">
-                  <article className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-4 sm:p-5">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="flex min-w-0 flex-col gap-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-base font-semibold text-foreground">
-                            {item.professional.displayName}
-                          </h3>
-                          {item.demoOnly ? (
-                            <Badge variant="outline">Mode Sandbox</Badge>
-                          ) : null}
-                        </div>
-                        <p className="text-sm text-foreground">
-                          {formatDateTimeId(item.slot.startsAt)} s.d.{" "}
-                          {formatDateTimeId(item.slot.endsAt)}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {slotKindLabel(item.slot.kind)}
-                          {item.slot.kind === "PAID_EXTERNAL" && item.slot.feeIdr
-                            ? ` · Perkiraan eksternal ${formatIdr(item.slot.feeIdr)}`
-                            : ""}
-                        </p>
-                      </div>
-                      <Badge variant="secondary">
-                        {appointmentStatusLabel(item.status)}
-                      </Badge>
-                    </div>
-
-                    {item.note ? (
-                      <p className="break-words rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground">
-                        Catatan pengguna: {item.note}
-                      </p>
-                    ) : null}
-
-                    {confirmAppointment.isError ? (
-                      <FieldMessage invalid role="alert">
-                        {consultationErrorMessage(confirmAppointment.error)}
-                      </FieldMessage>
-                    ) : null}
-                    {completeAppointment.isError ? (
-                      <FieldMessage invalid role="alert">
-                        {consultationErrorMessage(completeAppointment.error)}
-                      </FieldMessage>
-                    ) : null}
-
-                    {canConfirm || canComplete || canCancel ? (
-                      <div className="flex flex-wrap gap-2">
-                        {canConfirm ? (
-                          <Button
-                            type="button"
-                            className="min-h-11"
-                            disabled={confirmAppointment.isPending}
-                            onClick={() =>
-                              confirmAppointment.mutate(item.id, {
-                                onSuccess: () =>
-                                  setNotice("Janji temu dikonfirmasi."),
-                              })
-                            }
-                          >
-                            Konfirmasi jadwal
-                          </Button>
-                        ) : null}
-                        {canComplete ? (
-                          <Button
-                            type="button"
-                            className="min-h-11"
-                            disabled={completeAppointment.isPending}
-                            onClick={() =>
-                              completeAppointment.mutate(item.id, {
-                                onSuccess: () =>
-                                  setNotice("Janji temu ditandai selesai."),
-                              })
-                            }
-                          >
-                            Tandai selesai
-                          </Button>
-                        ) : null}
-                        {canCancel ? (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            className="min-h-11"
-                            aria-expanded={isCancelling}
-                            onClick={() =>
-                              setCancellingId(isCancelling ? null : item.id)
-                            }
-                          >
-                            {isCancelling ? "Tutup" : "Batalkan"}
-                          </Button>
-                        ) : null}
-                      </div>
-                    ) : null}
-
-                    {isCancelling ? (
-                      <form
-                        className="flex flex-col gap-2 rounded-md border border-border bg-muted p-3"
-                        onSubmit={(event) => handleCancelSubmit(event, item.id)}
-                        noValidate
-                      >
-                        <label
-                          htmlFor={`prof-cancel-${item.id}`}
-                          className="text-xs font-medium text-foreground"
-                        >
-                          Alasan pembatalan (opsional)
-                        </label>
-                        <Textarea
-                          id={`prof-cancel-${item.id}`}
-                          rows={2}
-                          maxLength={CANCEL_REASON_MAX_LENGTH}
-                          value={cancelReason}
-                          onChange={(event) =>
-                            setCancelReason(event.target.value)
-                          }
-                        />
-                        {cancelError ? (
-                          <FieldMessage invalid role="alert">
-                            {cancelError}
-                          </FieldMessage>
-                        ) : null}
-                        <Button
-                          type="submit"
-                          variant="outline"
-                          className="min-h-11 w-fit"
-                          disabled={cancelAppointment.isPending}
-                        >
-                          {cancelAppointment.isPending
-                            ? "Membatalkan..."
-                            : "Konfirmasi pembatalan"}
-                        </Button>
-                      </form>
-                    ) : null}
-                  </article>
+                  <IncomingAppointmentCard
+                    item={item}
+                    userId={userId}
+                    canCancelByRole={canCancelByRole}
+                    isCancelling={cancellingId === item.id}
+                    onToggleCancel={(nextId) => setCancellingId(nextId)}
+                    onNoticed={setNotice}
+                  />
                 </li>
               );
             })}
