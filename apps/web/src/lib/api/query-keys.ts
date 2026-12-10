@@ -115,6 +115,12 @@ export const queryKeys = {
     ["user", userId, "admin", "articles", statusKey] as const,
   adminArticle: (userId: string, articleId: string) =>
     ["user", userId, "admin", "articles", articleId] as const,
+  consultationProfessionals: (userId: string) =>
+    ["user", userId, "consultation", "professionals"] as const,
+  professionalSlots: (userId: string, professionalId: string) =>
+    ["user", userId, "consultation", "professionals", professionalId, "slots"] as const,
+  consultationAppointments: (userId: string) =>
+    ["user", userId, "consultation", "appointments"] as const,
 } as const;
 
 /** Clear all user-scoped queries when ending a session. */

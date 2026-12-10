@@ -1,12 +1,14 @@
-import { ModuleShellPage } from "@/components/shell/module-shell-page";
+import type { Metadata } from "next";
+
+import { KonsultasiWorkspace } from "@/features/consultation/konsultasi-workspace";
+
+export const metadata: Metadata = {
+  title: "Konsultasi & Rujukan | Pulih",
+  description:
+    "Direktori rujukan resmi gratis dan penjadwalan konsultasi dalam Mode Sandbox.",
+  robots: { index: false, follow: false },
+};
 
 export default function KonsultasiPage() {
-  return (
-    <ModuleShellPage
-      title="Konsultasi dan Rujukan"
-      description="Direktori rujukan resmi sebagai bawaan P0; booking profesional terverifikasi aktif hanya jika gerbang P1 lolos."
-      wbsRef="WBS 5.8"
-      frRef="F06"
-    />
-  );
+  return <KonsultasiWorkspace />;
 }
