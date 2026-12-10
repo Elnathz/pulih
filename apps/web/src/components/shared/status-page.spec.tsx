@@ -77,6 +77,9 @@ describe("NotFoundView & ErrorPageView", () => {
     expect(mascot?.getAttribute("alt")).toBe("");
     expect(mascot?.getAttribute("aria-hidden")).toBe("true");
     expect(document.body.textContent).not.toMatch(/\b(404|500|502|503|302)\b/);
+    const statusRegion = screen.getByRole("status");
+    expect(statusRegion.className).not.toContain("bg-card");
+    expect(statusRegion.className).toContain("lg:grid");
   });
 
   it("renders admin 404 inside admin context with Panel Admin & Dashboard CTAs", () => {
@@ -111,7 +114,11 @@ describe("NotFoundView & ErrorPageView", () => {
 
     const heading = screen.getByRole("heading", { level: 1 });
     expect(document.activeElement).toBe(heading);
-    expect(document.body.textContent).toContain("Kode rujukan: req-998877");
+    expect(document.body.textContent).toContain("Kode rujukan:");
+    expect(document.body.textContent).toContain("req-998877");
+    expect(
+      document.body.textContent,
+    ).toContain("Sertakan kode ini jika melaporkan kendala ke tim Pulih.");
     expect(document.body.textContent).not.toContain("raw server crash");
     expect(document.body.textContent).not.toMatch(/\b503\b/);
 
