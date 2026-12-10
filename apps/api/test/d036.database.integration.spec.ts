@@ -17,6 +17,7 @@ import { DashboardService } from '../src/modules/recovery/dashboard.service.js';
 import { dateLabel, localToday } from '../src/modules/recovery/recovery-date.js';
 import { RecoveryService } from '../src/modules/recovery/recovery.service.js';
 import { UsersService } from '../src/modules/users/users.service.js';
+import { assertDevelopmentDatabasePair } from './helpers/dev-db-guard.js';
 
 // Opt-in real-PostgreSQL D-036 verification suite for hide_streak, F05 Payday Checklist,
 // and user_skills / skillMatch / PAID promotion. Uses isolated synthetic fixtures in
@@ -29,26 +30,19 @@ describe.skipIf(process.env.D036_DB_TEST !== '1')(
 
     beforeAll(async () => {
       process.loadEnvFile('.env');
-      const dbUrl = process.env.DATABASE_URL ?? '';
-      const directUrl = process.env.DIRECT_URL ?? '';
-      if (!directUrl || !dbUrl) {
-        throw new Error('DIRECT_URL and DATABASE_URL are required');
-      }
-      if (
-        !dbUrl.includes('lbxwayciquyjskufsyjv') ||
-        dbUrl.includes('eblintpbhbzmifkswgxd')
-      ) {
-        throw new Error('Refusing to run against non-development database');
-      }
+      const { databaseUrl, directUrl } = assertDevelopmentDatabasePair({
+        databaseUrl: process.env.DATABASE_URL,
+        directUrl: process.env.DIRECT_URL,
+      });
       if (!process.env.APP_ENCRYPTION_KEY) {
         process.env.APP_ENCRYPTION_KEY = Buffer.alloc(32, 41).toString('base64');
         process.env.KEY_VERSION = '1';
       }
       direct = new PrismaClient({
-        adapter: new PrismaPg({ connectionString: directUrl }),
+        adapter: new PrismaPg({ connectionString: directUrl.toString() }),
       });
       runtime = new PrismaClient({
-        adapter: new PrismaPg({ connectionString: dbUrl }),
+        adapter: new PrismaPg({ connectionString: databaseUrl.toString() }),
       });
       await Promise.all([direct.$connect(), runtime.$connect()]);
     }, 30000);
@@ -288,7 +282,18 @@ describe.skipIf(process.env.D036_DB_TEST !== '1')(
           requestId: randomUUID(),
         };
 
-        // Invalid range & negative/invalid IDR & invalid category rejected
+        // Invalid range (0, 32), negative/zero/non-integer IDR, and invalid category rejected
+        await expect(
+          financeSvc.upsertPaydayPlan(
+            finActorA,
+            {
+              paydayDay: 0,
+              reminderOptIn: false,
+              items: [{ label: 'Kebutuhan', targetIdr: '100000' }],
+            },
+            randomUUID(),
+          ),
+        ).rejects.toBeInstanceOf(UnprocessableEntityException);
         await expect(
           financeSvc.upsertPaydayPlan(
             finActorA,
@@ -307,6 +312,28 @@ describe.skipIf(process.env.D036_DB_TEST !== '1')(
               paydayDay: 25,
               reminderOptIn: false,
               items: [{ label: 'Kebutuhan', targetIdr: '-50000' }],
+            },
+            randomUUID(),
+          ),
+        ).rejects.toBeInstanceOf(UnprocessableEntityException);
+        await expect(
+          financeSvc.upsertPaydayPlan(
+            finActorA,
+            {
+              paydayDay: 25,
+              reminderOptIn: false,
+              items: [{ label: 'Kebutuhan', targetIdr: '0' }],
+            },
+            randomUUID(),
+          ),
+        ).rejects.toBeInstanceOf(UnprocessableEntityException);
+        await expect(
+          financeSvc.upsertPaydayPlan(
+            finActorA,
+            {
+              paydayDay: 25,
+              reminderOptIn: false,
+              items: [{ label: 'Kebutuhan', targetIdr: 'abc' }],
             },
             randomUUID(),
           ),
@@ -387,6 +414,12 @@ describe.skipIf(process.env.D036_DB_TEST !== '1')(
         });
         expect(novCycle.completedCount).toBe(0);
         expect(novCycle.items.every((i) => !i.checked)).toBe(true);
+
+        const janCycle = await financeSvc.getPayday(finActorA, {
+          cycleMonth: '2027-01',
+        });
+        expect(janCycle.completedCount).toBe(0);
+        expect(janCycle.items.every((i) => !i.checked)).toBe(true);
 
         // Uncheck works cleanly
         const unchecked = await financeSvc.togglePaydayItem(
@@ -550,27 +583,36 @@ describe.skipIf(process.env.D036_DB_TEST !== '1')(
       } finally {
         await direct.$transaction(
           async (tx) => {
-            if (createdAssignmentId) {
+            const jobAssignments = await tx.jobAssignment.findMany({
+              where: { jobId },
+              select: { id: true },
+            });
+            const assignmentIds = Array.from(
+              new Set([
+                ...(createdAssignmentId ? [createdAssignmentId] : []),
+                ...jobAssignments.map((a) => a.id),
+              ]),
+            );
+            if (assignmentIds.length > 0) {
               await tx.jobStatusEvent.deleteMany({
-                where: { assignmentId: createdAssignmentId },
+                where: { assignmentId: { in: assignmentIds } },
               });
               await tx.jobReview.deleteMany({
-                where: { submission: { assignmentId: createdAssignmentId } },
+                where: { submission: { assignmentId: { in: assignmentIds } } },
               });
               await tx.jobSubmission.deleteMany({
-                where: { assignmentId: createdAssignmentId },
+                where: { assignmentId: { in: assignmentIds } },
               });
-              if (createdPaymentId) {
-                await tx.jobPayment.deleteMany({
-                  where: { id: createdPaymentId },
-                });
-              } else {
-                await tx.jobPayment.deleteMany({
-                  where: { assignmentId: createdAssignmentId },
-                });
-              }
+              await tx.jobPayment.deleteMany({
+                where: {
+                  OR: [
+                    ...(createdPaymentId ? [{ id: createdPaymentId }] : []),
+                    { assignmentId: { in: assignmentIds } },
+                  ],
+                },
+              });
               await tx.jobAssignment.deleteMany({
-                where: { id: createdAssignmentId },
+                where: { id: { in: assignmentIds } },
               });
             }
             await tx.jobSkillRequirement.deleteMany({ where: { jobId } });
