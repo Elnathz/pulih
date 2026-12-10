@@ -12,6 +12,7 @@ import { FieldMessage } from "@/components/ui/field-message";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { useProfile } from "@/features/auth/profile-form";
 import { useSession } from "@/features/auth/use-session";
 import { formatDateTimeId, formatIdr } from "@/lib/format";
 import {
@@ -266,13 +267,16 @@ function IncomingAppointmentCard({
 export function ProfessionalWorkspace() {
   const session = useSession();
   const userId = session.userId;
-  const actorProfileId = session.profile?.id ?? null;
-  const roles = session.profile?.roles ?? [];
+  const profile = useProfile(userId);
+  const actorProfileId = profile.data?.id ?? null;
+  const roles = (profile.data?.roles ?? []).map((r) => r.toUpperCase());
   const isProfessional = roles.includes("PROFESSIONAL");
   const isAdmin = roles.includes("ADMIN");
   const allowed =
     session.status === "masuk" &&
     Boolean(userId) &&
+    !profile.isPending &&
+    !profile.isError &&
     (isProfessional || isAdmin);
 
   const [notice, setNotice] = React.useState<string | null>(null);
@@ -354,7 +358,10 @@ export function ProfessionalWorkspace() {
     );
   }
 
-  if (session.loading) {
+  if (
+    session.loading ||
+    (session.status === "masuk" && Boolean(userId) && profile.isPending)
+  ) {
     return <LoadingState label="Menyiapkan workspace profesional..." />;
   }
 
@@ -363,6 +370,16 @@ export function ProfessionalWorkspace() {
       <ErrorState
         title="Sesi akun belum aktif"
         description="Masuk ke akun Profesional atau Admin Sandbox untuk mengelola jadwal."
+      />
+    );
+  }
+
+  if (profile.isError) {
+    return (
+      <ErrorState
+        title="Akun gagal dimuat"
+        description="Tidak bisa memastikan peran akun. Muat ulang halaman atau masuk kembali."
+        onRetry={() => void profile.refetch()}
       />
     );
   }

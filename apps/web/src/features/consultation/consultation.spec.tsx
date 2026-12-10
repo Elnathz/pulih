@@ -15,17 +15,17 @@ import type {
 import { KonsultasiWorkspace } from "./konsultasi-workspace";
 import { ProfessionalWorkspace } from "./professional-workspace";
 
+/**
+ * Mirrors real `useSession()` contract (`use-session.ts`):
+ * `profile` is ALWAYS `null`; components MUST fetch `GET /me` via `useProfile`.
+ */
 let mockSession: {
-  status: "memuat" | "tamu" | "masuk";
+  status: "memuat" | "masuk" | "keluar";
   loading: boolean;
   userId: string | null;
-  profile: {
-    id: string;
-    displayName: string;
-    roles: string[];
-  } | null;
-  error: null;
-  refresh: () => Promise<void>;
+  accessToken: string | null;
+  profile: null;
+  username: string | null;
 };
 
 vi.mock("@/features/auth/use-session", () => ({
@@ -37,6 +37,16 @@ function jsonResponse(body: unknown, status = 200): Response {
     status,
     headers: { "Content-Type": "application/json" },
   });
+}
+
+function makeMeProfile(id: string, roles: string[], username = "uji_user") {
+  return {
+    id,
+    username,
+    displayName: username,
+    timezone: "Asia/Jakarta",
+    roles,
+  };
 }
 
 const SANDBOX_NOTICE =
@@ -124,13 +134,9 @@ beforeEach(() => {
     status: "masuk",
     loading: false,
     userId: "auth-uid-user-1",
-    profile: {
-      id: PROFILE_USER_ID,
-      displayName: "Pengguna Uji",
-      roles: ["USER"],
-    },
-    error: null,
-    refresh: vi.fn(async () => undefined),
+    accessToken: "test-token",
+    profile: null,
+    username: "pengguna_uji",
   };
 });
 
@@ -140,7 +146,7 @@ afterEach(() => {
 });
 
 describe("KonsultasiWorkspace", () => {
-  it("renders official referral banner above sandbox directory and submits booking with Idempotency-Key", async () => {
+  it("loads role from GET /me, renders official referral banner above sandbox directory, and submits booking with Idempotency-Key", async () => {
     const requests: Array<{
       url: string;
       method: string;
@@ -158,6 +164,9 @@ describe("KonsultasiWorkspace", () => {
         const headers = new Headers(init?.headers);
         const idempotencyKey = headers.get("Idempotency-Key");
 
+        if (url.endsWith("/me") && method === "GET") {
+          return jsonResponse({ data: makeMeProfile(PROFILE_USER_ID, ["USER"]) });
+        }
         if (url.endsWith("/professionals") && method === "GET") {
           return jsonResponse({ data: [PROF_A] });
         }
@@ -242,16 +251,6 @@ describe("KonsultasiWorkspace", () => {
   });
 
   it("isolates own bookings from incoming professional and admin Sandbox rows in multi-role accounts", async () => {
-    mockSession = {
-      ...mockSession,
-      userId: "auth-uid-multi",
-      profile: {
-        id: PROFILE_USER_ID,
-        displayName: "Multi Role User",
-        roles: ["USER", "PROFESSIONAL", "ADMIN"],
-      },
-    };
-
     const ownBooking = makeAppointment({
       id: "44444444-4444-4444-8444-444444444444",
       userId: PROFILE_USER_ID,
@@ -280,6 +279,15 @@ describe("KonsultasiWorkspace", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
         const url = String(input);
+        if (url.endsWith("/me")) {
+          return jsonResponse({
+            data: makeMeProfile(PROFILE_USER_ID, [
+              "USER",
+              "PROFESSIONAL",
+              "ADMIN",
+            ]),
+          });
+        }
         if (url.endsWith("/professionals")) {
           return jsonResponse({ data: [PROF_A] });
         }
@@ -313,17 +321,13 @@ describe("KonsultasiWorkspace", () => {
     expect(workspaceLink.getAttribute("href")).toBe("/professional");
   });
 
-  it("hides booking form and never sends POST /appointments for PROFESSIONAL-only or ADMIN-only accounts", async () => {
+  it("hides booking form, renders non-interactive read-only slots, and never sends POST /appointments for PROFESSIONAL-only or ADMIN-only accounts", async () => {
     for (const roles of [["PROFESSIONAL"], ["ADMIN"]]) {
       cleanup();
       mockSession = {
         ...mockSession,
         userId: `auth-uid-${roles[0]}`,
-        profile: {
-          id: roles[0] === "ADMIN" ? ADMIN_PROFILE_ID : PROF_PROFILE_ID,
-          displayName: `Akun ${roles[0]}`,
-          roles,
-        },
+        profile: null,
       };
 
       const postCalls: string[] = [];
@@ -335,6 +339,14 @@ describe("KonsultasiWorkspace", () => {
           if (method === "POST") {
             postCalls.push(url);
             return jsonResponse({ error: { code: "FORBIDDEN" } }, 403);
+          }
+          if (url.endsWith("/me")) {
+            return jsonResponse({
+              data: makeMeProfile(
+                roles[0] === "ADMIN" ? ADMIN_PROFILE_ID : PROF_PROFILE_ID,
+                roles,
+              ),
+            });
           }
           if (url.endsWith("/professionals")) {
             return jsonResponse({ data: [PROF_A] });
@@ -362,9 +374,13 @@ describe("KonsultasiWorkspace", () => {
       fireEvent.click(
         await screen.findByRole("button", { name: /^Lihat jadwal$/i }),
       );
-      await screen.findByRole("button", {
-        name: /Sesi perkenalan \(simulasi\)/i,
+      const slotList = await screen.findByRole("list", {
+        name: /Slot tersedia/i,
       });
+      expect(
+        within(slotList).getByText(/Sesi perkenalan \(simulasi\)/i),
+      ).toBeTruthy();
+      expect(within(slotList).queryAllByRole("button")).toHaveLength(0);
 
       expect(
         screen.queryByRole("button", { name: /Ajukan janji temu/i }),
@@ -374,16 +390,6 @@ describe("KonsultasiWorkspace", () => {
   });
 
   it("allows multi-role USER+ADMIN account to submit booking with Idempotency-Key", async () => {
-    mockSession = {
-      ...mockSession,
-      userId: "auth-uid-user-admin",
-      profile: {
-        id: ADMIN_PROFILE_ID,
-        displayName: "Admin dengan peran User",
-        roles: ["USER", "ADMIN"],
-      },
-    };
-
     const postRequests: Array<{
       idempotencyKey: string | null;
       body: Record<string, unknown>;
@@ -395,6 +401,11 @@ describe("KonsultasiWorkspace", () => {
         const url = String(input);
         const method = init?.method ?? "GET";
         const headers = new Headers(init?.headers);
+        if (url.endsWith("/me") && method === "GET") {
+          return jsonResponse({
+            data: makeMeProfile(ADMIN_PROFILE_ID, ["USER", "ADMIN"]),
+          });
+        }
         if (url.endsWith("/professionals") && method === "GET") {
           return jsonResponse({ data: [PROF_A] });
         }
@@ -456,6 +467,9 @@ describe("KonsultasiWorkspace", () => {
         const headers = new Headers(init?.headers);
         const idempotencyKey = headers.get("Idempotency-Key");
 
+        if (url.endsWith("/me") && method === "GET") {
+          return jsonResponse({ data: makeMeProfile(PROFILE_USER_ID, ["USER"]) });
+        }
         if (url.endsWith("/professionals") && method === "GET") {
           return jsonResponse({ data: [PROF_A] });
         }
@@ -576,30 +590,51 @@ describe("KonsultasiWorkspace", () => {
     expect(requests[1].idempotencyKey).toBeTruthy();
     expect(requests[1].body).toEqual({ reason: "Ada agenda mendadak" });
   });
+
+  it("renders profile error state when GET /me fails", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith("/me")) {
+          return jsonResponse(
+            { error: { code: "UNAUTHORIZED", message: "Unauthorized" } },
+            401,
+          );
+        }
+        return jsonResponse({ data: [] });
+      }),
+    );
+
+    renderWithQueryClient(<KonsultasiWorkspace />);
+
+    expect(await screen.findByText(/Akun gagal dimuat/i)).toBeTruthy();
+  });
 });
 
 describe("ProfessionalWorkspace", () => {
-  it("blocks plain USER role and provides link to /konsultasi", () => {
+  it("blocks plain USER role loaded from GET /me and provides link to /konsultasi", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith("/me")) {
+          return jsonResponse({ data: makeMeProfile(PROFILE_USER_ID, ["USER"]) });
+        }
+        throw new Error(`Unexpected request: ${url}`);
+      }),
+    );
+
     renderWithQueryClient(<ProfessionalWorkspace />);
 
     expect(
-      screen.getByText(/Akses workspace profesional belum tersedia/i),
+      await screen.findByText(/Akses workspace profesional belum tersedia/i),
     ).toBeTruthy();
     const link = screen.getByRole("link", { name: /Buka Konsultasi/i });
     expect(link.getAttribute("href")).toBe("/konsultasi");
   });
 
   it("allows ADMIN+USER non-professional to create slot, confirm, and complete without showing cancel button or own bookings", async () => {
-    mockSession = {
-      ...mockSession,
-      userId: "auth-uid-admin",
-      profile: {
-        id: ADMIN_PROFILE_ID,
-        displayName: "Admin Sandbox",
-        roles: ["ADMIN", "USER"],
-      },
-    };
-
     const requests: Array<{
       url: string;
       method: string;
@@ -633,6 +668,11 @@ describe("ProfessionalWorkspace", () => {
         const headers = new Headers(init?.headers);
         const idempotencyKey = headers.get("Idempotency-Key");
 
+        if (url.endsWith("/me") && method === "GET") {
+          return jsonResponse({
+            data: makeMeProfile(ADMIN_PROFILE_ID, ["ADMIN", "USER"]),
+          });
+        }
         if (url.endsWith("/professionals") && method === "GET") {
           return jsonResponse({ data: [PROF_A] });
         }
@@ -669,7 +709,6 @@ describe("ProfessionalWorkspace", () => {
 
     await screen.findByLabelText(/Profil Sandbox/i);
 
-    // Own personal booking must NOT be mixed into incoming list
     expect(
       screen.queryByText(/Booking pribadi milik admin sendiri/i),
     ).toBeNull();
@@ -678,10 +717,8 @@ describe("ProfessionalWorkspace", () => {
     });
     expect(ownLink.getAttribute("href")).toBe("/konsultasi");
 
-    // ADMIN non-professional must NOT see cancel button (backend @Roles USER/PROFESSIONAL + participant)
     expect(screen.queryByRole("button", { name: /^Batalkan$/i })).toBeNull();
 
-    // Invalid duration (< 15 minutes) rejected client-side
     fireEvent.change(screen.getByLabelText(/Waktu mulai/i), {
       target: { value: "2030-01-10T10:00" },
     });
@@ -693,7 +730,6 @@ describe("ProfessionalWorkspace", () => {
       await screen.findByText(/Durasi slot harus antara 15 sampai 180 menit/i),
     ).toBeTruthy();
 
-    // Valid future slot (45 minutes) submits to POST /professional/slots
     fireEvent.change(screen.getByLabelText(/Waktu selesai/i), {
       target: { value: "2030-01-10T10:45" },
     });
@@ -703,7 +739,6 @@ describe("ProfessionalWorkspace", () => {
     expect(requests[0].url).toContain("/professional/slots");
     expect(requests[0].body?.professionalId).toBe(PROF_A.id);
 
-    // Confirm and complete send Idempotency-Key
     fireEvent.click(
       await screen.findByRole("button", { name: /Konfirmasi jadwal/i }),
     );
@@ -716,16 +751,6 @@ describe("ProfessionalWorkspace", () => {
   });
 
   it("allows PROFESSIONAL participant to cancel, resets draft across cards, and scopes 403/404/409/503 API errors to the failing card", async () => {
-    mockSession = {
-      ...mockSession,
-      userId: "auth-uid-prof",
-      profile: {
-        id: PROF_PROFILE_ID,
-        displayName: "Sinta Rahma, M.Psi.",
-        roles: ["PROFESSIONAL"],
-      },
-    };
-
     const card1 = makeAppointment({
       id: "44444444-4444-4444-8444-444444444444",
       userId: OTHER_USER_ID,
@@ -752,6 +777,11 @@ describe("ProfessionalWorkspace", () => {
         const headers = new Headers(init?.headers);
         const idempotencyKey = headers.get("Idempotency-Key");
 
+        if (url.endsWith("/me") && method === "GET") {
+          return jsonResponse({
+            data: makeMeProfile(PROF_PROFILE_ID, ["PROFESSIONAL"]),
+          });
+        }
         if (url.endsWith("/appointments") && method === "GET") {
           appointmentGetCount += 1;
           return jsonResponse({ data: [card1, card2] });
@@ -795,7 +825,6 @@ describe("ProfessionalWorkspace", () => {
     const article1 = articles[0];
     const article2 = articles[1];
 
-    // Confirm 503 error is scoped ONLY to card 1 and does not show success notice
     fireEvent.click(
       within(article1).getByRole("button", { name: /Konfirmasi jadwal/i }),
     );
@@ -807,7 +836,6 @@ describe("ProfessionalWorkspace", () => {
     expect(within(article2).queryByRole("alert")).toBeNull();
     expect(screen.queryByText(/Janji temu dikonfirmasi/i)).toBeNull();
 
-    // Open cancel on card 1, type draft, trigger 403 -> error rendered, no success notice
     fireEvent.click(within(article1).getByRole("button", { name: /^Batalkan$/i }));
     fireEvent.change(
       within(article1).getByLabelText(/Alasan pembatalan \(opsional\)/i),
@@ -823,7 +851,6 @@ describe("ProfessionalWorkspace", () => {
     ).toBeTruthy();
     expect(screen.queryByText(/Janji temu dibatalkan/i)).toBeNull();
 
-    // Test 404 and 409 (409 also triggers refetch of /appointments)
     cancelStatus = 404;
     fireEvent.click(
       within(article1).getByRole("button", { name: /Konfirmasi pembatalan/i }),
@@ -848,7 +875,6 @@ describe("ProfessionalWorkspace", () => {
       expect(appointmentGetCount).toBeGreaterThan(getsBefore409),
     );
 
-    // Switching cancel to card 2 resets draft/error cleanly
     fireEvent.click(within(article2).getByRole("button", { name: /^Batalkan$/i }));
     const card2Textarea = within(article2).getByLabelText(
       /Alasan pembatalan \(opsional\)/i,
@@ -856,7 +882,6 @@ describe("ProfessionalWorkspace", () => {
     expect(card2Textarea.value).toBe("");
     expect(within(article2).queryByRole("alert")).toBeNull();
 
-    // Switch back to card 1 -> draft and old error are cleared, and 200 succeeds with Idempotency-Key
     fireEvent.click(within(article1).getByRole("button", { name: /^Batalkan$/i }));
     const card1Textarea = within(article1).getByLabelText(
       /Alasan pembatalan \(opsional\)/i,
