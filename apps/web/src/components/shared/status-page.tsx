@@ -105,7 +105,13 @@ const MASCOT_ASSETS = {
  * Original Pulih vector mascot exported from Figma (`docs/design/ASSETS.md`)
  * with `?` (404) or `!` (error) badge and zero raw HTTP status numbers.
  */
-function StatusMascot({ kind }: { kind: "not-found" | "error" }) {
+function StatusMascot({
+  kind,
+  context,
+}: {
+  kind: "not-found" | "error";
+  context: StatusPageContext;
+}) {
   const asset = MASCOT_ASSETS[kind];
   return (
     <Image
@@ -116,12 +122,18 @@ function StatusMascot({ kind }: { kind: "not-found" | "error" }) {
       unoptimized
       priority
       aria-hidden="true"
-      className="h-auto w-44 shrink-0 select-none sm:w-52 md:w-64"
+      className={cn(
+        "h-auto shrink-0 select-none",
+        context === "public"
+          ? "w-52 sm:w-64 lg:w-[360px] xl:w-[400px]"
+          : "w-48 sm:w-56 lg:w-[290px] xl:w-[320px]",
+      )}
     />
   );
 }
 
-function StatusCardFrame({
+function StatusPageFrame({
+  context,
   tone,
   eyebrow,
   title,
@@ -130,8 +142,10 @@ function StatusCardFrame({
   mascotKind,
   liveRole,
   headingRef,
+  extraLinks,
   children,
 }: {
+  context: StatusPageContext;
   tone: ErrorUiTone;
   eyebrow: string;
   title: string;
@@ -140,6 +154,7 @@ function StatusCardFrame({
   mascotKind: "not-found" | "error";
   liveRole: "status" | "alert";
   headingRef: React.RefObject<HTMLHeadingElement | null>;
+  extraLinks?: readonly ActionTarget[];
   children: React.ReactNode;
 }) {
   const Icon =
@@ -150,53 +165,92 @@ function StatusCardFrame({
         : AlertCircle;
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col justify-center px-4 py-8 sm:px-6 md:py-14">
+    <div
+      className={cn(
+        "mx-auto flex w-full flex-col justify-center px-5 py-8 sm:px-8 sm:py-12 lg:px-12 lg:py-16",
+        context === "public" ? "max-w-5xl" : "max-w-4xl",
+      )}
+    >
       <section
         role={liveRole}
         aria-live={liveRole === "alert" ? "assertive" : "polite"}
-        className={cn(
-          "grid items-center gap-8 rounded-2xl border border-border/80 border-l-4 bg-card p-6 sm:p-8 md:grid-cols-[minmax(0,1fr)_auto] md:gap-10 md:p-10",
-          tone === "neutral" && "border-l-primary",
-          tone === "warm" && "border-l-warm-cta bg-muted",
-          tone === "destructive" && "border-l-destructive",
-        )}
+        className="flex flex-col items-center gap-7 text-center lg:grid lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center lg:gap-12 lg:text-left xl:gap-16"
       >
-        <div className="flex min-w-0 flex-col gap-6">
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge
-                variant={tone === "neutral" ? "secondary" : "outline"}
-                className={cn(
-                  "gap-1.5",
-                  tone === "warm" && "border-warm-cta/40 text-warm-cta",
-                  tone === "destructive" &&
-                    "border-destructive/40 text-destructive",
-                )}
-              >
-                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{eyebrow}</span>
-              </Badge>
-            </div>
+        <div className="flex justify-center lg:justify-start">
+          <StatusMascot kind={mascotKind} context={context} />
+        </div>
+
+        <div className="flex min-w-0 w-full flex-col items-center gap-5 lg:items-start">
+          <div className="flex flex-col items-center gap-3 lg:items-start">
+            <Badge
+              variant={tone === "neutral" ? "secondary" : "outline"}
+              className={cn(
+                "gap-1.5 rounded-full px-3 py-1 text-xs font-semibold",
+                tone === "neutral" && "border-0 bg-secondary text-primary",
+                tone === "warm" &&
+                  "border-warm-cta/30 bg-muted text-warm-cta",
+                tone === "destructive" &&
+                  "border-destructive/30 bg-card text-destructive",
+              )}
+            >
+              <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{eyebrow}</span>
+            </Badge>
             <h1
               ref={headingRef}
               tabIndex={-1}
-              className="text-2xl font-semibold tracking-tight text-foreground focus:outline-none sm:text-3xl md:text-4xl"
+              className="text-3xl font-bold tracking-tight text-foreground focus:outline-none sm:text-4xl lg:text-[42px] lg:leading-[1.15]"
             >
               {title}
             </h1>
             <p className="max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
               {description}
             </p>
+          </div>
+
+          <div className="flex w-full flex-col items-center gap-4 lg:items-start">
+            {children}
+
+            {extraLinks && extraLinks.length > 0 ? (
+              <nav
+                aria-label="Tautan bantuan cepat"
+                className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm lg:justify-start"
+              >
+                {extraLinks.map((item, idx) => (
+                  <React.Fragment key={item.href}>
+                    {idx > 0 ? (
+                      <span
+                        aria-hidden="true"
+                        className="text-muted-foreground"
+                      >
+                        ·
+                      </span>
+                    ) : null}
+                    <Link
+                      href={item.href}
+                      className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    >
+                      {item.label}
+                    </Link>
+                  </React.Fragment>
+                ))}
+              </nav>
+            ) : null}
+
             {requestId ? (
-              <p className="text-xs text-muted-foreground">
-                Kode rujukan: {requestId}
-              </p>
+              <div className="flex w-full max-w-md flex-col items-center gap-1.5 border-t border-border pt-4 lg:max-w-lg lg:items-start">
+                <p className="flex flex-wrap items-center justify-center gap-2 text-xs text-muted-foreground lg:justify-start">
+                  <span>Kode rujukan: </span>
+                  <code className="rounded-md border border-border bg-card px-2.5 py-0.5 font-mono font-semibold text-foreground">
+                    {requestId}
+                  </code>
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Sertakan kode ini jika melaporkan kendala ke tim Pulih.
+                </p>
+              </div>
             ) : null}
           </div>
-          {children}
-        </div>
-        <div className="order-first flex justify-center md:order-last md:justify-end">
-          <StatusMascot kind={mascotKind} />
         </div>
       </section>
     </div>
@@ -205,7 +259,7 @@ function StatusCardFrame({
 
 /**
  * Shared 404 view aligned with `docs/design/error-and-not-found-states.md`
- * (focuses `<h1>` on mount, keeps `Butuh Jeda` reachable, zero HTTP numbers).
+ * (open canvas matching Figma `473:2`, focuses `<h1>` on mount, keeps `Butuh Jeda` reachable, zero HTTP numbers).
  */
 export function NotFoundView({
   context = "public",
@@ -220,7 +274,8 @@ export function NotFoundView({
   const copy = NOT_FOUND_COPY[context];
 
   return (
-    <StatusCardFrame
+    <StatusPageFrame
+      context={context}
       tone="neutral"
       eyebrow={copy.eyebrow}
       title={copy.title}
@@ -228,49 +283,37 @@ export function NotFoundView({
       mascotKind="not-found"
       liveRole="status"
       headingRef={headingRef}
+      extraLinks={copy.extraLinks}
     >
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
-          <Button asChild className="w-full sm:w-auto">
-            <Link href={copy.primary.href}>{copy.primary.label}</Link>
-          </Button>
-          <Button
-            asChild
-            className={cn(
-              "w-full sm:w-auto",
-              copy.secondary.href === "/jeda"
-                ? "bg-warm-cta text-warm-cta-foreground hover:bg-warm-cta/90"
-                : "border border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground",
-            )}
-          >
-            <Link href={copy.secondary.href}>{copy.secondary.label}</Link>
-          </Button>
-        </div>
-        {copy.extraLinks && copy.extraLinks.length > 0 ? (
-          <nav
-            aria-label="Tautan bantuan cepat"
-            className="flex flex-wrap items-center gap-4 pt-1 text-sm"
-          >
-            {copy.extraLinks.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-        ) : null}
+      <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-center lg:justify-start">
+        <Button asChild className="w-full sm:w-auto">
+          <Link href={copy.primary.href}>{copy.primary.label}</Link>
+        </Button>
+        <Button
+          asChild
+          className={cn(
+            "w-full sm:w-auto",
+            copy.secondary.href === "/jeda"
+              ? "bg-warm-cta text-warm-cta-foreground hover:bg-warm-cta/90"
+              : "border border-border bg-card text-foreground hover:bg-accent hover:text-accent-foreground",
+          )}
+        >
+          <Link href={copy.secondary.href}>
+            {copy.secondary.href === "/jeda" ? (
+              <Clock className="h-4 w-4" aria-hidden="true" />
+            ) : null}
+            {copy.secondary.label}
+          </Link>
+        </Button>
       </div>
-    </StatusCardFrame>
+    </StatusPageFrame>
   );
 }
 
 /**
  * Shared full-page error boundary view for `error.tsx` routes.
- * Renders calm Bahasa Indonesia guidance for 5xx render crashes,
- * `NETWORK_UNAVAILABLE`, `INVALID_RESPONSE` / `3xx`, and `429`.
+ * Renders calm Bahasa Indonesia guidance on open canvas (Figma `473:2`) for 5xx render crashes,
+ * `NETWORK_UNAVAILABLE`, `INVALID_RESPONSE` / `3xx`, `401`, `403/404`, and `429`.
  */
 export function ErrorPageView({
   context = "public",
@@ -302,9 +345,17 @@ export function ErrorPageView({
   const showLoginCta = Boolean(mapped?.isAuthExpired);
   const showJeda = context !== "admin";
   const jedaLabel = mapped?.showJedaShortcut ? "Buka Jeda" : "Butuh Jeda";
+  const publicQuickLinks: readonly ActionTarget[] | undefined =
+    context === "public"
+      ? [
+          { label: "Kenali Judol", href: "/edukasi" },
+          { label: "Bantuan Resmi", href: "/bantuan" },
+        ]
+      : undefined;
 
   return (
-    <StatusCardFrame
+    <StatusPageFrame
+      context={context}
       tone={tone}
       eyebrow={eyebrow}
       title={title}
@@ -313,59 +364,42 @@ export function ErrorPageView({
       mascotKind={tone === "neutral" ? "not-found" : "error"}
       liveRole={tone === "neutral" ? "status" : "alert"}
       headingRef={headingRef}
+      extraLinks={publicQuickLinks}
     >
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
-          {showLoginCta ? (
-            <Button asChild className="w-full sm:w-auto">
-              <Link href="/login?sesi=kedaluwarsa">Masuk kembali</Link>
-            </Button>
-          ) : null}
-          {showRetry ? (
-            <Button
-              type="button"
-              onClick={reset}
-              className="w-full sm:w-auto"
-            >
-              <RotateCcw
-                className="h-4 w-4 motion-reduce:animate-none motion-reduce:transition-none"
-                aria-hidden="true"
-              />
-              Coba lagi
-            </Button>
-          ) : null}
-          <Button asChild variant="outline" className="w-full sm:w-auto">
-            <Link href={homeTarget.href}>{homeTarget.label}</Link>
+      <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-center lg:justify-start">
+        {showLoginCta ? (
+          <Button asChild className="w-full sm:w-auto">
+            <Link href="/login?sesi=kedaluwarsa">Masuk kembali</Link>
           </Button>
-          {showJeda ? (
-            <Button
-              asChild
-              className="w-full bg-warm-cta text-warm-cta-foreground hover:bg-warm-cta/90 sm:w-auto"
-            >
-              <Link href="/jeda">{jedaLabel}</Link>
-            </Button>
-          ) : null}
-        </div>
-        {context === "public" ? (
-          <nav
-            aria-label="Tautan bantuan cepat"
-            className="flex flex-wrap items-center gap-4 pt-1 text-sm"
+        ) : null}
+        {showRetry ? (
+          <Button
+            type="button"
+            onClick={reset}
+            className="w-full sm:w-auto"
           >
-            <Link
-              href="/edukasi"
-              className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              Kenali Judol
+            <RotateCcw
+              className="h-4 w-4 motion-reduce:animate-none motion-reduce:transition-none"
+              aria-hidden="true"
+            />
+            Coba lagi
+          </Button>
+        ) : null}
+        <Button asChild variant="outline" className="w-full bg-card sm:w-auto">
+          <Link href={homeTarget.href}>{homeTarget.label}</Link>
+        </Button>
+        {showJeda ? (
+          <Button
+            asChild
+            className="w-full bg-warm-cta text-warm-cta-foreground hover:bg-warm-cta/90 sm:w-auto"
+          >
+            <Link href="/jeda">
+              <Clock className="h-4 w-4" aria-hidden="true" />
+              {jedaLabel}
             </Link>
-            <Link
-              href="/bantuan"
-              className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              Bantuan Resmi
-            </Link>
-          </nav>
+          </Button>
         ) : null}
       </div>
-    </StatusCardFrame>
+    </StatusPageFrame>
   );
 }
