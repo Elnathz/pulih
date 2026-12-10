@@ -1,8 +1,4 @@
-<svg width="379" height="394" viewBox="0 0 379 394" fill="none" xmlns="http://www.w3.org/2000/svg">
-<foreignObject x="0" y="0" width="379" height="394" overflow="visible" data-figma-3d="true">
-<div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:379px;height:394px">
-<div style="position:absolute;left:0;top:0;margin:0;width:410px;height:383.9021px;transform-origin:0 0;transform:matrix(1, 0, 0, 1, -15.8338, 5.0432) translate(50%, 50%) translateZ(-7.6114px) rotateX(4deg) rotateY(-22.6667deg) translate(-50%, -50%)">
-<svg xmlns="http://www.w3.org/2000/svg" width="410" height="383.902" overflow="visible" style="position:absolute;left:0;top:0;overflow:visible">
+<svg width="410" height="384" viewBox="0 0 410 384" fill="none" xmlns="http://www.w3.org/2000/svg">
 <path d="M199.875 343.592C242.898 343.592 277.775 338.436 277.775 332.075C277.775 325.715 242.898 320.558 199.875 320.558C156.852 320.558 121.975 325.715 121.975 332.075C121.975 338.436 156.852 343.592 199.875 343.592Z" fill="#203B2C" fill-opacity="0.12"/>
 <path d="M161.95 247.617C157.85 282.168 149.65 305.202 137.35 314.8C131.2 319.599 133.25 326.317 143.5 325.357C157.85 324.397 170.15 307.122 178.35 257.214" fill="#203B2C"/>
 <path d="M227.55 247.617C231.65 282.168 239.85 305.202 252.15 314.8C258.3 319.599 256.25 326.317 246 325.357C231.65 324.397 219.35 307.122 211.15 257.214" fill="#203B2C"/>
@@ -41,8 +37,4 @@
 <rect x="284.95" y="10.5574" width="118.9" height="42.2292" rx="6.16805" fill="#8E4A1F"/>
 <path d="M342.571 39.1171L342.238 19.9098H347.16L346.827 39.1171H342.571ZM342.238 47.481V42.2998H347.16V47.481H342.238Z" fill="#F1F1F1"/>
 <path d="M337.207 80.6572L325.616 64.8541L348.696 64.7886L337.207 80.6572Z" fill="#8E4A1F"/>
-</svg>
-</div>
-</div>
-</foreignObject>
 </svg>
