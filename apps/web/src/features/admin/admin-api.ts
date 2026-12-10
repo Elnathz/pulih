@@ -379,6 +379,12 @@ export function useArticleTransition(userId: string | null) {
 /** Copy for a rejected admin action, mapped from the API error envelope. */
 export function adminErrorMessage(error: unknown): string {
   if (error instanceof ApiClientError) {
+    if (
+      error.code === "NETWORK_UNAVAILABLE" ||
+      error.code === "INVALID_RESPONSE"
+    ) {
+      return safeErrorMessage(error);
+    }
     if (error.status === 400) {
       return "Permintaan tidak lengkap. Periksa kolom yang wajib diisi.";
     }

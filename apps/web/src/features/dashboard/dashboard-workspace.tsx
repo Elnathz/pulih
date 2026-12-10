@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/card";
 import { useSession } from "@/features/auth/use-session";
 import { ApiClientError } from "@/lib/api/client";
-import { safeErrorMessage } from "@/lib/api/error-copy";
+import { mapApiErrorToUiCopy } from "@/lib/api/error-copy";
 import { formatDateId, formatIdr } from "@/lib/format";
 import {
   formatGamblingStatusLabel,
@@ -136,36 +136,38 @@ export function DashboardWorkspace() {
   }
 
   if (dashboardQuery.isError || !dashboardQuery.data) {
+    const mapped = mapApiErrorToUiCopy(dashboardQuery.error);
     const forbidden =
       dashboardQuery.error instanceof ApiClientError &&
       dashboardQuery.error.status === 403;
+    const secondaryAction = forbidden
+      ? { label: "Buka Persetujuan Akun", href: "/onboarding" }
+      : mapped.isAuthExpired
+        ? { label: "Masuk kembali", href: "/login?sesi=kedaluwarsa" }
+        : mapped.showJedaShortcut
+          ? { label: "Buka Jeda", href: "/jeda" }
+          : undefined;
     return (
       <div className="flex flex-col gap-4">
         <ErrorState
+          tone={mapped.variant}
+          eyebrow={mapped.eyebrow}
           title={
             forbidden
               ? "Dashboard belum aktif untuk akun ini"
-              : "Gagal memuat dashboard pemulihan"
+              : mapped.title
           }
           description={
             forbidden
-              ? "Pastikan akun pemulihanmu sudah aktif dan persetujuan Ketentuan serta Privasi sudah diberikan."
-              : safeErrorMessage(dashboardQuery.error)
+              ? "Pastikan akun pemulihan Anda sudah aktif dan persetujuan Ketentuan serta Privasi sudah diberikan."
+              : mapped.description
           }
-          requestId={
-            dashboardQuery.error instanceof ApiClientError
-              ? dashboardQuery.error.requestId
-              : undefined
+          requestId={mapped.requestId}
+          onRetry={
+            mapped.canRetry ? () => void dashboardQuery.refetch() : undefined
           }
-          onRetry={() => void dashboardQuery.refetch()}
+          secondaryAction={secondaryAction}
         />
-        {forbidden ? (
-          <div>
-            <Button asChild variant="outline" className="min-h-11">
-              <Link href="/onboarding">Buka Persetujuan Akun</Link>
-            </Button>
-          </div>
-        ) : null}
       </div>
     );
   }

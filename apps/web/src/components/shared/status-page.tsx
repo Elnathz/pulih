@@ -317,6 +317,8 @@ export function ErrorPageView({
       ? "Terjadi kendala saat menyiapkan tampilan halaman. Coba muat ulang halaman, atau kembali ke beranda."
       : "Terjadi kendala saat menyiapkan tampilan halaman. Coba muat ulang halaman, atau kembali ke beranda ruang kerja Anda.");
 
+  const showRetry = Boolean(reset) && (mapped ? mapped.canRetry : true);
+  const showLoginCta = Boolean(mapped?.isAuthExpired);
   const showJeda = context !== "admin";
   const jedaLabel = mapped?.showJedaShortcut ? "Buka Jeda" : "Butuh Jeda";
 
@@ -327,13 +329,18 @@ export function ErrorPageView({
       title={title}
       description={description}
       requestId={mapped?.requestId}
-      mascotKind="error"
-      liveRole="alert"
+      mascotKind={tone === "neutral" ? "not-found" : "error"}
+      liveRole={tone === "neutral" ? "status" : "alert"}
       headingRef={headingRef}
     >
       <div className="flex flex-col gap-3">
         <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
-          {reset ? (
+          {showLoginCta ? (
+            <Button asChild className="w-full sm:w-auto">
+              <Link href="/login?sesi=kedaluwarsa">Masuk kembali</Link>
+            </Button>
+          ) : null}
+          {showRetry ? (
             <Button
               type="button"
               onClick={reset}

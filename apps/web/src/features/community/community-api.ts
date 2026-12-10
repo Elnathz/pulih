@@ -452,6 +452,12 @@ export function useReportContent(userId: string | null) {
 /** Copy for a rejected write, mapped from the API error envelope. */
 export function communityErrorMessage(error: unknown): string {
   if (error instanceof ApiClientError) {
+    if (
+      error.code === "NETWORK_UNAVAILABLE" ||
+      error.code === "INVALID_RESPONSE"
+    ) {
+      return safeErrorMessage(error);
+    }
     if (error.status === 503) {
       return "Ruang Cerita sedang mode baca-saja. Coba lagi saat moderator membuka kembali fitur tulis.";
     }

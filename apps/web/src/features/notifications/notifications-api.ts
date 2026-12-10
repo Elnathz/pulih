@@ -126,6 +126,12 @@ export function useMarkAllNotificationsRead(userId: string | null) {
  */
 export function notificationsErrorMessage(error: unknown): string {
   if (error instanceof ApiClientError) {
+    if (
+      error.code === "NETWORK_UNAVAILABLE" ||
+      error.code === "INVALID_RESPONSE"
+    ) {
+      return safeErrorMessage(error, { resourceKind: "notification" });
+    }
     if (error.status === 401) {
       return "Sesimu sudah berakhir. Masuk lagi untuk membuka notifikasi.";
     }

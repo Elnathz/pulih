@@ -65,6 +65,12 @@ export function validateMessageDraft(raw: string): string | null {
 
 export function messagingErrorMessage(error: unknown): string {
   if (error instanceof ApiClientError) {
+    if (
+      error.code === "NETWORK_UNAVAILABLE" ||
+      error.code === "INVALID_RESPONSE"
+    ) {
+      return safeErrorMessage(error);
+    }
     if (error.status === 401) {
       return "Sesimu sudah berakhir. Masuk lagi untuk melanjutkan diskusi.";
     }

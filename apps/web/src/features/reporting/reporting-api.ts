@@ -342,6 +342,12 @@ export function evidenceSlotsLeft(attached: number): number {
  */
 export function reportingErrorMessage(error: unknown): string {
   if (error instanceof ApiClientError) {
+    if (
+      error.code === "NETWORK_UNAVAILABLE" ||
+      error.code === "INVALID_RESPONSE"
+    ) {
+      return safeErrorMessage(error);
+    }
     if (error.status === 429) {
       const wait = error.retryAfterSeconds;
       return wait

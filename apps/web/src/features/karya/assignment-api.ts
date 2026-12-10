@@ -233,6 +233,12 @@ export function useConfirmPayment(userId: string | null) {
 /** Copy for a rejected assignment action, mapped from the API error envelope. */
 export function assignmentErrorMessage(error: unknown): string {
   if (error instanceof ApiClientError) {
+    if (
+      error.code === "NETWORK_UNAVAILABLE" ||
+      error.code === "INVALID_RESPONSE"
+    ) {
+      return safeErrorMessage(error);
+    }
     if (error.status === 403) {
       return "Aksi ini bukan untuk akunmu pada pekerjaan tersebut.";
     }

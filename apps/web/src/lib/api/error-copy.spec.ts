@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { communityErrorMessage } from "@/features/community/community-api";
 import { partnerErrorMessage } from "@/features/karya/partner/partner-api";
+import { notificationsErrorMessage } from "@/features/notifications/notifications-api";
 import { ApiClientError } from "./client";
 import {
   getDisplayRequestId,
@@ -160,5 +162,12 @@ describe("mapApiErrorToUiCopy", () => {
     const errJs = partnerErrorMessage(new TypeError("Failed to fetch"));
     expect(errJs).not.toContain("Failed to fetch");
     expect(errJs).not.toContain("TypeError");
+  });
+
+  it("prioritizes NETWORK_UNAVAILABLE breathing guidance over generic 503 copy in domain mappers", () => {
+    const netErr = new ApiClientError(ERROR_STATE_FIXTURES.networkOffline);
+    expect(partnerErrorMessage(netErr)).toContain("4 detik");
+    expect(communityErrorMessage(netErr)).toContain("4 detik");
+    expect(notificationsErrorMessage(netErr)).toContain("4 detik");
   });
 });

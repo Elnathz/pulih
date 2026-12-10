@@ -318,6 +318,12 @@ export function useAuditLogs(
 /** Copy for a rejected moderation action, mapped from the API error envelope. */
 export function moderationErrorMessage(error: unknown): string {
   if (error instanceof ApiClientError) {
+    if (
+      error.code === "NETWORK_UNAVAILABLE" ||
+      error.code === "INVALID_RESPONSE"
+    ) {
+      return safeErrorMessage(error);
+    }
     if (error.status === 403) {
       return "Akunmu tidak punya izin untuk tindakan ini, atau kamu mencoba menindak konten sendiri.";
     }

@@ -644,6 +644,12 @@ export function useTogglePaydayItem(userId: string | null) {
 /** Copy for a rejected finance read or write, mapped from the API envelope. */
 export function financeErrorMessage(error: unknown): string {
   if (error instanceof ApiClientError) {
+    if (
+      error.code === "NETWORK_UNAVAILABLE" ||
+      error.code === "INVALID_RESPONSE"
+    ) {
+      return safeErrorMessage(error);
+    }
     if (error.status === 403) {
       return "Fitur Keuangan belum aktif untuk akun ini. Pastikan profil aktif dan persetujuan dasar sudah selesai.";
     }

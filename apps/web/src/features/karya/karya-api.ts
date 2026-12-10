@@ -245,6 +245,12 @@ export function karyaErrorMessage(error: unknown): string {
     if (error.status === 429) {
       return "Kamu terlalu sering mencoba. Tunggu beberapa menit lalu coba lagi.";
     }
+    if (
+      error.code === "NETWORK_UNAVAILABLE" ||
+      error.code === "INVALID_RESPONSE"
+    ) {
+      return safeErrorMessage(error);
+    }
     if (error.status === 503) {
       return "Layanan Karya sedang tidak tersedia. Coba lagi sebentar.";
     }
@@ -271,6 +277,12 @@ export function karyaSkillErrorMessage(error: unknown): string {
     }
     if (error.status === 429) {
       return "Kamu terlalu sering mencoba. Tunggu beberapa menit lalu coba lagi.";
+    }
+    if (
+      error.code === "NETWORK_UNAVAILABLE" ||
+      error.code === "INVALID_RESPONSE"
+    ) {
+      return safeErrorMessage(error);
     }
     if (error.status === 503) {
       return "Layanan Karya sedang tidak tersedia. Coba lagi sebentar.";

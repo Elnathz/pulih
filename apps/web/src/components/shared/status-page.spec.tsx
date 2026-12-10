@@ -141,4 +141,80 @@ describe("NotFoundView & ErrorPageView", () => {
       screen.getByRole("link", { name: "Buka Jeda" }).getAttribute("href"),
     ).toBe("/jeda");
   });
+
+  it("hides Coba lagi and shows Masuk kembali on 401 even when reset is provided, without breaking public help links", () => {
+    const reset = vi.fn();
+    const authErr = new ApiClientError({
+      status: 401,
+      code: "UNAUTHORIZED",
+      message: "JWT expired",
+      requestId: "req-401",
+    });
+
+    render(<ErrorPageView context="public" error={authErr} reset={reset} />);
+
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: "Sesi masuk sudah berakhir",
+      }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Coba lagi/i })).toBeNull();
+    expect(
+      screen
+        .getByRole("link", { name: /Masuk kembali/i })
+        .getAttribute("href"),
+    ).toBe("/login?sesi=kedaluwarsa");
+    expect(document.body.textContent).not.toContain("Kode rujukan");
+    expect(document.body.textContent).not.toContain("JWT expired");
+    expect(
+      screen.getByRole("link", { name: /Butuh Jeda/i }).getAttribute("href"),
+    ).toBe("/jeda");
+    expect(
+      screen.getByRole("link", { name: /Bantuan Resmi/i }).getAttribute("href"),
+    ).toBe("/bantuan");
+  });
+
+  it("hides Coba lagi and Kode rujukan with neutral role=status on 403 and 404 even when reset is provided", () => {
+    const reset = vi.fn();
+    for (const status of [403, 404] as const) {
+      cleanup();
+      const err = new ApiClientError({
+        status,
+        code: status === 403 ? "FORBIDDEN" : "NOT_FOUND",
+        message: "Internal resource denial",
+        requestId: `req-${status}`,
+      });
+
+      render(<ErrorPageView context="user" error={err} reset={reset} />);
+
+      const statusRegion = screen.getByRole("status");
+      expect(statusRegion.textContent).toContain("Catatan ini tidak tersedia");
+      expect(screen.queryByRole("button", { name: /Coba lagi/i })).toBeNull();
+      expect(screen.queryByRole("link", { name: /Masuk kembali/i })).toBeNull();
+      expect(document.body.textContent).not.toContain("Kode rujukan");
+      expect(document.body.textContent).not.toContain("Internal resource denial");
+    }
+  });
+
+  it("uses fallback reset button on generic JS render crash without leaking error.message", () => {
+    const reset = vi.fn();
+    render(
+      <ErrorPageView
+        context="user"
+        error={new Error("Cannot read properties of undefined")}
+        reset={reset}
+      />,
+    );
+
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: "Halaman ini belum bisa dibuka",
+      }),
+    ).toBeTruthy();
+    expect(document.body.textContent).not.toContain("Cannot read properties");
+    fireEvent.click(screen.getByRole("button", { name: /Coba lagi/i }));
+    expect(reset).toHaveBeenCalledTimes(1);
+  });
 });
