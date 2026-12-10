@@ -1,5 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { hasE2ECredentials, login } from "./helpers";
+import {
+  expectNoHorizontalOverflow,
+  hasE2ECredentials,
+  login,
+} from "./helpers";
 
 /**
  * E2E verification for F07 Recovery Circles (`WBS 5.12` / Issue #121).
@@ -41,43 +45,71 @@ test.describe("Ruang Cerita & Recovery Circles (F07)", () => {
       .poll(() => feedRequests.some((url) => !url.includes("circleId=")))
       .toBe(true);
 
+    const circlesResponsePromise = page.waitForResponse(
+      (res) =>
+        res.request().method() === "GET" &&
+        new URL(res.url()).pathname === "/api/v1/community/circles",
+    );
     await page.getByRole("tab", { name: "Lingkar" }).click();
+    const circlesRes = await circlesResponsePromise;
+    expect(circlesRes.ok()).toBe(true);
+
+    const circlesUrl = new URL(circlesRes.url());
+    const apiOrigin = circlesUrl.origin;
+    const authHeader = circlesRes.request().headers()["authorization"] ?? "";
+    expect(authHeader.startsWith("Bearer ")).toBe(true);
+
+    const circlesJson = (await circlesRes.json()) as {
+      data: Array<{ id: string; title: string; joined: boolean }>;
+    };
+    const targetCircle = circlesJson.data[0];
+    expect(targetCircle).toBeTruthy();
+
     const lingkarPanel = page.getByRole("tabpanel", { name: "Lingkar" });
 
     // Wait for the circle directory cards to load.
     const firstCircleCard = lingkarPanel.locator("ul > li").first();
     await expect(firstCircleCard).toBeVisible();
-    const circleTitle = await firstCircleCard.locator("h3").innerText();
 
-    // Open the thread first to verify feed separation (`circleId=` param sent).
+    // Open the thread first to verify feed separation (`circleId=<id>` + 2xx response).
+    const threadPostsResponsePromise = page.waitForResponse((res) => {
+      if (res.request().method() !== "GET") return false;
+      const parsed = new URL(res.url());
+      return (
+        parsed.pathname === "/api/v1/community/posts" &&
+        parsed.searchParams.get("circleId") === targetCircle.id
+      );
+    });
     await firstCircleCard.getByRole("button", { name: "Buka thread" }).click();
+    const threadPostsRes = await threadPostsResponsePromise;
+    expect(threadPostsRes.ok()).toBe(true);
+
     await expect(
       lingkarPanel.getByRole("heading", {
         level: 3,
-        name: `Thread ${circleTitle}`,
+        name: `Thread ${targetCircle.title}`,
       }),
     ).toBeVisible();
-    await expect
-      .poll(() => feedRequests.some((url) => url.includes("circleId=")))
-      .toBe(true);
+    await expectNoHorizontalOverflow(page);
 
     // Ensure we test both before-join (read-only notice) and after-join (composer unlocked).
-    const initiallyJoined = await firstCircleCard
-      .getByRole("button", { name: "Keluar" })
-      .isVisible();
-    let membershipMutated = false;
+    const initiallyJoined = targetCircle.joined;
+    let needsCleanup = false;
 
     try {
       if (initiallyJoined) {
+        // Mark cleanup before the first mutation attempt so even an aborted
+        // network response triggers authoritative state restoration.
+        needsCleanup = true;
         const leaveResponsePromise = page.waitForResponse(
           (res) =>
             res.request().method() === "DELETE" &&
-            /\/api\/v1\/community\/circles\/[^/]+\/join$/.test(res.url()),
+            new URL(res.url()).pathname ===
+              `/api/v1/community/circles/${targetCircle.id}/join`,
         );
         await firstCircleCard.getByRole("button", { name: "Keluar" }).click();
         const leaveResponse = await leaveResponsePromise;
         expect(leaveResponse.ok()).toBe(true);
-        membershipMutated = true;
         await expect(
           firstCircleCard.getByRole("button", { name: "Gabung lingkaran" }),
         ).toBeVisible();
@@ -93,43 +125,40 @@ test.describe("Ruang Cerita & Recovery Circles (F07)", () => {
       ).toHaveCount(0);
 
       // Join the circle and confirm composer unlocks inside the thread.
+      needsCleanup = true;
       const joinResponsePromise = page.waitForResponse(
         (res) =>
           res.request().method() === "POST" &&
-          /\/api\/v1\/community\/circles\/[^/]+\/join$/.test(res.url()),
+          new URL(res.url()).pathname ===
+            `/api/v1/community/circles/${targetCircle.id}/join`,
       );
       await firstCircleCard
         .getByRole("button", { name: "Gabung lingkaran" })
         .click();
       const joinResponse = await joinResponsePromise;
       expect(joinResponse.ok()).toBe(true);
-      membershipMutated = !initiallyJoined;
 
       await expect(firstCircleCard.getByText("Diikuti")).toBeVisible();
       await expect(
         lingkarPanel.getByRole("button", { name: "Kirim untuk ditinjau" }),
       ).toBeVisible();
     } finally {
-      // Restore original membership state even if an earlier assertion fails,
-      // because the synthetic staging account is shared across runs.
-      if (membershipMutated && !page.isClosed()) {
-        const targetLabel = initiallyJoined ? "Gabung lingkaran" : "Keluar";
-        const expectedMethod = initiallyJoined ? "POST" : "DELETE";
-        const restoreBtn = firstCircleCard.getByRole("button", {
-          name: targetLabel,
-        });
-        if (await restoreBtn.isVisible().catch(() => false)) {
-          const restoreDone = page
-            .waitForResponse(
-              (res) =>
-                res.request().method() === expectedMethod &&
-                /\/api\/v1\/community\/circles\/[^/]+\/join$/.test(res.url()),
-              { timeout: 10_000 },
-            )
-            .catch(() => null);
-          await restoreBtn.click().catch(() => undefined);
-          await restoreDone;
-        }
+      // Restore initial circle membership via authenticated staging API even
+      // if an assertion failed mid-test; fail loudly if restore itself fails.
+      if (needsCleanup) {
+        const joinEndpoint = `${apiOrigin}/api/v1/community/circles/${targetCircle.id}/join`;
+        const headers = { Authorization: authHeader };
+        const restoreRes = initiallyJoined
+          ? await page.request.post(joinEndpoint, { headers })
+          : await page.request.delete(joinEndpoint, { headers });
+        expect(
+          restoreRes.ok(),
+          `cleanup membership failed with HTTP ${restoreRes.status()}`,
+        ).toBe(true);
+        const restoreJson = (await restoreRes.json()) as {
+          data?: { joined?: boolean };
+        };
+        expect(restoreJson.data?.joined).toBe(initiallyJoined);
       }
     }
   });
