@@ -28,7 +28,9 @@ test.describe("Karya privat", () => {
     ).toBeVisible();
 
     await expect(page.getByLabel("Cari pekerjaan")).toBeVisible();
-    await expect(page.getByLabel("Keterampilan")).toBeVisible();
+    await expect(
+      page.getByLabel("Keterampilan", { exact: true }),
+    ).toBeVisible();
 
     // AGENTS 9: payment happens outside Pulih, never through an in-app wallet.
     const body = await page.locator("body").innerText();
