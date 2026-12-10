@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { AlertCircle, Clock, Compass, RotateCcw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -87,56 +88,36 @@ function homeTargetForContext(context: StatusPageContext): ActionTarget {
   return { label: "Kembali ke Beranda", href: "/" };
 }
 
+const MASCOT_ASSETS = {
+  "not-found": {
+    src: "/illustrations/pulih-mascot-404.svg",
+    width: 532,
+    height: 498,
+  },
+  error: {
+    src: "/illustrations/pulih-mascot-error.svg",
+    width: 410,
+    height: 384,
+  },
+} as const;
+
 /**
- * Minimal vector mascot in Pulih palette tokens with `?` (404) or `!` (error)
- * speech badge, intentionally free of raw HTTP status numbers.
+ * Original Pulih vector mascot exported from Figma (`docs/design/ASSETS.md`)
+ * with `?` (404) or `!` (error) badge and zero raw HTTP status numbers.
  */
 function StatusMascot({ kind }: { kind: "not-found" | "error" }) {
-  const symbol = kind === "not-found" ? "?" : "!";
+  const asset = MASCOT_ASSETS[kind];
   return (
-    <svg
-      viewBox="0 0 120 96"
-      className="h-24 w-28 shrink-0"
-      role="img"
+    <Image
+      src={asset.src}
+      alt=""
+      width={asset.width}
+      height={asset.height}
+      unoptimized
+      priority
       aria-hidden="true"
-    >
-      <circle cx="54" cy="52" r="34" fill="var(--secondary)" />
-      <rect
-        x="30"
-        y="30"
-        width="48"
-        height="46"
-        rx="16"
-        fill="var(--primary)"
-      />
-      <circle cx="46" cy="50" r="3.2" fill="var(--primary-foreground)" />
-      <circle cx="62" cy="50" r="3.2" fill="var(--primary-foreground)" />
-      <path
-        d="M46 61 Q54 57 62 61"
-        fill="none"
-        stroke="var(--primary-foreground)"
-        strokeWidth="2.8"
-        strokeLinecap="round"
-      />
-      <circle
-        cx="90"
-        cy="26"
-        r="16"
-        fill="var(--card)"
-        stroke={kind === "not-found" ? "var(--warm-cta)" : "var(--destructive)"}
-        strokeWidth="2.5"
-      />
-      <text
-        x="90"
-        y="32"
-        textAnchor="middle"
-        fontSize="18"
-        fontWeight="700"
-        fill={kind === "not-found" ? "var(--warm-cta)" : "var(--destructive)"}
-      >
-        {symbol}
-      </text>
-    </svg>
+      className="h-auto w-44 shrink-0 select-none sm:w-52 md:w-64"
+    />
   );
 }
 
@@ -169,19 +150,19 @@ function StatusCardFrame({
         : AlertCircle;
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col justify-center px-4 py-8 sm:px-6 md:max-w-2xl md:py-12">
+    <div className="mx-auto flex w-full max-w-4xl flex-col justify-center px-4 py-8 sm:px-6 md:py-14">
       <section
         role={liveRole}
         aria-live={liveRole === "alert" ? "assertive" : "polite"}
         className={cn(
-          "flex flex-col gap-6 rounded-xl border border-border border-l-4 bg-card p-6 sm:p-8",
+          "grid items-center gap-8 rounded-2xl border border-border/80 border-l-4 bg-card p-6 sm:p-8 md:grid-cols-[minmax(0,1fr)_auto] md:gap-10 md:p-10",
           tone === "neutral" && "border-l-primary",
           tone === "warm" && "border-l-warm-cta bg-muted",
           tone === "destructive" && "border-l-destructive",
         )}
       >
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex min-w-0 flex-1 flex-col gap-3">
+        <div className="flex min-w-0 flex-col gap-6">
+          <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-2">
               <Badge
                 variant={tone === "neutral" ? "secondary" : "outline"}
@@ -199,11 +180,11 @@ function StatusCardFrame({
             <h1
               ref={headingRef}
               tabIndex={-1}
-              className="text-2xl font-semibold tracking-tight text-foreground focus:outline-none sm:text-3xl"
+              className="text-2xl font-semibold tracking-tight text-foreground focus:outline-none sm:text-3xl md:text-4xl"
             >
               {title}
             </h1>
-            <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
+            <p className="max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
               {description}
             </p>
             {requestId ? (
@@ -212,11 +193,11 @@ function StatusCardFrame({
               </p>
             ) : null}
           </div>
-          <div className="self-start sm:self-center">
-            <StatusMascot kind={mascotKind} />
-          </div>
+          {children}
         </div>
-        {children}
+        <div className="order-first flex justify-center md:order-last md:justify-end">
+          <StatusMascot kind={mascotKind} />
+        </div>
       </section>
     </div>
   );

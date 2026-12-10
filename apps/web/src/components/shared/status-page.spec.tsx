@@ -70,6 +70,12 @@ describe("NotFoundView & ErrorPageView", () => {
     expect(
       screen.getByRole("link", { name: /Bantuan Resmi/i }).getAttribute("href"),
     ).toBe("/bantuan");
+    const mascot = document.querySelector("img");
+    expect(mascot?.getAttribute("src")).toBe(
+      "/illustrations/pulih-mascot-404.svg",
+    );
+    expect(mascot?.getAttribute("alt")).toBe("");
+    expect(mascot?.getAttribute("aria-hidden")).toBe("true");
     expect(document.body.textContent).not.toMatch(/\b(404|500|502|503|302)\b/);
   });
 
@@ -117,6 +123,12 @@ describe("NotFoundView & ErrorPageView", () => {
     expect(
       screen.getByRole("link", { name: /Butuh Jeda/i }).getAttribute("href"),
     ).toBe("/jeda");
+    const mascot = document.querySelector("img");
+    expect(mascot?.getAttribute("src")).toBe(
+      "/illustrations/pulih-mascot-error.svg",
+    );
+    expect(mascot?.getAttribute("alt")).toBe("");
+    expect(mascot?.getAttribute("aria-hidden")).toBe("true");
   });
 
   it("renders NETWORK_UNAVAILABLE full-page without sentinel requestId and without fake offline label", () => {
