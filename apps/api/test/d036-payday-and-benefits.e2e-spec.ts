@@ -758,6 +758,17 @@ describe('D-036 Payday Checklist + hide_streak + user_skills (e2e)', () => {
     await request(app.getHttpServer() as App)
       .put('/api/v1/finance/payday')
       .set('Authorization', 'Bearer token-user-a')
+      .set('Idempotency-Key', 'aaaaaaaa-5555-4555-8555-555555555555')
+      .send({
+        paydayDay: 0,
+        reminderOptIn: false,
+        items: [{ label: 'Kebutuhan pokok', targetIdr: '100000' }],
+      })
+      .expect(400);
+
+    await request(app.getHttpServer() as App)
+      .put('/api/v1/finance/payday')
+      .set('Authorization', 'Bearer token-user-a')
       .set('Idempotency-Key', 'aaaaaaaa-6666-4666-8666-666666666666')
       .send({
         paydayDay: 32,
@@ -774,6 +785,28 @@ describe('D-036 Payday Checklist + hide_streak + user_skills (e2e)', () => {
         paydayDay: 25,
         reminderOptIn: false,
         items: [{ label: 'Kebutuhan pokok', targetIdr: '-50000' }],
+      })
+      .expect(400);
+
+    await request(app.getHttpServer() as App)
+      .put('/api/v1/finance/payday')
+      .set('Authorization', 'Bearer token-user-a')
+      .set('Idempotency-Key', 'aaaaaaaa-8888-4888-8888-888888888888')
+      .send({
+        paydayDay: 25,
+        reminderOptIn: false,
+        items: [{ label: 'Kebutuhan pokok', targetIdr: '0' }],
+      })
+      .expect(400);
+
+    await request(app.getHttpServer() as App)
+      .put('/api/v1/finance/payday')
+      .set('Authorization', 'Bearer token-user-a')
+      .set('Idempotency-Key', 'aaaaaaaa-9999-4999-8999-999999999999')
+      .send({
+        paydayDay: 25,
+        reminderOptIn: false,
+        items: [{ label: 'Kebutuhan pokok', targetIdr: 'abc' }],
       })
       .expect(400);
   });
