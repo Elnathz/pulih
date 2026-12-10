@@ -56,9 +56,9 @@ export function KeuanganWorkspace() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
           Keuangan · Buku Catatan Privat
-        </h2>
+        </h1>
         <p className="max-w-2xl text-sm text-muted-foreground">
           Catat pemasukan dan pengeluaranmu sendiri, pantau sisa pokok utang,
           dan atur tujuan dana. Ini buku catatan manual, bukan saldo bank atau

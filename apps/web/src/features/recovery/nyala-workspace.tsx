@@ -257,9 +257,9 @@ export function NyalaWorkspace() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
           Nyala · Check-in Harian
-        </h2>
+        </h1>
         <p className="max-w-2xl text-sm text-muted-foreground">
           Pantau rutinitas check-in, pemicu harian, dan pencapaian kumulatifmu
           berdasarkan laporan pribadi tanpa hukuman saat kekambuhan.

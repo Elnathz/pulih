@@ -84,7 +84,6 @@ export function SessionControls({
         {pseudonym ?? "Sesi aktif"}
       </p>
       <Button
-        size="sm"
         variant="outline"
         className="w-full"
         disabled={signingOut}

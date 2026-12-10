@@ -21,7 +21,12 @@ export async function generateMetadata({
 }: ArticlePageProps): Promise<Metadata> {
   const { slug } = await params;
   const article = await getArticle(slug).catch(() => null);
-  if (!article) return { title: "Artikel tidak ditemukan — Pulih" };
+  if (!article) {
+    return {
+      title: "Artikel tidak ditemukan — Pulih",
+      robots: { index: false, follow: false },
+    };
+  }
   return {
     title: `${article.title} — Pulih`,
     description: article.summary,
