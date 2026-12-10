@@ -65,53 +65,72 @@ test.describe("Ruang Cerita & Recovery Circles (F07)", () => {
     const initiallyJoined = await firstCircleCard
       .getByRole("button", { name: "Keluar" })
       .isVisible();
+    let membershipMutated = false;
 
-    if (initiallyJoined) {
-      await firstCircleCard.getByRole("button", { name: "Keluar" }).click();
+    try {
+      if (initiallyJoined) {
+        const leaveResponsePromise = page.waitForResponse(
+          (res) =>
+            res.request().method() === "DELETE" &&
+            /\/api\/v1\/community\/circles\/[^/]+\/join$/.test(res.url()),
+        );
+        await firstCircleCard.getByRole("button", { name: "Keluar" }).click();
+        const leaveResponse = await leaveResponsePromise;
+        expect(leaveResponse.ok()).toBe(true);
+        membershipMutated = true;
+        await expect(
+          firstCircleCard.getByRole("button", { name: "Gabung lingkaran" }),
+        ).toBeVisible();
+        // Re-open the thread after leaving because leaving clears the selection.
+        await firstCircleCard.getByRole("button", { name: "Buka thread" }).click();
+      }
+
       await expect(
-        firstCircleCard.getByRole("button", { name: "Gabung lingkaran" }),
+        lingkarPanel.getByText(/Gabung lingkaran dulu untuk ikut menulis/i),
       ).toBeVisible();
-      // Re-open the thread after leaving because leaving clears the selection.
-      await firstCircleCard.getByRole("button", { name: "Buka thread" }).click();
-    }
+      await expect(
+        lingkarPanel.getByRole("button", { name: "Kirim untuk ditinjau" }),
+      ).toHaveCount(0);
 
-    await expect(
-      lingkarPanel.getByText(/Gabung lingkaran dulu untuk ikut menulis/i),
-    ).toBeVisible();
-    await expect(
-      lingkarPanel.getByRole("button", { name: "Kirim untuk ditinjau" }),
-    ).toHaveCount(0);
-
-    // Join the circle and confirm composer unlocks inside the thread.
-    const joinResponsePromise = page.waitForResponse(
-      (res) =>
-        res.request().method() === "POST" &&
-        /\/api\/v1\/community\/circles\/[^/]+\/join$/.test(res.url()),
-    );
-    await firstCircleCard
-      .getByRole("button", { name: "Gabung lingkaran" })
-      .click();
-    const joinResponse = await joinResponsePromise;
-    expect(joinResponse.ok()).toBe(true);
-
-    await expect(firstCircleCard.getByText("Diikuti")).toBeVisible();
-    await expect(
-      lingkarPanel.getByRole("button", { name: "Kirim untuk ditinjau" }),
-    ).toBeVisible();
-
-    // Restore original membership state so staging data stays clean.
-    if (!initiallyJoined) {
-      const leaveResponsePromise = page.waitForResponse(
+      // Join the circle and confirm composer unlocks inside the thread.
+      const joinResponsePromise = page.waitForResponse(
         (res) =>
-          res.request().method() === "DELETE" &&
+          res.request().method() === "POST" &&
           /\/api\/v1\/community\/circles\/[^/]+\/join$/.test(res.url()),
       );
-      await firstCircleCard.getByRole("button", { name: "Keluar" }).click();
-      const leaveResponse = await leaveResponsePromise;
-      expect(leaveResponse.ok()).toBe(true);
+      await firstCircleCard
+        .getByRole("button", { name: "Gabung lingkaran" })
+        .click();
+      const joinResponse = await joinResponsePromise;
+      expect(joinResponse.ok()).toBe(true);
+      membershipMutated = !initiallyJoined;
+
+      await expect(firstCircleCard.getByText("Diikuti")).toBeVisible();
       await expect(
-        firstCircleCard.getByRole("button", { name: "Gabung lingkaran" }),
+        lingkarPanel.getByRole("button", { name: "Kirim untuk ditinjau" }),
       ).toBeVisible();
+    } finally {
+      // Restore original membership state even if an earlier assertion fails,
+      // because the synthetic staging account is shared across runs.
+      if (membershipMutated && !page.isClosed()) {
+        const targetLabel = initiallyJoined ? "Gabung lingkaran" : "Keluar";
+        const expectedMethod = initiallyJoined ? "POST" : "DELETE";
+        const restoreBtn = firstCircleCard.getByRole("button", {
+          name: targetLabel,
+        });
+        if (await restoreBtn.isVisible().catch(() => false)) {
+          const restoreDone = page
+            .waitForResponse(
+              (res) =>
+                res.request().method() === expectedMethod &&
+                /\/api\/v1\/community\/circles\/[^/]+\/join$/.test(res.url()),
+              { timeout: 10_000 },
+            )
+            .catch(() => null);
+          await restoreBtn.click().catch(() => undefined);
+          await restoreDone;
+        }
+      }
     }
   });
 
