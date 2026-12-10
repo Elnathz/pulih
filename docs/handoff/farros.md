@@ -3,7 +3,29 @@
 Pemilik: Farros (Project Lead dan Backend Engineer). Branch kerja: `dev-eln`.
 Hanya Farros dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: 10 Des 2026.
+Terakhir diperbarui: 10 Des 2026 (Sore - Monotonic Read Receipt).
+
+## Pembaruan 10 Des 2026 (Sore): Monotonic Read Receipt Backend F13 (Issue #107)
+
+- Perbaikan konsistensi read receipt pada `MessagingService` (`apps/api/src/modules/messaging/messaging.service.ts`) dan helper urutan kronologis (`apps/api/src/modules/messaging/messaging-rules.ts`):
+  - Menambahkan `isMessagePositionAfter(candidate, anchor)` yang membandingkan posisi `(createdAt, id)` secara deterministik (tie-breaker UUID untuk milidetik identik), selaras dengan ordering timeline pesan dan `countUnread`.
+  - `markRead` sekarang berjalan di dalam `$transaction`, mengunci baris `pulih_private.conversation_members` memakai `SELECT ... FOR UPDATE`, memastikan target pesan berada di conversation yang sama dan `removedAt IS NULL`, lalu memajukan `last_read_message_id` hanya bila target lebih baru (atau anchor lama null/terhapus).
+  - `sendMessage` memakai helper `advanceMemberReadAnchor` (`FOR UPDATE`) yang sama saat memperbarui `last_read_message_id` pengirim, mencegah race condition antara tab `sendMessage` vs `markRead`.
+  - Event Socket.IO `message:read` hanya dipancarkan bila anchor benar-benar maju (`advanced === true`); permintaan stale atau berulang bersifat idempoten dan mengembalikan `lastReadMessageId` aktual dari DB.
+- Verifikasi & bukti tes:
+  - Unit `messaging-rules.spec.ts` (5/5), E2E REST `messaging.e2e-spec.ts` (1/1) & Socket `messaging-socket.e2e-spec.ts` (7/7), serta integration test konkurensi PostgreSQL nyata `test/messaging.concurrency.integration.spec.ts` (`MESSAGING_CONCURRENCY_TEST=1` pada `pulih-development`, 10 skenario regresi + barrier 2 sesi `pg_backend_pid()`, fixture dibersihkan di `finally`) lulus penuh.
+
+## Pembaruan 10 Des 2026 (Sore): Unblock Staging QA F13 Messaging (Issue #107)
+
+- PR #119 (`3196915`, `WBS 5.4` Socket.IO + transactional outbox) dan PR #120 (`3f3dcfe`, UI F13 REST-first) sudah merged ke `develop` dan terdeploy di staging (`API`: `3196915a1528ab3c21e36bcf2445c85532b777cb`, `Web`: `85abe3fe443fcb1617929d5ec0a377b73031b32d`, terverifikasi menunjuk `pulih-development` `lbxwayciquyjskufsyjv`).
+- Fixture Karya Mode Sandbox Terlabel untuk membuka blocker smoke testing F13 Iqbal disiapkan lewat endpoint resmi staging API (`https://api-dev.mulaipulih.my.id/api/v1`) tanpa perubahan source code dan tanpa menyentuh `pulih-production`:
+  - Mitra: `Mitra Sandbox UAT` (`57bf2182-095a-41c5-8c02-ddc3cbaf2ee4`, `uat_partner`).
+  - Job: `e09a6bca-c841-4646-b527-e41edfb70251` (`[QA F13] Ringkas Panduan Literasi Keuangan Rumah Tangga (Sandbox)`, `OPEN`, `SANDBOX_FUNDED`, `demoOnly: true`, kuota `3`, tersisa `2`, tenggat `2026-12-17T16:59:00.000Z`, disetujui `uat_admin1`).
+  - Assignment: `4ce1758f-bd90-4ca2-9f68-1f834e090b46` (`ASSIGNED`, pekerja `e2e_wbs62`, URL `https://dev.mulaipulih.my.id/karya/saya/4ce1758f-bd90-4ca2-9f68-1f834e090b46`).
+  - Conversation: `3da28390-0874-4632-a25f-dbccb5410aa9` (`OPEN`, `canWrite: true`, `2` anggota: `e2e_wbs62` & `uat_partner`).
+- Verifikasi staging lulus: akses `/karya/assignments` + detail untuk `USER` & `PARTNER`, idempotensi `POST /conversations/for-assignment/:id`, komunikasi sintetis dua arah + replay `clientMessageId` + `POST /read` (`unreadCount=0`), verifikasi DB (`all_encrypted_v1=true`, `outbox_published=2/2`, `notif_neutral=true`, `6/6` audit log bebas plaintext), isolasi `404` penuh untuk partner lain (`e2e_karya`, setelah consent privasi `2026-12-07-v2` diperbarui lewat `POST /me/consents`) dan user asing (`uat_user2`), `POST /conversations` `404`, serta rerun idempoten tanpa duplikasi.
+- Handoff lengkap ke `@norelac` dan `@Jo9looo` sudah dikirim di Issue #107: `https://github.com/Elnathz/pulih/issues/107#issuecomment-7579035654`.
+- Langkah berikutnya: pastikan Iqbal & Satria memegang kredensial `uat_partner` lewat kanal privat tim, biarkan fixture aktif sampai smoke QA F13 + QA visual selesai, lalu tutup job lewat `POST /api/v1/partner/jobs/e09a6bca-c841-4646-b527-e41edfb70251/close` (`PARTNER_CLOSED`). Perbaikan monotonic read receipt backend tetap dikerjakan terpisah di `dev-eln`.
 
 ## Pembaruan 10 Des 2026 (Siang): F13 Messaging Realtime Socket.IO (WBS 5.4, D-039)
 

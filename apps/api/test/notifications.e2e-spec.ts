@@ -182,6 +182,18 @@ function makeInMemoryNotificationsPrisma() {
       update: vi.fn(async () => ({})),
     },
     conversationMember: {
+      findUnique: vi.fn(
+        async ({
+          where,
+        }: {
+          where: {
+            conversationId_userId: { conversationId: string; userId: string };
+          };
+        }) => {
+          const { conversationId, userId } = where.conversationId_userId;
+          return members.get(`${conversationId}:${userId}`) ?? null;
+        },
+      ),
       update: vi.fn(async () => ({})),
     },
     message: {

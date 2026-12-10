@@ -5,6 +5,7 @@ import {
   deriveAppointmentConversationStatus,
   deriveAssignmentConversationStatus,
   encryptMessageBody,
+  isMessagePositionAfter,
   sanitizeMessageText,
 } from './messaging-rules.js';
 
@@ -58,5 +59,43 @@ describe('messaging-rules (F13 D-038)', () => {
     expect(() =>
       decryptMessageBody(cipher, otherConversationId, messageId),
     ).toThrow();
+  });
+
+  it('orders message positions deterministically by (createdAt, id)', () => {
+    const earlier = new Date('2026-12-10T01:00:00.000Z');
+    const later = new Date('2026-12-10T02:00:00.000Z');
+    const idLow = '10000000-0000-4000-8000-000000000001';
+    const idHigh = '90000000-0000-4000-8000-000000000009';
+
+    expect(
+      isMessagePositionAfter(
+        { id: idLow, createdAt: later },
+        { id: idHigh, createdAt: earlier },
+      ),
+    ).toBe(true);
+    expect(
+      isMessagePositionAfter(
+        { id: idHigh, createdAt: earlier },
+        { id: idLow, createdAt: later },
+      ),
+    ).toBe(false);
+    expect(
+      isMessagePositionAfter(
+        { id: idHigh, createdAt: earlier },
+        { id: idLow, createdAt: earlier },
+      ),
+    ).toBe(true);
+    expect(
+      isMessagePositionAfter(
+        { id: idLow, createdAt: earlier },
+        { id: idHigh, createdAt: earlier },
+      ),
+    ).toBe(false);
+    expect(
+      isMessagePositionAfter(
+        { id: idLow, createdAt: earlier },
+        { id: idLow, createdAt: earlier },
+      ),
+    ).toBe(false);
   });
 });
