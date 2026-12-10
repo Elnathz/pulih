@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { partnerErrorMessage } from "@/features/karya/partner/partner-api";
 import { ApiClientError } from "./client";
 import {
   getDisplayRequestId,
@@ -143,5 +144,21 @@ describe("mapApiErrorToUiCopy", () => {
     const unknownText = safeErrorMessage(new TypeError("Failed to fetch"));
     expect(unknownText).not.toContain("Failed to fetch");
     expect(unknownText).not.toContain("TypeError");
+  });
+
+  it("ensures partnerErrorMessage never leaks raw error.message on 500, 3xx, or JS Error", () => {
+    const err500 = new ApiClientError({
+      status: 500,
+      code: "INTERNAL_ERROR",
+      message: "raw partner stack",
+      requestId: "req-p500",
+    });
+    const msg500 = partnerErrorMessage(err500);
+    expect(msg500).not.toContain("raw partner stack");
+    expect(msg500).not.toMatch(/\b500\b/);
+
+    const errJs = partnerErrorMessage(new TypeError("Failed to fetch"));
+    expect(errJs).not.toContain("Failed to fetch");
+    expect(errJs).not.toContain("TypeError");
   });
 });

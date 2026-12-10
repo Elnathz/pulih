@@ -315,7 +315,7 @@ export function ErrorPageView({
     mapped?.description ??
     (context === "public"
       ? "Terjadi kendala saat menyiapkan tampilan halaman. Coba muat ulang halaman, atau kembali ke beranda."
-      : "Terjadi kendala saat menyiapkan tampilan halaman. Coba muat ulang halaman, atau kembali ke beranda ruang kerjamu.");
+      : "Terjadi kendala saat menyiapkan tampilan halaman. Coba muat ulang halaman, atau kembali ke beranda ruang kerja Anda.");
 
   const showJeda = context !== "admin";
   const jedaLabel = mapped?.showJedaShortcut ? "Buka Jeda" : "Butuh Jeda";
