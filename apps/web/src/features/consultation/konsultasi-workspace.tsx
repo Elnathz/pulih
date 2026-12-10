@@ -476,6 +476,10 @@ export function KonsultasiWorkspace() {
 
   function handleBook(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!hasUserRole) {
+      setClientError("Pengajuan janji temu hanya tersedia untuk akun pengguna.");
+      return;
+    }
     if (!selectedSlotId) {
       setClientError("Pilih salah satu slot jadwal terlebih dahulu.");
       return;
@@ -650,7 +654,11 @@ export function KonsultasiWorkspace() {
                           setClientError(null);
                         }}
                       >
-                        {selected ? "Tutup jadwal" : "Lihat & pilih slot"}
+                        {selected
+                          ? "Tutup jadwal"
+                          : hasUserRole
+                            ? "Lihat & pilih slot"
+                            : "Lihat jadwal"}
                       </Button>
                     </div>
                   </article>
@@ -660,7 +668,24 @@ export function KonsultasiWorkspace() {
           </ul>
         )}
 
-        {selectedProf ? (
+        {!hasUserRole ? (
+          <div
+            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted p-4 text-sm text-muted-foreground"
+            role="status"
+          >
+            <p>
+              Akunmu tidak memiliki peran pengguna untuk mengajukan janji temu
+              baru. Kamu tetap dapat melihat rujukan resmi dan direktori di atas.
+            </p>
+            {canManageWorkspace ? (
+              <Button asChild variant="outline" className="min-h-11 shrink-0">
+                <Link href="/professional">Buka Workspace Profesional</Link>
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+
+        {selectedProf && hasUserRole ? (
           <form
             className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:p-5"
             onSubmit={handleBook}
@@ -724,6 +749,21 @@ export function KonsultasiWorkspace() {
                 : "Ajukan janji temu"}
             </Button>
           </form>
+        ) : selectedProf ? (
+          <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-base font-semibold text-foreground">
+                Jadwal tersedia — {selectedProf.displayName}
+              </h3>
+              <Badge variant="outline">Mode Sandbox</Badge>
+            </div>
+            <SlotPicker
+              userId={userId}
+              professionalId={selectedProf.id}
+              selectedSlotId={null}
+              onSelectSlot={() => undefined}
+            />
+          </div>
         ) : null}
       </section>
 

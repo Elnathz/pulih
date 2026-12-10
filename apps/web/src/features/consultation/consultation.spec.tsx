@@ -313,6 +313,131 @@ describe("KonsultasiWorkspace", () => {
     expect(workspaceLink.getAttribute("href")).toBe("/professional");
   });
 
+  it("hides booking form and never sends POST /appointments for PROFESSIONAL-only or ADMIN-only accounts", async () => {
+    for (const roles of [["PROFESSIONAL"], ["ADMIN"]]) {
+      cleanup();
+      mockSession = {
+        ...mockSession,
+        userId: `auth-uid-${roles[0]}`,
+        profile: {
+          id: roles[0] === "ADMIN" ? ADMIN_PROFILE_ID : PROF_PROFILE_ID,
+          displayName: `Akun ${roles[0]}`,
+          roles,
+        },
+      };
+
+      const postCalls: string[] = [];
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+          const url = String(input);
+          const method = init?.method ?? "GET";
+          if (method === "POST") {
+            postCalls.push(url);
+            return jsonResponse({ error: { code: "FORBIDDEN" } }, 403);
+          }
+          if (url.endsWith("/professionals")) {
+            return jsonResponse({ data: [PROF_A] });
+          }
+          if (url.includes(`/professionals/${PROF_A.id}/slots`)) {
+            return jsonResponse({ data: [SLOT_1] });
+          }
+          if (url.endsWith("/appointments")) {
+            return jsonResponse({ data: [] });
+          }
+          throw new Error(`Unexpected request: ${method} ${url}`);
+        }),
+      );
+
+      renderWithQueryClient(<KonsultasiWorkspace />);
+
+      await screen.findByRole("heading", {
+        name: /Direktori Pendamping \(Mode Sandbox\)/i,
+      });
+      const wsLink = screen.getByRole("link", {
+        name: /Buka Workspace Profesional/i,
+      });
+      expect(wsLink.getAttribute("href")).toBe("/professional");
+
+      fireEvent.click(
+        await screen.findByRole("button", { name: /^Lihat jadwal$/i }),
+      );
+      await screen.findByRole("button", {
+        name: /Sesi perkenalan \(simulasi\)/i,
+      });
+
+      expect(
+        screen.queryByRole("button", { name: /Ajukan janji temu/i }),
+      ).toBeNull();
+      expect(postCalls).toHaveLength(0);
+    }
+  });
+
+  it("allows multi-role USER+ADMIN account to submit booking with Idempotency-Key", async () => {
+    mockSession = {
+      ...mockSession,
+      userId: "auth-uid-user-admin",
+      profile: {
+        id: ADMIN_PROFILE_ID,
+        displayName: "Admin dengan peran User",
+        roles: ["USER", "ADMIN"],
+      },
+    };
+
+    const postRequests: Array<{
+      idempotencyKey: string | null;
+      body: Record<string, unknown>;
+    }> = [];
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        const method = init?.method ?? "GET";
+        const headers = new Headers(init?.headers);
+        if (url.endsWith("/professionals") && method === "GET") {
+          return jsonResponse({ data: [PROF_A] });
+        }
+        if (
+          url.includes(`/professionals/${PROF_A.id}/slots`) &&
+          method === "GET"
+        ) {
+          return jsonResponse({ data: [SLOT_1] });
+        }
+        if (url.endsWith("/appointments") && method === "GET") {
+          return jsonResponse({ data: [] });
+        }
+        if (url.endsWith("/appointments") && method === "POST") {
+          postRequests.push({
+            idempotencyKey: headers.get("Idempotency-Key"),
+            body: JSON.parse(String(init?.body)) as Record<string, unknown>,
+          });
+          return jsonResponse(
+            { data: makeAppointment({ userId: ADMIN_PROFILE_ID }) },
+            201,
+          );
+        }
+        throw new Error(`Unexpected request: ${method} ${url}`);
+      }),
+    );
+
+    renderWithQueryClient(<KonsultasiWorkspace />);
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Lihat & pilih slot/i }),
+    );
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: /Sesi perkenalan \(simulasi\)/i,
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Ajukan janji temu/i }));
+
+    await waitFor(() => expect(postRequests).toHaveLength(1));
+    expect(postRequests[0].idempotencyKey).toBeTruthy();
+    expect(postRequests[0].body).toEqual({ slotId: SLOT_1.id });
+  });
+
   it("shows /bantuan guidance on 409 slot conflict and handles reschedule + cancel with Idempotency-Key", async () => {
     const requests: Array<{
       url: string;
