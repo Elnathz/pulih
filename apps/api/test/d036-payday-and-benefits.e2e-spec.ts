@@ -753,5 +753,61 @@ describe('D-036 Payday Checklist + hide_streak + user_skills (e2e)', () => {
       .expect(200);
     expect(unchecked.body.data.completedCount).toBe(0);
     expect(unchecked.body.data.completedTargetIdr).toBe('0');
+
+    // Reject invalid paydayDay (0, 32) and negative/zero/non-integer IDR via HTTP DTO ValidationPipe (400)
+    await request(app.getHttpServer() as App)
+      .put('/api/v1/finance/payday')
+      .set('Authorization', 'Bearer token-user-a')
+      .set('Idempotency-Key', 'aaaaaaaa-5555-4555-8555-555555555555')
+      .send({
+        paydayDay: 0,
+        reminderOptIn: false,
+        items: [{ label: 'Kebutuhan pokok', targetIdr: '100000' }],
+      })
+      .expect(400);
+
+    await request(app.getHttpServer() as App)
+      .put('/api/v1/finance/payday')
+      .set('Authorization', 'Bearer token-user-a')
+      .set('Idempotency-Key', 'aaaaaaaa-6666-4666-8666-666666666666')
+      .send({
+        paydayDay: 32,
+        reminderOptIn: false,
+        items: [{ label: 'Kebutuhan pokok', targetIdr: '100000' }],
+      })
+      .expect(400);
+
+    await request(app.getHttpServer() as App)
+      .put('/api/v1/finance/payday')
+      .set('Authorization', 'Bearer token-user-a')
+      .set('Idempotency-Key', 'aaaaaaaa-7777-4777-8777-777777777777')
+      .send({
+        paydayDay: 25,
+        reminderOptIn: false,
+        items: [{ label: 'Kebutuhan pokok', targetIdr: '-50000' }],
+      })
+      .expect(400);
+
+    await request(app.getHttpServer() as App)
+      .put('/api/v1/finance/payday')
+      .set('Authorization', 'Bearer token-user-a')
+      .set('Idempotency-Key', 'aaaaaaaa-8888-4888-8888-888888888888')
+      .send({
+        paydayDay: 25,
+        reminderOptIn: false,
+        items: [{ label: 'Kebutuhan pokok', targetIdr: '0' }],
+      })
+      .expect(400);
+
+    await request(app.getHttpServer() as App)
+      .put('/api/v1/finance/payday')
+      .set('Authorization', 'Bearer token-user-a')
+      .set('Idempotency-Key', 'aaaaaaaa-9999-4999-8999-999999999999')
+      .send({
+        paydayDay: 25,
+        reminderOptIn: false,
+        items: [{ label: 'Kebutuhan pokok', targetIdr: 'abc' }],
+      })
+      .expect(400);
   });
 });
