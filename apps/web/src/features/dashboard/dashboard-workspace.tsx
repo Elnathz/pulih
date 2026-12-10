@@ -234,9 +234,9 @@ export function DashboardWorkspace() {
                 : `Diperbarui ${formatDateId(data.asOfDate)}`}
             </Badge>
           </div>
-          <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
             Ringkasan Pemulihan
-          </h2>
+          </h1>
           <p className="max-w-2xl text-sm text-muted-foreground">
             Pantau streak check-in Nyala, pola pemicu, aktivitas Jeda, dan
             langkah harian terurut dari data akunmu.

@@ -70,7 +70,9 @@ describe("SessionControls", () => {
     renderWithQueryClient(<SessionControls pseudonym={null} signedIn />);
     expect(screen.queryByText("Belum ada sesi aktif.")).toBeNull();
     expect(screen.getByText("Sesi aktif")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Keluar" })).toBeTruthy();
+    const logoutBtn = screen.getByRole("button", { name: "Keluar" });
+    expect(logoutBtn).toBeTruthy();
+    expect(logoutBtn.className).toContain("min-h-11");
   });
 
   it("shows loading copy while initial session status is resolving", () => {

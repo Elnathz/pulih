@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 
 export type StatusPageContext =
   | "public"
+  | "article"
   | "user"
   | "admin"
   | "partner"
@@ -41,6 +42,18 @@ const NOT_FOUND_COPY: Record<StatusPageContext, NotFoundCopy> = {
     secondary: { label: "Butuh Jeda", href: "/jeda" },
     extraLinks: [
       { label: "Kenali Judol", href: "/edukasi" },
+      { label: "Bantuan Resmi", href: "/bantuan" },
+    ],
+  },
+  article: {
+    eyebrow: "Artikel tidak ditemukan",
+    title: "Artikel tidak tersedia",
+    description:
+      "Artikel ini belum terbit, sudah diarsipkan, atau alamatnya salah.",
+    primary: { label: "Lihat semua artikel", href: "/edukasi" },
+    secondary: { label: "Butuh Jeda", href: "/jeda" },
+    extraLinks: [
+      { label: "Kembali ke Beranda", href: "/" },
       { label: "Bantuan Resmi", href: "/bantuan" },
     ],
   },
@@ -79,6 +92,7 @@ const NOT_FOUND_COPY: Record<StatusPageContext, NotFoundCopy> = {
 };
 
 function homeTargetForContext(context: StatusPageContext): ActionTarget {
+  if (context === "article") return { label: "Lihat semua artikel", href: "/edukasi" };
   if (context === "user") return { label: "Kembali ke Dashboard", href: "/dashboard" };
   if (context === "admin") return { label: "Kembali ke Panel Admin", href: "/admin" };
   if (context === "partner") return { label: "Kembali ke Workspace Mitra", href: "/partner" };
@@ -124,7 +138,7 @@ function StatusMascot({
       aria-hidden="true"
       className={cn(
         "h-auto shrink-0 select-none",
-        context === "public"
+        context === "public" || context === "article"
           ? "w-52 sm:w-64 lg:w-[360px] xl:w-[400px]"
           : "w-48 sm:w-56 lg:w-[290px] xl:w-[320px]",
       )}
@@ -168,7 +182,9 @@ function StatusPageFrame({
     <div
       className={cn(
         "mx-auto flex w-full flex-col justify-center px-5 py-8 sm:px-8 sm:py-12 lg:px-12 lg:py-16",
-        context === "public" ? "max-w-5xl" : "max-w-4xl",
+        context === "public" || context === "article"
+          ? "max-w-5xl"
+          : "max-w-4xl",
       )}
     >
       <section

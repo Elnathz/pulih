@@ -65,7 +65,7 @@ describe("/check-in protected route", () => {
     renderWithQueryClient(<CheckInPage />);
     expect(
       await screen.findByRole("heading", {
-        level: 2,
+        level: 1,
         name: /Nyala · Check-in Harian/i,
       }),
     ).toBeTruthy();

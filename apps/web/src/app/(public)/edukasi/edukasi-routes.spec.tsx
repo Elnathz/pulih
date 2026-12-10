@@ -2,7 +2,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { notFound } from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PublicArticle, PublicArticleSummary } from "@/lib/api/education";
-import ArticlePage from "./[slug]/page";
+import ArticleNotFound from "./[slug]/not-found";
+import ArticlePage, { generateMetadata } from "./[slug]/page";
 import EdukasiPage from "./page";
 
 vi.mock("@/lib/api/education", () => ({
@@ -159,5 +160,27 @@ describe("/edukasi/[slug] detail route", () => {
       ArticlePage({ params: Promise.resolve({ slug: "tidak-ada" }) }),
     ).rejects.toBe(sentinel);
     expect(notFound).toHaveBeenCalled();
+
+    const meta = await generateMetadata({
+      params: Promise.resolve({ slug: "tidak-ada" }),
+    });
+    expect(meta.robots).toEqual({ index: false, follow: false });
+  });
+
+  it("renders ArticleNotFound with focused h1, Jeda/edukasi navigation, and zero raw HTTP codes", () => {
+    render(<ArticleNotFound />);
+
+    const heading = screen.getByRole("heading", {
+      level: 1,
+      name: "Artikel tidak tersedia",
+    });
+    expect(document.activeElement).toBe(heading);
+    expect(
+      screen.getByRole("link", { name: /Lihat semua artikel/i }).getAttribute("href"),
+    ).toBe("/edukasi");
+    expect(
+      screen.getByRole("link", { name: /Butuh Jeda/i }).getAttribute("href"),
+    ).toBe("/jeda");
+    expect(document.body.textContent).not.toMatch(/\b(404|500|502|503|302)\b/);
   });
 });

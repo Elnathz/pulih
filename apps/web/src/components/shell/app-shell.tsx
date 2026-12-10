@@ -194,9 +194,9 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
               <span className="text-muted-foreground md:hidden" aria-hidden="true">
                 /
               </span>
-              <h1 className="truncate text-sm font-semibold sm:text-base">
+              <span className="truncate text-sm font-semibold sm:text-base">
                 {workspaceTitle}
-              </h1>
+              </span>
               <Badge variant="outline" className="hidden sm:inline-flex">
                 {roleLabel}
               </Badge>

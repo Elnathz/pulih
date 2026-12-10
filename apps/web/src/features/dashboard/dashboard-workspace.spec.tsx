@@ -192,7 +192,7 @@ describe("DashboardWorkspace", () => {
 
     expect(
       await screen.findByRole("heading", {
-        level: 2,
+        level: 1,
         name: "Ringkasan Pemulihan",
       }),
     ).toBeTruthy();
