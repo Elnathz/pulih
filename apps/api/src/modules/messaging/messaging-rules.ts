@@ -138,6 +138,27 @@ export function sanitizeMessageText(raw: string): string {
   return cleaned;
 }
 
+export interface MessagePosition {
+  id: string;
+  createdAt: Date;
+}
+
+/**
+ * Canonical conversation timeline order matches PostgreSQL
+ * `(created_at ASC, id ASC)` so same-millisecond messages break ties deterministically.
+ */
+export function isMessagePositionAfter(
+  candidate: MessagePosition,
+  anchor: MessagePosition,
+): boolean {
+  const candidateMs = candidate.createdAt.getTime();
+  const anchorMs = anchor.createdAt.getTime();
+  if (candidateMs !== anchorMs) {
+    return candidateMs > anchorMs;
+  }
+  return candidate.id.toLowerCase() > anchor.id.toLowerCase();
+}
+
 export function encodeMessageCursor(createdAt: Date, id: string): string {
   return Buffer.from(
     JSON.stringify({ c: createdAt.toISOString(), i: id }),

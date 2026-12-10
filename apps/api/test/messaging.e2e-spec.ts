@@ -629,6 +629,28 @@ describe('F13 Messaging REST-first E2E (D-038)', () => {
         .expect(201);
     }
 
+    const latestId = store.messages[store.messages.length - 1]?.id as string;
+    const forwardRead = await http
+      .post(`/api/v1/conversations/${convId}/read`)
+      .set('Authorization', 'Bearer partner')
+      .send({ lastReadMessageId: latestId })
+      .expect(200);
+    expect(forwardRead.body.data.lastReadMessageId).toBe(latestId);
+
+    // Stale read on firstMsgId must keep anchor at latestId and unreadCount at 0.
+    const staleRead = await http
+      .post(`/api/v1/conversations/${convId}/read`)
+      .set('Authorization', 'Bearer partner')
+      .send({ lastReadMessageId: firstMsgId })
+      .expect(200);
+    expect(staleRead.body.data.lastReadMessageId).toBe(latestId);
+
+    const partnerAfterStale = await http
+      .get('/api/v1/conversations')
+      .set('Authorization', 'Bearer partner')
+      .expect(200);
+    expect(partnerAfterStale.body.data[0].unreadCount).toBe(0);
+
     const rateLimited = await http
       .post(`/api/v1/conversations/${convId}/messages`)
       .set('Authorization', 'Bearer worker')

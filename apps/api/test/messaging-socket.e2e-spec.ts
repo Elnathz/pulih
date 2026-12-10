@@ -133,7 +133,7 @@ function makeInMemoryMessagingPrisma() {
               m.conversationId === where.conversationId &&
               m.removedAt === null,
           );
-          return row ? { id: row.id } : null;
+          return row ? { id: row.id, createdAt: row.createdAt } : null;
         },
       ),
       count: vi.fn(
@@ -581,6 +581,15 @@ describe('F13 Messaging socket E2E (TDD 5.5, D-039)', () => {
     expect(event.userId).toBe(PARTNER_ID);
     expect(event.lastReadMessageId).toBe(firstMessageId);
     expect(Number.isNaN(Date.parse(event.readAt))).toBe(false);
+
+    // Repeating markRead on an already-read message must stay idempotent and not emit again.
+    const dupRes = await http
+      .post(`/api/v1/conversations/${CONVERSATION_ID}/read`)
+      .set('Authorization', 'Bearer partner')
+      .send({ lastReadMessageId: messageId })
+      .expect(200);
+    expect(dupRes.body.data.lastReadMessageId).toBe(messageId);
+    expect(await eventWithin(worker, 'message:read')).toBe(false);
 
     await close(worker);
   });

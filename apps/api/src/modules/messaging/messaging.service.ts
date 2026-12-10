@@ -27,7 +27,9 @@ import {
   deriveAssignmentConversationStatus,
   encodeMessageCursor,
   encryptMessageBody,
+  isMessagePositionAfter,
   sanitizeMessageText,
+  type MessagePosition,
 } from './messaging-rules.js';
 import type {
   ConversationItemDto,
@@ -623,14 +625,9 @@ export class MessagingService {
           where: { id: conversationId },
           data: { updatedAt: now },
         });
-        await tx.conversationMember.update({
-          where: {
-            conversationId_userId: {
-              conversationId,
-              userId: actor.profileId,
-            },
-          },
-          data: { lastReadMessageId: messageId },
+        await this.advanceMemberReadAnchor(tx, conversationId, actor.profileId, {
+          id: created.id,
+          createdAt: created.createdAt,
         });
         await tx.auditLog.create({
           data: {
@@ -676,65 +673,140 @@ export class MessagingService {
     return result.dto;
   }
 
+  private async lockActiveMembership(
+    tx: Prisma.TransactionClient,
+    conversationId: string,
+    userId: string,
+  ): Promise<{ lastReadMessageId: string | null }> {
+    const rawExecutor = (
+      tx as unknown as {
+        $queryRaw?: <R = unknown>(
+          query: TemplateStringsArray,
+          ...values: unknown[]
+        ) => Promise<R>;
+      }
+    ).$queryRaw;
+    if (typeof rawExecutor === 'function') {
+      const rows = await tx.$queryRaw<
+        Array<{
+          last_read_message_id: string | null;
+          revoked_at: Date | null;
+        }>
+      >`
+        SELECT last_read_message_id, revoked_at
+        FROM pulih_private.conversation_members
+        WHERE conversation_id = ${conversationId}::uuid
+          AND user_id = ${userId}::uuid
+        FOR UPDATE
+      `;
+      const row = rows[0];
+      if (!row || row.revoked_at !== null) {
+        throw new NotFoundException();
+      }
+      return { lastReadMessageId: row.last_read_message_id };
+    }
+
+    const membership = await tx.conversationMember.findUnique({
+      where: {
+        conversationId_userId: { conversationId, userId },
+      },
+      select: { lastReadMessageId: true, revokedAt: true },
+    });
+    if (!membership || membership.revokedAt !== null) {
+      throw new NotFoundException();
+    }
+    return { lastReadMessageId: membership.lastReadMessageId };
+  }
+
+  private async advanceMemberReadAnchor(
+    tx: Prisma.TransactionClient,
+    conversationId: string,
+    userId: string,
+    target: MessagePosition,
+  ): Promise<{ effectiveMessageId: string; advanced: boolean }> {
+    const membership = await this.lockActiveMembership(tx, conversationId, userId);
+
+    if (membership.lastReadMessageId === target.id) {
+      return { effectiveMessageId: target.id, advanced: false };
+    }
+
+    if (membership.lastReadMessageId !== null) {
+      const currentAnchor = await tx.message.findFirst({
+        where: {
+          id: membership.lastReadMessageId,
+          conversationId,
+          removedAt: null,
+        },
+        select: { id: true, createdAt: true },
+      });
+      if (currentAnchor && !isMessagePositionAfter(target, currentAnchor)) {
+        return { effectiveMessageId: currentAnchor.id, advanced: false };
+      }
+    }
+
+    await tx.conversationMember.update({
+      where: {
+        conversationId_userId: { conversationId, userId },
+      },
+      data: { lastReadMessageId: target.id },
+    });
+
+    return { effectiveMessageId: target.id, advanced: true };
+  }
+
   async markRead(
     conversationId: string,
     input: MarkConversationReadDto,
     actor: MessagingActor,
   ): Promise<ReadReceiptDto> {
-    const receipt = await this.withDatabase(async () => {
-      const client = this.database.getClient();
-      const membership = await client.conversationMember.findUnique({
-        where: {
-          conversationId_userId: {
+    const now = new Date();
+    const result = await this.withDatabase(() =>
+      this.database.getClient().$transaction(async (tx) => {
+        await this.lockActiveMembership(tx, conversationId, actor.profileId);
+
+        const target = await tx.message.findFirst({
+          where: {
+            id: input.lastReadMessageId,
             conversationId,
-            userId: actor.profileId,
+            removedAt: null,
           },
-        },
-        select: { revokedAt: true },
-      });
-      if (!membership || membership.revokedAt !== null) {
-        throw new NotFoundException();
-      }
+          select: { id: true, createdAt: true },
+        });
+        if (!target) {
+          throw new NotFoundException();
+        }
 
-      const message = await client.message.findFirst({
-        where: {
-          id: input.lastReadMessageId,
-          conversationId,
-          removedAt: null,
-        },
-        select: { id: true },
-      });
-      if (!message) {
-        throw new NotFoundException();
-      }
-
-      await client.conversationMember.update({
-        where: {
-          conversationId_userId: {
+        const { effectiveMessageId, advanced } =
+          await this.advanceMemberReadAnchor(
+            tx,
             conversationId,
-            userId: actor.profileId,
-          },
-        },
-        data: { lastReadMessageId: message.id },
-      });
+            actor.profileId,
+            target,
+          );
 
-      return {
+        return {
+          dto: {
+            conversationId,
+            lastReadMessageId: effectiveMessageId,
+            markedAt: now.toISOString(),
+          },
+          advanced,
+        };
+      }),
+    );
+
+    // Only emit live read hints when the authoritative anchor moved forward;
+    // stale or duplicate requests must never broadcast backward movement.
+    if (result.advanced) {
+      this.messagingSocket.emitRead({
         conversationId,
-        lastReadMessageId: message.id,
-        markedAt: new Date().toISOString(),
-      };
-    });
+        userId: actor.profileId,
+        lastReadMessageId: result.dto.lastReadMessageId,
+        readAt: new Date(result.dto.markedAt),
+      });
+    }
 
-    // Read receipts are a live hint only. Losing one costs a refetch, so a
-    // socket failure after the write must not fail the request.
-    this.messagingSocket.emitRead({
-      conversationId,
-      userId: actor.profileId,
-      lastReadMessageId: receipt.lastReadMessageId,
-      readAt: new Date(receipt.markedAt),
-    });
-
-    return receipt;
+    return result.dto;
   }
 
   private async withDatabase<T>(action: () => Promise<T>): Promise<T> {
