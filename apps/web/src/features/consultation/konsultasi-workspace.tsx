@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FieldMessage } from "@/components/ui/field-message";
 import { Textarea } from "@/components/ui/textarea";
+import { useProfile } from "@/features/auth/profile-form";
 import { useSession } from "@/features/auth/use-session";
 import { formatDateTimeId, formatIdr } from "@/lib/format";
 import {
@@ -41,11 +42,13 @@ function SlotPicker({
   professionalId,
   selectedSlotId,
   onSelectSlot,
+  readOnly = false,
 }: {
   userId: string | null;
   professionalId: string;
   selectedSlotId: string | null;
-  onSelectSlot: (slot: AvailabilitySlotItem) => void;
+  onSelectSlot?: (slot: AvailabilitySlotItem) => void;
+  readOnly?: boolean;
 }) {
   const slotsQuery = useProfessionalSlots(userId, professionalId, Boolean(userId));
 
@@ -94,32 +97,43 @@ function SlotPicker({
     >
       {openSlots.map((slot) => {
         const selected = selectedSlotId === slot.id;
+        const content = (
+          <>
+            <span className="flex flex-wrap items-center gap-2 text-sm font-medium text-foreground">
+              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{formatDateTimeId(slot.startsAt)}</span>
+              <span className="text-xs text-muted-foreground">
+                s.d. {formatDateTimeId(slot.endsAt)}
+              </span>
+            </span>
+            <span className="text-xs text-muted-foreground">
+              {slotKindLabel(slot.kind)}
+              {slot.kind === "PAID_EXTERNAL" && slot.feeIdr
+                ? ` · Perkiraan eksternal ${formatIdr(slot.feeIdr)}`
+                : ""}
+            </span>
+          </>
+        );
         return (
           <li key={slot.id} className="min-w-0">
-            <button
-              type="button"
-              aria-pressed={selected}
-              onClick={() => onSelectSlot(slot)}
-              className={
-                selected
-                  ? "flex min-h-11 w-full flex-col gap-1 rounded-md border-2 border-primary bg-secondary px-3.5 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                  : "flex min-h-11 w-full flex-col gap-1 rounded-md border border-border bg-background px-3.5 py-2.5 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              }
-            >
-              <span className="flex flex-wrap items-center gap-2 text-sm font-medium text-foreground">
-                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{formatDateTimeId(slot.startsAt)}</span>
-                <span className="text-xs text-muted-foreground">
-                  s.d. {formatDateTimeId(slot.endsAt)}
-                </span>
-              </span>
-              <span className="text-xs text-muted-foreground">
-                {slotKindLabel(slot.kind)}
-                {slot.kind === "PAID_EXTERNAL" && slot.feeIdr
-                  ? ` · Perkiraan eksternal ${formatIdr(slot.feeIdr)}`
-                  : ""}
-              </span>
-            </button>
+            {readOnly ? (
+              <div className="flex min-h-11 w-full flex-col gap-1 rounded-md border border-border bg-background px-3.5 py-2.5 text-left">
+                {content}
+              </div>
+            ) : (
+              <button
+                type="button"
+                aria-pressed={selected}
+                onClick={() => onSelectSlot?.(slot)}
+                className={
+                  selected
+                    ? "flex min-h-11 w-full flex-col gap-1 rounded-md border-2 border-primary bg-secondary px-3.5 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    : "flex min-h-11 w-full flex-col gap-1 rounded-md border border-border bg-background px-3.5 py-2.5 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                }
+              >
+                {content}
+              </button>
+            )}
           </li>
         );
       })}
@@ -381,7 +395,7 @@ function AppointmentCard({
               </FieldMessage>
               <Link
                 href="/bantuan"
-                className="text-xs font-medium text-primary underline underline-offset-4"
+                className="inline-flex min-h-11 w-fit items-center text-xs font-medium text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 Butuh bantuan segera? Buka Bantuan Resmi
               </Link>
@@ -455,14 +469,15 @@ export function KonsultasiWorkspace() {
   const [clientError, setClientError] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
 
+  const profile = useProfile(userId);
   const professionalsQuery = useProfessionals(userId, enabled);
   const appointmentsQuery = useAppointments(userId, enabled);
   const createAppointment = useCreateAppointment(userId);
 
   const professionals = professionalsQuery.data ?? [];
   const allAppointments = appointmentsQuery.data ?? [];
-  const actorProfileId = session.profile?.id ?? null;
-  const roles = session.profile?.roles ?? [];
+  const actorProfileId = profile.data?.id ?? null;
+  const roles = (profile.data?.roles ?? []).map((r) => r.toUpperCase());
   const hasUserRole = roles.includes("USER");
   const canCancelRole = hasUserRole || roles.includes("PROFESSIONAL");
   const canManageWorkspace =
@@ -513,7 +528,7 @@ export function KonsultasiWorkspace() {
     );
   }
 
-  if (session.loading) {
+  if (session.loading || (enabled && profile.isPending)) {
     return <LoadingState label="Menyiapkan halaman konsultasi..." />;
   }
 
@@ -522,6 +537,16 @@ export function KonsultasiWorkspace() {
       <ErrorState
         title="Sesi akun belum aktif"
         description="Masuk ke akunmu untuk melihat direktori dan jadwal konsultasi Sandbox."
+      />
+    );
+  }
+
+  if (profile.isError) {
+    return (
+      <ErrorState
+        title="Akun gagal dimuat"
+        description="Tidak bisa memastikan peran akun. Muat ulang halaman atau masuk kembali."
+        onRetry={() => void profile.refetch()}
       />
     );
   }
@@ -732,7 +757,7 @@ export function KonsultasiWorkspace() {
                 </FieldMessage>
                 <Link
                   href="/bantuan"
-                  className="text-xs font-medium text-primary underline underline-offset-4"
+                  className="inline-flex min-h-11 w-fit items-center text-xs font-medium text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   Butuh bantuan segera? Buka Bantuan Resmi
                 </Link>
@@ -761,7 +786,7 @@ export function KonsultasiWorkspace() {
               userId={userId}
               professionalId={selectedProf.id}
               selectedSlotId={null}
-              onSelectSlot={() => undefined}
+              readOnly
             />
           </div>
         ) : null}
