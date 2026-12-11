@@ -253,7 +253,7 @@ export function ConsentPanel({ userId }: ConsentPanelProps) {
                     ? setPendingRevoke(item.purpose)
                     : grant(item.purpose)
                 }
-                className="inline-flex h-11 w-12 shrink-0 items-center rounded-full px-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
+                className="inline-flex h-11 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-55"
               >
                 <span className="sr-only">
                   {entry.granted ? "Diberikan" : "Dicabut"}
@@ -261,11 +261,11 @@ export function ConsentPanel({ userId }: ConsentPanelProps) {
                 <span
                   aria-hidden="true"
                   data-state={entry.granted ? "on" : "off"}
-                  className="group flex h-6 w-11 items-center rounded-full border border-border bg-muted transition-colors data-[state=on]:border-primary data-[state=on]:bg-primary"
+                  className="group flex h-6 w-11 items-center rounded-full border border-input/55 bg-surface-dim p-0.5 transition-[background-color,border-color] duration-150 data-[state=on]:border-primary data-[state=on]:bg-primary"
                 >
                   <span
                     aria-hidden="true"
-                    className="size-5 rounded-full bg-background transition-transform group-data-[state=on]:translate-x-5"
+                    className="size-[18px] rounded-full bg-card transition-transform duration-150 group-data-[state=on]:translate-x-5"
                   />
                 </span>
               </button>

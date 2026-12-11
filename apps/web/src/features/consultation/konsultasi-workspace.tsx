@@ -6,6 +6,7 @@ import { Calendar, Clock } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
+import { PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FieldMessage } from "@/components/ui/field-message";
@@ -558,20 +559,11 @@ export function KonsultasiWorkspace() {
       : null);
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-            Konsultasi &amp; Rujukan
-          </h1>
-          <Badge variant="secondary">Mode Sandbox</Badge>
-        </div>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          Jalur rujukan resmi pemerintah selalu menjadi prioritas utama. Di
-          bawahnya tersedia simulasi penjadwalan konsultasi untuk keperluan
-          pengujian aplikasi.
-        </p>
-      </header>
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title="Konsultasi & Rujukan"
+        description="Rujukan resmi pemerintah dan simulasi penjadwalan pendampingan."
+      />
 
       <OfficialReferralBanner />
 

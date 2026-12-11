@@ -187,7 +187,7 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 border-b border-border/80 bg-background/95 backdrop-blur-xs">
-          <div className="flex items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+          <div className="flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-2">
               <Link
                 href="/"
@@ -213,7 +213,7 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 pb-24 sm:px-6 md:py-8 md:pb-10">
+        <main className="w-full max-w-6xl flex-1 px-4 py-6 pb-24 sm:px-6 md:py-7 md:pb-10 lg:px-8">
           <div key={pathname} className="workspace-enter">
             {children}
           </div>

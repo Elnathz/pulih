@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -41,15 +40,11 @@ export function DashboardActionsCard({
 
   return (
     <Card>
-      <CardHeader className="gap-2 pb-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex flex-col gap-1">
-            <CardTitle className="text-lg">Rekomendasi langkah hari ini</CardTitle>
-            <CardDescription className="text-xs leading-relaxed">
-              Urutan disusun dari kondisi terbarumu; setiap saran dapat
-              disembunyikan sementara tanpa penalti.
-            </CardDescription>
-          </div>
+      <CardHeader className="gap-1 pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <CardTitle className="text-base font-semibold">
+            Langkah hari ini
+          </CardTitle>
           {hiddenCount > 0 ? (
             <Button
               type="button"

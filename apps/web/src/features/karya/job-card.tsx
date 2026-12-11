@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Clock, Users } from "lucide-react";
+import { ArrowRight, Clock, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
   deliverableLabel,
@@ -23,57 +23,83 @@ interface JobCardProps {
  */
 export function JobCard({ job }: JobCardProps) {
   return (
-    <article className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-4 sm:p-5">
-      <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
-        <div className="flex min-w-0 flex-col gap-1">
+    <article className="group flex h-full min-w-0 flex-col justify-between gap-4 rounded-lg border border-border bg-card p-5 transition-[border-color] duration-200 hover:border-primary/40">
+      <div className="flex flex-col gap-3">
+        <div className="flex min-w-0 items-start justify-between gap-3">
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <span className="text-xs font-medium text-muted-foreground">
+              {job.partner.displayName}
+            </span>
+            <Link
+              href={`/karya/${job.id}`}
+              className="text-base font-semibold leading-snug text-foreground underline-offset-4 hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              {job.title}
+            </Link>
+          </div>
+          <p className="font-display tabular-nums-idr shrink-0 text-lg font-semibold text-primary">
+            {formatIdr(job.rewardIdr)}
+          </p>
+        </div>
+
+        <p className="line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+          {job.description}
+        </p>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Badge variant="secondary">{job.fundingLabel}</Badge>
+          <span className="rounded-sm bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
+            {deliverableLabel(job.deliverableType)}
+          </span>
+          {job.demoOnly ? (
+            <Badge variant="outline">Sandbox demo</Badge>
+          ) : null}
+          {job.skills.map((skill) => (
+            <span
+              key={skill.skillCode}
+              className="rounded-sm border border-border px-2 py-0.5 text-xs text-muted-foreground"
+            >
+              {skill.skillName}
+            </span>
+          ))}
+          {job.skills.length > 0 && job.skillMatch ? (
+            <Badge variant={job.skillMatch.eligible ? "secondary" : "outline"}>
+              {formatSkillMatchLabel(job.skillMatch, "card")}
+            </Badge>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
+            <span className="inline-flex items-center gap-1.5">
+              <Users className="h-3.5 w-3.5" aria-hidden="true" />
+              {job.remainingSlots} dari {job.quota} slot tersisa
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+              {formatDuration(job.estimatedMinutes)}
+            </span>
+            <span>Tenggat {formatDeadline(job.deadlineAt)}</span>
+          </div>
+
           <Link
             href={`/karya/${job.id}`}
-            className="text-base font-semibold text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="inline-flex min-h-9 items-center gap-1 text-xs font-semibold text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
-            {job.title}
+            <span>Lihat detail</span>
+            <ArrowRight
+              className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
           </Link>
-          <p className="text-sm text-muted-foreground">{job.partner.displayName}</p>
         </div>
-        <p className="shrink-0 text-base font-semibold text-foreground">
-          {formatIdr(job.rewardIdr)}
+
+        <p className="border-t border-border pt-2.5 text-xs leading-relaxed text-muted-foreground">
+          {job.nonEscrowNotice}
         </p>
       </div>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="outline">{deliverableLabel(job.deliverableType)}</Badge>
-        <Badge variant="secondary">{job.fundingLabel}</Badge>
-        {job.demoOnly ? <Badge variant="outline">Sandbox demo</Badge> : null}
-        {job.skills.map((skill) => (
-          <Badge key={skill.skillCode} variant="outline">
-            {skill.skillName}
-          </Badge>
-        ))}
-        {job.skills.length > 0 && job.skillMatch ? (
-          <Badge variant={job.skillMatch.eligible ? "secondary" : "outline"}>
-            {formatSkillMatchLabel(job.skillMatch, "card")}
-          </Badge>
-        ) : null}
-      </div>
-
-      <p className="line-clamp-3 text-sm leading-relaxed text-foreground">
-        {job.description}
-      </p>
-
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-        <span className="flex items-center gap-1.5">
-          <Users className="h-3.5 w-3.5" aria-hidden="true" />
-          {job.remainingSlots} dari {job.quota} slot tersisa
-        </span>
-        <span className="flex items-center gap-1.5">
-          <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-          {formatDuration(job.estimatedMinutes)}
-        </span>
-        <span>Tenggat {formatDeadline(job.deadlineAt)}</span>
-      </div>
-
-      <p className="rounded-md border border-border bg-muted px-3 py-2 text-xs text-muted-foreground">
-        {job.nonEscrowNotice}
-      </p>
     </article>
   );
 }

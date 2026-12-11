@@ -57,13 +57,7 @@ function ModulesOverviewCard({ modules }: { modules: ModuleRowDescriptor[] }) {
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="text-base font-semibold">
-          Modul pendamping lain
-        </CardTitle>
-        <CardDescription className="text-xs leading-relaxed">
-          Ringkasan cepat dari ruang Karya, Keuangan privat, dan jadwal
-          Konsultasi.
-        </CardDescription>
+        <CardTitle className="text-base font-semibold">Modul lain</CardTitle>
       </CardHeader>
       <CardContent className="p-0">
         <ul className="divide-y divide-border border-t border-border">
@@ -209,8 +203,8 @@ export function DashboardWorkspace() {
         ? formatIdr(karya.confirmedIncomeIdr ?? "0")
         : "Modul Karya belum aktif",
       detailText: karya.available
-        ? `Pendapatan terkonfirmasi dengan ${karya.activeAssignmentsCount ?? 0} tugas aktif.`
-        : "Ringkasan tugas produktif dan pendapatan terkonfirmasi akan tampil otomatis setelah fitur Karya aktif.",
+        ? `${karya.activeAssignmentsCount ?? 0} tugas aktif.`
+        : "Tampil otomatis setelah Karya aktif.",
       href: "/karya",
       hrefLabel: "Buka Karya",
     },
@@ -223,8 +217,8 @@ export function DashboardWorkspace() {
         ? formatIdr(finance.actualGoalsTotalIdr ?? "0")
         : "Catatan Keuangan belum aktif",
       detailText: finance.available
-        ? `Total alokasi aktual pada ${finance.goalsCount ?? 0} tujuan menabung.`
-        : "Catatan pemasukan, utang, dan tujuan menabung manual akan tersambung setelah fitur Keuangan dibuka.",
+        ? `${finance.goalsCount ?? 0} tujuan menabung.`
+        : "Tersambung setelah Keuangan dibuka.",
       href: "/keuangan",
       hrefLabel: "Buka Keuangan",
     },
@@ -239,8 +233,8 @@ export function DashboardWorkspace() {
           : "Belum ada jadwal"
         : "Booking Konsultasi belum aktif",
       detailText: consultation.available
-        ? "Jadwal pendampingan profesional terdekatmu."
-        : "Rujukan publik resmi tetap tersedia lewat Bantuan; jadwal sesi terstruktur dibuka pada tahap berikutnya.",
+        ? "Jadwal terdekat."
+        : "Rujukan resmi tersedia di Bantuan.",
       href: "/konsultasi",
       hrefLabel: "Lihat jadwal",
     },
@@ -255,7 +249,6 @@ export function DashboardWorkspace() {
       <PageHeader
         meta={<span>{updateNote}</span>}
         title="Ringkasan Pemulihan"
-        description="Pantau ritme check-in Nyala, pola pemicu, aktivitas Jeda, dan langkah harian dari catatan akunmu."
         actions={
           <div
             role="group"
