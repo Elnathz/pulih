@@ -18,7 +18,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import type { Debt, FinanceSummary } from "@/features/finance/constants";
+import type {
+  Debt,
+  FinanceSummary,
+  FinancialGoal,
+} from "@/features/finance/constants";
 import { formatDeadline, type KaryaJob } from "@/features/karya/constants";
 import {
   shiftIsoDate,
@@ -44,19 +48,29 @@ function formatDayShort(isoDate: string): string {
   return DAY_SHORT_FORMATTER.format(parsed).replace(".", "");
 }
 
-function sumActiveDebtPrincipal(debts: readonly Debt[] | undefined): string | null {
-  if (!Array.isArray(debts)) return null;
+function sumBigIntStrings(values: ReadonlyArray<string | null | undefined>): string {
   let total = BigInt(0);
-  for (const debt of debts) {
-    if (
-      debt &&
-      typeof debt.remainingPrincipalIdr === "string" &&
-      /^\d+$/.test(debt.remainingPrincipalIdr.trim())
-    ) {
-      total += BigInt(debt.remainingPrincipalIdr.trim());
+  for (const raw of values) {
+    if (typeof raw === "string" && /^\d+$/.test(raw.trim())) {
+      total += BigInt(raw.trim());
     }
   }
   return total.toString();
+}
+
+function sumActiveDebtPrincipal(debts: readonly Debt[] | undefined): string | null {
+  if (!Array.isArray(debts)) return null;
+  return sumBigIntStrings(debts.map((debt) => debt?.remainingPrincipalIdr));
+}
+
+function sumGoalsAllocated(
+  goals: readonly FinancialGoal[] | undefined,
+): { count: number; totalIdr: string } | null {
+  if (!Array.isArray(goals)) return null;
+  return {
+    count: goals.length,
+    totalIdr: sumBigIntStrings(goals.map((goal) => goal?.allocatedIdr)),
+  };
 }
 
 export function getGreetingByTimezone(timeZone?: string | null): string {
@@ -269,20 +283,40 @@ interface FinanceSnapshotCardProps {
   finance: DashboardFinance;
   summary?: FinanceSummary;
   debts?: readonly Debt[];
+  goals?: readonly FinancialGoal[];
+  isLoading?: boolean;
 }
 
 /**
- * Manual-ledger finance snapshot (`PRD F05`). Displays Rupiah amounts strictly
- * when `finance.available === true`; never emits synthetic Rp 0 placeholders.
+ * Manual-ledger finance snapshot (`PRD F05`). Displays live Rupiah figures from
+ * `/finance/*` when the endpoints respond, and preserves honest unavailable copy
+ * without synthetic `Rp 0` placeholders when disabled or unmocked.
  */
 export function FinanceSnapshotCard({
   finance,
   summary,
   debts,
+  goals,
+  isLoading = false,
 }: FinanceSnapshotCardProps) {
   const validSummary =
     summary && typeof summary.totalIncomeIdr === "string" ? summary : null;
   const activeDebtIdr = sumActiveDebtPrincipal(debts);
+  const liveGoals = sumGoalsAllocated(goals);
+  const isLive =
+    finance.available ||
+    validSummary !== null ||
+    activeDebtIdr !== null ||
+    liveGoals !== null;
+
+  const goalsCount =
+    finance.available && finance.goalsCount !== null
+      ? finance.goalsCount
+      : (liveGoals?.count ?? 0);
+  const goalsTotalIdr =
+    finance.available && finance.actualGoalsTotalIdr !== null
+      ? finance.actualGoalsTotalIdr
+      : (liveGoals?.totalIdr ?? null);
 
   return (
     <Card>
@@ -297,7 +331,7 @@ export function FinanceSnapshotCard({
             </CardTitle>
           </div>
         </div>
-        {!finance.available ? (
+        {!isLive ? (
           <span className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
             <Lock className="h-3 w-3" aria-hidden="true" />
             <span>Belum tersedia</span>
@@ -313,10 +347,11 @@ export function FinanceSnapshotCard({
       </CardHeader>
 
       <CardContent className="flex flex-col gap-4 pt-0">
-        {!finance.available ? (
+        {!isLive ? (
           <p className="border-t border-border pt-3 text-sm text-muted-foreground">
-            Catatan Keuangan belum aktif. Buku catatan pemasukan, pokok utang,
-            dan tujuan menabung manual akan tampil otomatis di sini.
+            {isLoading
+              ? "Memuat ringkasan keuangan..."
+              : "Catatan Keuangan belum aktif. Buku catatan pemasukan, pokok utang, dan tujuan menabung manual akan tampil otomatis di sini."}
           </p>
         ) : (
           <>
@@ -339,10 +374,10 @@ export function FinanceSnapshotCard({
               </div>
               <div className="flex items-center justify-between gap-4 py-3">
                 <dt className="text-sm text-muted-foreground">
-                  Alokasi tujuan menabung ({finance.goalsCount ?? 0} tujuan)
+                  Alokasi tujuan menabung ({goalsCount} tujuan)
                 </dt>
                 <dd className="font-display tabular-nums-idr text-base font-semibold text-foreground">
-                  {formatIdr(finance.actualGoalsTotalIdr ?? "0")}
+                  {goalsTotalIdr !== null ? formatIdr(goalsTotalIdr) : "—"}
                 </dd>
               </div>
             </dl>
@@ -365,6 +400,7 @@ export function FinanceSnapshotCard({
 interface KaryaPreviewSectionProps {
   karya: DashboardKarya;
   jobs?: readonly KaryaJob[];
+  hasLiveJobs?: boolean;
   isLoadingJobs?: boolean;
 }
 
@@ -375,11 +411,13 @@ interface KaryaPreviewSectionProps {
 export function KaryaPreviewSection({
   karya,
   jobs,
+  hasLiveJobs = false,
   isLoadingJobs = false,
 }: KaryaPreviewSectionProps) {
   const visibleJobs = Array.isArray(jobs)
     ? jobs.filter((job) => job && typeof job.id === "string").slice(0, 3)
     : [];
+  const isLive = karya.available || hasLiveJobs;
 
   return (
     <Card>
@@ -392,23 +430,29 @@ export function KaryaPreviewSection({
             <CardTitle className="text-base font-semibold">
               Pekerjaan Sah Terverifikasi (Karya)
             </CardTitle>
-            {karya.available ? (
+            {karya.available && karya.confirmedIncomeIdr !== null ? (
               <span className="inline-flex items-center gap-1 rounded-sm bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground">
                 <span>Pendapatan terkonfirmasi:</span>
                 <span className="tabular-nums-idr font-semibold">
-                  {formatIdr(karya.confirmedIncomeIdr ?? "0")}
+                  {formatIdr(karya.confirmedIncomeIdr)}
                 </span>
               </span>
-            ) : (
+            ) : !isLive ? (
               <span className="inline-flex items-center gap-1 rounded-sm bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
                 <Lock className="h-3 w-3" aria-hidden="true" />
                 <span>Belum tersedia</span>
               </span>
-            )}
+            ) : hasLiveJobs ? (
+              <span className="tabular-nums-idr rounded-sm bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground">
+                {visibleJobs.length > 0
+                  ? `${visibleJobs.length} tugas terbuka`
+                  : "Terbuka"}
+              </span>
+            ) : null}
           </div>
         </div>
 
-        {karya.available ? (
+        {isLive ? (
           <Button asChild size="sm" variant="outline" className="min-h-11 w-fit">
             <Link href="/karya">Lihat Semua Tugas</Link>
           </Button>
@@ -416,7 +460,11 @@ export function KaryaPreviewSection({
       </CardHeader>
 
       <CardContent className="pt-0">
-        {!karya.available ? (
+        {isLoadingJobs && !isLive ? (
+          <p className="border-t border-border pt-4 text-sm text-muted-foreground">
+            Memuat daftar pekerjaan terbuka…
+          </p>
+        ) : !isLive ? (
           <p className="border-t border-border pt-3 text-sm text-muted-foreground">
             Modul Karya belum aktif. Pekerjaan sah terverifikasi dan ringkasan
             pendapatan akan tampil otomatis di sini.
@@ -428,8 +476,8 @@ export function KaryaPreviewSection({
         ) : visibleJobs.length === 0 ? (
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
             <p className="text-sm text-muted-foreground">
-              Belum ada pekerjaan terbuka saat ini. {karya.activeAssignmentsCount ?? 0}{" "}
-              tugas sedang berjalan.
+              Belum ada pekerjaan terbuka saat ini.{" "}
+              {karya.activeAssignmentsCount ?? 0} tugas sedang berjalan.
             </p>
             <Button asChild size="sm" variant="outline" className="min-h-11">
               <Link href="/karya">Buka Karya</Link>

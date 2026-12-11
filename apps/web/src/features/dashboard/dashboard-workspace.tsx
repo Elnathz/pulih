@@ -25,9 +25,11 @@ import {
 } from "@/components/ui/card";
 import { useProfile } from "@/features/auth/profile-form";
 import { useSession } from "@/features/auth/use-session";
+import { useAppointments } from "@/features/consultation/consultation-api";
 import { resolveFinancePeriod } from "@/features/finance/constants";
 import {
   useFinanceDebts,
+  useFinanceGoals,
   useFinanceSummary,
 } from "@/features/finance/finance-api";
 import { useKaryaJobs } from "@/features/karya/karya-api";
@@ -87,19 +89,30 @@ export function DashboardWorkspace() {
   const financeSummaryQuery = useFinanceSummary(
     session.userId,
     monthPeriod,
-    Boolean(enabled && data?.finance.available && localToday),
+    Boolean(enabled && localToday),
   );
 
   const financeDebtsQuery = useFinanceDebts(
     session.userId,
     "ACTIVE",
-    Boolean(enabled && data?.finance.available),
+    Boolean(enabled && data),
+  );
+
+  const financeGoalsQuery = useFinanceGoals(
+    session.userId,
+    null,
+    Boolean(enabled && data),
   );
 
   const karyaJobsQuery = useKaryaJobs(
     session.userId,
     {},
-    Boolean(enabled && data?.karya.available),
+    Boolean(enabled && data),
+  );
+
+  const appointmentsQuery = useAppointments(
+    session.userId,
+    Boolean(enabled && data),
   );
 
   const handleDismiss = (code: string) => {
@@ -183,6 +196,29 @@ export function DashboardWorkspace() {
     ? `${formatDateId(data.localToday)} · Hari ini belum diisi`
     : `${formatDateId(data.localToday)} · Diperbarui ${formatDateId(data.asOfDate)}`;
 
+  const firstJobsPage = karyaJobsQuery.data?.pages?.[0]?.items;
+  const hasLiveJobs = Array.isArray(firstJobsPage);
+  const jobs =
+    karyaJobsQuery.data?.pages.flatMap((page) =>
+      Array.isArray(page?.items) ? page.items : [],
+    ) ?? [];
+
+  const liveAppointments = Array.isArray(appointmentsQuery.data)
+    ? appointmentsQuery.data
+    : null;
+  const nextAppointment =
+    liveAppointments
+      ?.filter(
+        (item) =>
+          item &&
+          (item.status === "REQUESTED" || item.status === "CONFIRMED") &&
+          typeof item.slot?.startsAt === "string",
+      )
+      .sort((a, b) => a.slot.startsAt.localeCompare(b.slot.startsAt))[0] ??
+    null;
+  const consultationAvailable =
+    consultation.available || liveAppointments !== null;
+
   const quickShortcuts = [
     {
       label: "Check-in Nyala",
@@ -210,14 +246,13 @@ export function DashboardWorkspace() {
         ? consultation.nextAppointmentAt
           ? formatDateId(consultation.nextAppointmentAt)
           : "Lihat jadwal"
-        : "Belum tersedia",
+        : liveAppointments !== null
+          ? nextAppointment
+            ? formatDateId(nextAppointment.slot.startsAt)
+            : "Lihat jadwal"
+          : "Belum tersedia",
     },
   ] as const;
-
-  const jobs =
-    karyaJobsQuery.data?.pages.flatMap((page) =>
-      Array.isArray(page?.items) ? page.items : [],
-    ) ?? [];
 
   return (
     <div className="flex flex-col gap-6">
@@ -324,7 +359,7 @@ export function DashboardWorkspace() {
                     </span>
                     {item.status ? (
                       <span className="inline-flex items-center gap-1 truncate text-[11px] text-muted-foreground">
-                        {!consultation.available ? (
+                        {!consultationAvailable ? (
                           <Lock className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
                         ) : null}
                         <span className="truncate">{item.status}</span>
@@ -353,6 +388,12 @@ export function DashboardWorkspace() {
             finance={finance}
             summary={financeSummaryQuery.data}
             debts={financeDebtsQuery.data}
+            goals={financeGoalsQuery.data}
+            isLoading={
+              financeSummaryQuery.isLoading ||
+              financeDebtsQuery.isLoading ||
+              financeGoalsQuery.isLoading
+            }
           />
           <TriggerPatternCard pattern={data.triggerPattern} />
         </div>
@@ -371,7 +412,8 @@ export function DashboardWorkspace() {
       <KaryaPreviewSection
         karya={karya}
         jobs={jobs}
-        isLoadingJobs={karya.available && karyaJobsQuery.isLoading}
+        hasLiveJobs={hasLiveJobs}
+        isLoadingJobs={karyaJobsQuery.isLoading}
       />
 
       <p className="border-t border-border pt-4 text-xs leading-relaxed text-muted-foreground">
