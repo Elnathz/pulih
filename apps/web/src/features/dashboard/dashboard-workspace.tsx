@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import {
+  ArrowRight,
   Briefcase,
   CalendarCheck2,
   Compass,
@@ -14,7 +15,7 @@ import {
 import { CrisisReferralCard } from "@/components/shared/crisis-referral-card";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
-import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -41,7 +42,7 @@ import { DashboardActionsCard } from "./dashboard-actions-card";
 import { useDashboardSummary } from "./dashboard-api";
 import { TriggerPatternCard } from "./trigger-pattern-card";
 
-interface ModuleCardDescriptor {
+interface ModuleRowDescriptor {
   id: string;
   title: string;
   icon: React.ReactNode;
@@ -52,40 +53,63 @@ interface ModuleCardDescriptor {
   hrefLabel?: string;
 }
 
-function FutureModuleCard({ module }: { module: ModuleCardDescriptor }) {
+function ModulesOverviewCard({ modules }: { modules: ModuleRowDescriptor[] }) {
   return (
     <Card>
-      <CardHeader className="gap-1.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground">
-            {module.icon}
-            <span>{module.title}</span>
-          </span>
-          <Badge variant={module.available ? "secondary" : "outline"}>
-            {module.available ? (
-              "Aktif"
-            ) : (
-              <>
-                <Lock className="h-3 w-3" aria-hidden="true" />
-                <span>Belum tersedia</span>
-              </>
-            )}
-          </Badge>
-        </div>
-        <CardTitle className="tabular-nums-idr text-lg">
-          {module.summaryText}
+      <CardHeader className="pb-3">
+        <CardTitle className="text-base font-semibold">
+          Modul pendamping lain
         </CardTitle>
         <CardDescription className="text-xs leading-relaxed">
-          {module.detailText}
+          Ringkasan cepat dari ruang Karya, Keuangan privat, dan jadwal
+          Konsultasi.
         </CardDescription>
       </CardHeader>
-      {module.available && module.href && module.hrefLabel ? (
-        <CardContent>
-          <Button asChild variant="outline" size="sm" className="min-h-11">
-            <Link href={module.href}>{module.hrefLabel}</Link>
-          </Button>
-        </CardContent>
-      ) : null}
+      <CardContent className="p-0">
+        <ul className="divide-y divide-border border-t border-border">
+          {modules.map((module) => (
+            <li
+              key={module.id}
+              className="flex flex-col gap-2.5 px-5 py-4 transition-[background-color] duration-150 hover:bg-muted/35"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-2 text-xs font-medium text-muted-foreground">
+                  <span className="text-primary">{module.icon}</span>
+                  <span>{module.title}</span>
+                </div>
+                {!module.available ? (
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                    <Lock className="h-3 w-3" aria-hidden="true" />
+                    <span>Belum tersedia</span>
+                  </span>
+                ) : null}
+              </div>
+
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p className="font-display tabular-nums-idr text-lg font-semibold text-foreground">
+                  {module.summaryText}
+                </p>
+                {module.available && module.href && module.hrefLabel ? (
+                  <Link
+                    href={module.href}
+                    className="group inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-primary underline decoration-primary/30 underline-offset-4 transition-[color,text-decoration-color] duration-150 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  >
+                    <span>{module.hrefLabel}</span>
+                    <ArrowRight
+                      className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5"
+                      aria-hidden="true"
+                    />
+                  </Link>
+                ) : null}
+              </div>
+
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                {module.detailText}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </CardContent>
     </Card>
   );
 }
@@ -175,7 +199,7 @@ export function DashboardWorkspace() {
   const data = dashboardQuery.data;
   const { recovery, jeda, karya, finance, consultation } = data;
 
-  const moduleCards: ModuleCardDescriptor[] = [
+  const moduleRows: ModuleRowDescriptor[] = [
     {
       id: "karya",
       title: "Karya",
@@ -185,7 +209,7 @@ export function DashboardWorkspace() {
         ? formatIdr(karya.confirmedIncomeIdr ?? "0")
         : "Modul Karya belum aktif",
       detailText: karya.available
-        ? `Pendapatan terkonfirmasi · ${karya.activeAssignmentsCount ?? 0} tugas aktif.`
+        ? `Pendapatan terkonfirmasi dengan ${karya.activeAssignmentsCount ?? 0} tugas aktif.`
         : "Ringkasan tugas produktif dan pendapatan terkonfirmasi akan tampil otomatis setelah fitur Karya aktif.",
       href: "/karya",
       hrefLabel: "Buka Karya",
@@ -222,68 +246,66 @@ export function DashboardWorkspace() {
     },
   ];
 
-  return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="secondary">Laporan mandiri</Badge>
-            <Badge variant="outline">
-              {recovery.todayProvisional
-                ? `Sampai ${formatDateId(recovery.asOfDate)} · hari ini belum diisi`
-                : `Diperbarui ${formatDateId(data.asOfDate)}`}
-            </Badge>
-          </div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-            Ringkasan Pemulihan
-          </h1>
-          <p className="max-w-2xl text-sm text-muted-foreground">
-            Pantau streak check-in Nyala, pola pemicu, aktivitas Jeda, dan
-            langkah harian terurut dari data akunmu.
-          </p>
-        </div>
+  const updateNote = recovery.todayProvisional
+    ? `Laporan mandiri sampai ${formatDateId(recovery.asOfDate)} (hari ini belum diisi)`
+    : `Laporan mandiri diperbarui ${formatDateId(data.asOfDate)}`;
 
-        <div
-          role="group"
-          aria-label="Filter rentang hari analisis"
-          className="flex flex-wrap items-center gap-1.5"
-        >
-          {WINDOW_DAY_OPTIONS.map((days) => {
-            const active = windowDays === days;
-            return (
-              <Button
-                key={days}
-                type="button"
-                size="sm"
-                variant={active ? "default" : "outline"}
-                aria-pressed={active}
-                className={cn("tabular-nums-idr min-h-11")}
-                onClick={() => setWindowDays(days)}
-              >
-                {days} hari
-              </Button>
-            );
-          })}
-        </div>
-      </div>
+  return (
+    <div className="flex flex-col gap-7">
+      <PageHeader
+        meta={<span>{updateNote}</span>}
+        title="Ringkasan Pemulihan"
+        description="Pantau ritme check-in Nyala, pola pemicu, aktivitas Jeda, dan langkah harian dari catatan akunmu."
+        actions={
+          <div
+            role="group"
+            aria-label="Filter rentang hari analisis"
+            className="inline-flex items-center gap-1 rounded-md border border-border bg-muted/50 p-1"
+          >
+            {WINDOW_DAY_OPTIONS.map((days) => {
+              const active = windowDays === days;
+              return (
+                <button
+                  key={days}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setWindowDays(days)}
+                  className={cn(
+                    "tabular-nums-idr inline-flex min-h-11 cursor-pointer items-center justify-center rounded-sm px-3.5 text-xs font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                    active
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:bg-background/80 hover:text-foreground",
+                  )}
+                >
+                  {days} hari
+                </button>
+              );
+            })}
+          </div>
+        }
+      />
 
       <section
         aria-label="Ringkasan Nyala dan Jeda"
-        className="grid gap-4 md:grid-cols-12"
+        className={cn(
+          "grid gap-5 transition-opacity duration-200 md:grid-cols-12",
+          dashboardQuery.isFetching && "opacity-75",
+        )}
       >
-        <Card className="md:col-span-7">
-          <CardHeader className="gap-2">
+        <Card className="flex flex-col justify-between md:col-span-7">
+          <CardHeader className="gap-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                <CalendarCheck2 className="h-4 w-4 text-primary" aria-hidden="true" />
-                <span>Nyala · Check-in Harian</span>
+              <span className="inline-flex items-center gap-2 text-xs font-semibold text-primary">
+                <CalendarCheck2 className="h-4 w-4" aria-hidden="true" />
+                <span>Nyala — Check-in Harian</span>
               </span>
-              <Badge variant="outline">
+              <span className="text-xs font-medium text-muted-foreground">
                 Hari ini: {formatGamblingStatusLabel(recovery.todayStatus)}
-              </Badge>
+              </span>
             </div>
+
             {recovery.hideStreak ? (
-              <div className="rounded-lg border border-border bg-muted/30 p-3.5 text-sm">
+              <div className="border-l-2 border-primary/40 py-1 pl-4 text-sm">
                 <p className="font-medium text-foreground">
                   Angka streak disembunyikan
                 </p>
@@ -291,32 +313,44 @@ export function DashboardWorkspace() {
                   Kamu tetap bisa mencatat check-in harian dan membuka milestone.{" "}
                   <Link
                     href="/pengaturan"
-                    className="rounded-sm font-medium text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    className="rounded-sm font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
                     Atur di Pengaturan
                   </Link>
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-3 pt-1">
-                <div className="rounded-lg border border-border bg-muted/30 p-3">
-                  <p className="text-xs text-muted-foreground">Streak check-in</p>
-                  <p className="tabular-nums-idr mt-1 text-2xl font-semibold text-foreground">
-                    {recovery.checkinStreak} hari
+              <div className="grid gap-5 pt-1 sm:grid-cols-2 sm:divide-x sm:divide-border">
+                <div className="flex flex-col gap-1">
+                  <p className="text-xs font-medium text-muted-foreground">
+                    Streak check-in
+                  </p>
+                  <p className="font-display tabular-nums-idr text-3xl font-semibold tracking-tight text-foreground">
+                    {recovery.checkinStreak}{" "}
+                    <span className="text-base font-medium text-muted-foreground">
+                      hari
+                    </span>
                   </p>
                 </div>
-                <div className="rounded-lg border border-border bg-muted/30 p-3">
-                  <p className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                    <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                <div className="flex flex-col gap-1 sm:pl-5">
+                  <p className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                    <ShieldCheck
+                      className="h-3.5 w-3.5 text-primary"
+                      aria-hidden="true"
+                    />
                     <span>Bebas judi (laporan sendiri)</span>
                   </p>
-                  <p className="tabular-nums-idr mt-1 text-2xl font-semibold text-foreground">
-                    {recovery.confirmedNoStreak} hari
+                  <p className="font-display tabular-nums-idr text-3xl font-semibold tracking-tight text-foreground">
+                    {recovery.confirmedNoStreak}{" "}
+                    <span className="text-base font-medium text-muted-foreground">
+                      hari
+                    </span>
                   </p>
                 </div>
               </div>
             )}
           </CardHeader>
+
           <CardContent className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-xs text-muted-foreground">
             <div className="flex flex-wrap gap-x-4 gap-y-1 tabular-nums-idr">
               <span>Total check-in: {recovery.totalCheckins}</span>
@@ -331,43 +365,51 @@ export function DashboardWorkspace() {
           </CardContent>
         </Card>
 
-        <Card className="md:col-span-5">
-          <CardHeader className="gap-2">
+        <Card className="flex flex-col justify-between bg-secondary/45 md:col-span-5">
+          <CardHeader className="gap-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                <Compass className="h-4 w-4 text-primary" aria-hidden="true" />
-                <span>Jeda · Intervensi Cepat</span>
+              <span className="inline-flex items-center gap-2 text-xs font-semibold text-primary">
+                <Compass className="h-4 w-4" aria-hidden="true" />
+                <span>Jeda — Intervensi Cepat</span>
               </span>
-              <Badge variant={jeda.consentActive ? "secondary" : "outline"}>
+              <span className="text-xs font-medium text-muted-foreground">
                 {jeda.consentActive
                   ? "Simpan sesi aktif"
-                  : "Mode lokal · belum opt-in"}
-              </Badge>
+                  : "Mode lokal (belum opt-in)"}
+              </span>
             </div>
-            <CardTitle className="tabular-nums-idr text-2xl">
+
+            <CardTitle className="font-display tabular-nums-idr text-2xl font-semibold tracking-tight">
               {jeda.sessionsInWindow} sesi ({windowDays} hari)
             </CardTitle>
+
             <CardDescription className="text-xs leading-relaxed">
-              Total riwayat tersimpan: {jeda.totalSessions} sesi
+              Total riwayat tersimpan {jeda.totalSessions} sesi
               {jeda.lastTrigger
-                ? ` · pemicu terakhir: ${formatTriggerLabel(jeda.lastTrigger)}`
+                ? `, pemicu terakhir ${formatTriggerLabel(jeda.lastTrigger)}`
                 : "."}
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-wrap items-center justify-between gap-2 pt-2">
+
+          <CardContent className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4">
             <span className="text-xs text-muted-foreground">
               {jeda.lastSessionAt
                 ? `Sesi terakhir ${formatDateId(jeda.lastSessionAt)}`
                 : "Selalu bisa dipakai tanpa menyimpan riwayat"}
             </span>
-            <Button asChild size="sm" variant="outline" className="min-h-11">
+            <Button asChild size="sm" variant="outline" className="min-h-11 bg-card">
               <Link href="/jeda">Buka Jeda</Link>
             </Button>
           </CardContent>
         </Card>
       </section>
 
-      <div className="grid min-w-0 gap-6 lg:grid-cols-12 lg:items-start">
+      <div
+        className={cn(
+          "grid min-w-0 gap-6 transition-opacity duration-200 lg:grid-cols-12 lg:items-start",
+          dashboardQuery.isFetching && "opacity-75",
+        )}
+      >
         <div className="flex min-w-0 flex-col gap-6 lg:col-span-7">
           <DashboardActionsCard
             actions={data.actions}
@@ -378,15 +420,13 @@ export function DashboardWorkspace() {
           <TriggerPatternCard pattern={data.triggerPattern} />
         </div>
 
-        <div className="flex min-w-0 flex-col gap-4 lg:col-span-5">
+        <div className="flex min-w-0 flex-col gap-5 lg:col-span-5">
           <CrisisReferralCard referral={data.crisisReferral} />
-          {moduleCards.map((module) => (
-            <FutureModuleCard key={module.id} module={module} />
-          ))}
+          <ModulesOverviewCard modules={moduleRows} />
         </div>
       </div>
 
-      <p className="rounded-lg border border-border bg-muted/30 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
+      <p className="border-t border-border pt-4 text-xs leading-relaxed text-muted-foreground">
         {data.disclaimer}
       </p>
     </div>

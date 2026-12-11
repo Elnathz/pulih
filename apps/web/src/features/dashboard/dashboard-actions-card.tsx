@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { ArrowRight, EyeOff, RotateCcw } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -42,11 +41,11 @@ export function DashboardActionsCard({
 
   return (
     <Card>
-      <CardHeader className="gap-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
+      <CardHeader className="gap-2 pb-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex flex-col gap-1">
             <CardTitle className="text-lg">Rekomendasi langkah hari ini</CardTitle>
-            <CardDescription>
+            <CardDescription className="text-xs leading-relaxed">
               Urutan disusun dari kondisi terbarumu; setiap saran dapat
               disembunyikan sementara tanpa penalti.
             </CardDescription>
@@ -66,26 +65,24 @@ export function DashboardActionsCard({
         </div>
       </CardHeader>
 
-      <CardContent className="flex flex-col gap-3">
+      <CardContent className="p-0">
         {visibleActions.length > 0 ? (
-          <ol className="flex flex-col gap-3">
-            {visibleActions.map((action) => (
+          <ol className="divide-y divide-border border-t border-border">
+            {visibleActions.map((action, index) => (
               <li
                 key={action.code}
-                className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4"
+                className="flex flex-col gap-3 px-5 py-4 transition-[background-color] duration-150 hover:bg-muted/30"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant="secondary">
-                      {ACTION_SOURCE_LABELS[action.source]}
-                    </Badge>
-                    <span className="text-xs text-muted-foreground">
-                      Alasan: {action.reasonLabel}
+                    <span className="font-semibold text-primary">
+                      {index + 1}. {ACTION_SOURCE_LABELS[action.source]}
+                    </span>
+                    <span className="text-muted-foreground">
+                      ({action.reasonLabel})
                     </span>
                   </div>
-                  <span className="text-xs text-muted-foreground">
-                    Diperbarui {formatDateId(action.updatedAt)}
-                  </span>
+                  <span>Diperbarui {formatDateId(action.updatedAt)}</span>
                 </div>
 
                 <div className="flex flex-col gap-1">
@@ -97,15 +94,18 @@ export function DashboardActionsCard({
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                   <Button
                     asChild
                     variant={action.code === "IMMEDIATE_HELP" ? "default" : "outline"}
-                    className="min-h-11"
+                    className="group min-h-11"
                   >
                     <Link href={action.route}>
                       <span>{getActionCtaLabel(action.code)}</span>
-                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      <ArrowRight
+                        className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
+                        aria-hidden="true"
+                      />
                     </Link>
                   </Button>
 
@@ -127,7 +127,7 @@ export function DashboardActionsCard({
             ))}
           </ol>
         ) : (
-          <div className="rounded-lg border border-dashed border-border px-4 py-5 text-sm text-muted-foreground">
+          <div className="border-t border-border px-5 py-6 text-sm leading-relaxed text-muted-foreground">
             Semua saran langkah hari ini sedang kamu sembunyikan. Gunakan tombol
             di atas kapan saja jika ingin menampilkannya lagi, atau tetap akses
             kartu rujukan bantuan resmi.
