@@ -3,6 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { ChevronDown } from "lucide-react";
 import { HelpCta } from "@/components/shared/help-cta";
+import { Reveal } from "@/components/shared/reveal";
 import { SectionLabel } from "@/components/shared/section-label";
 import { Button } from "@/components/ui/button";
 import { ArticleCard } from "@/features/education/article-card";
@@ -94,7 +95,7 @@ async function LatestEducationSection() {
       </div>
 
       {unavailable ? (
-        <div className="flex flex-col gap-2 rounded-xl border border-border bg-card p-6">
+        <div className="flex flex-col gap-2 rounded-lg border border-border bg-card p-6">
           <p className="text-base font-semibold text-foreground">
             Pustaka edukasi belum bisa dimuat
           </p>
@@ -105,10 +106,15 @@ async function LatestEducationSection() {
         </div>
       ) : (
         <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {latestArticles.map((article) => (
-            <li key={article.slug} className="min-w-0">
+          {latestArticles.map((article, index) => (
+            <Reveal
+              key={article.slug}
+              as="li"
+              delayMs={index * 70}
+              className="min-w-0"
+            >
               <ArticleCard article={article} />
-            </li>
+            </Reveal>
           ))}
         </ul>
       )}
@@ -166,19 +172,21 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section aria-labelledby="tiga-tahap" className="flex flex-col gap-10">
+      <Reveal as="section" className="flex flex-col gap-10">
         <h2
           id="tiga-tahap"
-          className="max-w-3xl text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl"
+          className="font-display max-w-3xl text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl"
         >
           Bukan sekadar menahan dorongan berjudi, tetapi membantu menata ulang
           kebiasaan, mencari peluang kerja nyata, dan merapikan kondisi keuangan.
         </h2>
 
         <ol className="grid gap-8 md:grid-cols-3 md:gap-10">
-          {RECOVERY_STAGES.map((stage) => (
-            <li
+          {RECOVERY_STAGES.map((stage, index) => (
+            <Reveal
               key={stage.number}
+              as="li"
+              delayMs={index * 80}
               className="flex flex-col gap-3 border-t border-border pt-6"
             >
               <span className="text-xs font-semibold tabular-nums-idr text-warm-cta">
@@ -190,21 +198,23 @@ export default function HomePage() {
               <p className="text-sm leading-relaxed text-muted-foreground">
                 {stage.description}
               </p>
-            </li>
+            </Reveal>
           ))}
         </ol>
-      </section>
+      </Reveal>
 
-      <section aria-label="Simulasi dana yang dapat dialihkan">
-        <LandingInteractiveCalculator />
-      </section>
+      <Reveal as="section">
+        <div aria-label="Simulasi dana yang dapat dialihkan">
+          <LandingInteractiveCalculator />
+        </div>
+      </Reveal>
 
-      <section aria-labelledby="lima-pilar" className="flex flex-col gap-8">
+      <Reveal as="section" className="flex flex-col gap-8">
         <div className="flex flex-col gap-3">
           <SectionLabel>Lima pilar</SectionLabel>
           <h2
             id="lima-pilar"
-            className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
+            className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
           >
             Lima pilar yang saling terhubung
           </h2>
@@ -214,29 +224,42 @@ export default function HomePage() {
           </p>
         </div>
         <LandingPillarsExplorer />
-      </section>
+      </Reveal>
 
-      <section aria-labelledby="privasi-etika" className="flex flex-col gap-10">
-        <h2
-          id="privasi-etika"
-          className="max-w-2xl text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl"
-        >
-          Ruang aman yang menjaga privasi dan martabatmu.
-        </h2>
+      <Reveal
+        as="section"
+        className="grid gap-10 border-t border-border pt-12 lg:grid-cols-12"
+      >
+        <div className="flex flex-col gap-3 lg:col-span-4">
+          <SectionLabel>Privasi dan etika</SectionLabel>
+          <h2
+            id="privasi-etika"
+            className="font-display text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl"
+          >
+            Ruang aman yang menjaga privasi dan martabatmu.
+          </h2>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            Setiap keputusan produk di Pulih dirancang tanpa penghakiman, tanpa
+            pelacak iklan, dan transparan terhadap batasan non-klinis.
+          </p>
+        </div>
 
-        <div className="grid gap-8 md:grid-cols-3 md:gap-10">
+        <ul className="divide-y divide-border border-y border-border lg:col-span-8">
           {ETHICS_PILLARS.map((item) => (
-            <div key={item.title} className="flex flex-col gap-2 border-t border-border pt-6">
-              <h3 className="text-base font-semibold text-foreground">
+            <li
+              key={item.title}
+              className="grid gap-2 py-6 sm:grid-cols-12 sm:gap-6"
+            >
+              <h3 className="text-base font-semibold text-foreground sm:col-span-4">
                 {item.title}
               </h3>
-              <p className="text-sm leading-relaxed text-muted-foreground">
+              <p className="text-sm leading-relaxed text-muted-foreground sm:col-span-8">
                 {item.description}
               </p>
-            </div>
+            </li>
           ))}
-        </div>
-      </section>
+        </ul>
+      </Reveal>
 
       <Suspense fallback={null}>
         <LatestEducationSection />

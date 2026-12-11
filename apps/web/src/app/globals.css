@@ -109,10 +109,10 @@ body {
 @keyframes hero-float {
   0%,
   100% {
-    transform: translateY(-6px);
+    transform: translateY(-4px);
   }
   50% {
-    transform: translateY(6px);
+    transform: translateY(4px);
   }
 }
 

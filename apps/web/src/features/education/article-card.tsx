@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import type { PublicArticleSummary } from "@/lib/api/education";
 import { cn } from "@/lib/utils";
 
@@ -74,27 +75,33 @@ function ArticleCover({
       <span className="absolute right-6 top-7 size-16 rounded-full border border-warm-cta/30" />
       <span className="absolute bottom-6 left-6 h-px w-10 bg-warm-cta/70" />
       {src ? (
-        <Image src={src} alt="" fill sizes={sizes} className="object-cover" />
+        <Image
+          src={src}
+          alt=""
+          fill
+          sizes={sizes}
+          className="object-cover transition-transform duration-500 ease-[var(--ease-pulih)] group-hover:scale-[1.03]"
+        />
       ) : null}
     </div>
   );
 }
 
 const CARD_LINK_CLASS =
-  "inline-flex min-h-11 items-center text-sm font-semibold text-foreground underline decoration-primary/30 decoration-1 underline-offset-4 transition-colors hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-foreground underline decoration-primary/30 decoration-1 underline-offset-4 transition-[color,text-decoration-color] duration-150 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
-const CATEGORY_EYEBROW_CLASS =
-  "text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-warm-cta";
+const CATEGORY_EYEBROW_CLASS = "text-xs font-semibold text-warm-cta";
 
 const KIND_LABEL_CLASS = "text-xs text-muted-foreground";
 
 function CardLink({ slug, label }: { slug: string; label: string }) {
   return (
     <Link href={`/edukasi/${slug}`} className={CARD_LINK_CLASS}>
-      {label}
-      <span aria-hidden="true" className="ml-1.5">
-        →
-      </span>
+      <span>{label}</span>
+      <ArrowRight
+        aria-hidden="true"
+        className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
+      />
     </Link>
   );
 }
@@ -104,14 +111,11 @@ export function ArticleCard({ article, featured = false }: ArticleCardProps) {
 
   if (featured) {
     return (
-      <article className="grid overflow-hidden rounded-xl border border-border bg-card md:grid-cols-12">
+      <article className="group grid overflow-hidden rounded-lg border border-border bg-card transition-[border-color] duration-200 hover:border-primary/35 md:grid-cols-12">
         <div className="flex flex-col gap-4 p-6 sm:p-8 md:col-span-7">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <span className={CATEGORY_EYEBROW_CLASS}>
               {article.category.name}
-            </span>
-            <span aria-hidden="true" className="text-xs text-muted-foreground">
-              ·
             </span>
             <span className={KIND_LABEL_CLASS}>{kindLabel}</span>
           </div>
@@ -138,7 +142,7 @@ export function ArticleCard({ article, featured = false }: ArticleCardProps) {
   }
 
   return (
-    <article className="flex h-full flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+    <article className="group flex h-full flex-col rounded-lg border border-border bg-card p-5 transition-[border-color] duration-200 hover:border-primary/35 sm:p-6">
       <ArticleCover
         slug={article.slug}
         sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
