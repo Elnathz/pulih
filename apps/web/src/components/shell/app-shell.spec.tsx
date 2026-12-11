@@ -31,4 +31,17 @@ describe("AppShell heading semantics (Issue #117)", () => {
     expect(headings).toHaveLength(1);
     expect(headings[0]?.textContent).toBe("Workspace Profesional");
   });
+
+  it("shows a single role badge in the sidebar and unified Butuh Jeda CTA in the topbar", () => {
+    renderWithQueryClient(
+      <AppShell role="user" workspaceTitle="Dashboard">
+        <div>
+          <h1>Ringkasan Pemulihan</h1>
+        </div>
+      </AppShell>,
+    );
+
+    expect(screen.getAllByText("Pengguna")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "Butuh Jeda" })).toBeTruthy();
+  });
 });

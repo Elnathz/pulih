@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { MoreHorizontal } from "lucide-react";
 import type { UserProfile } from "@pulih/contracts";
 import { HelpCta } from "@/components/shared/help-cta";
+import { PulihMark } from "@/components/shared/pulih-mark";
 import { SectionLabel } from "@/components/shared/section-label";
 import { NavIcon } from "@/components/shell/nav-icon";
 import { SessionControls } from "@/features/auth/session-controls";
@@ -107,9 +108,12 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
           <div className="flex items-center justify-between gap-2 px-2">
             <Link
               href="/"
-              className="inline-flex min-h-11 items-center text-lg font-semibold tracking-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="inline-flex min-h-11 items-center gap-2.5 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
-              Pulih
+              <PulihMark className="size-7" />
+              <span className="text-lg font-semibold tracking-tight text-primary">
+                Pulih
+              </span>
             </Link>
             <Badge variant="secondary">{roleLabel}</Badge>
           </div>
@@ -127,10 +131,10 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                    "relative flex min-h-11 items-center gap-3 rounded-md px-3 text-sm transition-[background-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                     active
-                      ? "bg-secondary text-foreground"
-                      : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                      ? "bg-secondary font-semibold text-primary before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-primary"
+                      : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
                   )}
                 >
                   <NavIcon iconKey={item.iconKey} />
@@ -154,10 +158,10 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                      "relative flex min-h-11 items-center gap-3 rounded-md px-3 text-sm transition-[background-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                       active
-                        ? "bg-secondary text-foreground"
-                        : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                        ? "bg-secondary font-semibold text-primary before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-primary"
+                        : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
                     )}
                   >
                     <NavIcon iconKey={item.iconKey} />
@@ -182,34 +186,37 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur-xs">
-          <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <header className="sticky top-0 z-30 border-b border-border/80 bg-background/95 backdrop-blur-xs">
+          <div className="flex items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
             <div className="flex min-w-0 items-center gap-2">
               <Link
                 href="/"
-                className="inline-flex min-h-11 items-center text-base font-semibold md:hidden"
+                className="inline-flex min-h-11 items-center gap-2 rounded-md text-base font-semibold text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:hidden"
               >
-                Pulih
+                <PulihMark className="size-6" />
+                <span>Pulih</span>
               </Link>
-              <span className="text-muted-foreground md:hidden" aria-hidden="true">
+              <span className="text-muted-foreground/70 md:hidden" aria-hidden="true">
                 /
               </span>
-              <span className="truncate text-sm font-semibold sm:text-base">
+              <span className="truncate text-sm font-medium text-muted-foreground sm:text-base sm:font-semibold sm:text-foreground">
                 {workspaceTitle}
               </span>
-              <Badge variant="outline" className="hidden sm:inline-flex">
-                {roleLabel}
-              </Badge>
             </div>
 
             <div className="flex items-center gap-2">
-              <HelpCta label="Saya butuh Jeda" className="px-3 text-xs sm:px-4 sm:text-sm" />
+              <HelpCta
+                label="Butuh Jeda"
+                className="min-h-11 whitespace-nowrap rounded-full px-4 text-xs sm:px-5 sm:text-sm"
+              />
             </div>
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 pb-24 sm:px-6 md:pb-8">
-          {children}
+        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 pb-24 sm:px-6 md:py-8 md:pb-10">
+          <div key={pathname} className="workspace-enter">
+            {children}
+          </div>
         </main>
       </div>
 
