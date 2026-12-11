@@ -53,42 +53,47 @@ interface ModuleRowDescriptor {
   hrefLabel?: string;
 }
 
-function ModulesOverviewCard({ modules }: { modules: ModuleRowDescriptor[] }) {
+function ModulesOverviewGrid({ modules }: { modules: ModuleRowDescriptor[] }) {
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="text-base font-semibold">Modul lain</CardTitle>
-      </CardHeader>
-      <CardContent className="p-0">
-        <ul className="divide-y divide-border border-t border-border">
-          {modules.map((module) => (
-            <li
-              key={module.id}
-              className="flex flex-col gap-2.5 px-5 py-4 transition-[background-color] duration-150 hover:bg-muted/35"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-2.5 text-sm font-medium text-foreground">
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-secondary text-primary">
-                    {module.icon}
-                  </span>
-                  <span>{module.title}</span>
+    <section aria-label="Modul pendamping lain" className="flex flex-col gap-3">
+      <h2 className="text-sm font-semibold text-muted-foreground">
+        Modul lain
+      </h2>
+      <ul className="grid list-none grid-cols-1 gap-4 md:grid-cols-3">
+        {modules.map((module) => (
+          <li key={module.id} className="min-w-0">
+            <Card className="flex h-full flex-col justify-between gap-3 p-5 transition-[border-color] duration-150 hover:border-primary/35">
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2.5 text-sm font-medium text-foreground">
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-secondary text-primary">
+                      {module.icon}
+                    </span>
+                    <span className="truncate">{module.title}</span>
+                  </div>
+                  {!module.available ? (
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                      <Lock className="h-3 w-3" aria-hidden="true" />
+                      <span>Belum tersedia</span>
+                    </span>
+                  ) : null}
                 </div>
-                {!module.available ? (
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                    <Lock className="h-3 w-3" aria-hidden="true" />
-                    <span>Belum tersedia</span>
-                  </span>
-                ) : null}
+
+                <div className="flex flex-col gap-1">
+                  <p className="font-display tabular-nums-idr text-lg font-semibold text-foreground">
+                    {module.summaryText}
+                  </p>
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    {module.detailText}
+                  </p>
+                </div>
               </div>
 
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="font-display tabular-nums-idr text-lg font-semibold text-foreground">
-                  {module.summaryText}
-                </p>
-                {module.available && module.href && module.hrefLabel ? (
+              {module.available && module.href && module.hrefLabel ? (
+                <div className="border-t border-border pt-3">
                   <Link
                     href={module.href}
-                    className="group inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-primary underline decoration-primary/30 underline-offset-4 transition-[color,text-decoration-color] duration-150 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    className="group inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold text-primary underline decoration-primary/30 underline-offset-4 transition-[color,text-decoration-color] duration-150 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
                     <span>{module.hrefLabel}</span>
                     <ArrowRight
@@ -96,17 +101,13 @@ function ModulesOverviewCard({ modules }: { modules: ModuleRowDescriptor[] }) {
                       aria-hidden="true"
                     />
                   </Link>
-                ) : null}
-              </div>
-
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                {module.detailText}
-              </p>
-            </li>
-          ))}
-        </ul>
-      </CardContent>
-    </Card>
+                </div>
+              ) : null}
+            </Card>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -492,25 +493,26 @@ export function DashboardWorkspace() {
 
       <div
         className={cn(
-          "grid min-w-0 gap-6 transition-opacity duration-200 lg:grid-cols-12 lg:items-start",
+          "grid min-w-0 gap-5 transition-opacity duration-200 lg:grid-cols-12 lg:items-start",
           dashboardQuery.isFetching && "opacity-75",
         )}
       >
-        <div className="flex min-w-0 flex-col gap-6 lg:col-span-7">
+        <div className="flex min-w-0 flex-col gap-5 lg:col-span-7">
           <DashboardActionsCard
             actions={data.actions}
             dismissedCodes={dismissedCodes}
             onDismiss={handleDismiss}
             onRestoreAll={handleRestoreAll}
           />
-          <TriggerPatternCard pattern={data.triggerPattern} />
         </div>
 
         <div className="flex min-w-0 flex-col gap-5 lg:col-span-5">
+          <TriggerPatternCard pattern={data.triggerPattern} />
           <CrisisReferralCard referral={data.crisisReferral} />
-          <ModulesOverviewCard modules={moduleRows} />
         </div>
       </div>
+
+      <ModulesOverviewGrid modules={moduleRows} />
 
       <p className="border-t border-border pt-4 text-xs leading-relaxed text-muted-foreground">
         {data.disclaimer}
