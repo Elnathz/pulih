@@ -118,28 +118,41 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
             <Badge variant="secondary">{roleLabel}</Badge>
           </div>
 
-          <nav aria-label="Menu workspace" className="flex flex-col gap-1">
-            {navItems.map((item) => {
+          <nav aria-label="Menu workspace" className="flex flex-col gap-0.5">
+            {navItems.map((item, index) => {
+              const prevSection = index > 0 ? navItems[index - 1]?.section : undefined;
+              const showSection = Boolean(item.section && item.section !== prevSection);
               const active =
                 pathname === item.href ||
                 (item.href !== "/dashboard" &&
                   item.href !== "/karya" &&
                   pathname.startsWith(`${item.href}/`));
               return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "relative flex min-h-11 items-center gap-3 rounded-md px-3 text-sm transition-[background-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                    active
-                      ? "bg-secondary font-semibold text-primary before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-primary"
-                      : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
-                  )}
-                >
-                  <NavIcon iconKey={item.iconKey} />
-                  <span>{item.label}</span>
-                </Link>
+                <React.Fragment key={item.href}>
+                  {showSection ? (
+                    <span
+                      className={cn(
+                        "px-3 pb-1 text-xs font-medium text-muted-foreground/80",
+                        index > 0 && "mt-3 border-t border-border/60 pt-3",
+                      )}
+                    >
+                      {item.section}
+                    </span>
+                  ) : null}
+                  <Link
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "relative flex min-h-11 items-center gap-3 rounded-md px-3 text-sm transition-[background-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                      active
+                        ? "bg-secondary font-semibold text-primary before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-primary"
+                        : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
+                    )}
+                  >
+                    <NavIcon iconKey={item.iconKey} />
+                    <span>{item.label}</span>
+                  </Link>
+                </React.Fragment>
               );
             })}
           </nav>

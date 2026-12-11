@@ -26,6 +26,7 @@ export interface NavItem {
   roles: readonly AppRole[];
   primaryMobile?: boolean;
   badge?: string;
+  section?: string;
 }
 
 export const PUBLIC_NAV_ITEMS: readonly NavItem[] = [
@@ -68,6 +69,7 @@ export const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [
     iconKey: "dashboard",
     roles: ["user"],
     primaryMobile: true,
+    section: "Pemulihan",
   },
   {
     label: "Nyala",
@@ -75,12 +77,14 @@ export const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [
     iconKey: "flame",
     roles: ["user"],
     primaryMobile: true,
+    section: "Pemulihan",
   },
   {
     label: "Ruang Cerita",
     href: "/cerita",
     iconKey: "message",
     roles: ["user"],
+    section: "Pemulihan",
   },
   {
     label: "Karya",
@@ -88,12 +92,14 @@ export const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [
     iconKey: "briefcase",
     roles: ["user"],
     primaryMobile: true,
+    section: "Ekonomi",
   },
   {
     label: "Tugas Saya",
     href: "/karya/saya",
     iconKey: "folder",
     roles: ["user"],
+    section: "Ekonomi",
   },
   {
     label: "Keuangan",
@@ -101,24 +107,28 @@ export const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [
     iconKey: "wallet",
     roles: ["user"],
     primaryMobile: true,
+    section: "Ekonomi",
   },
   {
     label: "Konsultasi",
     href: "/konsultasi",
     iconKey: "stethoscope",
     roles: ["user"],
+    section: "Dukungan",
   },
   {
     label: "Laporan Saya",
     href: "/laporan-saya",
     iconKey: "clipboard",
     roles: ["user"],
+    section: "Dukungan",
   },
   {
     label: "Notifikasi",
     href: "/notifikasi",
     iconKey: "bell",
     roles: ["user"],
+    section: "Dukungan",
   },
   {
     label: "Workspace Mitra",

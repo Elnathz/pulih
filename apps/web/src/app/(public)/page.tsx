@@ -124,7 +124,7 @@ async function LatestEducationSection() {
 
 export default function HomePage() {
   return (
-    <div className="flex flex-col gap-16 sm:gap-24">
+    <div className="flex flex-col gap-14 sm:gap-20">
       <section className="grid items-center gap-12 border-b border-border pb-16 lg:grid-cols-12">
         <div className="flex flex-col gap-8 lg:col-span-6">
           <div className="flex flex-col gap-5">
@@ -228,7 +228,7 @@ export default function HomePage() {
 
       <Reveal
         as="section"
-        className="grid gap-10 border-t border-border pt-12 lg:grid-cols-12"
+        className="grid gap-10 rounded-lg border border-border/70 bg-secondary/45 p-6 sm:p-10 lg:grid-cols-12"
       >
         <div className="flex flex-col gap-3 lg:col-span-4">
           <SectionLabel>Privasi dan etika</SectionLabel>

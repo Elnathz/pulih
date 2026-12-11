@@ -67,8 +67,10 @@ function ModulesOverviewCard({ modules }: { modules: ModuleRowDescriptor[] }) {
               className="flex flex-col gap-2.5 px-5 py-4 transition-[background-color] duration-150 hover:bg-muted/35"
             >
               <div className="flex items-start justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-2 text-xs font-medium text-muted-foreground">
-                  <span className="text-primary">{module.icon}</span>
+                <div className="flex min-w-0 items-center gap-2.5 text-sm font-medium text-foreground">
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-secondary text-primary">
+                    {module.icon}
+                  </span>
                   <span>{module.title}</span>
                 </div>
                 {!module.available ? (
@@ -285,57 +287,59 @@ export function DashboardWorkspace() {
           dashboardQuery.isFetching && "opacity-75",
         )}
       >
-        <Card className="flex flex-col justify-between md:col-span-7">
+        <Card className="flex flex-col justify-between border-primary bg-primary text-primary-foreground [--ring:var(--primary-foreground)] md:col-span-7">
           <CardHeader className="gap-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-2 text-xs font-semibold text-primary">
-                <CalendarCheck2 className="h-4 w-4" aria-hidden="true" />
+              <span className="inline-flex items-center gap-2 text-xs font-semibold text-primary-foreground/85">
+                <span className="flex size-7 items-center justify-center rounded-md bg-primary-foreground/15 text-primary-foreground">
+                  <CalendarCheck2 className="h-4 w-4" aria-hidden="true" />
+                </span>
                 <span>Nyala — Check-in Harian</span>
               </span>
-              <span className="text-xs font-medium text-muted-foreground">
+              <span className="rounded-sm bg-primary-foreground/12 px-2.5 py-1 text-xs font-medium text-primary-foreground/90">
                 Hari ini: {formatGamblingStatusLabel(recovery.todayStatus)}
               </span>
             </div>
 
             {recovery.hideStreak ? (
-              <div className="border-l-2 border-primary/40 py-1 pl-4 text-sm">
-                <p className="font-medium text-foreground">
+              <div className="border-l-2 border-primary-foreground/40 py-1 pl-4 text-sm">
+                <p className="font-medium text-primary-foreground">
                   Angka streak disembunyikan
                 </p>
-                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                <p className="mt-1 text-xs leading-relaxed text-primary-foreground/80">
                   Kamu tetap bisa mencatat check-in harian dan membuka milestone.{" "}
                   <Link
                     href="/pengaturan"
-                    className="rounded-sm font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    className="rounded-sm font-medium text-primary-foreground underline decoration-primary-foreground/50 underline-offset-4 hover:decoration-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
                     Atur di Pengaturan
                   </Link>
                 </p>
               </div>
             ) : (
-              <div className="grid gap-5 pt-1 sm:grid-cols-2 sm:divide-x sm:divide-border">
+              <div className="grid gap-5 pt-1 sm:grid-cols-2 sm:divide-x sm:divide-primary-foreground/20">
                 <div className="flex flex-col gap-1">
-                  <p className="text-xs font-medium text-muted-foreground">
+                  <p className="text-xs font-medium text-primary-foreground/75">
                     Streak check-in
                   </p>
-                  <p className="font-display tabular-nums-idr text-3xl font-semibold tracking-tight text-foreground">
+                  <p className="font-display tabular-nums-idr text-4xl font-bold tracking-tight text-primary-foreground">
                     {recovery.checkinStreak}{" "}
-                    <span className="text-base font-medium text-muted-foreground">
+                    <span className="text-base font-medium text-primary-foreground/75">
                       hari
                     </span>
                   </p>
                 </div>
                 <div className="flex flex-col gap-1 sm:pl-5">
-                  <p className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                  <p className="inline-flex items-center gap-1.5 text-xs font-medium text-primary-foreground/75">
                     <ShieldCheck
-                      className="h-3.5 w-3.5 text-primary"
+                      className="h-3.5 w-3.5 text-primary-foreground/90"
                       aria-hidden="true"
                     />
                     <span>Bebas judi (laporan sendiri)</span>
                   </p>
-                  <p className="font-display tabular-nums-idr text-3xl font-semibold tracking-tight text-foreground">
+                  <p className="font-display tabular-nums-idr text-4xl font-bold tracking-tight text-primary-foreground">
                     {recovery.confirmedNoStreak}{" "}
-                    <span className="text-base font-medium text-muted-foreground">
+                    <span className="text-base font-medium text-primary-foreground/75">
                       hari
                     </span>
                   </p>
@@ -344,7 +348,7 @@ export function DashboardWorkspace() {
             )}
           </CardHeader>
 
-          <CardContent className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-xs text-muted-foreground">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3 border-t border-primary-foreground/15 pt-4 text-xs text-primary-foreground/80">
             <div className="flex flex-wrap gap-x-4 gap-y-1 tabular-nums-idr">
               <span>Total check-in: {recovery.totalCheckins}</span>
               <span>Bebas judi: {recovery.confirmedNoDays}</span>
@@ -352,17 +356,23 @@ export function DashboardWorkspace() {
               <span>Kosong: {recovery.emptyDays}</span>
               <span>Milestone: {recovery.milestones.length}</span>
             </div>
-            <Button asChild size="sm" variant="outline" className="min-h-11">
+            <Button
+              asChild
+              size="sm"
+              className="min-h-11 bg-primary-foreground text-primary hover:bg-primary-foreground/90"
+            >
               <Link href="/check-in">Buka Nyala Check-in</Link>
             </Button>
           </CardContent>
         </Card>
 
-        <Card className="flex flex-col justify-between bg-secondary/45 md:col-span-5">
+        <Card className="flex flex-col justify-between bg-secondary/55 md:col-span-5">
           <CardHeader className="gap-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-2 text-xs font-semibold text-primary">
-                <Compass className="h-4 w-4" aria-hidden="true" />
+                <span className="flex size-7 items-center justify-center rounded-md bg-card text-primary">
+                  <Compass className="h-4 w-4" aria-hidden="true" />
+                </span>
                 <span>Jeda — Intervensi Cepat</span>
               </span>
               <span className="text-xs font-medium text-muted-foreground">
@@ -372,7 +382,7 @@ export function DashboardWorkspace() {
               </span>
             </div>
 
-            <CardTitle className="font-display tabular-nums-idr text-2xl font-semibold tracking-tight">
+            <CardTitle className="font-display tabular-nums-idr text-3xl font-bold tracking-tight">
               {jeda.sessionsInWindow} sesi ({windowDays} hari)
             </CardTitle>
 
