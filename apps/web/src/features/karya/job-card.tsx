@@ -24,9 +24,8 @@ const DELIVERABLE_COVERS: Record<string, string> = {
 };
 
 /**
- * One Karya listing entry (PRD F04 FR-04.1). Reads only what the API exposes;
- * the sandbox and non-escrow labels are never hidden so a demo job cannot be
- * mistaken for a funded, real payment.
+ * One Karya listing entry (PRD F04 FR-04.1). Keeps each card scannable while
+ * page-level non-escrow transparency sits once at the bottom of `/karya`.
  */
 export function JobCard({ job }: JobCardProps) {
   const coverSrc =
@@ -77,9 +76,6 @@ export function JobCard({ job }: JobCardProps) {
 
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge variant="secondary">{job.fundingLabel}</Badge>
-            {job.demoOnly ? (
-              <Badge variant="outline">Sandbox demo</Badge>
-            ) : null}
             {job.skills.map((skill) => (
               <span
                 key={skill.skillCode}
@@ -96,35 +92,29 @@ export function JobCard({ job }: JobCardProps) {
           </div>
         </div>
 
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-            <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
-              <span className="inline-flex items-center gap-1.5">
-                <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                {job.remainingSlots} dari {job.quota} slot tersisa
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                {formatDuration(job.estimatedMinutes)}
-              </span>
-              <span>Tenggat {formatDeadline(job.deadlineAt)}</span>
-            </div>
-
-            <Link
-              href={`/karya/${job.id}`}
-              className="inline-flex min-h-9 items-center gap-1 text-xs font-semibold text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              <span>Lihat detail</span>
-              <ArrowRight
-                className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5"
-                aria-hidden="true"
-              />
-            </Link>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
+            <span className="inline-flex items-center gap-1.5">
+              <Users className="h-3.5 w-3.5" aria-hidden="true" />
+              {job.remainingSlots} dari {job.quota} slot tersisa
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+              {formatDuration(job.estimatedMinutes)}
+            </span>
+            <span>Tenggat {formatDeadline(job.deadlineAt)}</span>
           </div>
 
-          <p className="border-t border-border pt-2.5 text-xs leading-relaxed text-muted-foreground">
-            {job.nonEscrowNotice}
-          </p>
+          <Link
+            href={`/karya/${job.id}`}
+            className="inline-flex min-h-9 items-center gap-1 text-xs font-semibold text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            <span>Lihat detail</span>
+            <ArrowRight
+              className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
+          </Link>
         </div>
       </div>
     </article>

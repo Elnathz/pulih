@@ -143,6 +143,13 @@ export function KaryaWorkspace() {
           {jobsQuery.isFetchingNextPage ? "Memuat..." : "Muat pekerjaan lain"}
         </Button>
       ) : null}
+
+      {jobs.length > 0 ? (
+        <p className="border-t border-border pt-4 text-xs leading-relaxed text-muted-foreground">
+          {jobs[0]?.nonEscrowNotice ||
+            "Pembayaran dilakukan langsung oleh mitra di luar Pulih, bukan saldo dompet digital atau escrow."}
+        </p>
+      ) : null}
     </div>
   );
 }

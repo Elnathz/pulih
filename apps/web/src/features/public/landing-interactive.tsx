@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { calculateLoss, MAX_FREQUENCY } from "@/features/education/calculator";
 import { formatIdr } from "@/lib/format";
@@ -285,12 +285,12 @@ export function LandingInteractiveCalculator() {
 
 function PillarPreviewCard({ card }: { card: PillarCard }) {
   return (
-    <div className="flex flex-col gap-1.5 border-t border-border pt-4">
-      <div className="flex items-baseline justify-between gap-2">
-        <p className="text-xs font-medium text-muted-foreground">{card.title}</p>
-        <span className="text-xs font-semibold text-primary">{card.badge}</span>
-      </div>
+    <div className="flex flex-col gap-1.5 rounded-lg border border-border bg-muted/50 p-4">
+      <p className="text-xs font-medium text-muted-foreground">{card.title}</p>
       <p className="text-sm font-semibold text-foreground">{card.subtitle}</p>
+      <p className="text-lg font-bold tracking-tight text-primary">
+        {card.badge}
+      </p>
       <p className="text-sm leading-relaxed text-muted-foreground">
         {card.description}
       </p>
@@ -351,10 +351,10 @@ export function LandingPillarsExplorer() {
               onClick={() => setSelectedId(pillar.id)}
               onKeyDown={(event) => handleKeyDown(event, index)}
               className={cn(
-                "relative flex flex-col gap-1.5 rounded-lg border px-5 py-4 text-left transition-[background-color,border-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                "flex flex-col gap-1.5 rounded-lg border px-5 py-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                 selected
-                  ? "border-primary/30 bg-card before:absolute before:inset-y-3 before:left-0 before:w-0.5 before:rounded-full before:bg-primary"
-                  : "border-transparent hover:bg-card/70",
+                  ? "border-primary/25 bg-card"
+                  : "border-transparent hover:bg-card/60",
               )}
             >
               <span
@@ -374,15 +374,14 @@ export function LandingPillarsExplorer() {
       </div>
 
       <div
-        key={activePillar.id}
         role="tabpanel"
         id={`pilar-panel-${activePillar.id}`}
         aria-labelledby={`pilar-tab-${activePillar.id}`}
         tabIndex={0}
-        className="panel-enter flex flex-col justify-between gap-6 rounded-lg border border-border bg-card p-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:p-8 lg:col-span-7"
+        className="flex flex-col justify-between gap-6 rounded-xl border border-border bg-card p-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:p-8 lg:col-span-7"
       >
         <div className="flex flex-col gap-3">
-          <h3 className="font-display text-xl font-bold tracking-tight text-foreground">
+          <h3 className="text-xl font-bold tracking-tight text-foreground">
             {activePillar.panelTitle}
           </h3>
           <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
@@ -390,7 +389,7 @@ export function LandingPillarsExplorer() {
           </p>
         </div>
 
-        <div className="grid gap-6 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           <PillarPreviewCard card={activePillar.primary} />
           <PillarPreviewCard card={activePillar.secondary} />
         </div>
@@ -407,14 +406,8 @@ export function LandingPillarsExplorer() {
           ))}
         </ul>
 
-        <Button asChild variant="outline" className="group min-h-11 w-fit px-5">
-          <Link href={activePillar.href}>
-            <span>{activePillar.cta}</span>
-            <ArrowRight
-              className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
-              aria-hidden="true"
-            />
-          </Link>
+        <Button asChild variant="outline" className="min-h-11 w-fit px-5">
+          <Link href={activePillar.href}>{activePillar.cta}</Link>
         </Button>
       </div>
     </div>

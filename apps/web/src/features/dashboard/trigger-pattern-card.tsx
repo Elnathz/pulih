@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { BarChart3 } from "lucide-react";
-import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -27,6 +26,10 @@ export function TriggerPatternCard({ pattern }: TriggerPatternCardProps) {
     (highest, item) => Math.max(highest, item.count),
     0,
   );
+  const progressRatio =
+    pattern.minRequired > 0
+      ? Math.min(1, pattern.sampleSize / pattern.minRequired)
+      : 0;
 
   return (
     <Card>
@@ -35,25 +38,51 @@ export function TriggerPatternCard({ pattern }: TriggerPatternCardProps) {
           <BarChart3 className="h-4 w-4" aria-hidden="true" />
           <span>Pola pemicu ({pattern.windowDays} hari terakhir)</span>
         </div>
-        <CardTitle className="text-lg">Pemicu dari check-in Nyala</CardTitle>
-        <CardDescription className="text-xs leading-relaxed">
-          {pattern.updatedAt
-            ? `Berdasarkan ${pattern.sampleSize} hari berpemicu (terbaru ${formatDateId(pattern.updatedAt)}).`
-            : `Memerlukan minimal ${pattern.minRequired} check-in berpemicu dalam ${pattern.windowDays} hari terakhir.`}
-        </CardDescription>
+        <CardTitle className="text-base font-semibold">
+          Pemicu dari check-in Nyala
+        </CardTitle>
+        {pattern.updatedAt ? (
+          <CardDescription className="text-xs leading-relaxed">
+            Berdasarkan {pattern.sampleSize} hari berpemicu (terbaru{" "}
+            {formatDateId(pattern.updatedAt)}).
+          </CardDescription>
+        ) : null}
       </CardHeader>
 
       <CardContent className="flex flex-col gap-4">
         {!pattern.sufficientData || pattern.topTriggers.length === 0 ? (
-          <EmptyState
-            title="Data pemicu belum cukup"
-            description={`Saat ini tercatat ${pattern.sampleSize} dari minimal ${pattern.minRequired} hari check-in berpemicu dalam ${pattern.windowDays} hari terakhir. Catat pemicu harianmu di Nyala agar pola terlihat akurat.`}
-            action={
-              <Button asChild variant="outline" className="min-h-11">
+          <div className="flex flex-col gap-3.5">
+            <div className="flex flex-col gap-1.5">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p className="text-sm font-semibold text-foreground">
+                  Data pemicu belum cukup
+                </p>
+                <span className="tabular-nums-idr text-xs font-semibold text-primary">
+                  {pattern.sampleSize} / {pattern.minRequired} hari
+                </span>
+              </div>
+              <div
+                aria-hidden="true"
+                className="h-2 w-full overflow-hidden rounded-full bg-muted"
+              >
+                <div
+                  className="h-full w-full origin-left rounded-full bg-primary transition-transform duration-500 ease-[var(--ease-pulih)]"
+                  style={{
+                    transform: `scaleX(${pattern.sampleSize > 0 ? Math.max(0.06, progressRatio) : 0})`,
+                  }}
+                />
+              </div>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                Tercatat {pattern.sampleSize} dari minimal {pattern.minRequired}{" "}
+                hari berpemicu dalam {pattern.windowDays} hari terakhir.
+              </p>
+            </div>
+            <div>
+              <Button asChild size="sm" variant="outline" className="min-h-11">
                 <Link href="/check-in">Isi pemicu di Nyala</Link>
               </Button>
-            }
-          />
+            </div>
+          </div>
         ) : (
           <ul
             aria-label="Daftar frekuensi pemicu berdasarkan laporan mandiri"

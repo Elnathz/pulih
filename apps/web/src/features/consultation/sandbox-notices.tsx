@@ -50,19 +50,15 @@ export function SandboxModeBanner({
 }) {
   return (
     <div
-      className="flex flex-col gap-1.5 rounded-lg border border-border bg-muted/45 px-4 py-3 text-xs"
+      className="flex flex-col gap-1 border-t border-border pt-4 text-xs text-muted-foreground"
       role="status"
     >
       <div className="flex flex-wrap items-center gap-2">
         <ShieldCheck className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-        <Badge variant="secondary">Mode Sandbox</Badge>
-        <span className="text-foreground">
-          {sandboxNotice || SANDBOX_FALLBACK_NOTICE}
-        </span>
+        <Badge variant="outline">Mode Sandbox</Badge>
+        <span>{sandboxNotice || SANDBOX_FALLBACK_NOTICE}</span>
       </div>
-      <p className="text-muted-foreground">
-        {nonClinicalNotice || NON_CLINICAL_FALLBACK_NOTICE}
-      </p>
+      <p>{nonClinicalNotice || NON_CLINICAL_FALLBACK_NOTICE}</p>
     </div>
   );
 }

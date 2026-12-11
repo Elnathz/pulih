@@ -246,8 +246,40 @@ export function DashboardWorkspace() {
     ? `Laporan mandiri sampai ${formatDateId(recovery.asOfDate)} (hari ini belum diisi)`
     : `Laporan mandiri diperbarui ${formatDateId(data.asOfDate)}`;
 
+  const quickActions = [
+    {
+      label: "Check-in Nyala",
+      href: "/check-in",
+      icon: <CalendarCheck2 className="h-4 w-4" aria-hidden="true" />,
+    },
+    {
+      label: "Mulai Jeda",
+      href: "/jeda",
+      icon: <Compass className="h-4 w-4" aria-hidden="true" />,
+    },
+    {
+      label: "Catat Keuangan",
+      href: "/keuangan",
+      icon: <Wallet className="h-4 w-4" aria-hidden="true" />,
+    },
+    {
+      label: "Jelajah Karya",
+      href: "/karya",
+      icon: <Briefcase className="h-4 w-4" aria-hidden="true" />,
+    },
+  ] as const;
+
+  const confirmedRatio =
+    recovery.totalCheckins > 0
+      ? Math.min(1, recovery.confirmedNoDays / recovery.totalCheckins)
+      : 0;
+  const latestMilestone =
+    recovery.milestones.length > 0
+      ? recovery.milestones[recovery.milestones.length - 1]
+      : null;
+
   return (
-    <div className="flex flex-col gap-7">
+    <div className="flex flex-col gap-6">
       <PageHeader
         meta={<span>{updateNote}</span>}
         title="Ringkasan Pemulihan"
@@ -279,6 +311,32 @@ export function DashboardWorkspace() {
           </div>
         }
       />
+
+      <nav
+        aria-label="Aksi cepat dashboard"
+        className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+      >
+        {quickActions.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            className="group flex min-h-14 items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3 transition-[border-color,background-color] duration-150 hover:border-primary/40 hover:bg-secondary/35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            <span className="flex min-w-0 items-center gap-2.5">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-secondary text-primary">
+                {item.icon}
+              </span>
+              <span className="truncate text-sm font-semibold text-foreground">
+                {item.label}
+              </span>
+            </span>
+            <ArrowRight
+              className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-primary"
+              aria-hidden="true"
+            />
+          </Link>
+        ))}
+      </nav>
 
       <section
         aria-label="Ringkasan Nyala dan Jeda"
@@ -346,6 +404,31 @@ export function DashboardWorkspace() {
                 </div>
               </div>
             )}
+            <div className="flex flex-col gap-2 pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-primary-foreground/80">
+                <span>
+                  {latestMilestone
+                    ? `Milestone terbaru: ${latestMilestone.label}`
+                    : "Catat hari pertamamu untuk membuka milestone"}
+                </span>
+                <span className="tabular-nums-idr font-medium">
+                  {recovery.totalCheckins > 0
+                    ? `${Math.round(confirmedRatio * 100)}% hari bebas judi`
+                    : "Belum ada catatan"}
+                </span>
+              </div>
+              <div
+                aria-hidden="true"
+                className="h-1.5 w-full overflow-hidden rounded-full bg-primary-foreground/20"
+              >
+                <div
+                  className="h-full w-full origin-left rounded-full bg-primary-foreground transition-transform duration-500 ease-[var(--ease-pulih)]"
+                  style={{
+                    transform: `scaleX(${recovery.totalCheckins > 0 ? Math.max(0.06, confirmedRatio) : 0})`,
+                  }}
+                />
+              </div>
+            </div>
           </CardHeader>
 
           <CardContent className="flex flex-wrap items-center justify-between gap-3 border-t border-primary-foreground/15 pt-4 text-xs text-primary-foreground/80">

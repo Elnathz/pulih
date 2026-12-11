@@ -44,7 +44,7 @@ export function CrisisReferralCard({
         emphasized ? "border-destructive bg-card" : "border-border bg-card",
       )}
     >
-      <CardHeader className="gap-2">
+      <CardHeader className="gap-2 pb-3">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant={emphasized ? "destructive" : "secondary"}>
             {emphasized ? (
@@ -54,12 +54,9 @@ export function CrisisReferralCard({
             )}
             <span>{emphasized ? "Prioritas dukungan" : "Bantuan resmi"}</span>
           </Badge>
-          <span className="text-xs text-muted-foreground">
-            Non-klinis · akses lewat kanal bantuan resmi
-          </span>
         </div>
         <CardTitle className="text-base">{referral.title}</CardTitle>
-        <CardDescription className="text-foreground/85">
+        <CardDescription className="text-xs leading-relaxed text-muted-foreground">
           {referral.guidance}
         </CardDescription>
       </CardHeader>

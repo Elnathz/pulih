@@ -568,11 +568,6 @@ export function KonsultasiWorkspace() {
 
       <OfficialReferralBanner />
 
-      <SandboxModeBanner
-        sandboxNotice={firstNoticeSource?.sandboxNotice}
-        nonClinicalNotice={firstNoticeSource?.nonClinicalNotice}
-      />
-
       {notice ? (
         <div
           className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-secondary p-4 text-sm text-secondary-foreground"
@@ -849,6 +844,11 @@ export function KonsultasiWorkspace() {
           </ul>
         )}
       </section>
+
+      <SandboxModeBanner
+        sandboxNotice={firstNoticeSource?.sandboxNotice}
+        nonClinicalNotice={firstNoticeSource?.nonClinicalNotice}
+      />
     </div>
   );
 }
