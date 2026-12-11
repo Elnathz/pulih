@@ -28,7 +28,7 @@ describe("/dashboard protected route", () => {
     expect(isProtectedPath("/dashboard")).toBe(true);
   });
 
-  it("mounts Ringkasan Pemulihan cleanly when signed in", async () => {
+  it("mounts Ruang Pemulihan cleanly when signed in", async () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
     setSupabaseDouble(makeAuthDouble());
@@ -111,7 +111,7 @@ describe("/dashboard protected route", () => {
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: "Ringkasan Pemulihan",
+        name: "Ruang Pemulihan",
       }),
     ).toBeTruthy();
   });

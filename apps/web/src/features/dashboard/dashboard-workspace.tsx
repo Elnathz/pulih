@@ -280,7 +280,7 @@ export function DashboardWorkspace() {
     <div className="flex flex-col gap-6">
       <PageHeader
         meta={<span>{updateNote}</span>}
-        title="Ringkasan Pemulihan"
+        title="Ruang Pemulihan"
         actions={
           <div
             role="group"

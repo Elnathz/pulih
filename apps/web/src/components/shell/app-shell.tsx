@@ -102,12 +102,12 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
     <div className="flex min-h-screen flex-col bg-background text-foreground md:flex-row">
       <aside
         aria-label="Navigasi samping"
-        className="hidden w-64 shrink-0 flex-col justify-between border-r border-border bg-card px-3 py-3 md:sticky md:top-0 md:flex md:min-h-dvh md:max-h-dvh"
+        className="hidden w-64 shrink-0 flex-col justify-between border-r border-border bg-card px-3.5 py-3.5 md:sticky md:top-0 md:flex md:min-h-dvh md:max-h-dvh"
       >
-        <div className="flex flex-col gap-2.5">
+        <div className="flex flex-col gap-3">
           <Link
             href="/"
-            className="inline-flex h-9 items-center gap-2.5 rounded-md px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="inline-flex h-10 items-center gap-2.5 rounded-md px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <PulihMark className="size-7" />
             <span className="text-lg font-bold tracking-tight text-primary">
@@ -152,7 +152,7 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex h-8 items-center gap-3 rounded-lg px-3 text-sm transition-[background-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                      "flex h-10 items-center gap-3 rounded-lg px-3 text-sm transition-[background-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                       active
                         ? "bg-primary font-semibold text-primary-foreground"
                         : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -169,7 +169,7 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
           {crossWorkspace.length > 0 ? (
             <nav
               aria-label="Workspace lain"
-              className="flex flex-col gap-0.5 border-t border-border/60 pt-1.5"
+              className="flex flex-col gap-0.5 border-t border-border/60 pt-2"
             >
               <SectionLabel className="px-3 pb-0.5">Workspace lain</SectionLabel>
               {crossWorkspace.map((item) => {
@@ -180,7 +180,7 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex h-8 items-center gap-3 rounded-lg px-3 text-sm transition-[background-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                      "flex h-10 items-center gap-3 rounded-lg px-3 text-sm transition-[background-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                       active
                         ? "bg-primary font-semibold text-primary-foreground"
                         : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -195,10 +195,10 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
           ) : null}
         </div>
 
-        <div className="flex flex-col gap-1.5 border-t border-border pt-2">
+        <div className="flex flex-col gap-2 border-t border-border pt-2.5">
           <Link
             href="/bantuan"
-            className="flex h-8 items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-[background-color,color] duration-150 hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-[background-color,color] duration-150 hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <NavIcon iconKey="heart" />
             <span>Bantuan Resmi</span>
