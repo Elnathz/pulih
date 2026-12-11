@@ -193,7 +193,7 @@ describe("DashboardWorkspace", () => {
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: "Ruang Pemulihan",
+        name: /Selamat (pagi|siang|sore|malam|datang)/i,
       }),
     ).toBeTruthy();
 

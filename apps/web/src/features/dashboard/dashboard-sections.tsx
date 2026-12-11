@@ -1,0 +1,484 @@
+"use client";
+
+import Link from "next/link";
+import {
+  ArrowRight,
+  Briefcase,
+  CalendarCheck2,
+  Check,
+  Clock,
+  Lock,
+  ShieldCheck,
+  Wallet,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import type { Debt, FinanceSummary } from "@/features/finance/constants";
+import { formatDeadline, type KaryaJob } from "@/features/karya/constants";
+import {
+  shiftIsoDate,
+  type CheckinEntry,
+} from "@/features/recovery/constants";
+import { formatIdr } from "@/lib/format";
+import { formatGamblingStatusLabel } from "@/lib/recovery-labels";
+import { cn } from "@/lib/utils";
+import type {
+  DashboardFinance,
+  DashboardKarya,
+  DashboardRecovery,
+} from "./constants";
+
+const DAY_SHORT_FORMATTER = new Intl.DateTimeFormat("id-ID", {
+  weekday: "short",
+  timeZone: "UTC",
+});
+
+function formatDayShort(isoDate: string): string {
+  const parsed = new Date(`${isoDate}T00:00:00.000Z`);
+  if (Number.isNaN(parsed.getTime())) return "";
+  return DAY_SHORT_FORMATTER.format(parsed).replace(".", "");
+}
+
+function sumActiveDebtPrincipal(debts: readonly Debt[] | undefined): string | null {
+  if (!Array.isArray(debts)) return null;
+  let total = BigInt(0);
+  for (const debt of debts) {
+    if (
+      debt &&
+      typeof debt.remainingPrincipalIdr === "string" &&
+      /^\d+$/.test(debt.remainingPrincipalIdr.trim())
+    ) {
+      total += BigInt(debt.remainingPrincipalIdr.trim());
+    }
+  }
+  return total.toString();
+}
+
+export function getGreetingByTimezone(timeZone?: string | null): string {
+  try {
+    const hourText = new Intl.DateTimeFormat("en-US", {
+      hour: "numeric",
+      hour12: false,
+      timeZone: timeZone || "Asia/Jakarta",
+    }).format(new Date());
+    const hour = Number(hourText);
+    if (hour >= 4 && hour < 11) return "Selamat pagi";
+    if (hour >= 11 && hour < 15) return "Selamat siang";
+    if (hour >= 15 && hour < 18) return "Selamat sore";
+    return "Selamat malam";
+  } catch {
+    return "Selamat datang";
+  }
+}
+
+interface NyalaHeroCardProps {
+  recovery: DashboardRecovery;
+  checkins?: readonly CheckinEntry[];
+}
+
+/**
+ * Forest Green hero card combining dual streak counters, a 7-day check-in strip
+ * from `GET /recovery/checkins`, and milestone progress (`PRD F03`, `F10`).
+ */
+export function NyalaHeroCard({ recovery, checkins }: NyalaHeroCardProps) {
+  const checkinMap = new Map<string, CheckinEntry>();
+  if (Array.isArray(checkins)) {
+    for (const entry of checkins) {
+      if (entry && typeof entry.localDate === "string") {
+        checkinMap.set(entry.localDate, entry);
+      }
+    }
+  }
+
+  const weekDates = [-6, -5, -4, -3, -2, -1, 0].map((offset) =>
+    shiftIsoDate(recovery.localToday, offset),
+  );
+
+  const confirmedRatio =
+    recovery.totalCheckins > 0
+      ? Math.min(1, recovery.confirmedNoDays / recovery.totalCheckins)
+      : 0;
+  const latestMilestone =
+    recovery.milestones.length > 0
+      ? recovery.milestones[recovery.milestones.length - 1]
+      : null;
+
+  return (
+    <Card className="flex h-full flex-col justify-between border-primary bg-primary text-primary-foreground [--ring:var(--primary-foreground)] md:col-span-7">
+      <CardHeader className="gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-2 text-xs font-semibold text-primary-foreground/85">
+            <span className="flex size-7 items-center justify-center rounded-md bg-primary-foreground/15 text-primary-foreground">
+              <CalendarCheck2 className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <span>Nyala — Konsistensi Harian</span>
+          </span>
+          <span className="rounded-sm bg-primary-foreground/12 px-2.5 py-1 text-xs font-medium text-primary-foreground/90">
+            Hari ini: {formatGamblingStatusLabel(recovery.todayStatus)}
+          </span>
+        </div>
+
+        {recovery.hideStreak ? (
+          <div className="border-l-2 border-primary-foreground/40 py-1 pl-4 text-sm">
+            <p className="font-medium text-primary-foreground">
+              Angka streak disembunyikan
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-primary-foreground/80">
+              Catatan harian tetap dihitung.{" "}
+              <Link
+                href="/pengaturan"
+                className="rounded-sm font-medium text-primary-foreground underline decoration-primary-foreground/50 underline-offset-4 hover:decoration-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                Atur di Pengaturan
+              </Link>
+            </p>
+          </div>
+        ) : (
+          <div className="grid gap-4 pt-1 sm:grid-cols-2 sm:divide-x sm:divide-primary-foreground/20">
+            <div className="flex flex-col gap-1">
+              <p className="text-xs font-medium text-primary-foreground/75">
+                Streak check-in
+              </p>
+              <p className="font-display tabular-nums-idr text-4xl font-bold tracking-tight text-primary-foreground">
+                {recovery.checkinStreak}{" "}
+                <span className="text-base font-medium text-primary-foreground/75">
+                  hari
+                </span>
+              </p>
+            </div>
+            <div className="flex flex-col gap-1 sm:pl-5">
+              <p className="inline-flex items-center gap-1.5 text-xs font-medium text-primary-foreground/75">
+                <ShieldCheck
+                  className="h-3.5 w-3.5 text-primary-foreground/90"
+                  aria-hidden="true"
+                />
+                <span>Bebas judi (laporan sendiri)</span>
+              </p>
+              <p className="font-display tabular-nums-idr text-4xl font-bold tracking-tight text-primary-foreground">
+                {recovery.confirmedNoStreak}{" "}
+                <span className="text-base font-medium text-primary-foreground/75">
+                  hari
+                </span>
+              </p>
+            </div>
+          </div>
+        )}
+
+        <ul
+          aria-label="Riwayat check-in 7 hari terakhir"
+          className="grid grid-cols-7 gap-1.5 pt-1"
+        >
+          {weekDates.map((iso) => {
+            const entry = checkinMap.get(iso);
+            const isToday = iso === recovery.localToday;
+            const status = entry?.gamblingStatus ?? null;
+            return (
+              <li
+                key={iso}
+                className={cn(
+                  "flex flex-col items-center justify-center gap-1 rounded-md py-1.5 text-center",
+                  isToday
+                    ? "border border-primary-foreground/45 bg-primary-foreground/15"
+                    : "bg-primary-foreground/8",
+                )}
+              >
+                <span className="text-[10px] font-medium text-primary-foreground/75">
+                  {formatDayShort(iso)}
+                </span>
+                <span className="tabular-nums-idr text-xs font-semibold text-primary-foreground">
+                  {iso.slice(8, 10)}
+                </span>
+                <span
+                  aria-label={
+                    status === "NO"
+                      ? "Bebas judi"
+                      : status === "YES"
+                        ? "Kambuh tercatat"
+                        : status === "SKIP"
+                          ? "Dilewati"
+                          : "Belum diisi"
+                  }
+                  className="flex h-4 items-center justify-center"
+                >
+                  {status === "NO" ? (
+                    <Check className="h-3.5 w-3.5 text-secondary" aria-hidden="true" />
+                  ) : status === "YES" || status === "SKIP" ? (
+                    <span className="h-1.5 w-1.5 rounded-full bg-primary-foreground/75" />
+                  ) : (
+                    <span className="h-0.5 w-2 rounded-full bg-primary-foreground/35" />
+                  )}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+
+        <div className="flex flex-col gap-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-primary-foreground/80">
+            <span>
+              {latestMilestone
+                ? `Pencapaian terbaru: ${latestMilestone.label}`
+                : "Isi hari pertamamu untuk membuka pencapaian"}
+            </span>
+            <span className="tabular-nums-idr font-medium">
+              {recovery.totalCheckins > 0
+                ? `${Math.round(confirmedRatio * 100)}% bebas judi`
+                : "Belum ada catatan"}
+            </span>
+          </div>
+          <div
+            aria-hidden="true"
+            className="h-1.5 w-full overflow-hidden rounded-full bg-primary-foreground/20"
+          >
+            <div
+              className="h-full w-full origin-left rounded-full bg-primary-foreground transition-transform duration-500 ease-[var(--ease-pulih)]"
+              style={{
+                transform: `scaleX(${recovery.totalCheckins > 0 ? Math.max(0.06, confirmedRatio) : 0})`,
+              }}
+            />
+          </div>
+        </div>
+      </CardHeader>
+
+      <CardContent className="flex flex-wrap items-center justify-between gap-3 border-t border-primary-foreground/15 pt-4 text-xs text-primary-foreground/80">
+        <div className="flex flex-wrap gap-x-4 gap-y-1 tabular-nums-idr">
+          <span>Total check-in: {recovery.totalCheckins}</span>
+          <span>Bebas judi: {recovery.confirmedNoDays}</span>
+          <span>Lewati: {recovery.skippedDays}</span>
+          <span>Kosong: {recovery.emptyDays}</span>
+          <span>Milestone: {recovery.milestones.length}</span>
+        </div>
+        <Button
+          asChild
+          size="sm"
+          className="min-h-11 bg-primary-foreground text-primary hover:bg-primary-foreground/90"
+        >
+          <Link href="/check-in">Isi Check-in Hari Ini</Link>
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
+
+interface FinanceSnapshotCardProps {
+  finance: DashboardFinance;
+  summary?: FinanceSummary;
+  debts?: readonly Debt[];
+}
+
+/**
+ * Manual-ledger finance snapshot (`PRD F05`). Displays Rupiah amounts strictly
+ * when `finance.available === true`; never emits synthetic Rp 0 placeholders.
+ */
+export function FinanceSnapshotCard({
+  finance,
+  summary,
+  debts,
+}: FinanceSnapshotCardProps) {
+  const validSummary =
+    summary && typeof summary.totalIncomeIdr === "string" ? summary : null;
+  const activeDebtIdr = sumActiveDebtPrincipal(debts);
+
+  return (
+    <Card>
+      <CardHeader className="flex-row items-center justify-between gap-3 pb-3">
+        <div className="flex items-center gap-2.5">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-secondary text-primary">
+            <Wallet className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <div>
+            <CardTitle className="text-base font-semibold">
+              Keuangan — Ringkasan Bulan Ini
+            </CardTitle>
+          </div>
+        </div>
+        {!finance.available ? (
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+            <Lock className="h-3 w-3" aria-hidden="true" />
+            <span>Belum tersedia</span>
+          </span>
+        ) : (
+          <Link
+            href="/keuangan"
+            className="text-xs font-semibold text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            Buka Keuangan
+          </Link>
+        )}
+      </CardHeader>
+
+      <CardContent className="flex flex-col gap-4 pt-0">
+        {!finance.available ? (
+          <p className="border-t border-border pt-3 text-sm text-muted-foreground">
+            Catatan Keuangan belum aktif. Buku catatan pemasukan, pokok utang,
+            dan tujuan menabung manual akan tampil otomatis di sini.
+          </p>
+        ) : (
+          <>
+            <dl className="divide-y divide-border border-y border-border">
+              <div className="flex items-center justify-between gap-4 py-3">
+                <dt className="text-sm text-muted-foreground">
+                  Pemasukan tercatat bulan ini
+                </dt>
+                <dd className="font-display tabular-nums-idr text-base font-semibold text-primary">
+                  {validSummary ? formatIdr(validSummary.totalIncomeIdr) : "—"}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-4 py-3">
+                <dt className="text-sm text-muted-foreground">
+                  Sisa kewajiban pokok aktif
+                </dt>
+                <dd className="font-display tabular-nums-idr text-base font-semibold text-foreground">
+                  {activeDebtIdr !== null ? formatIdr(activeDebtIdr) : "—"}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-4 py-3">
+                <dt className="text-sm text-muted-foreground">
+                  Alokasi tujuan menabung ({finance.goalsCount ?? 0} tujuan)
+                </dt>
+                <dd className="font-display tabular-nums-idr text-base font-semibold text-foreground">
+                  {formatIdr(finance.actualGoalsTotalIdr ?? "0")}
+                </dd>
+              </div>
+            </dl>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Button asChild size="sm" className="min-h-11">
+                <Link href="/keuangan">Catat Transaksi</Link>
+              </Button>
+              <Button asChild size="sm" variant="outline" className="min-h-11">
+                <Link href="/keuangan">Kelola Utang &amp; Tujuan</Link>
+              </Button>
+            </div>
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+interface KaryaPreviewSectionProps {
+  karya: DashboardKarya;
+  jobs?: readonly KaryaJob[];
+  isLoadingJobs?: boolean;
+}
+
+/**
+ * Full-width Karya preview row (`PRD F04`): surfaces up to 3 open tasks from
+ * `GET /karya/jobs` cleanly without synthetic figures or per-card clutter.
+ */
+export function KaryaPreviewSection({
+  karya,
+  jobs,
+  isLoadingJobs = false,
+}: KaryaPreviewSectionProps) {
+  const visibleJobs = Array.isArray(jobs)
+    ? jobs.filter((job) => job && typeof job.id === "string").slice(0, 3)
+    : [];
+
+  return (
+    <Card>
+      <CardHeader className="flex flex-col gap-3 pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-2.5">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-secondary text-primary">
+            <Briefcase className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <CardTitle className="text-base font-semibold">
+              Pekerjaan Sah Terverifikasi (Karya)
+            </CardTitle>
+            {karya.available ? (
+              <span className="inline-flex items-center gap-1 rounded-sm bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground">
+                <span>Pendapatan terkonfirmasi:</span>
+                <span className="tabular-nums-idr font-semibold">
+                  {formatIdr(karya.confirmedIncomeIdr ?? "0")}
+                </span>
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 rounded-sm bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                <Lock className="h-3 w-3" aria-hidden="true" />
+                <span>Belum tersedia</span>
+              </span>
+            )}
+          </div>
+        </div>
+
+        {karya.available ? (
+          <Button asChild size="sm" variant="outline" className="min-h-11 w-fit">
+            <Link href="/karya">Lihat Semua Tugas</Link>
+          </Button>
+        ) : null}
+      </CardHeader>
+
+      <CardContent className="pt-0">
+        {!karya.available ? (
+          <p className="border-t border-border pt-3 text-sm text-muted-foreground">
+            Modul Karya belum aktif. Pekerjaan sah terverifikasi dan ringkasan
+            pendapatan akan tampil otomatis di sini.
+          </p>
+        ) : isLoadingJobs ? (
+          <p className="border-t border-border pt-4 text-sm text-muted-foreground">
+            Memuat daftar pekerjaan terbuka…
+          </p>
+        ) : visibleJobs.length === 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+            <p className="text-sm text-muted-foreground">
+              Belum ada pekerjaan terbuka saat ini. {karya.activeAssignmentsCount ?? 0}{" "}
+              tugas sedang berjalan.
+            </p>
+            <Button asChild size="sm" variant="outline" className="min-h-11">
+              <Link href="/karya">Buka Karya</Link>
+            </Button>
+          </div>
+        ) : (
+          <ul className="grid list-none grid-cols-1 gap-4 border-t border-border pt-4 md:grid-cols-3">
+            {visibleJobs.map((job) => (
+              <li key={job.id} className="min-w-0">
+                <Link
+                  href={`/karya/${job.id}`}
+                  className="group flex h-full flex-col justify-between gap-3 rounded-lg border border-border bg-muted/25 p-4 transition-[border-color,background-color] duration-150 hover:border-primary/40 hover:bg-secondary/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  <div className="flex flex-col gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                      <span className="font-medium text-primary">
+                        Sisa {job.remainingSlots}/{job.quota} kuota
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="h-3 w-3" aria-hidden="true" />
+                        {formatDeadline(job.deadlineAt)}
+                      </span>
+                    </div>
+                    <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-foreground group-hover:text-primary">
+                      {job.title}
+                    </h3>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {job.partner.displayName}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 border-t border-border/70 pt-2.5">
+                    <span className="font-display tabular-nums-idr text-base font-bold text-primary">
+                      {formatIdr(job.rewardIdr)}
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-foreground group-hover:text-primary">
+                      <span>Detail</span>
+                      <ArrowRight
+                        className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5"
+                        aria-hidden="true"
+                      />
+                    </span>
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
