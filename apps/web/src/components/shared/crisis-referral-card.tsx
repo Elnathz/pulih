@@ -24,6 +24,7 @@ interface CrisisReferralCardProps {
   referral: CrisisReferralInfo;
   /** Render inside a live status region when elevated distress triggers urgent emphasis. */
   announce?: boolean;
+  className?: string;
 }
 
 /**
@@ -33,6 +34,7 @@ interface CrisisReferralCardProps {
 export function CrisisReferralCard({
   referral,
   announce = false,
+  className,
 }: CrisisReferralCardProps) {
   const emphasized = referral.emphasized;
 
@@ -41,7 +43,9 @@ export function CrisisReferralCard({
       role={announce || emphasized ? "status" : undefined}
       aria-live={emphasized ? "polite" : undefined}
       className={cn(
+        "flex flex-col justify-between",
         emphasized ? "border-destructive bg-card" : "border-border bg-card",
+        className,
       )}
     >
       <CardHeader className="gap-2 pb-3">

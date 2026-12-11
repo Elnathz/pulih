@@ -379,11 +379,11 @@ export function DashboardWorkspace() {
 
       <div
         className={cn(
-          "grid min-w-0 gap-5 transition-opacity duration-200 lg:grid-cols-12 lg:items-start",
+          "grid min-w-0 items-stretch gap-5 transition-opacity duration-200 lg:grid-cols-12",
           dashboardQuery.isFetching && "opacity-75",
         )}
       >
-        <div className="flex min-w-0 flex-col gap-5 lg:col-span-7">
+        <div className="min-w-0 lg:col-span-7">
           <FinanceSnapshotCard
             finance={finance}
             summary={financeSummaryQuery.data}
@@ -395,17 +395,31 @@ export function DashboardWorkspace() {
               financeGoalsQuery.isLoading
             }
           />
-          <TriggerPatternCard pattern={data.triggerPattern} />
         </div>
 
-        <div className="flex min-w-0 flex-col gap-5 lg:col-span-5">
+        <div className="min-w-0 lg:col-span-5">
+          <TriggerPatternCard pattern={data.triggerPattern} className="h-full" />
+        </div>
+      </div>
+
+      <div
+        className={cn(
+          "grid min-w-0 items-stretch gap-5 transition-opacity duration-200 lg:grid-cols-12",
+          dashboardQuery.isFetching && "opacity-75",
+        )}
+      >
+        <div className="min-w-0 lg:col-span-7">
           <DashboardActionsCard
             actions={data.actions}
             dismissedCodes={dismissedCodes}
             onDismiss={handleDismiss}
             onRestoreAll={handleRestoreAll}
+            className="h-full"
           />
-          <CrisisReferralCard referral={data.crisisReferral} />
+        </div>
+
+        <div className="min-w-0 lg:col-span-5">
+          <CrisisReferralCard referral={data.crisisReferral} className="h-full" />
         </div>
       </div>
 

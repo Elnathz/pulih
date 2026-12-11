@@ -10,10 +10,12 @@ import {
 } from "@/components/ui/card";
 import { formatDateId } from "@/lib/format";
 import { formatTriggerLabel } from "@/lib/recovery-labels";
+import { cn } from "@/lib/utils";
 import type { DashboardTriggerPattern } from "./constants";
 
 interface TriggerPatternCardProps {
   pattern: DashboardTriggerPattern;
+  className?: string;
 }
 
 /**
@@ -21,7 +23,10 @@ interface TriggerPatternCardProps {
  * state below `minRequired` (7) and pairs GPU-composited scaleX bars with
  * explicit text counts.
  */
-export function TriggerPatternCard({ pattern }: TriggerPatternCardProps) {
+export function TriggerPatternCard({
+  pattern,
+  className,
+}: TriggerPatternCardProps) {
   const maxCount = pattern.topTriggers.reduce(
     (highest, item) => Math.max(highest, item.count),
     0,
@@ -32,7 +37,7 @@ export function TriggerPatternCard({ pattern }: TriggerPatternCardProps) {
       : 0;
 
   return (
-    <Card>
+    <Card className={cn("flex flex-col justify-between", className)}>
       <CardHeader className="gap-1.5">
         <div className="flex items-center gap-2 text-xs font-semibold text-primary">
           <BarChart3 className="h-4 w-4" aria-hidden="true" />

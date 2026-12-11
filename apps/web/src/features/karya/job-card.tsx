@@ -17,9 +17,9 @@ interface JobCardProps {
   job: KaryaJob;
 }
 
-const DELIVERABLE_COVERS: Record<string, string> = {
+export const KARYA_DELIVERABLE_COVERS: Record<string, string> = {
   TEXT: "/illustrations/karya-cover-text.jpg",
-  LINK: "/illustrations/karya-cover-link.jpg",
+  TEXT_AND_FILE: "/illustrations/karya-cover-link.jpg",
   FILE: "/illustrations/karya-cover-file.jpg",
 };
 
@@ -29,7 +29,8 @@ const DELIVERABLE_COVERS: Record<string, string> = {
  */
 export function JobCard({ job }: JobCardProps) {
   const coverSrc =
-    DELIVERABLE_COVERS[job.deliverableType] ?? "/illustrations/karya-cover-text.jpg";
+    KARYA_DELIVERABLE_COVERS[job.deliverableType] ??
+    "/illustrations/karya-cover-text.jpg";
 
   return (
     <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-lg border border-border bg-card transition-[border-color] duration-200 hover:border-primary/40">

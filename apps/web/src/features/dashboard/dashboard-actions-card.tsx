@@ -10,6 +10,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { formatDateId } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import {
   ACTION_SOURCE_LABELS,
   getActionCtaLabel,
@@ -21,6 +22,7 @@ interface DashboardActionsCardProps {
   dismissedCodes: ReadonlySet<string>;
   onDismiss: (code: string) => void;
   onRestoreAll: () => void;
+  className?: string;
 }
 
 /**
@@ -32,6 +34,7 @@ export function DashboardActionsCard({
   dismissedCodes,
   onDismiss,
   onRestoreAll,
+  className,
 }: DashboardActionsCardProps) {
   const visibleActions = actions.filter(
     (item) => !(item.dismissible && dismissedCodes.has(item.code)),
@@ -39,7 +42,7 @@ export function DashboardActionsCard({
   const hiddenCount = actions.length - visibleActions.length;
 
   return (
-    <Card>
+    <Card className={cn("flex flex-col", className)}>
       <CardHeader className="gap-1 pb-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <CardTitle className="text-base font-semibold">
