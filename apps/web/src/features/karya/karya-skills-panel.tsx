@@ -73,7 +73,7 @@ export function KaryaSkillsPanel({
   return (
     <section
       aria-label="Keterampilan saya"
-      className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4"
+      className="flex flex-col gap-3 rounded-lg border border-border bg-secondary/35 p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">

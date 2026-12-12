@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { MoreHorizontal } from "lucide-react";
 import type { UserProfile } from "@pulih/contracts";
 import { HelpCta } from "@/components/shared/help-cta";
+import { PulihMark } from "@/components/shared/pulih-mark";
 import { SectionLabel } from "@/components/shared/section-label";
 import { NavIcon } from "@/components/shell/nav-icon";
 import { SessionControls } from "@/features/auth/session-controls";
@@ -101,41 +102,66 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
     <div className="flex min-h-screen flex-col bg-background text-foreground md:flex-row">
       <aside
         aria-label="Navigasi samping"
-        className="hidden w-64 shrink-0 flex-col justify-between border-r border-border bg-card p-4 md:sticky md:top-0 md:flex md:h-dvh md:overflow-y-auto md:overscroll-contain"
+        className="hidden w-64 shrink-0 flex-col justify-between border-r border-border bg-card px-3.5 py-3.5 md:sticky md:top-0 md:flex md:min-h-dvh md:max-h-dvh"
       >
-        <div className="flex flex-col gap-5">
-          <div className="flex items-center justify-between gap-2 px-2">
-            <Link
-              href="/"
-              className="inline-flex min-h-11 items-center text-lg font-semibold tracking-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
+        <div className="flex flex-col gap-3">
+          <Link
+            href="/"
+            className="inline-flex h-10 items-center gap-2.5 rounded-md px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            <PulihMark className="size-7" />
+            <span className="text-lg font-bold tracking-tight text-primary">
               Pulih
-            </Link>
-            <Badge variant="secondary">{roleLabel}</Badge>
+            </span>
+          </Link>
+
+          <div className="flex items-center justify-between gap-2 rounded-lg bg-muted/70 px-3 py-2">
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium text-muted-foreground">
+                {workspaceTitle}
+              </p>
+              <p className="truncate text-xs font-semibold text-foreground">
+                {pseudonym ? `@${pseudonym}` : signedIn ? "Sesi aktif" : "Tamu"}
+              </p>
+            </div>
+            <Badge variant="outline" className="shrink-0 bg-card text-[11px]">
+              {roleLabel}
+            </Badge>
           </div>
 
-          <nav aria-label="Menu workspace" className="flex flex-col gap-1">
-            {navItems.map((item) => {
+          <nav aria-label="Menu workspace" className="flex flex-col gap-0.5">
+            {navItems.map((item, index) => {
+              const prevSection = index > 0 ? navItems[index - 1]?.section : undefined;
+              const showDivider = Boolean(
+                index > 0 && item.section && item.section !== prevSection,
+              );
               const active =
                 pathname === item.href ||
                 (item.href !== "/dashboard" &&
                   item.href !== "/karya" &&
                   pathname.startsWith(`${item.href}/`));
               return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                    active
-                      ? "bg-secondary text-foreground"
-                      : "text-muted-foreground hover:bg-accent hover:text-foreground",
-                  )}
-                >
-                  <NavIcon iconKey={item.iconKey} />
-                  <span>{item.label}</span>
-                </Link>
+                <React.Fragment key={item.href}>
+                  {showDivider ? (
+                    <div
+                      aria-hidden="true"
+                      className="my-1 border-t border-border/60"
+                    />
+                  ) : null}
+                  <Link
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "flex h-10 items-center gap-3 rounded-lg px-3 text-sm transition-[background-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                      active
+                        ? "bg-primary font-semibold text-primary-foreground"
+                        : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
+                    )}
+                  >
+                    <NavIcon iconKey={item.iconKey} />
+                    <span className="truncate">{item.label}</span>
+                  </Link>
+                </React.Fragment>
               );
             })}
           </nav>
@@ -143,9 +169,9 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
           {crossWorkspace.length > 0 ? (
             <nav
               aria-label="Workspace lain"
-              className="flex flex-col gap-1 border-t border-border pt-3"
+              className="flex flex-col gap-0.5 border-t border-border/60 pt-2"
             >
-              <SectionLabel className="px-3 pb-1">Workspace lain</SectionLabel>
+              <SectionLabel className="px-3 pb-0.5">Workspace lain</SectionLabel>
               {crossWorkspace.map((item) => {
                 const active = pathname === item.href;
                 return (
@@ -154,14 +180,14 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                      "flex h-10 items-center gap-3 rounded-lg px-3 text-sm transition-[background-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                       active
-                        ? "bg-secondary text-foreground"
-                        : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                        ? "bg-primary font-semibold text-primary-foreground"
+                        : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
                     )}
                   >
                     <NavIcon iconKey={item.iconKey} />
-                    <span>{item.label}</span>
+                    <span className="truncate">{item.label}</span>
                   </Link>
                 );
               })}
@@ -169,47 +195,55 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
           ) : null}
         </div>
 
-        <div className="flex flex-col gap-3 border-t border-border pt-4">
+        <div className="flex flex-col gap-2 border-t border-border pt-2.5">
           <Link
             href="/bantuan"
-            className="flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-[background-color,color] duration-150 hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <NavIcon iconKey="heart" />
             <span>Bantuan Resmi</span>
           </Link>
-          <SessionControls pseudonym={pseudonym} signedIn={signedIn} loading={loading} />
+          <SessionControls
+            pseudonym={pseudonym}
+            signedIn={signedIn}
+            loading={loading}
+            hideIdentity
+          />
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur-xs">
-          <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <header className="sticky top-0 z-30 border-b border-border/80 bg-background/95 backdrop-blur-xs">
+          <div className="flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-2">
               <Link
                 href="/"
-                className="inline-flex min-h-11 items-center text-base font-semibold md:hidden"
+                className="inline-flex min-h-11 items-center gap-2 rounded-md text-base font-semibold text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:hidden"
               >
-                Pulih
+                <PulihMark className="size-6" />
+                <span>Pulih</span>
               </Link>
-              <span className="text-muted-foreground md:hidden" aria-hidden="true">
+              <span className="text-muted-foreground/70 md:hidden" aria-hidden="true">
                 /
               </span>
-              <span className="truncate text-sm font-semibold sm:text-base">
+              <span className="truncate text-sm font-medium text-muted-foreground sm:text-base sm:font-semibold sm:text-foreground">
                 {workspaceTitle}
               </span>
-              <Badge variant="outline" className="hidden sm:inline-flex">
-                {roleLabel}
-              </Badge>
             </div>
 
             <div className="flex items-center gap-2">
-              <HelpCta label="Saya butuh Jeda" className="px-3 text-xs sm:px-4 sm:text-sm" />
+              <HelpCta
+                label="Butuh Jeda"
+                className="min-h-11 whitespace-nowrap rounded-full px-4 text-xs sm:px-5 sm:text-sm"
+              />
             </div>
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 pb-24 sm:px-6 md:pb-8">
-          {children}
+        <main className="w-full max-w-6xl flex-1 px-4 py-6 pb-24 sm:px-6 md:py-7 md:pb-10 lg:px-8">
+          <div key={pathname} className="workspace-enter">
+            {children}
+          </div>
         </main>
       </div>
 

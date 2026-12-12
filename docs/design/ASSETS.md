@@ -45,6 +45,11 @@ tetap, bukan token tema Pulih.
 | `apps/web/public/illustrations/edukasi-memberi-jeda-saat-dorongan.webp` | Cover editorial artikel `langkah-praktis-saat-dorongan-muncul` (`pemulihan`, 1376x768 WebP, kursi rotan tenang di dekat jendela berbalut tirai tipis dengan cangkir terakota hangat, ponsel telungkup, dan tanaman monstera) | Dibuat tim (Satria) memakai generator gambar sintetis dengan arahan palet Pulih (Issue #70) | Aset sintetis buatan tim, milik Pulih (tanpa orang/wajah/watermark/simbol judi) |
 | `apps/web/public/illustrations/pulih-mascot-404.svg` | Ilustrasi maskot vektor Pulih dengan balon `?` untuk halaman tidak ditemukan (404, Issue #117) | Figma tim (`Error page Design` node `465:1258`) | Dibuat tim (Satria), milik Pulih |
 | `apps/web/public/illustrations/pulih-mascot-error.svg` | Ilustrasi maskot vektor Pulih dengan balon `!` terakota untuk halaman galat 5xx (Issue #117) | Figma tim (`Error page Design` node `474:27`) | Dibuat tim (Satria), milik Pulih |
+| `apps/web/public/illustrations/karya-cover-text.jpg` | Thumbnail editorial kartu pekerjaan Karya tipe `TEXT` (`1344x756` JPEG, ~571 KB, meja kerja kayu hangat dengan buku catatan, pena hijau hutan, cangkir teh terakota, tanpa teks) | Dibuat tim (Iqbal) memakai generator gambar sintetis dengan arahan palet Pulih | Aset sintetis buatan tim, milik Pulih (menunggu review Satria) |
+| `apps/web/public/illustrations/karya-cover-link.jpg` | Thumbnail editorial kartu pekerjaan Karya tipe `TEXT_AND_FILE` (`1344x756` JPEG, ~456 KB, ruang kerja minimalis dengan laptop tertutup, kaca pembesar, dan tanaman pot terakota, tanpa teks) | Dibuat tim (Iqbal) memakai generator gambar sintetis dengan arahan palet Pulih | Aset sintetis buatan tim, milik Pulih (menunggu review Satria) |
+| `apps/web/public/illustrations/karya-cover-file.jpg` | Thumbnail editorial kartu pekerjaan Karya tipe `FILE` (`1344x756` JPEG, ~501 KB, lembaran dokumen rapi, label folder terakota, dan ranting botani hijau, tanpa teks) | Dibuat tim (Iqbal) memakai generator gambar sintetis dengan arahan palet Pulih | Aset sintetis buatan tim, milik Pulih (menunggu review Satria) |
+| `apps/web/public/illustrations/konsultasi-counselor.jpg` | Ilustrasi potret editorial pendamping kategori psikolog/konselor untuk kartu direktori `/konsultasi` (`1024x1024` JPEG, ~592 KB, potret ilustratif bergaya editorial datar dengan palet `#fcf9f2`/`#e9f1ec`/`#184735`/`#8e4a1f`, bukan foto orang nyata) | Dibuat tim (Iqbal) memakai generator gambar sintetis dengan arahan palet Pulih | Aset sintetis buatan tim, milik Pulih (menunggu review Satria) |
+| `apps/web/public/illustrations/konsultasi-finance.jpg` | Ilustrasi potret editorial pendamping keuangan untuk kartu direktori `/konsultasi` (`1024x1024` JPEG, ~600 KB, potret ilustratif bergaya editorial datar berkacamata dengan palet Pulih, bukan foto orang nyata) | Dibuat tim (Iqbal) memakai generator gambar sintetis dengan arahan palet Pulih | Aset sintetis buatan tim, milik Pulih (menunggu review Satria) |
 
 Mockup dipakai sebagai gambar dekoratif di hero beranda dengan teks alternatif
 yang menjelaskan isinya. Isinya data sintetis, bukan data pengguna nyata. Bingkai
@@ -81,3 +86,7 @@ Ikon antarmuka memakai [Lucide](https://lucide.dev) lewat paket
 - Konfirmasi akhir kepemilikan dan lisensi aset merek (`pulih-mark*.svg/png`,
   `icon.svg`) serta ilustrasi/cover (`app-screen.png`, `edukasi-*.webp`) telah
   diverifikasi dan disetujui Satria pada 9 Desember 2026 (AGENTS 4, 8.3, dan 17).
+- Kelima ilustrasi tambahan untuk workspace Karya (`karya-cover-*.jpg`) dan
+  Konsultasi (`konsultasi-*.jpg`) dibuat dengan arahan palet Pulih tanpa teks,
+  tanpa foto orang nyata, dan tanpa watermark; dicatat menunggu verifikasi akhir
+  Satria pada PR polish UI workspace.

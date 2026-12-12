@@ -24,6 +24,7 @@ interface CrisisReferralCardProps {
   referral: CrisisReferralInfo;
   /** Render inside a live status region when elevated distress triggers urgent emphasis. */
   announce?: boolean;
+  className?: string;
 }
 
 /**
@@ -33,6 +34,7 @@ interface CrisisReferralCardProps {
 export function CrisisReferralCard({
   referral,
   announce = false,
+  className,
 }: CrisisReferralCardProps) {
   const emphasized = referral.emphasized;
 
@@ -41,10 +43,12 @@ export function CrisisReferralCard({
       role={announce || emphasized ? "status" : undefined}
       aria-live={emphasized ? "polite" : undefined}
       className={cn(
+        "flex flex-col justify-between",
         emphasized ? "border-destructive bg-card" : "border-border bg-card",
+        className,
       )}
     >
-      <CardHeader className="gap-2">
+      <CardHeader className="gap-2 pb-3">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant={emphasized ? "destructive" : "secondary"}>
             {emphasized ? (
@@ -54,12 +58,9 @@ export function CrisisReferralCard({
             )}
             <span>{emphasized ? "Prioritas dukungan" : "Bantuan resmi"}</span>
           </Badge>
-          <span className="text-xs text-muted-foreground">
-            Non-klinis · akses lewat kanal bantuan resmi
-          </span>
         </div>
         <CardTitle className="text-base">{referral.title}</CardTitle>
-        <CardDescription className="text-foreground/85">
+        <CardDescription className="text-xs leading-relaxed text-muted-foreground">
           {referral.guidance}
         </CardDescription>
       </CardHeader>

@@ -14,35 +14,31 @@ import {
 export function OfficialReferralBanner() {
   return (
     <section
-      className="flex flex-col gap-3 rounded-xl border border-border bg-secondary p-4 sm:p-5"
+      className="flex flex-col gap-3 rounded-lg border border-border bg-secondary/55 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5"
       aria-labelledby="rujukan-resmi-title"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex min-w-0 flex-col gap-1">
         <h2
           id="rujukan-resmi-title"
-          className="text-base font-semibold text-foreground"
+          className="text-sm font-semibold text-foreground"
         >
           Butuh bantuan profesional nyata sekarang?
         </h2>
-        <Badge variant="outline">Jalur utama</Badge>
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          Hubungi layanan resmi gratis{" "}
+          <span className="font-semibold text-foreground">Healing119</span> (119
+          ekstensi 8) atau buka daftar kanal bantuan terverifikasi.
+        </p>
       </div>
-      <p className="text-sm leading-relaxed text-muted-foreground">
-        Pulih bukan layanan medis dan tidak menyediakan diagnosis klinis. Untuk
-        dukungan psikologis resmi dan gratis, hubungi layanan pemerintah{" "}
-        <span className="font-semibold text-foreground">Healing119</span> (119
-        ekstensi 8) atau buka daftar kanal bantuan terverifikasi.
-      </p>
-      <div className="flex flex-wrap gap-2">
-        <Button asChild className="min-h-11">
-          <Link href="/bantuan">Buka Bantuan Resmi (Healing119)</Link>
-        </Button>
-      </div>
+      <Button asChild size="sm" className="min-h-11 shrink-0">
+        <Link href="/bantuan">Buka Bantuan Resmi (Healing119)</Link>
+      </Button>
     </section>
   );
 }
 
 /**
- * Page-level Mode Sandbox & non-clinical boundary banner (`D-038`, Issue #107).
+ * Compact Mode Sandbox & non-clinical boundary notice (`D-038`, Issue #107).
  * Preserves the API's `sandboxNotice` and `nonClinicalNotice` verbatim.
  */
 export function SandboxModeBanner({
@@ -54,22 +50,15 @@ export function SandboxModeBanner({
 }) {
   return (
     <div
-      className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4"
+      className="flex flex-col gap-1 border-t border-border pt-4 text-xs text-muted-foreground"
       role="status"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
-        <Badge variant="secondary">Mode Sandbox</Badge>
-        <span className="text-xs text-muted-foreground">
-          Simulasi teknis · bukan layanan klinis
-        </span>
+        <ShieldCheck className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+        <Badge variant="outline">Mode Sandbox</Badge>
+        <span>{sandboxNotice || SANDBOX_FALLBACK_NOTICE}</span>
       </div>
-      <p className="text-sm text-foreground">
-        {sandboxNotice || SANDBOX_FALLBACK_NOTICE}
-      </p>
-      <p className="text-xs text-muted-foreground">
-        {nonClinicalNotice || NON_CLINICAL_FALLBACK_NOTICE}
-      </p>
+      <p>{nonClinicalNotice || NON_CLINICAL_FALLBACK_NOTICE}</p>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithQueryClient } from "@/test/render";
 import {
@@ -64,6 +64,47 @@ describe("MyReportsList", () => {
     expect(await screen.findByText("Website")).toBeTruthy();
     expect(screen.getByText("Sedang ditinjau")).toBeTruthy();
     expect(screen.getByText("situs[.]judol[.]test")).toBeTruthy();
+  });
+
+  it("opens detail dialog with full description when a report card is clicked", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/reports/mine")) {
+          return jsonResponse({ data: [SUMMARY] });
+        }
+        if (url.includes(`/reports/${SUMMARY.id}`)) {
+          return jsonResponse({
+            data: {
+              ...SUMMARY,
+              description: "Iklan slot muncul di beranda dengan tautan deposit.",
+              evidences: [
+                {
+                  id: "ev-1",
+                  mime: "image/png",
+                  sizeBytes: 24576,
+                  createdAt: "2026-12-09T02:00:00.000Z",
+                },
+              ],
+            },
+          });
+        }
+        throw new Error(`Unexpected request: ${url}`);
+      }),
+    );
+
+    renderWithQueryClient(<MyReportsList />);
+
+    const cardButton = await screen.findByRole("button", { name: /Website/i });
+    fireEvent.click(cardButton);
+
+    expect(
+      await screen.findByText(
+        "Iklan slot muncul di beranda dengan tautan deposit.",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText(/Bukti 1 \(image\/png\)/)).toBeTruthy();
   });
 
   it("shows an empty state that points back at the report form", async () => {

@@ -104,7 +104,6 @@ describe("KaryaWorkspace", () => {
     expect(await screen.findByText("Tulis ringkasan artikel")).toBeTruthy();
     expect(screen.getByText("Rp 20.000")).toBeTruthy();
     expect(screen.getByText("2 dari 3 slot tersisa")).toBeTruthy();
-    expect(screen.getByText("Sandbox demo")).toBeTruthy();
     expect(screen.getByText("Dana sandbox")).toBeTruthy();
     expect(
       screen.getByText(/Pembayaran dilakukan di luar Pulih, bukan escrow\./),

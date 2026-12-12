@@ -193,7 +193,7 @@ describe("DashboardWorkspace", () => {
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: "Ringkasan Pemulihan",
+        name: /Selamat (pagi|siang|sore|malam|datang)/i,
       }),
     ).toBeTruthy();
 
@@ -362,5 +362,84 @@ describe("DashboardWorkspace", () => {
     expect(
       screen.getByRole("link", { name: /Atur di Pengaturan/i }).getAttribute("href"),
     ).toBe("/pengaturan");
+  });
+
+  it("hydrates live Finance, Karya, and Consultation data even when /dashboard reports placeholder flags", async () => {
+    stubAuthenticatedUser();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/finance/summary")) {
+          return jsonResponse({
+            data: {
+              from: "2026-12-01",
+              to: "2026-12-03",
+              totalIncomeIdr: "750000",
+              totalExpenseIdr: "200000",
+              netCashflowIdr: "550000",
+              gamblingExpenseIdr: "0",
+              isDeficit: false,
+              byCategory: [],
+            },
+          });
+        }
+        if (url.includes("/finance/debts")) {
+          return jsonResponse({
+            data: [
+              {
+                id: "debt-1",
+                remainingPrincipalIdr: "1250000",
+              },
+            ],
+          });
+        }
+        if (url.includes("/finance/goals")) {
+          return jsonResponse({
+            data: [
+              {
+                id: "goal-1",
+                allocatedIdr: "500000",
+              },
+            ],
+          });
+        }
+        if (url.includes("/karya/jobs")) {
+          return jsonResponse({
+            data: [
+              {
+                id: "job-1",
+                title: "Audit Dokumen Harian",
+                rewardIdr: "180000",
+                remainingSlots: 2,
+                quota: 4,
+                deadlineAt: "2026-12-20T00:00:00.000Z",
+                partner: {
+                  id: "partner-1",
+                  displayName: "Mitra Nusantara",
+                  demoOnly: false,
+                  status: "VERIFIED",
+                  verifiedAt: null,
+                },
+              },
+            ],
+          });
+        }
+        if (url.includes("/appointments")) {
+          return jsonResponse({ data: [] });
+        }
+        return jsonResponse({ data: BASE_DASHBOARD });
+      }),
+    );
+
+    renderWithQueryClient(<DashboardWorkspace />);
+
+    expect(await screen.findByText("Rp 750.000")).toBeTruthy();
+    expect(screen.getByText("Rp 1.250.000")).toBeTruthy();
+    expect(screen.getByText("Rp 500.000")).toBeTruthy();
+    expect(screen.getByText("Audit Dokumen Harian")).toBeTruthy();
+    expect(screen.getByText("Rp 180.000")).toBeTruthy();
+    expect(screen.getByText("Lihat jadwal")).toBeTruthy();
+    expect(screen.queryByText("Belum tersedia")).toBeNull();
   });
 });

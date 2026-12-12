@@ -202,7 +202,7 @@ describe("KonsultasiWorkspace", () => {
     expect(officialLink.getAttribute("href")).toBe("/bantuan");
 
     const dirHeading = await screen.findByRole("heading", {
-      name: /Direktori Pendamping \(Mode Sandbox\)/i,
+      name: /Direktori Pendamping/i,
     });
     expect(
       Boolean(
@@ -214,7 +214,7 @@ describe("KonsultasiWorkspace", () => {
     expect(screen.getByText(SANDBOX_NOTICE)).toBeTruthy();
     expect(screen.getByText(NON_CLINICAL_NOTICE)).toBeTruthy();
     expect(screen.getAllByText("Mode Sandbox").length).toBeGreaterThanOrEqual(
-      2,
+      1,
     );
 
     fireEvent.click(
@@ -364,7 +364,7 @@ describe("KonsultasiWorkspace", () => {
       renderWithQueryClient(<KonsultasiWorkspace />);
 
       await screen.findByRole("heading", {
-        name: /Direktori Pendamping \(Mode Sandbox\)/i,
+        name: /Direktori Pendamping/i,
       });
       const wsLink = screen.getByRole("link", {
         name: /Buka Workspace Profesional/i,

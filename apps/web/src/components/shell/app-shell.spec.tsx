@@ -3,6 +3,16 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderWithQueryClient } from "@/test/render";
 import { AppShell } from "./app-shell";
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/dashboard",
+  useRouter: () => ({
+    push: vi.fn(),
+    replace: vi.fn(),
+    refresh: vi.fn(),
+    back: vi.fn(),
+  }),
+}));
+
 vi.mock("@/features/auth/use-session", () => ({
   useSession: () => ({
     status: "masuk",
@@ -30,5 +40,23 @@ describe("AppShell heading semantics (Issue #117)", () => {
     const headings = screen.getAllByRole("heading", { level: 1 });
     expect(headings).toHaveLength(1);
     expect(headings[0]?.textContent).toBe("Workspace Profesional");
+  });
+
+  it("shows a single role badge in the sidebar, solid primary active pill, and unified Butuh Jeda CTA", () => {
+    renderWithQueryClient(
+      <AppShell role="user" workspaceTitle="Dashboard">
+        <div>
+          <h1>Ringkasan Pemulihan</h1>
+        </div>
+      </AppShell>,
+    );
+
+    expect(screen.getAllByText("Pengguna")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "Butuh Jeda" })).toBeTruthy();
+    const activeLinks = screen
+      .getAllByRole("link", { name: "Beranda" })
+      .filter((el) => el.getAttribute("aria-current") === "page");
+    expect(activeLinks.length).toBeGreaterThan(0);
+    expect(activeLinks[0]?.className).toContain("bg-primary");
   });
 });
