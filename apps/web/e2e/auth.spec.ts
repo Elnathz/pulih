@@ -36,7 +36,9 @@ test.describe("sesi terautentikasi", () => {
     await page.goto("/dashboard");
     await expect(page).toHaveURL(/\/dashboard/);
     await expect(
-      page.getByRole("heading", { name: "Ringkasan Pemulihan" }),
+      page.getByRole("heading", {
+        name: /Selamat (pagi|siang|sore|malam|datang)/i,
+      }),
     ).toBeVisible();
 
     await page.getByRole("button", { name: "Keluar" }).first().click();

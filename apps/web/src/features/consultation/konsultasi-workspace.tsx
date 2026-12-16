@@ -1,11 +1,13 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { Calendar, Clock } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
+import { PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FieldMessage } from "@/components/ui/field-message";
@@ -558,27 +560,13 @@ export function KonsultasiWorkspace() {
       : null);
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-            Konsultasi &amp; Rujukan
-          </h1>
-          <Badge variant="secondary">Mode Sandbox</Badge>
-        </div>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          Jalur rujukan resmi pemerintah selalu menjadi prioritas utama. Di
-          bawahnya tersedia simulasi penjadwalan konsultasi untuk keperluan
-          pengujian aplikasi.
-        </p>
-      </header>
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title="Konsultasi & Rujukan"
+        description="Rujukan resmi pemerintah dan simulasi penjadwalan pendampingan."
+      />
 
       <OfficialReferralBanner />
-
-      <SandboxModeBanner
-        sandboxNotice={firstNoticeSource?.sandboxNotice}
-        nonClinicalNotice={firstNoticeSource?.nonClinicalNotice}
-      />
 
       {notice ? (
         <div
@@ -606,11 +594,11 @@ export function KonsultasiWorkspace() {
           id="direktori-sandbox-title"
           className="text-lg font-semibold text-foreground"
         >
-          Direktori Pendamping (Mode Sandbox)
+          Direktori Pendamping
         </h2>
 
         {professionalsQuery.isLoading ? (
-          <LoadingState label="Memuat direktori Sandbox..." rows={2} />
+          <LoadingState label="Memuat direktori pendamping..." rows={2} />
         ) : professionalsQuery.isError ? (
           <ErrorState
             title="Direktori gagal dimuat"
@@ -620,7 +608,7 @@ export function KonsultasiWorkspace() {
         ) : professionals.length === 0 ? (
           <EmptyState
             icon={<Calendar className="h-5 w-5" aria-hidden="true" />}
-            title="Belum ada profil Sandbox tersedia"
+            title="Belum ada pendamping tersedia"
             description="Untuk dukungan nyata saat ini, hubungi layanan resmi Healing119 melalui halaman Bantuan."
             action={
               <Button asChild variant="outline" className="min-h-11">
@@ -632,38 +620,51 @@ export function KonsultasiWorkspace() {
           <ul className="grid list-none grid-cols-1 gap-4 md:grid-cols-2">
             {professionals.map((prof) => {
               const selected = selectedProf?.id === prof.id;
+              const avatarSrc =
+                prof.category === "FINANCIAL_ADVISOR"
+                  ? "/illustrations/konsultasi-finance.jpg"
+                  : "/illustrations/konsultasi-counselor.jpg";
               return (
                 <li key={prof.id} className="min-w-0">
-                  <article className="flex h-full flex-col gap-3 rounded-lg border border-border bg-card p-4 sm:p-5">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
+                  <article className="flex h-full flex-col gap-4 rounded-lg border border-border bg-card p-5 transition-[border-color] duration-200 hover:border-primary/40">
+                    <div className="flex items-start gap-3.5">
+                      <div className="relative size-16 shrink-0 overflow-hidden rounded-lg border border-border bg-secondary">
+                        <Image
+                          src={avatarSrc}
+                          alt=""
+                          fill
+                          sizes="64px"
+                          className="object-cover"
+                        />
+                      </div>
                       <div className="flex min-w-0 flex-col gap-1">
-                        <h3 className="text-base font-semibold text-foreground">
+                        <h3 className="text-base font-semibold leading-snug text-foreground">
                           {prof.displayName}
                         </h3>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-xs font-medium text-primary">
                           {professionalCategoryLabel(prof.category)}
                         </p>
                       </div>
-                      {prof.demoOnly ? (
-                        <Badge variant="outline">Mode Sandbox</Badge>
-                      ) : null}
                     </div>
 
-                    <p className="text-sm text-foreground">{prof.serviceScope}</p>
-                    <p className="text-sm text-muted-foreground">{prof.bio}</p>
+                    <p className="line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+                      {prof.serviceScope}
+                    </p>
 
                     {prof.specialties.length > 0 ? (
                       <ul className="flex list-none flex-wrap gap-1.5">
                         {prof.specialties.map((item) => (
                           <li key={item}>
-                            <Badge variant="secondary">{item}</Badge>
+                            <span className="inline-flex rounded-sm bg-secondary px-2.5 py-0.5 text-xs font-medium text-secondary-foreground">
+                              {item}
+                            </span>
                           </li>
                         ))}
                       </ul>
                     ) : null}
 
-                    <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2">
-                      <span className="text-xs text-muted-foreground">
+                    <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+                      <span className="text-xs font-medium text-muted-foreground">
                         {prof.openSlotCount > 0
                           ? `${prof.openSlotCount} slot terbuka`
                           : "Belum ada slot terbuka"}
@@ -843,6 +844,11 @@ export function KonsultasiWorkspace() {
           </ul>
         )}
       </section>
+
+      <SandboxModeBanner
+        sandboxNotice={firstNoticeSource?.sandboxNotice}
+        nonClinicalNotice={firstNoticeSource?.nonClinicalNotice}
+      />
     </div>
   );
 }

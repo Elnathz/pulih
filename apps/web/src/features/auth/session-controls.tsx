@@ -17,6 +17,8 @@ interface SessionControlsProps {
   loading?: boolean;
   /** Collapses to icon-free compact rows inside the mobile drawer. */
   compact?: boolean;
+  /** Hides the pseudonym label when rendered separately in the sidebar header card. */
+  hideIdentity?: boolean;
 }
 
 /**
@@ -30,6 +32,7 @@ export function SessionControls({
   signedIn = Boolean(pseudonym),
   loading = false,
   compact,
+  hideIdentity = false,
 }: SessionControlsProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -80,9 +83,11 @@ export function SessionControls({
 
   return (
     <div className="flex flex-col gap-2">
-      <p className="truncate text-sm font-medium text-foreground">
-        {pseudonym ?? "Sesi aktif"}
-      </p>
+      {!hideIdentity ? (
+        <p className="truncate text-sm font-medium text-foreground">
+          {pseudonym ?? "Sesi aktif"}
+        </p>
+      ) : null}
       <Button
         variant="outline"
         className="w-full"

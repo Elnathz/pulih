@@ -5,6 +5,7 @@ import { Briefcase } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
+import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/features/auth/use-session";
 import { JobCard } from "./job-card";
@@ -61,16 +62,10 @@ export function KaryaWorkspace() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          Karya
-        </h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          Pekerjaan dari mitra terverifikasi dengan tarif tetap, kriteria jelas,
-          dan kuota yang dijaga server. Mitra membayar langsung di luar Pulih,
-          jadi tidak ada dompet atau escrow di sini.
-        </p>
-      </header>
+      <PageHeader
+        title="Karya"
+        description="Pekerjaan sah dari mitra terverifikasi dengan tarif tetap. Pembayaran langsung di luar Pulih, tanpa dompet atau escrow."
+      />
 
       <KaryaSkillsPanel
         userId={userId}
@@ -128,7 +123,7 @@ export function KaryaWorkspace() {
           }
         />
       ) : (
-        <ul className="flex list-none flex-col gap-4">
+        <ul className="grid list-none gap-4 md:grid-cols-2">
           {jobs.map((job) => (
             <li key={job.id} className="min-w-0">
               <JobCard job={job} />
@@ -147,6 +142,13 @@ export function KaryaWorkspace() {
         >
           {jobsQuery.isFetchingNextPage ? "Memuat..." : "Muat pekerjaan lain"}
         </Button>
+      ) : null}
+
+      {jobs.length > 0 ? (
+        <p className="border-t border-border pt-4 text-xs leading-relaxed text-muted-foreground">
+          {jobs[0]?.nonEscrowNotice ||
+            "Pembayaran dilakukan langsung oleh mitra di luar Pulih, bukan saldo dompet digital atau escrow."}
+        </p>
       ) : null}
     </div>
   );

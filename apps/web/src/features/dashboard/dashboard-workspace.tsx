@@ -3,18 +3,18 @@
 import * as React from "react";
 import Link from "next/link";
 import {
+  ArrowRight,
   Briefcase,
   CalendarCheck2,
   Compass,
   Lock,
-  ShieldCheck,
   Stethoscope,
   Wallet,
 } from "lucide-react";
 import { CrisisReferralCard } from "@/components/shared/crisis-referral-card";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
-import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -23,14 +23,22 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { useProfile } from "@/features/auth/profile-form";
 import { useSession } from "@/features/auth/use-session";
+import { useAppointments } from "@/features/consultation/consultation-api";
+import { resolveFinancePeriod } from "@/features/finance/constants";
+import {
+  useFinanceDebts,
+  useFinanceGoals,
+  useFinanceSummary,
+} from "@/features/finance/finance-api";
+import { useKaryaJobs } from "@/features/karya/karya-api";
+import { shiftIsoDate } from "@/features/recovery/constants";
+import { useRecoveryCheckins } from "@/features/recovery/recovery-api";
 import { ApiClientError } from "@/lib/api/client";
 import { mapApiErrorToUiCopy } from "@/lib/api/error-copy";
-import { formatDateId, formatIdr } from "@/lib/format";
-import {
-  formatGamblingStatusLabel,
-  formatTriggerLabel,
-} from "@/lib/recovery-labels";
+import { formatDateId } from "@/lib/format";
+import { formatTriggerLabel } from "@/lib/recovery-labels";
 import { cn } from "@/lib/utils";
 import {
   DEFAULT_DASHBOARD_WINDOW_DAYS,
@@ -39,56 +47,13 @@ import {
 } from "./constants";
 import { DashboardActionsCard } from "./dashboard-actions-card";
 import { useDashboardSummary } from "./dashboard-api";
+import {
+  FinanceSnapshotCard,
+  KaryaPreviewSection,
+  NyalaHeroCard,
+  getGreetingByTimezone,
+} from "./dashboard-sections";
 import { TriggerPatternCard } from "./trigger-pattern-card";
-
-interface ModuleCardDescriptor {
-  id: string;
-  title: string;
-  icon: React.ReactNode;
-  available: boolean;
-  summaryText: string;
-  detailText: string;
-  href?: string;
-  hrefLabel?: string;
-}
-
-function FutureModuleCard({ module }: { module: ModuleCardDescriptor }) {
-  return (
-    <Card>
-      <CardHeader className="gap-1.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground">
-            {module.icon}
-            <span>{module.title}</span>
-          </span>
-          <Badge variant={module.available ? "secondary" : "outline"}>
-            {module.available ? (
-              "Aktif"
-            ) : (
-              <>
-                <Lock className="h-3 w-3" aria-hidden="true" />
-                <span>Belum tersedia</span>
-              </>
-            )}
-          </Badge>
-        </div>
-        <CardTitle className="tabular-nums-idr text-lg">
-          {module.summaryText}
-        </CardTitle>
-        <CardDescription className="text-xs leading-relaxed">
-          {module.detailText}
-        </CardDescription>
-      </CardHeader>
-      {module.available && module.href && module.hrefLabel ? (
-        <CardContent>
-          <Button asChild variant="outline" size="sm" className="min-h-11">
-            <Link href={module.href}>{module.hrefLabel}</Link>
-          </Button>
-        </CardContent>
-      ) : null}
-    </Card>
-  );
-}
 
 /**
  * Protected recovery dashboard workspace (`WBS 2.10`, `PRD F10`, `D-028`).
@@ -105,6 +70,50 @@ export function DashboardWorkspace() {
   );
 
   const dashboardQuery = useDashboardSummary(session.userId, windowDays, enabled);
+  const profileQuery = useProfile(enabled ? session.userId : null);
+
+  const data = dashboardQuery.data;
+  const localToday = data?.localToday ?? null;
+  const sevenDaysAgo = localToday ? shiftIsoDate(localToday, -6) : null;
+  const monthPeriod = localToday
+    ? resolveFinancePeriod("BULAN_INI", localToday)
+    : { from: "", to: "" };
+
+  const weekCheckinsQuery = useRecoveryCheckins(
+    session.userId,
+    sevenDaysAgo,
+    localToday,
+    Boolean(enabled && sevenDaysAgo && localToday),
+  );
+
+  const financeSummaryQuery = useFinanceSummary(
+    session.userId,
+    monthPeriod,
+    Boolean(enabled && localToday),
+  );
+
+  const financeDebtsQuery = useFinanceDebts(
+    session.userId,
+    "ACTIVE",
+    Boolean(enabled && data),
+  );
+
+  const financeGoalsQuery = useFinanceGoals(
+    session.userId,
+    null,
+    Boolean(enabled && data),
+  );
+
+  const karyaJobsQuery = useKaryaJobs(
+    session.userId,
+    {},
+    Boolean(enabled && data),
+  );
+
+  const appointmentsQuery = useAppointments(
+    session.userId,
+    Boolean(enabled && data),
+  );
 
   const handleDismiss = (code: string) => {
     setDismissedCodes((prev) => {
@@ -135,7 +144,7 @@ export function DashboardWorkspace() {
     );
   }
 
-  if (dashboardQuery.isError || !dashboardQuery.data) {
+  if (dashboardQuery.isError || !data) {
     const mapped = mapApiErrorToUiCopy(dashboardQuery.error);
     const forbidden =
       dashboardQuery.error instanceof ApiClientError &&
@@ -172,221 +181,256 @@ export function DashboardWorkspace() {
     );
   }
 
-  const data = dashboardQuery.data;
   const { recovery, jeda, karya, finance, consultation } = data;
+  const username =
+    typeof profileQuery.data?.username === "string" &&
+    profileQuery.data.username.trim() !== ""
+      ? profileQuery.data.username.trim()
+      : null;
+  const greetingBase = getGreetingByTimezone(
+    profileQuery.data?.timezone ?? data.timezone,
+  );
+  const greetingTitle = username ? `${greetingBase}, @${username}` : greetingBase;
 
-  const moduleCards: ModuleCardDescriptor[] = [
+  const updateNote = recovery.todayProvisional
+    ? `${formatDateId(data.localToday)} · Hari ini belum diisi`
+    : `${formatDateId(data.localToday)} · Diperbarui ${formatDateId(data.asOfDate)}`;
+
+  const firstJobsPage = karyaJobsQuery.data?.pages?.[0]?.items;
+  const hasLiveJobs = Array.isArray(firstJobsPage);
+  const jobs =
+    karyaJobsQuery.data?.pages.flatMap((page) =>
+      Array.isArray(page?.items) ? page.items : [],
+    ) ?? [];
+
+  const liveAppointments = Array.isArray(appointmentsQuery.data)
+    ? appointmentsQuery.data
+    : null;
+  const nextAppointment =
+    liveAppointments
+      ?.filter(
+        (item) =>
+          item &&
+          (item.status === "REQUESTED" || item.status === "CONFIRMED") &&
+          typeof item.slot?.startsAt === "string",
+      )
+      .sort((a, b) => a.slot.startsAt.localeCompare(b.slot.startsAt))[0] ??
+    null;
+  const consultationAvailable =
+    consultation.available || liveAppointments !== null;
+
+  const quickShortcuts = [
     {
-      id: "karya",
-      title: "Karya",
-      icon: <Briefcase className="h-4 w-4" aria-hidden="true" />,
-      available: karya.available,
-      summaryText: karya.available
-        ? formatIdr(karya.confirmedIncomeIdr ?? "0")
-        : "Modul Karya belum aktif",
-      detailText: karya.available
-        ? `Pendapatan terkonfirmasi · ${karya.activeAssignmentsCount ?? 0} tugas aktif.`
-        : "Ringkasan tugas produktif dan pendapatan terkonfirmasi akan tampil otomatis setelah fitur Karya aktif.",
-      href: "/karya",
-      hrefLabel: "Buka Karya",
+      label: "Check-in Nyala",
+      href: "/check-in",
+      icon: <CalendarCheck2 className="h-4 w-4" aria-hidden="true" />,
+      status: null,
     },
     {
-      id: "finance",
-      title: "Keuangan",
-      icon: <Wallet className="h-4 w-4" aria-hidden="true" />,
-      available: finance.available,
-      summaryText: finance.available
-        ? formatIdr(finance.actualGoalsTotalIdr ?? "0")
-        : "Catatan Keuangan belum aktif",
-      detailText: finance.available
-        ? `Total alokasi aktual pada ${finance.goalsCount ?? 0} tujuan menabung.`
-        : "Catatan pemasukan, utang, dan tujuan menabung manual akan tersambung setelah fitur Keuangan dibuka.",
+      label: "Keuangan",
       href: "/keuangan",
-      hrefLabel: "Buka Keuangan",
+      icon: <Wallet className="h-4 w-4" aria-hidden="true" />,
+      status: null,
     },
     {
-      id: "consultation",
-      title: "Konsultasi",
+      label: "Jelajah Karya",
+      href: "/karya",
+      icon: <Briefcase className="h-4 w-4" aria-hidden="true" />,
+      status: null,
+    },
+    {
+      label: "Konsultasi",
+      href: "/konsultasi",
       icon: <Stethoscope className="h-4 w-4" aria-hidden="true" />,
-      available: consultation.available,
-      summaryText: consultation.available
+      status: consultation.available
         ? consultation.nextAppointmentAt
           ? formatDateId(consultation.nextAppointmentAt)
-          : "Belum ada jadwal"
-        : "Booking Konsultasi belum aktif",
-      detailText: consultation.available
-        ? "Jadwal pendampingan profesional terdekatmu."
-        : "Rujukan publik resmi tetap tersedia lewat Bantuan; jadwal sesi terstruktur dibuka pada tahap berikutnya.",
-      href: "/konsultasi",
-      hrefLabel: "Lihat jadwal",
+          : "Lihat jadwal"
+        : liveAppointments !== null
+          ? nextAppointment
+            ? formatDateId(nextAppointment.slot.startsAt)
+            : "Lihat jadwal"
+          : "Belum tersedia",
     },
-  ];
+  ] as const;
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="secondary">Laporan mandiri</Badge>
-            <Badge variant="outline">
-              {recovery.todayProvisional
-                ? `Sampai ${formatDateId(recovery.asOfDate)} · hari ini belum diisi`
-                : `Diperbarui ${formatDateId(data.asOfDate)}`}
-            </Badge>
+      <PageHeader
+        meta={<span>{updateNote}</span>}
+        title={greetingTitle}
+        actions={
+          <div
+            role="group"
+            aria-label="Filter rentang hari analisis"
+            className="inline-flex items-center gap-1 rounded-md border border-border bg-muted/50 p-1"
+          >
+            {WINDOW_DAY_OPTIONS.map((days) => {
+              const active = windowDays === days;
+              return (
+                <button
+                  key={days}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setWindowDays(days)}
+                  className={cn(
+                    "tabular-nums-idr inline-flex min-h-11 cursor-pointer items-center justify-center rounded-sm px-3.5 text-xs font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                    active
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:bg-background/80 hover:text-foreground",
+                  )}
+                >
+                  {days} hari
+                </button>
+              );
+            })}
           </div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-            Ringkasan Pemulihan
-          </h1>
-          <p className="max-w-2xl text-sm text-muted-foreground">
-            Pantau streak check-in Nyala, pola pemicu, aktivitas Jeda, dan
-            langkah harian terurut dari data akunmu.
-          </p>
-        </div>
-
-        <div
-          role="group"
-          aria-label="Filter rentang hari analisis"
-          className="flex flex-wrap items-center gap-1.5"
-        >
-          {WINDOW_DAY_OPTIONS.map((days) => {
-            const active = windowDays === days;
-            return (
-              <Button
-                key={days}
-                type="button"
-                size="sm"
-                variant={active ? "default" : "outline"}
-                aria-pressed={active}
-                className={cn("tabular-nums-idr min-h-11")}
-                onClick={() => setWindowDays(days)}
-              >
-                {days} hari
-              </Button>
-            );
-          })}
-        </div>
-      </div>
+        }
+      />
 
       <section
         aria-label="Ringkasan Nyala dan Jeda"
-        className="grid gap-4 md:grid-cols-12"
+        className={cn(
+          "grid items-stretch gap-5 transition-opacity duration-200 md:grid-cols-12",
+          dashboardQuery.isFetching && "opacity-75",
+        )}
       >
-        <Card className="md:col-span-7">
-          <CardHeader className="gap-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                <CalendarCheck2 className="h-4 w-4 text-primary" aria-hidden="true" />
-                <span>Nyala · Check-in Harian</span>
-              </span>
-              <Badge variant="outline">
-                Hari ini: {formatGamblingStatusLabel(recovery.todayStatus)}
-              </Badge>
-            </div>
-            {recovery.hideStreak ? (
-              <div className="rounded-lg border border-border bg-muted/30 p-3.5 text-sm">
-                <p className="font-medium text-foreground">
-                  Angka streak disembunyikan
-                </p>
-                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                  Kamu tetap bisa mencatat check-in harian dan membuka milestone.{" "}
-                  <Link
-                    href="/pengaturan"
-                    className="rounded-sm font-medium text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                  >
-                    Atur di Pengaturan
-                  </Link>
-                </p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-3 pt-1">
-                <div className="rounded-lg border border-border bg-muted/30 p-3">
-                  <p className="text-xs text-muted-foreground">Streak check-in</p>
-                  <p className="tabular-nums-idr mt-1 text-2xl font-semibold text-foreground">
-                    {recovery.checkinStreak} hari
-                  </p>
-                </div>
-                <div className="rounded-lg border border-border bg-muted/30 p-3">
-                  <p className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                    <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Bebas judi (laporan sendiri)</span>
-                  </p>
-                  <p className="tabular-nums-idr mt-1 text-2xl font-semibold text-foreground">
-                    {recovery.confirmedNoStreak} hari
-                  </p>
-                </div>
-              </div>
-            )}
-          </CardHeader>
-          <CardContent className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-xs text-muted-foreground">
-            <div className="flex flex-wrap gap-x-4 gap-y-1 tabular-nums-idr">
-              <span>Total check-in: {recovery.totalCheckins}</span>
-              <span>Bebas judi: {recovery.confirmedNoDays}</span>
-              <span>Lewati: {recovery.skippedDays}</span>
-              <span>Kosong: {recovery.emptyDays}</span>
-              <span>Milestone: {recovery.milestones.length}</span>
-            </div>
-            <Button asChild size="sm" variant="outline" className="min-h-11">
-              <Link href="/check-in">Buka Nyala Check-in</Link>
-            </Button>
-          </CardContent>
-        </Card>
+        <NyalaHeroCard
+          recovery={recovery}
+          checkins={weekCheckinsQuery.data}
+        />
 
-        <Card className="md:col-span-5">
-          <CardHeader className="gap-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                <Compass className="h-4 w-4 text-primary" aria-hidden="true" />
-                <span>Jeda · Intervensi Cepat</span>
+        <div className="flex flex-col justify-between gap-4 md:col-span-5">
+          <Card className="flex flex-1 flex-col justify-between bg-secondary/55">
+            <CardHeader className="gap-2.5 pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-2 text-xs font-semibold text-primary">
+                  <span className="flex size-7 items-center justify-center rounded-md bg-card text-primary">
+                    <Compass className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <span>Jeda — Intervensi Cepat</span>
+                </span>
+                <span className="text-xs font-medium text-muted-foreground">
+                  {jeda.consentActive ? "Simpan sesi aktif" : "Mode lokal"}
+                </span>
+              </div>
+
+              <CardTitle className="font-display tabular-nums-idr text-3xl font-bold tracking-tight">
+                {jeda.sessionsInWindow} sesi ({windowDays} hari)
+              </CardTitle>
+
+              <CardDescription className="text-xs leading-relaxed">
+                Total tersimpan {jeda.totalSessions} sesi
+                {jeda.lastTrigger
+                  ? `, pemicu terakhir ${formatTriggerLabel(jeda.lastTrigger)}`
+                  : "."}
+              </CardDescription>
+            </CardHeader>
+
+            <CardContent className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-3.5">
+              <span className="text-xs text-muted-foreground">
+                {jeda.lastSessionAt
+                  ? `Terakhir ${formatDateId(jeda.lastSessionAt)}`
+                  : "Tersedia kapan saja"}
               </span>
-              <Badge variant={jeda.consentActive ? "secondary" : "outline"}>
-                {jeda.consentActive
-                  ? "Simpan sesi aktif"
-                  : "Mode lokal · belum opt-in"}
-              </Badge>
-            </div>
-            <CardTitle className="tabular-nums-idr text-2xl">
-              {jeda.sessionsInWindow} sesi ({windowDays} hari)
-            </CardTitle>
-            <CardDescription className="text-xs leading-relaxed">
-              Total riwayat tersimpan: {jeda.totalSessions} sesi
-              {jeda.lastTrigger
-                ? ` · pemicu terakhir: ${formatTriggerLabel(jeda.lastTrigger)}`
-                : "."}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-wrap items-center justify-between gap-2 pt-2">
-            <span className="text-xs text-muted-foreground">
-              {jeda.lastSessionAt
-                ? `Sesi terakhir ${formatDateId(jeda.lastSessionAt)}`
-                : "Selalu bisa dipakai tanpa menyimpan riwayat"}
-            </span>
-            <Button asChild size="sm" variant="outline" className="min-h-11">
-              <Link href="/jeda">Buka Jeda</Link>
-            </Button>
-          </CardContent>
-        </Card>
+              <Button asChild size="sm" className="min-h-11">
+                <Link href="/jeda">Mulai Jeda</Link>
+              </Button>
+            </CardContent>
+          </Card>
+
+          <nav
+            aria-label="Pintasan modul pemulihan"
+            className="grid grid-cols-2 gap-3"
+          >
+            {quickShortcuts.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="group flex min-h-14 items-center justify-between gap-2 rounded-lg border border-border bg-card px-3.5 py-2.5 transition-[border-color,background-color] duration-150 hover:border-primary/40 hover:bg-secondary/35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-secondary text-primary">
+                    {item.icon}
+                  </span>
+                  <span className="flex min-w-0 flex-col">
+                    <span className="truncate text-sm font-semibold text-foreground">
+                      {item.label}
+                    </span>
+                    {item.status ? (
+                      <span className="inline-flex items-center gap-1 truncate text-[11px] text-muted-foreground">
+                        {!consultationAvailable ? (
+                          <Lock className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+                        ) : null}
+                        <span className="truncate">{item.status}</span>
+                      </span>
+                    ) : null}
+                  </span>
+                </span>
+                <ArrowRight
+                  className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-primary"
+                  aria-hidden="true"
+                />
+              </Link>
+            ))}
+          </nav>
+        </div>
       </section>
 
-      <div className="grid min-w-0 gap-6 lg:grid-cols-12 lg:items-start">
-        <div className="flex min-w-0 flex-col gap-6 lg:col-span-7">
+      <div
+        className={cn(
+          "grid min-w-0 items-stretch gap-5 transition-opacity duration-200 lg:grid-cols-12",
+          dashboardQuery.isFetching && "opacity-75",
+        )}
+      >
+        <div className="min-w-0 lg:col-span-7">
+          <FinanceSnapshotCard
+            finance={finance}
+            summary={financeSummaryQuery.data}
+            debts={financeDebtsQuery.data}
+            goals={financeGoalsQuery.data}
+            isLoading={
+              financeSummaryQuery.isLoading ||
+              financeDebtsQuery.isLoading ||
+              financeGoalsQuery.isLoading
+            }
+          />
+        </div>
+
+        <div className="min-w-0 lg:col-span-5">
+          <TriggerPatternCard pattern={data.triggerPattern} className="h-full" />
+        </div>
+      </div>
+
+      <div
+        className={cn(
+          "grid min-w-0 items-stretch gap-5 transition-opacity duration-200 lg:grid-cols-12",
+          dashboardQuery.isFetching && "opacity-75",
+        )}
+      >
+        <div className="min-w-0 lg:col-span-7">
           <DashboardActionsCard
             actions={data.actions}
             dismissedCodes={dismissedCodes}
             onDismiss={handleDismiss}
             onRestoreAll={handleRestoreAll}
+            className="h-full"
           />
-          <TriggerPatternCard pattern={data.triggerPattern} />
         </div>
 
-        <div className="flex min-w-0 flex-col gap-4 lg:col-span-5">
-          <CrisisReferralCard referral={data.crisisReferral} />
-          {moduleCards.map((module) => (
-            <FutureModuleCard key={module.id} module={module} />
-          ))}
+        <div className="min-w-0 lg:col-span-5">
+          <CrisisReferralCard referral={data.crisisReferral} className="h-full" />
         </div>
       </div>
 
-      <p className="rounded-lg border border-border bg-muted/30 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
+      <KaryaPreviewSection
+        karya={karya}
+        jobs={jobs}
+        hasLiveJobs={hasLiveJobs}
+        isLoadingJobs={karyaJobsQuery.isLoading}
+      />
+
+      <p className="border-t border-border pt-4 text-xs leading-relaxed text-muted-foreground">
         {data.disclaimer}
       </p>
     </div>
