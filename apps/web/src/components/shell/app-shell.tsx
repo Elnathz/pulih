@@ -102,7 +102,7 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
     <div className="flex min-h-screen flex-col bg-background text-foreground md:flex-row">
       <aside
         aria-label="Navigasi samping"
-        className="hidden w-64 shrink-0 flex-col justify-between border-r border-border bg-card px-3.5 py-3.5 md:sticky md:top-0 md:flex md:min-h-dvh md:max-h-dvh"
+        className="hidden w-64 shrink-0 flex-col justify-between border-r border-border bg-card px-3.5 py-3.5 md:sticky md:top-0 md:flex md:min-h-dvh md:max-h-dvh md:overflow-y-auto"
       >
         <div className="flex flex-col gap-3">
           <Link
