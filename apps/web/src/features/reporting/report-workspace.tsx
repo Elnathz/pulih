@@ -3,10 +3,17 @@
 import * as React from "react";
 import Link from "next/link";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ExternalLink, Info, Paperclip, ShieldCheck } from "lucide-react";
+import {
+  CheckCircle2,
+  ExternalLink,
+  Info,
+  Paperclip,
+  SearchCheck,
+  ShieldAlert,
+  ShieldCheck,
+} from "lucide-react";
 import { useForm } from "react-hook-form";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -172,152 +179,259 @@ export function ReportWorkspace() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <Badge variant="outline" className="w-fit">
-          Tanpa perlu akun
-        </Badge>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          Lapor Judol
-        </h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          Laporkan situs, akun, atau rekening yang mempromosikan judi online.
-          Kami catat laporanmu, lalu kamu meneruskan ke kanal resmi pemerintah
-          lewat tautan yang kami sediakan.
-        </p>
+    <div className="flex flex-col gap-10">
+      <header className="flex flex-col gap-5 border-b border-border pb-8 sm:flex-row sm:items-end sm:justify-between sm:pb-10">
+        <div className="flex flex-col gap-4">
+          <p className="inline-flex w-fit items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground">
+            <ShieldAlert className="size-3.5 text-primary" aria-hidden="true" />
+            Tanpa perlu akun
+          </p>
+          <h1 className="font-display text-[2rem] font-bold leading-[1.08] tracking-[-0.025em] text-foreground sm:text-[3.25rem] sm:leading-[1.05] lg:text-[3.5rem]">
+            Lapor Judol
+          </h1>
+          <p className="max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+            Laporkan situs, akun, atau rekening yang mempromosikan judi online.
+            Kami catat laporanmu, lalu kamu meneruskan ke kanal resmi pemerintah
+            lewat tautan yang kami sediakan.
+          </p>
+        </div>
+
+        <Button
+          asChild
+          variant="outline"
+          className="min-h-11 w-full shrink-0 px-5 sm:w-auto"
+        >
+          <Link
+            href="/lapor/status"
+            className="inline-flex items-center justify-center gap-2"
+          >
+            <SearchCheck className="size-4 text-primary" aria-hidden="true" />
+            <span>Cek status laporan</span>
+          </Link>
+        </Button>
       </header>
 
-      <Alert>
-        <div className="flex items-start gap-3">
-          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-          <div className="flex flex-col gap-1">
-            <AlertTitle>Kamu tidak perlu akun</AlertTitle>
-            <AlertDescription>
-              Laporan bisa dikirim tanpa masuk. Hanya lampiran bukti yang butuh
-              akun, supaya berkasnya terhubung ke pemilik yang jelas. Sudah
-              pernah melapor?{" "}
-              <Link
-                href="/lapor/status"
-                className="rounded-sm font-medium text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                Cek status laporan
-              </Link>
-              .
-            </AlertDescription>
-          </div>
+      <div className="grid items-start gap-8 lg:grid-cols-12">
+        <div className="lg:col-span-8">
+          <Card>
+            <CardHeader>
+              <CardTitle>Yang kamu laporkan</CardTitle>
+              <CardDescription>
+                Tulis apa adanya. Tautan dan rekening ditampilkan sebagai teks biasa,
+                tidak pernah diklik sistem kami.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
+                <FormField
+                  id="report-category"
+                  label="Jenis"
+                  error={errors.category?.message}
+                >
+                  <Select id="report-category" {...register("category")}>
+                    {REPORT_CATEGORIES.map((option) => (
+                      <option key={option.id} value={option.id}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </Select>
+                </FormField>
+
+                <FormField
+                  id="report-platform"
+                  label="Tempatnya"
+                  hint="Contoh: Instagram, situs web, atau aplikasi pesan."
+                  error={errors.platform?.message}
+                >
+                  <Input
+                    id="report-platform"
+                    maxLength={PLATFORM_MAX_LENGTH}
+                    aria-invalid={errors.platform ? true : undefined}
+                    {...register("platform")}
+                  />
+                </FormField>
+
+                <FormField
+                  id="report-target"
+                  label="Yang dilaporkan"
+                  hint="Tulis alamat, nama akun, atau nomor rekening sebagai teks biasa."
+                  error={errors.target?.message}
+                >
+                  <Textarea
+                    id="report-target"
+                    rows={3}
+                    maxLength={TARGET_MAX_LENGTH}
+                    aria-invalid={errors.target ? true : undefined}
+                    {...register("target")}
+                  />
+                </FormField>
+
+                <FormField
+                  id="report-description"
+                  label="Catatan tambahan (opsional)"
+                  hint={`Maksimal ${DESCRIPTION_MAX_LENGTH} karakter.`}
+                  error={errors.description?.message}
+                >
+                  <Textarea
+                    id="report-description"
+                    rows={4}
+                    maxLength={DESCRIPTION_MAX_LENGTH}
+                    {...register("description")}
+                  />
+                </FormField>
+
+                <FormField
+                  id="report-observed-at"
+                  label="Kapan kamu melihatnya"
+                  error={errors.observedAt?.message}
+                >
+                  <Input
+                    id="report-observed-at"
+                    type="datetime-local"
+                    {...register("observedAt")}
+                  />
+                </FormField>
+
+                <EvidenceField
+                  signedIn={signedIn}
+                  evidence={evidence}
+                  error={evidenceError}
+                  busy={busy}
+                  onAdd={addEvidence}
+                  onRemove={(index) =>
+                    setEvidence((current) =>
+                      current.filter((_, position) => position !== index),
+                    )
+                  }
+                />
+
+                {formError ? (
+                  <Alert variant="destructive">
+                    <div className="flex items-start gap-3">
+                      <Info className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+                      <div className="flex flex-col gap-1">
+                        <AlertTitle>Laporan belum terkirim</AlertTitle>
+                        <AlertDescription>{formError}</AlertDescription>
+                      </div>
+                    </div>
+                  </Alert>
+                ) : null}
+
+                <Button type="submit" disabled={busy} className="min-h-11 sm:w-fit sm:px-6">
+                  {busy ? "Mengirim…" : "Kirim laporan"}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
         </div>
-      </Alert>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Yang kamu laporkan</CardTitle>
-          <CardDescription>
-            Tulis apa adanya. Tautan dan rekening ditampilkan sebagai teks biasa,
-            tidak pernah diklik sistem kami.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
-            <FormField
-              id="report-category"
-              label="Jenis"
-              error={errors.category?.message}
-            >
-              <Select id="report-category" {...register("category")}>
-                {REPORT_CATEGORIES.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.label}
-                  </option>
-                ))}
-              </Select>
-            </FormField>
+        <aside
+          aria-label="Panduan pelaporan"
+          className="flex flex-col gap-4 lg:col-span-4"
+        >
+          <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 sm:p-6">
+            <h2 className="text-base font-semibold text-foreground">
+              Alur pelaporan singkat
+            </h2>
+            <ol className="flex flex-col gap-3.5 text-sm">
+              <li className="flex items-start gap-3">
+                <span className="tabular-nums-idr flex size-6 shrink-0 items-center justify-center rounded-md bg-secondary text-xs font-semibold text-primary">
+                  01
+                </span>
+                <p className="leading-relaxed text-muted-foreground">
+                  Tulis alamat situs, akun, atau rekening sebagai teks biasa tanpa
+                  perlu membuka tautannya.
+                </p>
+              </li>
+              <li className="flex items-start gap-3">
+                <span className="tabular-nums-idr flex size-6 shrink-0 items-center justify-center rounded-md bg-secondary text-xs font-semibold text-primary">
+                  02
+                </span>
+                <p className="leading-relaxed text-muted-foreground">
+                  Simpan kode lacak yang tampil sekali untuk memantau status
+                  tinjauan moderator.
+                </p>
+              </li>
+              <li className="flex items-start gap-3">
+                <span className="tabular-nums-idr flex size-6 shrink-0 items-center justify-center rounded-md bg-secondary text-xs font-semibold text-primary">
+                  03
+                </span>
+                <p className="leading-relaxed text-muted-foreground">
+                  Salin ringkasan aman dan teruskan ke kanal resmi AduanKonten
+                  atau CekRekening.
+                </p>
+              </li>
+            </ol>
+          </div>
 
-            <FormField
-              id="report-platform"
-              label="Tempatnya"
-              hint="Contoh: Instagram, situs web, atau aplikasi pesan."
-              error={errors.platform?.message}
-            >
-              <Input
-                id="report-platform"
-                maxLength={PLATFORM_MAX_LENGTH}
-                aria-invalid={errors.platform ? true : undefined}
-                {...register("platform")}
-              />
-            </FormField>
+          <div className="flex flex-col gap-3 rounded-xl border border-border/80 bg-muted/50 p-5">
+            <div className="flex items-center gap-2.5">
+              <span className="flex size-8 items-center justify-center rounded-lg bg-card text-primary ring-1 ring-border">
+                <ShieldCheck className="size-4" aria-hidden="true" />
+              </span>
+              <h2 className="text-sm font-semibold text-foreground">
+                Kamu tidak perlu akun
+              </h2>
+            </div>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              Laporan bisa dikirim tanpa masuk. Hanya lampiran bukti yang butuh
+              akun, supaya berkasnya terhubung ke pemilik yang jelas.
+            </p>
+          </div>
 
-            <FormField
-              id="report-target"
-              label="Yang dilaporkan"
-              hint="Tulis alamat, nama akun, atau nomor rekening sebagai teks biasa."
-              error={errors.target?.message}
-            >
-              <Textarea
-                id="report-target"
-                rows={3}
-                maxLength={TARGET_MAX_LENGTH}
-                aria-invalid={errors.target ? true : undefined}
-                {...register("target")}
-              />
-            </FormField>
-
-            <FormField
-              id="report-description"
-              label="Catatan tambahan (opsional)"
-              hint={`Maksimal ${DESCRIPTION_MAX_LENGTH} karakter.`}
-              error={errors.description?.message}
-            >
-              <Textarea
-                id="report-description"
-                rows={4}
-                maxLength={DESCRIPTION_MAX_LENGTH}
-                {...register("description")}
-              />
-            </FormField>
-
-            <FormField
-              id="report-observed-at"
-              label="Kapan kamu melihatnya"
-              error={errors.observedAt?.message}
-            >
-              <Input
-                id="report-observed-at"
-                type="datetime-local"
-                {...register("observedAt")}
-              />
-            </FormField>
-
-            <EvidenceField
-              signedIn={signedIn}
-              evidence={evidence}
-              error={evidenceError}
-              busy={busy}
-              onAdd={addEvidence}
-              onRemove={(index) =>
-                setEvidence((current) =>
-                  current.filter((_, position) => position !== index),
-                )
-              }
-            />
-
-            {formError ? (
-              <Alert variant="destructive">
-                <div className="flex items-start gap-3">
-                  <Info className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-                  <div className="flex flex-col gap-1">
-                    <AlertTitle>Laporan belum terkirim</AlertTitle>
-                    <AlertDescription>{formError}</AlertDescription>
-                  </div>
+          <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 sm:p-6">
+            <div className="flex flex-col gap-1">
+              <h2 className="text-sm font-semibold text-foreground">
+                Kanal resmi tujuan
+              </h2>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                Setelah dicatat di Pulih, kamu bisa meneruskan laporan ke portal
+                resmi pemerintah berikut:
+              </p>
+            </div>
+            <ul className="flex flex-col divide-y divide-border border-t border-border text-sm">
+              <li className="flex items-center justify-between gap-3 py-3">
+                <div className="flex flex-col">
+                  <span className="font-medium text-foreground">AduanKonten.id</span>
+                  <span className="text-xs text-muted-foreground">
+                    Situs &amp; akun promosi judol
+                  </span>
                 </div>
-              </Alert>
-            ) : null}
-
-            <Button type="submit" disabled={busy}>
-              {busy ? "Mengirim…" : "Kirim laporan"}
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
+                <a
+                  href="https://aduankonten.id/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-10 items-center gap-1 text-xs font-medium text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  <span>Buka</span>
+                  <ExternalLink className="size-3.5" aria-hidden="true" />
+                </a>
+              </li>
+              <li className="flex items-center justify-between gap-3 pt-3">
+                <div className="flex flex-col">
+                  <span className="font-medium text-foreground">CekRekening.id</span>
+                  <span className="text-xs text-muted-foreground">
+                    Rekening terindikasi ilegal
+                  </span>
+                </div>
+                <a
+                  href="https://cekrekening.id/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-10 items-center gap-1 text-xs font-medium text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  <span>Buka</span>
+                  <ExternalLink className="size-3.5" aria-hidden="true" />
+                </a>
+              </li>
+            </ul>
+            <p className="border-t border-border pt-3 text-xs leading-relaxed text-muted-foreground">
+              Format aman: tulis alamat situs atau nomor rekening sebagai teks
+              biasa. Sistem kami tidak pernah membuka tautan yang dikirim.
+            </p>
+          </div>
+        </aside>
+      </div>
     </div>
   );
 }
@@ -439,10 +553,11 @@ function ReportReceipt({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <Badge variant="outline" className="w-fit">
+      <div className="flex flex-col gap-3">
+        <p className="inline-flex w-fit items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground">
+          <CheckCircle2 className="size-3.5 text-primary" aria-hidden="true" />
           Laporan tercatat
-        </Badge>
+        </p>
         <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
           Terima kasih sudah melapor
         </h1>

@@ -2,7 +2,18 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Check } from "lucide-react";
+import {
+  ArrowRight,
+  BookOpen,
+  Briefcase,
+  Check,
+  Flame,
+  MessageSquare,
+  ShieldCheck,
+  Wallet,
+  Wind,
+  type LucideIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { calculateLoss, MAX_FREQUENCY } from "@/features/education/calculator";
 import { formatIdr } from "@/lib/format";
@@ -13,12 +24,15 @@ interface PillarCard {
   subtitle: string;
   badge: string;
   description: string;
+  icon: LucideIcon;
 }
 
 interface PillarDetail {
   id: string;
+  step: string;
+  tabLabel: string;
   title: string;
-  shortDesc: string;
+  icon: LucideIcon;
   description: string;
   panelTitle: string;
   primary: PillarCard;
@@ -31,9 +45,10 @@ interface PillarDetail {
 const PILLARS: readonly PillarDetail[] = [
   {
     id: "awareness",
+    step: "01",
+    tabLabel: "Kesadaran",
     title: "Kesadaran dan Edukasi",
-    shortDesc:
-      "Artikel terkurasi rujukan resmi, kalkulator dampak lokal, dan refleksi anonim tanpa diagnosis.",
+    icon: BookOpen,
     panelTitle: "Kesadaran dan Edukasi: Kenali Judol & Kenali Diri",
     description:
       "Pahami mekanisme dorongan lewat bacaan faktual, hitung ulang dana yang bisa dialihkan secara lokal, dan jalani refleksi anonim di perangkatmu.",
@@ -42,12 +57,14 @@ const PILLARS: readonly PillarDetail[] = [
       subtitle: "Artikel & kalkulator dampak",
       badge: "Terbuka",
       description: "Artikel terkurasi dan kalkulator pengeluaran tanpa login.",
+      icon: BookOpen,
     },
     secondary: {
       title: "Kenali Diri",
       subtitle: "Refleksi anonim di perangkat",
       badge: "Anonim",
       description: "Jawaban tamu hanya di memori browser, tanpa dikirim ke server.",
+      icon: ShieldCheck,
     },
     guarantees: [
       "Tanpa skor klinis atau diagnosis medis",
@@ -59,9 +76,10 @@ const PILLARS: readonly PillarDetail[] = [
   },
   {
     id: "behavioral",
+    step: "02",
+    tabLabel: "Perilaku",
     title: "Pemulihan Perilaku",
-    shortDesc:
-      "Panduan Jeda tanpa timer paksa serta check-in harian Nyala tanpa hukuman saat kekambuhan.",
+    icon: Flame,
     panelTitle: "Pemulihan Perilaku: Jeda & Nyala",
     description:
       "Kelola dorongan sesaat dengan panduan Jeda yang bisa dibuka tanpa login, lalu catat rutinitas harianmu di Nyala secara jujur.",
@@ -70,12 +88,14 @@ const PILLARS: readonly PillarDetail[] = [
       subtitle: "Latihan napas & pengalihan impuls",
       badge: "Siap luring",
       description: "Dapat diakses langsung saat dorongan muncul, dengan fallback luring.",
+      icon: Wind,
     },
     secondary: {
       title: "Check-in Nyala",
       subtitle: "Catatan harian tanpa hukuman",
       badge: "Fleksibel",
       description: "Kekambuhan dicatat apa adanya, tanpa menghapus pencapaian sebelumnya.",
+      icon: Flame,
     },
     guarantees: [
       "Tanpa hukuman reset pencapaian saat relaps",
@@ -87,9 +107,10 @@ const PILLARS: readonly PillarDetail[] = [
   },
   {
     id: "economic",
+    step: "03",
+    tabLabel: "Ekonomi",
     title: "Pemulihan Ekonomi",
-    shortDesc:
-      "Peluang kerja sah di Karya dan buku catatan keuangan manual privat per akun.",
+    icon: Briefcase,
     panelTitle: "Pemulihan Ekonomi: Keuangan & Karya",
     description:
       "Catat pemasukan, pengeluaran, serta pokok utang secara terpisah dan jelajahi pekerjaan sah berbasis keahlian dari mitra terverifikasi.",
@@ -98,12 +119,14 @@ const PILLARS: readonly PillarDetail[] = [
       subtitle: "Pencatatan pemasukan & pokok utang",
       badge: "Privat",
       description: "Tanpa menghubungkan rekening bank dan tanpa auto-transfer.",
+      icon: Wallet,
     },
     secondary: {
       title: "Karya Terverifikasi",
       subtitle: "Kerja sah berbasis keahlian",
       badge: "Non-escrow",
       description: "Tanpa deposit atau biaya daftar. Kelayakan dinilai dari kemampuan kerja.",
+      icon: Briefcase,
     },
     guarantees: [
       "Bukan dompet digital maupun rekening escrow",
@@ -115,9 +138,10 @@ const PILLARS: readonly PillarDetail[] = [
   },
   {
     id: "social",
+    step: "04",
+    tabLabel: "Dukungan Sosial",
     title: "Dukungan Sosial Termoderasi",
-    shortDesc:
-      "Ruang Cerita teks dengan pra-moderasi ketat tanpa tautan promosi atau kontak pribadi.",
+    icon: MessageSquare,
     panelTitle: "Dukungan Sosial: Ruang Cerita",
     description:
       "Berbagi pengalaman pemulihan dengan sesama anggota secara anonim menggunakan username, dijaga oleh filter teks dan moderasi manusia.",
@@ -126,12 +150,14 @@ const PILLARS: readonly PillarDetail[] = [
       subtitle: "Kiriman ditinjau sebelum tampil",
       badge: "Terjaga",
       description: "Kiriman ditinjau sebelum tampil publik untuk menahan tautan judi.",
+      icon: ShieldCheck,
     },
     secondary: {
       title: "Tanpa DM Bebas",
       subtitle: "Tanpa kontak pribadi",
       badge: "Privat",
       description: "Mencegah ajakan pribadi, pinjaman ilegal, atau promosi terselubung.",
+      icon: MessageSquare,
     },
     guarantees: [
       "Filter otomatis menahan URL dan nomor kontak eksternal",
@@ -143,9 +169,10 @@ const PILLARS: readonly PillarDetail[] = [
   },
   {
     id: "protection",
+    step: "05",
+    tabLabel: "Perlindungan",
     title: "Perlindungan Digital",
-    shortDesc:
-      "Pelaporan situs dan rekening lewat kanal resmi tanpa menampilkan tautan judi aktif.",
+    icon: ShieldCheck,
     panelTitle: "Perlindungan Digital: Lapor & Rekening",
     description:
       "Akses cepat ke kanal resmi pemerintah Indonesia untuk melaporkan konten perjudian daring, mengecek rekening terindikasi ilegal, dan rujukan krisis.",
@@ -154,12 +181,14 @@ const PILLARS: readonly PillarDetail[] = [
       subtitle: "Pelaporan situs dan rekening",
       badge: "Resmi",
       description: "Tautan langsung ke portal resmi pelaporan situs dan rekening.",
+      icon: ShieldCheck,
     },
     secondary: {
       title: "Healing119 & OJK",
       subtitle: "Rujukan informasi resmi",
       badge: "Terbuka",
       description: "Rujukan layanan informasi kesehatan jiwa Kemenkes RI dan literasi OJK.",
+      icon: BookOpen,
     },
     guarantees: [
       "Tidak menampilkan daftar atau tautan situs judi aktif",
@@ -177,6 +206,40 @@ const GOAL_LABELS = [
   "Biaya sekolah",
 ] as const;
 
+function useAnimatedNumber(target: number): number {
+  const [display, setDisplay] = React.useState(target);
+  const currentRef = React.useRef(target);
+
+  React.useEffect(() => {
+    if (currentRef.current === target || typeof window === "undefined") return;
+    const reducedMotion =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const from = currentRef.current;
+    const delta = target - from;
+    const durationMs = reducedMotion ? 0 : 220;
+    const start = performance.now();
+    let rafId = 0;
+
+    function step(now: number) {
+      const p = durationMs === 0 ? 1 : Math.min(1, (now - start) / durationMs);
+      const eased = 1 - Math.pow(1 - p, 3);
+      const next = Math.round(from + delta * eased);
+      currentRef.current = next;
+      setDisplay(next);
+      if (p < 1) {
+        rafId = window.requestAnimationFrame(step);
+      }
+    }
+
+    rafId = window.requestAnimationFrame(step);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [target]);
+
+  return display;
+}
+
 export function LandingInteractiveCalculator() {
   const [perSession, setPerSession] = React.useState(50000);
   const [sessionsPerMonth, setSessionsPerMonth] = React.useState(15);
@@ -186,11 +249,15 @@ export function LandingInteractiveCalculator() {
     frequency: String(sessionsPerMonth),
   });
 
-  const monthlyIdr = estimate.ok ? estimate.monthlyIdr : BigInt(0);
-  const yearlyIdr = estimate.ok ? estimate.yearlyIdr : BigInt(0);
+  const monthlyTarget = estimate.ok ? Number(estimate.monthlyIdr) : 0;
+  const yearlyTarget = estimate.ok ? Number(estimate.yearlyIdr) : 0;
+  const animatedMonthly = useAnimatedNumber(monthlyTarget);
+  const animatedYearly = useAnimatedNumber(yearlyTarget);
+  const monthlyIdr = BigInt(animatedMonthly);
+  const yearlyIdr = BigInt(animatedYearly);
 
   return (
-    <div className="grid items-center gap-10 rounded-lg bg-primary p-6 text-primary-foreground [--ring:var(--primary-foreground)] sm:p-10 lg:grid-cols-12">
+    <div className="grid items-center gap-10 rounded-2xl bg-primary p-6 text-primary-foreground [--ring:var(--primary-foreground)] sm:p-10 lg:grid-cols-12">
       <div className="flex flex-col gap-8 lg:col-span-6">
         <div className="flex flex-col gap-3">
           <h2 className="text-2xl font-bold leading-tight tracking-tight sm:text-3xl">
@@ -243,18 +310,18 @@ export function LandingInteractiveCalculator() {
         </div>
       </div>
 
-      <div className="flex flex-col gap-6 rounded-md border border-primary-foreground/20 p-6 sm:p-8 lg:col-span-6">
-        <div className="flex flex-col gap-1">
-          <span className="text-xs font-medium text-primary-foreground/70">
+      <div className="flex flex-col gap-6 rounded-xl border border-primary-foreground/20 bg-primary-foreground/5 p-5 sm:p-8 lg:col-span-6">
+        <div className="flex flex-col gap-1.5">
+          <span className="text-xs font-medium text-primary-foreground/75">
             Estimasi dana yang dapat dialihkan
           </span>
-          <p className="tabular-nums-idr text-4xl font-bold tracking-tight sm:text-5xl">
+          <p className="tabular-nums-idr text-3xl font-bold tracking-tight sm:text-5xl">
             {formatIdr(monthlyIdr)}
-            <span className="ml-2 text-sm font-normal text-primary-foreground/70">
+            <span className="ml-2 inline-block text-sm font-normal text-primary-foreground/75">
               per bulan
             </span>
           </p>
-          <p className="tabular-nums-idr text-sm text-primary-foreground/70">
+          <p className="tabular-nums-idr text-sm text-primary-foreground/75">
             Atau sekitar {formatIdr(yearlyIdr)} dalam setahun untuk:
           </p>
         </div>
@@ -263,16 +330,20 @@ export function LandingInteractiveCalculator() {
           {GOAL_LABELS.map((goal) => (
             <li
               key={goal}
-              className="border-b border-primary-foreground/15 py-2.5 text-sm text-primary-foreground/85"
+              className="flex items-center gap-2.5 border-b border-primary-foreground/15 py-2.5 text-sm text-primary-foreground/90"
             >
-              {goal}
+              <Check
+                className="size-4 shrink-0 text-primary-foreground/75"
+                aria-hidden="true"
+              />
+              <span>{goal}</span>
             </li>
           ))}
         </ul>
 
         <Button
           asChild
-          className="min-h-11 rounded-sm bg-primary-foreground text-primary hover:bg-primary-foreground/90"
+          className="min-h-11 rounded-md bg-primary-foreground text-primary hover:bg-primary-foreground/90"
         >
           <Link href="/edukasi#kalkulator">
             Buka kalkulator lengkap di Edukasi
@@ -283,14 +354,33 @@ export function LandingInteractiveCalculator() {
   );
 }
 
-function PillarPreviewCard({ card }: { card: PillarCard }) {
+function PillarPreviewCard({
+  card,
+  delayMs = 0,
+}: {
+  card: PillarCard;
+  delayMs?: number;
+}) {
+  const Icon = card.icon;
   return (
-    <div className="flex flex-col gap-1.5 rounded-lg border border-border bg-muted/50 p-4">
-      <p className="text-xs font-medium text-muted-foreground">{card.title}</p>
-      <p className="text-sm font-semibold text-foreground">{card.subtitle}</p>
-      <p className="text-lg font-bold tracking-tight text-primary">
-        {card.badge}
-      </p>
+    <div
+      style={delayMs > 0 ? { animationDelay: `${delayMs}ms` } : undefined}
+      className="panel-enter flex flex-col gap-3 rounded-xl border border-border bg-muted/45 p-5"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-card text-primary ring-1 ring-border">
+          <Icon className="size-4" aria-hidden="true" />
+        </span>
+        <span className="inline-flex items-center rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-primary">
+          {card.badge}
+        </span>
+      </div>
+      <div className="flex flex-col gap-1">
+        <p className="text-base font-semibold text-foreground">{card.title}</p>
+        <p className="text-xs font-medium text-muted-foreground">
+          {card.subtitle}
+        </p>
+      </div>
       <p className="text-sm leading-relaxed text-muted-foreground">
         {card.description}
       </p>
@@ -303,6 +393,7 @@ export function LandingPillarsExplorer() {
   const tabRefs = React.useRef<Array<HTMLButtonElement | null>>([]);
   const activePillar =
     PILLARS.find((pillar) => pillar.id === selectedId) ?? PILLARS[1];
+  const ActiveIcon = activePillar.icon;
 
   // Arrow/Home/End navigation per the WAI-ARIA tabs pattern: move focus and
   // activate the newly focused tab (TDD 7 accessibility).
@@ -327,15 +418,16 @@ export function LandingPillarsExplorer() {
   }
 
   return (
-    <div className="grid items-stretch gap-6 lg:grid-cols-12">
+    <div className="flex flex-col gap-5">
       <div
         role="tablist"
         aria-label="Lima pilar pemulihan Pulih"
-        aria-orientation="vertical"
-        className="flex flex-col gap-1 self-start lg:col-span-5"
+        aria-orientation="horizontal"
+        className="flex gap-2 overflow-x-auto pb-1 lg:grid lg:grid-cols-5 lg:gap-3 lg:overflow-visible lg:pb-0"
       >
         {PILLARS.map((pillar, index) => {
           const selected = pillar.id === activePillar.id;
+          const Icon = pillar.icon;
           return (
             <button
               key={pillar.id}
@@ -351,22 +443,36 @@ export function LandingPillarsExplorer() {
               onClick={() => setSelectedId(pillar.id)}
               onKeyDown={(event) => handleKeyDown(event, index)}
               className={cn(
-                "flex flex-col gap-1.5 rounded-lg border px-5 py-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                "flex min-h-12 shrink-0 items-center gap-2.5 rounded-xl border px-4 py-3 text-left transition-[background-color,border-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring lg:shrink",
                 selected
-                  ? "border-primary/25 bg-card"
-                  : "border-transparent hover:bg-card/60",
+                  ? "border-primary bg-primary text-primary-foreground shadow-xs"
+                  : "border-border bg-card text-foreground/85 hover:border-primary/35 hover:bg-muted/60",
               )}
             >
               <span
                 className={cn(
-                  "text-sm font-semibold",
-                  selected ? "text-foreground" : "text-foreground/80",
+                  "flex size-8 shrink-0 items-center justify-center rounded-lg",
+                  selected
+                    ? "bg-primary-foreground/15 text-primary-foreground"
+                    : "bg-secondary text-primary",
                 )}
               >
-                {pillar.title}
+                <Icon className="size-4" aria-hidden="true" />
               </span>
-              <span className="line-clamp-2 text-sm leading-relaxed text-muted-foreground">
-                {pillar.shortDesc}
+              <span className="flex min-w-0 flex-col">
+                <span
+                  className={cn(
+                    "tabular-nums-idr text-[11px] font-medium",
+                    selected
+                      ? "text-primary-foreground/75"
+                      : "text-muted-foreground",
+                  )}
+                >
+                  Pilar {pillar.step}
+                </span>
+                <span className="whitespace-nowrap text-sm font-semibold lg:truncate">
+                  {pillar.tabLabel}
+                </span>
               </span>
             </button>
           );
@@ -374,41 +480,69 @@ export function LandingPillarsExplorer() {
       </div>
 
       <div
+        key={activePillar.id}
         role="tabpanel"
         id={`pilar-panel-${activePillar.id}`}
         aria-labelledby={`pilar-tab-${activePillar.id}`}
         tabIndex={0}
-        className="flex flex-col justify-between gap-6 rounded-xl border border-border bg-card p-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:p-8 lg:col-span-7"
+        className="panel-enter grid overflow-hidden rounded-2xl border border-border bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring lg:grid-cols-12"
       >
-        <div className="flex flex-col gap-3">
-          <h3 className="text-xl font-bold tracking-tight text-foreground">
-            {activePillar.panelTitle}
-          </h3>
-          <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
-            {activePillar.description}
+        <div className="flex flex-col justify-between gap-6 border-b border-border bg-secondary/65 p-6 sm:p-8 lg:col-span-5 lg:border-b-0 lg:border-r">
+          <div className="flex flex-col gap-4">
+            <div className="flex items-center gap-2.5">
+              <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                <ActiveIcon className="size-4" aria-hidden="true" />
+              </span>
+              <span className="tabular-nums-idr text-xs font-semibold text-primary">
+                Pilar {activePillar.step} dari 05
+              </span>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <h3 className="text-xl font-bold leading-snug tracking-tight text-foreground sm:text-2xl">
+                {activePillar.panelTitle}
+              </h3>
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                {activePillar.description}
+              </p>
+            </div>
+
+            <ul className="flex flex-col gap-2.5 border-t border-primary/15 pt-4">
+              {activePillar.guarantees.map((item) => (
+                <li
+                  key={item}
+                  className="flex items-start gap-2.5 text-sm text-foreground"
+                >
+                  <Check
+                    className="mt-0.5 size-4 shrink-0 text-primary"
+                    aria-hidden="true"
+                  />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <Button asChild className="min-h-11 w-full px-5 sm:w-fit">
+            <Link
+              href={activePillar.href}
+              className="inline-flex items-center justify-center gap-2"
+            >
+              <span>{activePillar.cta}</span>
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+          </Button>
+        </div>
+
+        <div className="flex flex-col justify-center gap-4 p-6 sm:p-8 lg:col-span-7">
+          <p className="text-xs font-semibold text-muted-foreground">
+            Fitur utama di pilar ini
           </p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <PillarPreviewCard card={activePillar.primary} delayMs={40} />
+            <PillarPreviewCard card={activePillar.secondary} delayMs={110} />
+          </div>
         </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <PillarPreviewCard card={activePillar.primary} />
-          <PillarPreviewCard card={activePillar.secondary} />
-        </div>
-
-        <ul className="grid gap-x-6 gap-y-2.5 border-t border-border pt-6 sm:grid-cols-2">
-          {activePillar.guarantees.map((item) => (
-            <li key={item} className="flex items-start gap-2 text-sm text-foreground">
-              <Check
-                className="mt-0.5 size-4 shrink-0 text-primary"
-                aria-hidden="true"
-              />
-              <span>{item}</span>
-            </li>
-          ))}
-        </ul>
-
-        <Button asChild variant="outline" className="min-h-11 w-fit px-5">
-          <Link href={activePillar.href}>{activePillar.cta}</Link>
-        </Button>
       </div>
     </div>
   );
