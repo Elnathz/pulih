@@ -190,6 +190,7 @@ export function RegisterForm() {
         <Input
           id="pseudonym"
           autoComplete="nickname"
+          className="rounded-xl"
           aria-invalid={errors.pseudonym ? true : undefined}
           aria-describedby={describedBy(
             "pseudonym-hint",
@@ -204,6 +205,7 @@ export function RegisterForm() {
           id="email"
           type="email"
           autoComplete="email"
+          className="rounded-xl"
           aria-invalid={errors.email ? true : undefined}
           aria-describedby={describedBy(
             errors.email ? "email-error" : undefined,
@@ -222,6 +224,7 @@ export function RegisterForm() {
           id="password"
           type="password"
           autoComplete="new-password"
+          className="rounded-xl"
           aria-invalid={errors.password ? true : undefined}
           aria-describedby={describedBy(
             "password-hint",
@@ -240,6 +243,7 @@ export function RegisterForm() {
           id="passwordConfirm"
           type="password"
           autoComplete="new-password"
+          className="rounded-xl"
           aria-invalid={errors.passwordConfirm ? true : undefined}
           aria-describedby={describedBy(
             errors.passwordConfirm ? "passwordConfirm-error" : undefined,
@@ -248,7 +252,7 @@ export function RegisterForm() {
         />
       </FormField>
 
-      <div className="flex flex-col gap-3 border-t border-border pt-4">
+      <div className="flex flex-col gap-3 border-t border-border/75 pt-4">
         <label htmlFor="isAdult" className={CONSENT_LABEL_CLASS}>
           <Checkbox
             id="isAdult"
@@ -266,26 +270,26 @@ export function RegisterForm() {
           </FieldMessage>
         ) : null}
 
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs leading-relaxed text-muted-foreground">
           Ketentuan Layanan dan Kebijakan Privasi ditampilkan untuk disetujui
-          setelah email diverifikasi (D-025).
+          setelah email diverifikasi.
         </p>
       </div>
 
-      <div className="rounded-md border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
-        <p>
+      <div className="rounded-xl border border-border/75 bg-muted/35 p-4 text-sm text-muted-foreground">
+        <p className="leading-relaxed">
           Belum berusia 18 tahun? Layanan edukasi, Jeda, refleksi anonim, dan
           bantuan resmi bisa dipakai tanpa membuat akun, tanpa menyimpan data
           pribadi.
         </p>
-        <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm">
+        <ul className="mt-3 flex flex-wrap gap-2 text-xs">
           {UNDERAGE_LINKS.map((item) => (
             <li key={item.href}>
               <a
                 href={item.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-block rounded-sm py-0.5 font-medium text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="inline-flex min-h-10 items-center rounded-full border border-border/80 bg-background px-3 py-1.5 font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-accent/50 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 {item.label}
               </a>
@@ -296,7 +300,11 @@ export function RegisterForm() {
 
       {formError ? <AuthErrorNotice message={formError} /> : null}
 
-      <Button type="submit" disabled={isSubmitting}>
+      <Button
+        type="submit"
+        disabled={isSubmitting}
+        className="rounded-xl font-semibold"
+      >
         {isSubmitting ? "Membuat akun…" : "Buat akun"}
       </Button>
 
