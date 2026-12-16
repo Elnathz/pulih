@@ -4,6 +4,7 @@ import * as React from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
+import { PageHeader } from "@/components/shared/page-header";
 import { getTabPanelProps, Tabs } from "@/components/ui/tabs";
 import { useSession } from "@/features/auth/use-session";
 import {
@@ -55,16 +56,10 @@ export function KeuanganWorkspace() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          Keuangan · Buku Catatan Privat
-        </h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          Catat pemasukan dan pengeluaranmu sendiri, pantau sisa pokok utang,
-          dan atur tujuan dana. Ini buku catatan manual, bukan saldo bank atau
-          dompet digital.
-        </p>
-      </div>
+      <PageHeader
+        title="Keuangan · Buku Catatan Privat"
+        description="Catat pemasukan dan pengeluaranmu sendiri, pantau sisa pokok utang, dan atur tujuan dana. Ini buku catatan manual, bukan saldo bank atau dompet digital."
+      />
 
       <FinanceSummaryPanel
         userId={session.userId}

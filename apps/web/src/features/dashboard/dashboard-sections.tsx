@@ -160,29 +160,29 @@ export function NyalaHeroCard({ recovery, checkins }: NyalaHeroCardProps) {
             </p>
           </div>
         ) : (
-          <div className="grid gap-4 pt-1 sm:grid-cols-2 sm:divide-x sm:divide-primary-foreground/20">
-            <div className="flex flex-col gap-1">
-              <p className="text-xs font-medium text-primary-foreground/75">
+          <div className="grid grid-cols-2 gap-2.5 pt-1 sm:gap-4 sm:divide-x sm:divide-primary-foreground/20">
+            <div className="flex flex-col gap-1 rounded-lg bg-primary-foreground/10 p-3 sm:rounded-none sm:bg-transparent sm:p-0">
+              <p className="text-[11px] font-medium text-primary-foreground/75 sm:text-xs">
                 Streak check-in
               </p>
-              <p className="font-display tabular-nums-idr text-4xl font-bold tracking-tight text-primary-foreground">
+              <p className="font-display tabular-nums-idr text-2xl font-bold tracking-tight text-primary-foreground sm:text-4xl">
                 {recovery.checkinStreak}{" "}
-                <span className="text-base font-medium text-primary-foreground/75">
+                <span className="text-sm font-medium text-primary-foreground/75 sm:text-base">
                   hari
                 </span>
               </p>
             </div>
-            <div className="flex flex-col gap-1 sm:pl-5">
-              <p className="inline-flex items-center gap-1.5 text-xs font-medium text-primary-foreground/75">
+            <div className="flex flex-col gap-1 rounded-lg bg-primary-foreground/10 p-3 sm:rounded-none sm:bg-transparent sm:p-0 sm:pl-5">
+              <p className="inline-flex items-center gap-1.5 text-[11px] font-medium text-primary-foreground/75 sm:text-xs">
                 <ShieldCheck
-                  className="h-3.5 w-3.5 text-primary-foreground/90"
+                  className="h-3.5 w-3.5 shrink-0 text-primary-foreground/90"
                   aria-hidden="true"
                 />
-                <span>Bebas judi (laporan sendiri)</span>
+                <span className="truncate">Bebas judi (laporan sendiri)</span>
               </p>
-              <p className="font-display tabular-nums-idr text-4xl font-bold tracking-tight text-primary-foreground">
+              <p className="font-display tabular-nums-idr text-2xl font-bold tracking-tight text-primary-foreground sm:text-4xl">
                 {recovery.confirmedNoStreak}{" "}
-                <span className="text-base font-medium text-primary-foreground/75">
+                <span className="text-sm font-medium text-primary-foreground/75 sm:text-base">
                   hari
                 </span>
               </p>
@@ -192,7 +192,7 @@ export function NyalaHeroCard({ recovery, checkins }: NyalaHeroCardProps) {
 
         <ul
           aria-label="Riwayat check-in 7 hari terakhir"
-          className="grid grid-cols-7 gap-1.5 pt-1"
+          className="grid grid-cols-7 gap-1 pt-1 sm:gap-1.5"
         >
           {weekDates.map((iso) => {
             const entry = checkinMap.get(iso);
@@ -266,8 +266,8 @@ export function NyalaHeroCard({ recovery, checkins }: NyalaHeroCardProps) {
         </div>
       </CardHeader>
 
-      <CardContent className="flex flex-wrap items-center justify-between gap-3 border-t border-primary-foreground/15 pt-4 text-xs text-primary-foreground/80">
-        <div className="flex flex-wrap gap-x-4 gap-y-1 tabular-nums-idr">
+      <CardContent className="flex flex-col gap-3.5 border-t border-primary-foreground/15 pt-4 text-xs text-primary-foreground/80 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="flex flex-wrap gap-x-3.5 gap-y-1 tabular-nums-idr sm:gap-x-4">
           <span>Total check-in: {recovery.totalCheckins}</span>
           <span>Bebas judi: {recovery.confirmedNoDays}</span>
           <span>Lewati: {recovery.skippedDays}</span>
@@ -277,7 +277,7 @@ export function NyalaHeroCard({ recovery, checkins }: NyalaHeroCardProps) {
         <Button
           asChild
           size="sm"
-          className="min-h-11 bg-primary-foreground text-primary hover:bg-primary-foreground/90"
+          className="min-h-11 w-full bg-primary-foreground text-primary hover:bg-primary-foreground/90 sm:w-auto"
         >
           <Link href="/check-in">Isi Check-in Hari Ini</Link>
         </Button>
@@ -327,13 +327,13 @@ export function FinanceSnapshotCard({
 
   return (
     <Card className="flex h-full flex-col justify-between">
-      <CardHeader className="flex-row items-center justify-between gap-3 pb-3">
-        <div className="flex items-center gap-2.5">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 pb-3 sm:gap-3">
+        <div className="flex min-w-0 items-center gap-2.5">
           <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-secondary text-primary">
             <Wallet className="h-4 w-4" aria-hidden="true" />
           </span>
-          <div>
-            <CardTitle className="text-base font-semibold">
+          <div className="min-w-0">
+            <CardTitle className="text-base font-semibold leading-snug">
               Keuangan — Ringkasan Bulan Ini
             </CardTitle>
           </div>
@@ -389,11 +389,11 @@ export function FinanceSnapshotCard({
               </div>
             </dl>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <Button asChild size="sm" className="min-h-11">
+            <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
+              <Button asChild size="sm" className="min-h-11 w-full sm:w-auto">
                 <Link href="/keuangan">Catat Transaksi</Link>
               </Button>
-              <Button asChild size="sm" variant="outline" className="min-h-11">
+              <Button asChild size="sm" variant="outline" className="min-h-11 w-full sm:w-auto">
                 <Link href="/keuangan">Kelola Utang &amp; Tujuan</Link>
               </Button>
             </div>
@@ -460,7 +460,7 @@ export function KaryaPreviewSection({
         </div>
 
         {isLive ? (
-          <Button asChild size="sm" variant="outline" className="min-h-11 w-fit">
+          <Button asChild size="sm" variant="outline" className="min-h-11 w-full sm:w-fit">
             <Link href="/karya">Lihat Semua Tugas</Link>
           </Button>
         ) : null}
