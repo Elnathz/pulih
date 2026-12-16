@@ -106,6 +106,26 @@ body {
   }
 }
 
+@keyframes hero-line-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(105%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hero-underline-draw {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
 @keyframes hero-float {
   0%,
   100% {
@@ -166,6 +186,67 @@ body {
   animation: hero-rise 700ms var(--ease-pulih) both;
 }
 
+.hero-stagger-1 {
+  animation: hero-rise 560ms var(--ease-pulih) 40ms both;
+}
+
+.hero-stagger-2 {
+  animation: hero-rise 560ms var(--ease-pulih) 120ms both;
+}
+
+.hero-stagger-3 {
+  animation: hero-rise 560ms var(--ease-pulih) 200ms both;
+}
+
+.hero-line-clip {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.1em;
+  margin-bottom: -0.1em;
+}
+
+.hero-line-1 {
+  display: block;
+  animation: hero-line-reveal 620ms var(--ease-pulih) 40ms both;
+}
+
+.hero-line-2 {
+  display: block;
+  animation: hero-line-reveal 620ms var(--ease-pulih) 160ms both;
+}
+
+.hero-underline {
+  position: relative;
+  display: inline-block;
+}
+
+.hero-underline::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.04em;
+  height: 3px;
+  border-radius: 9999px;
+  background-color: color-mix(in srgb, var(--warm-cta) 65%, transparent);
+  transform-origin: left center;
+  animation: hero-underline-draw 520ms var(--ease-pulih) 420ms both;
+}
+
+.hero-stage {
+  perspective: 1100px;
+}
+
+.hero-tilt-plane {
+  transform-style: preserve-3d;
+  transition: transform 320ms var(--ease-pulih);
+  will-change: transform;
+}
+
+.hero-depth-badge {
+  transform: translateZ(38px);
+}
+
 .hero-float {
   animation: hero-float 9s ease-in-out infinite;
 }
@@ -186,6 +267,10 @@ body {
   animation: pulih-panel-enter 240ms var(--ease-pulih) both;
 }
 
+details[open] > .faq-answer {
+  animation: pulih-enter 220ms var(--ease-pulih) both;
+}
+
 .reveal-pending {
   opacity: 0;
   transform: translateY(14px);
@@ -201,12 +286,25 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .hero-enter,
+  .hero-stagger-1,
+  .hero-stagger-2,
+  .hero-stagger-3,
+  .hero-line-1,
+  .hero-line-2,
+  .hero-underline::after,
   .hero-float,
   .hero-glow,
   .breath-ring,
   .workspace-enter,
-  .panel-enter {
+  .panel-enter,
+  details[open] > .faq-answer {
     animation: none;
+  }
+
+  .hero-tilt-plane,
+  .hero-depth-badge {
+    transform: none !important;
+    transition: none;
   }
 
   .reveal-pending,
