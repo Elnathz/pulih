@@ -3,9 +3,9 @@ import { LegalDocumentView } from "@/features/legal/legal-document-page";
 import { TERMS_DOCUMENT } from "@/features/legal/legal-documents";
 
 export const metadata: Metadata = {
-  title: "Ketentuan Layanan | Pulih",
+  title: "Ketentuan Penggunaan | Pulih",
   description:
-    "Ketentuan Layanan Pulih versi 2026-11-30-v1 untuk cakupan demo kompetisi TECHCOMFEST 2027.",
+    "Baca cara menggunakan demo Pulih, bantuan yang tersedia, dan ketentuan akun.",
 };
 
 export default function KetentuanPage() {

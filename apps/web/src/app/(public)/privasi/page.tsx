@@ -3,8 +3,8 @@ import { LegalDocumentView } from "@/features/legal/legal-document-page";
 import { PRIVACY_DOCUMENT } from "@/features/legal/legal-documents";
 
 export const metadata: Metadata = {
-  title: "Kebijakan Privasi | Pulih",
-  description: `Kebijakan Privasi Pulih versi ${PRIVACY_DOCUMENT.version} mengenai pelindungan data sensitif, persetujuan, dan keamanan.`,
+  title: "Privasi dan Keamanan | Pulih",
+  description: "Ketahui data yang disimpan Pulih, siapa yang bisa melihatnya, dan cara meminta penghapusan.",
 };
 
 export default function PrivasiPage() {
