@@ -91,6 +91,35 @@ pnpm dev
 
 Rincian lengkap variabel lingkungan (`DATABASE_URL`, `DIRECT_URL`, `SUPABASE_*`, `CONSENT_CURRENT_VERSIONS`, kunci enkripsi/HMAC, dan env tuning pool/cache WBS `6.5`) tersedia di [docs/SETUP.md](docs/SETUP.md) dan berkas `.env.example` masing-masing paket. Jangan pernah commit berkas `.env` atau kredensial ke repository.
 
+## Akun Demo di Staging
+
+Akun ini memakai data sintetis di Supabase `pulih-development`. Gunakan kata sandi dari kanal privat tim. Lihat [panduan UAT](docs/design/uat-scenarios-and-demo-pack.md) untuk skenario pengujian.
+
+| Peran | Email | Mulai dari |
+|---|---|---|
+| Tamu | Tanpa akun | `/jeda`, `/edukasi`, `/bantuan` |
+| Pengguna dengan riwayat | `uat.budi@pulih-uat.example.com` | `/dashboard`, `/check-in`, `/keuangan` |
+| Pengguna untuk percobaan baru | `uat.sari@pulih-uat.example.com` | `/dashboard`, `/karya`, `/konsultasi` |
+| Mitra | `uat.mitra@pulih-uat.example.com` | `/partner` |
+| Profesional | `uat.professional@pulih-uat.example.com` | `/professional` |
+| Moderator | `uat.mod@pulih-uat.example.com` | `/moderation` |
+| Admin pertama | `uat.admin1@pulih-uat.example.com` | `/admin` |
+| Admin kedua | `uat.admin2@pulih-uat.example.com` | `/admin`, untuk skenario review dua admin |
+
+Untuk menyiapkan staging, gunakan konfigurasi `apps/api/.env` dari Supabase dev yang sudah dimigrasi. Jalankan `db:seed` pada database dev jika role dasar belum ada. Seeder demo memerlukan `SUPABASE_SERVICE_ROLE_KEY`, `CONSENT_CURRENT_VERSIONS` dari konfigurasi API staging, dan `DEMO_ACCOUNT_PASSWORD` dari kanal privat tim. Masukkan rahasia lewat konfigurasi lokal yang diabaikan Git atau pengelola rahasia. Dari root repo, jalankan:
+
+```powershell
+$env:ALLOW_DEV_DEMO_SEED = '1'
+pnpm --filter @pulih/api db:seed:dev-demo
+Remove-Item Env:ALLOW_DEV_DEMO_SEED
+```
+
+Seeder menyediakan pekerjaan dan tugas Karya sandbox, slot dan riwayat Konsultasi simulasi, check-in Nyala, transaksi, tujuan dana, serta contoh kiriman dan balasan Ruang Cerita. Tenggat pekerjaan dan tanggal slot dihitung saat pertama dibuat. Pengulangan seeder mempertahankan kata sandi dan perubahan pada data UAT yang sudah ada.
+
+- Riwayat Jeda sintetis memakai versi persetujuan `intervention` dari `CONSENT_CURRENT_VERSIONS` untuk akun Budi. Seeder menghormati riwayat persetujuan yang sudah ada.
+- Contoh utang memerlukan `APP_ENCRYPTION_KEY` dan `KEY_VERSION` yang sama dengan API staging. Contoh Laporan Saya juga memerlukan `REPORT_HMAC_KEY`. Gunakan konfigurasi dari pengelola rahasia tim.
+- Untuk artikel demo, gunakan seeder editorial `db:seed:dev-education`. Status fitur tulis Ruang Cerita mengikuti persetujuan moderasi pada lingkungan yang dipakai.
+
 ## Perintah Harian, Migrasi, dan Pengujian
 
 | Perintah | Fungsi |
