@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { BarChart3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -18,11 +17,7 @@ interface TriggerPatternCardProps {
   className?: string;
 }
 
-/**
- * Self-reported trigger distribution (`PRD FR-10.1`): enforces honest empty
- * state below `minRequired` (7) and pairs GPU-composited scaleX bars with
- * explicit text counts.
- */
+// Self-reported trigger distribution; holds empty state below `minRequired` (7 days).
 export function TriggerPatternCard({
   pattern,
   className,
@@ -39,10 +34,9 @@ export function TriggerPatternCard({
   return (
     <Card className={cn("flex flex-col justify-between", className)}>
       <CardHeader className="gap-1.5">
-        <div className="flex items-center gap-2 text-xs font-semibold text-primary">
-          <BarChart3 className="h-4 w-4" aria-hidden="true" />
-          <span>Pola pemicu ({pattern.windowDays} hari terakhir)</span>
-        </div>
+        <p className="text-xs font-semibold text-primary">
+          Pola pemicu ({pattern.windowDays} hari terakhir)
+        </p>
         <CardTitle className="text-base font-semibold">
           Pemicu dari check-in Nyala
         </CardTitle>

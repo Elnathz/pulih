@@ -7,18 +7,32 @@
  */
 :root {
   /* Surface & neutrals */
-  --background: #fcf9f2; /* Surface Cream */
+  --background: #f6f7f5; /* Alabaster Mist */
   --foreground: #1c1c18; /* On Surface */
   --card: #ffffff; /* Surface Container Lowest */
   --card-foreground: #1c1c18;
   --popover: #ffffff;
   --popover-foreground: #1c1c18;
-  --muted: #f6f3ec; /* Surface Container Low */
-  --muted-foreground: #5c5c54; /* On Surface Variant */
-  --surface-dim: #dcdad3;
+  --muted: #eef0ed; /* Surface Container Low */
+  --muted-foreground: #585c58; /* On Surface Variant */
+  --surface-dim: #d8dcd8;
   --device-shell: #0b0d0c; /* Phone bezel in Figma 362:718 */
   --device-button: #2a2f2c; /* Phone side buttons, derived from shell */
   --device-shadow: rgba(27, 59, 43, 0.22); /* Hero phone drop shadow */
+  --card-shadow:
+    0 1px 2px rgba(24, 71, 53, 0.06),
+    0 6px 18px -4px rgba(24, 71, 53, 0.1),
+    0 16px 32px -14px rgba(24, 71, 53, 0.12);
+  --card-shadow-hover:
+    0 2px 6px rgba(24, 71, 53, 0.08),
+    0 14px 28px -6px rgba(24, 71, 53, 0.16),
+    0 24px 44px -16px rgba(24, 71, 53, 0.14);
+  --card-elevated-shadow:
+    0 4px 12px -2px rgba(24, 71, 53, 0.16),
+    0 22px 48px -16px rgba(24, 71, 53, 0.28);
+  --control-shadow:
+    0 1px 2px rgba(24, 71, 53, 0.08),
+    0 4px 12px -4px rgba(24, 71, 53, 0.16);
 
   /* Brand & accents */
   --primary: #184735; /* Forest Green */
@@ -34,7 +48,7 @@
   /* State */
   --destructive: #b3261e;
   --destructive-foreground: #ffffff;
-  --border: #dcdad3;
+  --border: #d8dcd8;
   --input: #6f7a74;
   --ring: #184735;
   --radius: 0.75rem;
@@ -82,6 +96,29 @@ body {
   background-color: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
+}
+
+@layer base {
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="switch"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  textarea:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
 }
 
 .font-display {
@@ -260,11 +297,16 @@ body {
 }
 
 .workspace-enter {
-  animation: pulih-enter 260ms var(--ease-pulih) both;
+  animation: pulih-enter 280ms var(--ease-pulih) both;
 }
 
-.panel-enter {
-  animation: pulih-panel-enter 240ms var(--ease-pulih) both;
+.page-enter {
+  animation: pulih-enter 380ms var(--ease-pulih) both;
+}
+
+.panel-enter,
+[role="tabpanel"]:not([hidden]) {
+  animation: pulih-panel-enter 220ms var(--ease-pulih) both;
 }
 
 details[open] > .faq-answer {
@@ -273,15 +315,15 @@ details[open] > .faq-answer {
 
 .reveal-pending {
   opacity: 0;
-  transform: translateY(14px);
+  transform: translateY(20px);
 }
 
 .reveal-visible {
   opacity: 1;
   transform: translateY(0);
   transition:
-    opacity 500ms var(--ease-pulih) var(--reveal-delay, 0ms),
-    transform 500ms var(--ease-pulih) var(--reveal-delay, 0ms);
+    opacity 620ms var(--ease-pulih) var(--reveal-delay, 0ms),
+    transform 620ms var(--ease-pulih) var(--reveal-delay, 0ms);
 }
 
 .pulih-range {
@@ -360,7 +402,9 @@ details[open] > .faq-answer {
   .hero-glow,
   .breath-ring,
   .workspace-enter,
+  .page-enter,
   .panel-enter,
+  [role="tabpanel"]:not([hidden]),
   details[open] > .faq-answer {
     animation: none;
   }

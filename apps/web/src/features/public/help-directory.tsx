@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { ExternalLink, HeartHandshake, ShieldCheck } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { Reveal } from "@/components/shared/reveal";
+import { SectionLabel } from "@/components/shared/section-label";
+import { VantaFogCanvas } from "@/components/shared/vanta-fog-canvas";
 import { Button } from "@/components/ui/button";
 import {
   OFFICIAL_HELP_CHANNELS,
@@ -25,44 +27,26 @@ export function HelpDirectory() {
   const [healingChannel, ...otherChannels] = OFFICIAL_HELP_CHANNELS;
 
   return (
-    <div className="flex flex-col gap-14 sm:gap-24">
-      <section className="grid gap-8 border-b border-border pb-12 sm:gap-12 sm:pb-16 lg:grid-cols-12">
-        <div className="hero-stagger-1 flex flex-col gap-4 sm:gap-5 lg:col-span-8">
-          <p className="inline-flex w-fit items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground">
-            <HeartHandshake className="size-3.5 text-primary" aria-hidden="true" />
-            Bantuan Resmi &amp; Rujukan
-          </p>
-          <h1 className="font-display text-[2rem] font-bold leading-[1.08] tracking-[-0.025em] text-foreground sm:text-[3.25rem] sm:leading-[1.05] lg:text-[3.5rem]">
-            Bantuan resmi dan rujukan tepercaya saat kamu membutuhkannya.
-          </h1>
-          <p className="max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-            Ketika kondisi terasa berat atau mendesak, kamu dapat langsung
-            menghubungi layanan resmi negara dan tenaga profesional yang siap
-            mendampingi dengan aman. Pulih bukan layanan terapi klinis maupun
-            pengganti tenaga medis.
-          </p>
-        </div>
-
-        <div className="hero-stagger-2 flex flex-col gap-3 self-start rounded-xl border border-border bg-card p-5 sm:p-6 lg:col-span-4">
-          <span className="flex size-9 items-center justify-center rounded-lg bg-secondary text-primary">
-            <ShieldCheck className="size-4" aria-hidden="true" />
-          </span>
-          <p className="text-base font-semibold text-foreground">
-            Layanan negara, bebas biaya awal
-          </p>
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            Seluruh kanal rujukan resmi pemerintah Indonesia di bawah ini dapat
-            diakses tanpa login dan tanpa biaya konsultasi awal.
-          </p>
-        </div>
+    <div className="flex flex-col gap-16 sm:gap-20">
+      <section className="hero-stagger-1 flex flex-col gap-4 border-b border-border pb-10 sm:gap-5 sm:pb-12">
+        <SectionLabel>Bantuan resmi dan rujukan</SectionLabel>
+        <h1 className="font-display max-w-3xl text-[2rem] font-bold leading-[1.08] tracking-[-0.025em] text-foreground sm:text-[3.25rem] sm:leading-[1.05] lg:text-[3.5rem]">
+          Bantuan resmi dan rujukan tepercaya saat kamu membutuhkannya.
+        </h1>
+        <p className="max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+          Ketika kondisi terasa berat atau mendesak, hubungi langsung layanan
+          resmi negara yang terbuka tanpa login dan tanpa biaya konsultasi awal.
+          Pulih bukan layanan terapi klinis maupun pengganti tenaga medis.
+        </p>
       </section>
 
       <Reveal as="section">
         <div
           aria-labelledby="prioritas-dukungan"
-          className="grid items-center gap-8 rounded-2xl bg-primary p-6 text-primary-foreground [--ring:var(--primary-foreground)] sm:gap-10 sm:p-10 lg:grid-cols-12"
+          className="relative grid items-center gap-8 overflow-hidden rounded-2xl bg-primary p-6 text-primary-foreground shadow-[var(--card-elevated-shadow)] ring-1 ring-primary-foreground/10 [--ring:var(--primary-foreground)] sm:gap-10 sm:p-10 lg:grid-cols-12"
         >
-          <div className="flex flex-col gap-4 sm:gap-5 lg:col-span-7">
+          <VantaFogCanvas intensity={0.72} />
+          <div className="relative flex flex-col gap-4 sm:gap-5 lg:col-span-7">
             <p className="text-xs font-semibold text-primary-foreground/75">
               Rujukan konseling resmi
             </p>
@@ -79,7 +63,7 @@ export function HelpDirectory() {
             </p>
           </div>
 
-          <div className="flex flex-col gap-3 rounded-xl border border-primary-foreground/20 bg-primary-foreground/5 p-5 sm:p-6 lg:col-span-5">
+          <div className="relative flex flex-col gap-3 rounded-xl border border-primary-foreground/20 bg-primary-foreground/10 p-5 sm:p-6 lg:col-span-5">
             <p className="font-display text-xl font-semibold">
               {healingChannel.name}
             </p>
@@ -136,7 +120,7 @@ export function HelpDirectory() {
               key={channel.id}
               as="li"
               delayMs={index * 70}
-              className="grid gap-4 rounded-xl border border-border bg-card p-5 transition-[border-color] duration-150 hover:border-primary/30 sm:p-6 lg:grid-cols-12 lg:items-center"
+              className="grid gap-4 rounded-xl border border-border/80 bg-card p-5 shadow-[var(--card-shadow)] transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-[var(--card-shadow-hover)] sm:p-6 lg:grid-cols-12 lg:items-center"
             >
               <div className="flex flex-col gap-1 lg:col-span-4">
                 <p className="text-xs font-medium text-warm-cta">
@@ -191,15 +175,15 @@ export function HelpDirectory() {
           </p>
         </Reveal>
 
-        <ol className="grid gap-5 md:grid-cols-3 md:gap-6">
+        <ol className="grid gap-8 md:grid-cols-3 md:gap-10">
           {PRACTICAL_FIRST_STEPS.map((item, index) => (
             <Reveal
               key={item.step}
               as="li"
               delayMs={index * 80}
-              className="flex flex-col gap-3 rounded-xl border border-border bg-card p-6"
+              className="flex flex-col gap-3 border-t border-border/80 pt-5"
             >
-              <span className="tabular-nums-idr inline-flex size-8 items-center justify-center rounded-lg bg-secondary text-xs font-semibold text-primary">
+              <span className="font-display tabular-nums-idr text-2xl font-bold tracking-tight text-warm-cta">
                 {item.step}
               </span>
               <h3 className="text-base font-semibold text-foreground">
@@ -216,7 +200,7 @@ export function HelpDirectory() {
       <Reveal as="section">
         <div
           aria-labelledby="catatan-transparan"
-          className="grid gap-6 rounded-2xl border border-border/80 bg-muted/50 p-6 sm:p-8 lg:grid-cols-12 lg:items-center"
+          className="grid gap-6 rounded-2xl border border-border/80 bg-card p-6 shadow-[var(--card-shadow)] sm:p-8 lg:grid-cols-12 lg:items-center"
         >
           <div className="flex flex-col gap-2 lg:col-span-9">
             <h2
@@ -230,7 +214,7 @@ export function HelpDirectory() {
               dewasa (18+) memahami dan mengurangi kebiasaan berjudi. Pulih
               bukan layanan diagnosis klinis, bukan pengganti psikolog atau
               psikiater, dan bukan layanan gawat darurat medis. Direktori
-              konselor terverifikasi di dalam Pulih belum dibuka (tahap P1).
+              konselor terverifikasi di dalam Pulih belum dibuka saat ini.
               Dalam situasi darurat fisik atau krisis berat, segera hubungi
               layanan gawat darurat resmi atau fasilitas kesehatan terdekat.
             </p>

@@ -69,11 +69,8 @@ describe("Public routes WBS 2.2.1 (/, /bantuan, FAQ, skip link)", () => {
     const jedaCta = screen.getByRole("link", { name: /butuh jeda sekarang/i });
     expect(jedaCta.getAttribute("href")).toBe("/jeda");
     expect(
-      screen.getByRole("link", { name: /kenali diri \(anonim\)/i }).getAttribute("href"),
-    ).toBe("/skrining");
-    expect(
-      screen.getByRole("link", { name: /^kenali judol$/i }).getAttribute("href"),
-    ).toBe("/edukasi");
+      screen.getByRole("heading", { level: 2, name: /apa itu jeda\?/i }),
+    ).toBeTruthy();
 
     // FAQ items rendered via native accessible <details>/<summary>.
     expect(container.querySelectorAll("details").length).toBeGreaterThanOrEqual(

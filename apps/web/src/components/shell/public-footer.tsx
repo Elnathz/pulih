@@ -48,9 +48,7 @@ const HELP_CHANNEL_ICONS: Record<string, LucideIcon> = {
   sikapiuangmu: BookOpen,
 };
 
-// 44px on touch keeps a comfortable target. On desktop 28px matches the tight
-// link rhythm of typical government portals while staying above the WCAG
-// 2.5.8 minimum of 24px.
+// 44px touch target on mobile; compact 32px row on desktop (above WCAG 24px minimum).
 const FOOTER_LINK_CLASS =
   "inline-flex min-h-11 items-center gap-2.5 rounded-sm text-primary-foreground/80 transition-colors hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-8";
 

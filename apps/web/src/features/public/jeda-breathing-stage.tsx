@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import dynamic from "next/dynamic";
+import { Pause, Play } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { BreathPhase, BreathTick } from "./jeda-breathing-orb-3d";
 
@@ -80,6 +81,7 @@ export function JedaBreathingStage() {
   const [tick, setTick] = React.useState<BreathTick>(INITIAL_TICK);
   const [ready3d, setReady3d] = React.useState(false);
   const [failed3d, setFailed3d] = React.useState(false);
+  const [paused, setPaused] = React.useState(false);
 
   const handleTick = React.useCallback((next: BreathTick) => {
     setTick(next);
@@ -103,16 +105,32 @@ export function JedaBreathingStage() {
 
   return (
     <div className="flex flex-col gap-5 rounded-xl border border-primary-foreground/20 bg-primary-foreground/5 p-5 sm:p-6">
-      <div className="flex items-center justify-between gap-3 text-xs text-primary-foreground/80">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-primary-foreground/80">
         <span>Panduan ritme napas</span>
-        <span className="tabular-nums-idr inline-flex items-center gap-2 rounded-full bg-primary-foreground/12 px-2.5 py-1 font-medium text-primary-foreground">
-          <span>Sesi {active3d ? tick.session : 1} dari 3</span>
-          {active3d ? (
-            <span className="text-primary-foreground/75">
-              {tick.second}/{tick.durationSec} dtk
-            </span>
-          ) : null}
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="tabular-nums-idr inline-flex items-center gap-2 rounded-full bg-primary-foreground/12 px-2.5 py-1 font-medium text-primary-foreground">
+            <span>Sesi {active3d ? tick.session : 1} dari 3</span>
+            {active3d ? (
+              <span className="text-primary-foreground/75">
+                {tick.second}/{tick.durationSec} dtk
+              </span>
+            ) : null}
+          </span>
+          <button
+            type="button"
+            aria-pressed={paused}
+            aria-label={paused ? "Lanjutkan animasi napas" : "Jeda animasi napas"}
+            onClick={() => setPaused((prev) => !prev)}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-primary-foreground/25 bg-primary-foreground/10 px-3 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary-foreground/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-h-8"
+          >
+            {paused ? (
+              <Play className="size-3" aria-hidden="true" />
+            ) : (
+              <Pause className="size-3" aria-hidden="true" />
+            )}
+            <span>{paused ? "Lanjutkan" : "Jeda"}</span>
+          </button>
+        </div>
       </div>
 
       <div className="relative flex h-44 w-full items-center justify-center sm:h-52">
@@ -120,7 +138,10 @@ export function JedaBreathingStage() {
           <div className="relative flex items-center justify-center">
             <span
               aria-hidden="true"
-              className="breath-ring absolute size-24 rounded-full border border-primary-foreground/35"
+              className={cn(
+                "absolute size-24 rounded-full border border-primary-foreground/35",
+                !paused && "breath-ring",
+              )}
             />
             <span
               aria-hidden="true"
@@ -146,6 +167,7 @@ export function JedaBreathingStage() {
             )}
           >
             <JedaBreathingOrb3D
+              paused={paused}
               onTick={handleTick}
               onReady={handleReady}
               onUnavailable={handleUnavailable}

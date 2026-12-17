@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FieldMessage } from "@/components/ui/field-message";
+import { Textarea } from "@/components/ui/textarea";
 import { ApiClientError } from "@/lib/api/client";
 import { safeErrorMessage } from "@/lib/api/error-copy";
 import { formatDateId } from "@/lib/format";
@@ -328,7 +329,7 @@ export function CheckinForm({
                 {watchedNote.length}/1000
               </span>
             </div>
-            <textarea
+            <Textarea
               id="nyala-note"
               rows={3}
               maxLength={1000}
@@ -336,7 +337,6 @@ export function CheckinForm({
               aria-describedby="nyala-note-hint nyala-note-error"
               aria-invalid={Boolean(form.formState.errors.note)}
               {...form.register("note")}
-              className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             />
             <p
               id="nyala-note-hint"

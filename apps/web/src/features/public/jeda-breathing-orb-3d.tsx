@@ -13,6 +13,7 @@ export interface BreathTick {
 }
 
 interface JedaBreathingOrb3DProps {
+  paused?: boolean;
   onTick?: (tick: BreathTick) => void;
   onReady?: () => void;
   onUnavailable?: () => void;
@@ -64,11 +65,17 @@ function computeBreathState(elapsedSec: number): BreathTick & { scale: number } 
  * Uses indexed high-segment `SphereGeometry` for silky smooth shading.
  */
 export default function JedaBreathingOrb3D({
+  paused = false,
   onTick,
   onReady,
   onUnavailable,
 }: JedaBreathingOrb3DProps) {
   const containerRef = React.useRef<HTMLDivElement | null>(null);
+  const pausedRef = React.useRef(paused);
+
+  React.useEffect(() => {
+    pausedRef.current = paused;
+  }, [paused]);
 
   React.useEffect(() => {
     const container = containerRef.current;
@@ -204,11 +211,33 @@ export default function JedaBreathingOrb3D({
 
     let rafId = 0;
     let lastKey = "";
-    const startTime = performance.now();
+    let scrollBias = 0;
+    let elapsed = 0;
+    let lastFrameMs = performance.now();
+
+    function syncScrollBias() {
+      if (!container || window.innerWidth < 768) {
+        scrollBias = 0;
+        return;
+      }
+      const rect = container.getBoundingClientRect();
+      const vh = window.innerHeight || 1;
+      const center = rect.top + rect.height * 0.5;
+      scrollBias = Math.max(-1, Math.min(1, (center - vh * 0.5) / (vh * 0.7)));
+    }
+
+    syncScrollBias();
+    window.addEventListener("scroll", syncScrollBias, { passive: true });
+    window.addEventListener("resize", syncScrollBias, { passive: true });
 
     function animate(now: number) {
       rafId = window.requestAnimationFrame(animate);
-      const elapsed = (now - startTime) * 0.001;
+      const dt = Math.min(0.1, Math.max(0, (now - lastFrameMs) * 0.001));
+      lastFrameMs = now;
+      if (pausedRef.current) {
+        return;
+      }
+      elapsed += dt;
       const state = computeBreathState(elapsed);
 
       const tickKey = `${state.session}-${state.phase}-${state.second}`;
@@ -241,20 +270,20 @@ export default function JedaBreathingOrb3D({
       coreGeo.computeVertexNormals();
 
       coreMesh.scale.setScalar(state.scale);
-      coreMesh.rotation.y = elapsed * 0.2;
-      coreMesh.rotation.x = Math.sin(elapsed * 0.32) * 0.12;
+      coreMesh.rotation.y = elapsed * 0.2 + scrollBias * 0.65;
+      coreMesh.rotation.x = Math.sin(elapsed * 0.32) * 0.12 - scrollBias * 0.18;
 
       const ringScale = 0.92 + (state.scale - 0.84) * 0.55;
       outerRing.scale.setScalar(ringScale);
-      outerRing.rotation.z = elapsed * 0.14;
-      outerRing.rotation.x = 1.15 + Math.sin(elapsed * 0.36) * 0.1;
+      outerRing.rotation.z = elapsed * 0.14 + scrollBias * 0.5;
+      outerRing.rotation.x = 1.15 + Math.sin(elapsed * 0.36) * 0.1 + scrollBias * 0.25;
 
       innerRing.scale.setScalar(ringScale * 0.98);
-      innerRing.rotation.z = -elapsed * 0.18;
-      innerRing.rotation.y = 0.65 + Math.cos(elapsed * 0.32) * 0.14;
+      innerRing.rotation.z = -elapsed * 0.18 - scrollBias * 0.4;
+      innerRing.rotation.y = 0.65 + Math.cos(elapsed * 0.32) * 0.14 - scrollBias * 0.2;
 
-      group.rotation.x += (hoverX - group.rotation.x) * 0.06;
-      group.rotation.y += (hoverY - group.rotation.y) * 0.06;
+      group.rotation.x += (hoverX - scrollBias * 0.14 - group.rotation.x) * 0.06;
+      group.rotation.y += (hoverY + scrollBias * 0.35 - group.rotation.y) * 0.06;
 
       renderer.render(scene, camera);
     }
@@ -263,6 +292,8 @@ export default function JedaBreathingOrb3D({
 
     return () => {
       window.cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", syncScrollBias);
+      window.removeEventListener("resize", syncScrollBias);
       resizeObserver.disconnect();
       renderer.domElement.removeEventListener("pointermove", onPointerMove);
       renderer.domElement.removeEventListener("pointerleave", onPointerLeave);

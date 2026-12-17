@@ -3,10 +3,10 @@
 import * as React from "react";
 import Link from "next/link";
 import {
-  ArrowLeft,
-  ArrowRight,
   BookOpen,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Compass,
   Info,
   RotateCcw,
@@ -14,6 +14,7 @@ import {
   SkipForward,
 } from "lucide-react";
 import { CrisisReferralCard } from "@/components/shared/crisis-referral-card";
+import { SectionLabel } from "@/components/shared/section-label";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -114,11 +115,8 @@ export function ScreeningWorkspace() {
 
   return (
     <div className="flex flex-col gap-10 sm:gap-12">
-      <header className="flex flex-col gap-4 border-b border-border pb-8 sm:gap-5 sm:pb-10">
-        <p className="inline-flex w-fit items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground">
-          <Compass className="size-3.5 text-primary" aria-hidden="true" />
-          <span>{modeLabel}</span>
-        </p>
+      <header className="hero-stagger-1 flex flex-col gap-4 border-b border-border pb-8 sm:gap-5 sm:pb-10">
+        <SectionLabel>{modeLabel}</SectionLabel>
         <h1 className="font-display text-[2rem] font-bold leading-[1.08] tracking-[-0.025em] text-foreground sm:text-[3.25rem] sm:leading-[1.05] lg:text-[3.5rem]">
           Kenali Diri
         </h1>
@@ -195,7 +193,7 @@ export function ScreeningWorkspace() {
                 }}
               >
                 <span>Mulai refleksi anonim</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </Button>
               <Button
                 asChild
@@ -220,7 +218,7 @@ export function ScreeningWorkspace() {
 
       {stage === "questions" && currentQuestion ? (
         <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-10">
-          <div className="flex flex-col gap-6 rounded-2xl border border-border bg-card p-5 sm:p-8 lg:col-span-8">
+          <div className="flex flex-col gap-6 rounded-2xl border border-border/80 bg-card p-5 shadow-[var(--card-shadow)] sm:p-8 lg:col-span-8">
             <div className="flex flex-col gap-3">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="tabular-nums-idr font-semibold text-primary">
@@ -299,7 +297,7 @@ export function ScreeningWorkspace() {
                   className="min-h-11"
                   onClick={handleBack}
                 >
-                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                   <span>Kembali</span>
                 </Button>
                 <Button
@@ -324,7 +322,7 @@ export function ScreeningWorkspace() {
                     ? "Lihat ringkasan refleksi"
                     : "Lanjut"}
                 </span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </Button>
             </div>
           </div>
@@ -426,7 +424,7 @@ export function ScreeningWorkspace() {
                   setStage("questions");
                 }}
               >
-                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                 <span>Kembali ke pertanyaan terakhir</span>
               </Button>
 

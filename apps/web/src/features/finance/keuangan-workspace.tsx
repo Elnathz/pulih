@@ -71,11 +71,11 @@ export function KeuanganWorkspace() {
 
       {notice ? (
         <Alert role="status" aria-live="polite">
-          <AlertDescription className="flex items-start justify-between gap-3">
+          <AlertDescription className="flex items-center justify-between gap-3">
             <span>{notice}</span>
             <button
               type="button"
-              className="shrink-0 text-xs font-medium text-muted-foreground underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-2 text-xs font-medium text-muted-foreground underline underline-offset-2 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-h-9"
               onClick={() => setNotice(null)}
             >
               Tutup

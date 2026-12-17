@@ -4,15 +4,16 @@ import * as React from "react";
 import Link from "next/link";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
-  CheckCircle2,
+  ChevronRight,
   ExternalLink,
   Info,
   Paperclip,
   SearchCheck,
-  ShieldAlert,
-  ShieldCheck,
 } from "lucide-react";
 import { useForm } from "react-hook-form";
+import { LottieAnimation } from "@/components/shared/lottie-animation";
+import pulihSuccessCheck from "@/components/shared/lottie-assets/pulih-success-check.json";
+import { SectionLabel } from "@/components/shared/section-label";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -46,10 +47,7 @@ import { reportFormSchema, type ReportFormValues } from "./schema";
 
 type SubmittedEvidence = ReportEvidenceInput;
 
-/**
- * Local datetime string the API accepts as an ISO date-time. Computed on the
- * client after mount: a `new Date()` during render breaks static prerendering.
- */
+// Computed after mount because `new Date()` during render breaks static prerendering.
 function localNow(): string {
   const now = new Date();
   const pad = (value: number) => String(value).padStart(2, "0");
@@ -58,14 +56,7 @@ function localNow(): string {
   )}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
 }
 
-/**
- * Public Lapor Judol workspace (`D-035`, PRD F08, TDD 6.2).
- *
- * Guests can report without an account; only signed-in users may attach
- * evidence, because the upload endpoints are `@Roles('USER')`. Targets are
- * displayed as plain text: the server defangs them and the official channel is
- * rendered as a separate, explicit link.
- */
+// Guests can report without login; evidence uploads require a signed-in USER role.
 export function ReportWorkspace() {
   const session = useSession();
   const signedIn = Boolean(session.userId);
@@ -179,13 +170,10 @@ export function ReportWorkspace() {
   }
 
   return (
-    <div className="flex flex-col gap-10">
-      <header className="flex flex-col gap-5 border-b border-border pb-8 sm:flex-row sm:items-end sm:justify-between sm:pb-10">
+    <div className="flex flex-col gap-10 sm:gap-12">
+      <header className="hero-stagger-1 flex flex-col gap-5 border-b border-border pb-8 sm:flex-row sm:items-end sm:justify-between sm:pb-10">
         <div className="flex flex-col gap-4">
-          <p className="inline-flex w-fit items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground">
-            <ShieldAlert className="size-3.5 text-primary" aria-hidden="true" />
-            Tanpa perlu akun
-          </p>
+          <SectionLabel>Tanpa perlu akun</SectionLabel>
           <h1 className="font-display text-[2rem] font-bold leading-[1.08] tracking-[-0.025em] text-foreground sm:text-[3.25rem] sm:leading-[1.05] lg:text-[3.5rem]">
             Lapor Judol
           </h1>
@@ -329,106 +317,84 @@ export function ReportWorkspace() {
           aria-label="Panduan pelaporan"
           className="flex flex-col gap-4 lg:col-span-4"
         >
-          <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 sm:p-6">
-            <h2 className="text-base font-semibold text-foreground">
-              Alur pelaporan singkat
-            </h2>
-            <ol className="flex flex-col gap-3.5 text-sm">
-              <li className="flex items-start gap-3">
-                <span className="tabular-nums-idr flex size-6 shrink-0 items-center justify-center rounded-md bg-secondary text-xs font-semibold text-primary">
-                  01
-                </span>
-                <p className="leading-relaxed text-muted-foreground">
-                  Tulis alamat situs, akun, atau rekening sebagai teks biasa tanpa
-                  perlu membuka tautannya.
-                </p>
-              </li>
-              <li className="flex items-start gap-3">
-                <span className="tabular-nums-idr flex size-6 shrink-0 items-center justify-center rounded-md bg-secondary text-xs font-semibold text-primary">
-                  02
-                </span>
-                <p className="leading-relaxed text-muted-foreground">
-                  Simpan kode lacak yang tampil sekali untuk memantau status
-                  tinjauan moderator.
-                </p>
-              </li>
-              <li className="flex items-start gap-3">
-                <span className="tabular-nums-idr flex size-6 shrink-0 items-center justify-center rounded-md bg-secondary text-xs font-semibold text-primary">
-                  03
-                </span>
-                <p className="leading-relaxed text-muted-foreground">
-                  Salin ringkasan aman dan teruskan ke kanal resmi AduanKonten
-                  atau CekRekening.
-                </p>
-              </li>
-            </ol>
-          </div>
-
-          <div className="flex flex-col gap-3 rounded-xl border border-border/80 bg-muted/50 p-5">
-            <div className="flex items-center gap-2.5">
-              <span className="flex size-8 items-center justify-center rounded-lg bg-card text-primary ring-1 ring-border">
-                <ShieldCheck className="size-4" aria-hidden="true" />
-              </span>
+          <div className="flex flex-col gap-5 rounded-2xl border border-border/80 bg-card p-5 shadow-[var(--card-shadow)] sm:p-6">
+            <div className="flex flex-col gap-3">
               <h2 className="text-sm font-semibold text-foreground">
-                Kamu tidak perlu akun
+                Langkah singkat
               </h2>
+              <ol className="flex flex-col gap-2.5 text-sm text-muted-foreground">
+                <li className="flex items-center gap-2.5">
+                  <span className="tabular-nums-idr flex size-6 shrink-0 items-center justify-center rounded-md bg-secondary text-xs font-semibold text-primary">
+                    01
+                  </span>
+                  <span>Tulis situs, akun, atau rekening sebagai teks biasa</span>
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <span className="tabular-nums-idr flex size-6 shrink-0 items-center justify-center rounded-md bg-secondary text-xs font-semibold text-primary">
+                    02
+                  </span>
+                  <span>Simpan kode lacak yang muncul sekali</span>
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <span className="tabular-nums-idr flex size-6 shrink-0 items-center justify-center rounded-md bg-secondary text-xs font-semibold text-primary">
+                    03
+                  </span>
+                  <span>Teruskan ke portal resmi di bawah</span>
+                </li>
+              </ol>
             </div>
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              Laporan bisa dikirim tanpa masuk. Hanya lampiran bukti yang butuh
-              akun, supaya berkasnya terhubung ke pemilik yang jelas.
-            </p>
-          </div>
 
-          <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 sm:p-6">
-            <div className="flex flex-col gap-1">
+            <div className="flex flex-col gap-2.5 border-t border-border/80 pt-4">
               <h2 className="text-sm font-semibold text-foreground">
                 Kanal resmi tujuan
               </h2>
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                Setelah dicatat di Pulih, kamu bisa meneruskan laporan ke portal
-                resmi pemerintah berikut:
-              </p>
+              <ul className="flex flex-col divide-y divide-border/80 text-sm">
+                <li className="flex items-center justify-between gap-3 py-2.5">
+                  <div className="flex flex-col">
+                    <span className="font-medium text-foreground">
+                      AduanKonten.id
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      Situs &amp; akun promosi judol
+                    </span>
+                  </div>
+                  <a
+                    href="https://aduankonten.id/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group inline-flex min-h-11 items-center gap-0.5 text-xs font-semibold text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  >
+                    <span>Buka</span>
+                    <ChevronRight
+                      className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5"
+                      aria-hidden="true"
+                    />
+                  </a>
+                </li>
+                <li className="flex items-center justify-between gap-3 pt-2.5">
+                  <div className="flex flex-col">
+                    <span className="font-medium text-foreground">
+                      CekRekening.id
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      Rekening terindikasi ilegal
+                    </span>
+                  </div>
+                  <a
+                    href="https://cekrekening.id/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group inline-flex min-h-11 items-center gap-0.5 text-xs font-semibold text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  >
+                    <span>Buka</span>
+                    <ChevronRight
+                      className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5"
+                      aria-hidden="true"
+                    />
+                  </a>
+                </li>
+              </ul>
             </div>
-            <ul className="flex flex-col divide-y divide-border border-t border-border text-sm">
-              <li className="flex items-center justify-between gap-3 py-3">
-                <div className="flex flex-col">
-                  <span className="font-medium text-foreground">AduanKonten.id</span>
-                  <span className="text-xs text-muted-foreground">
-                    Situs &amp; akun promosi judol
-                  </span>
-                </div>
-                <a
-                  href="https://aduankonten.id/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-10 items-center gap-1 text-xs font-medium text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                >
-                  <span>Buka</span>
-                  <ExternalLink className="size-3.5" aria-hidden="true" />
-                </a>
-              </li>
-              <li className="flex items-center justify-between gap-3 pt-3">
-                <div className="flex flex-col">
-                  <span className="font-medium text-foreground">CekRekening.id</span>
-                  <span className="text-xs text-muted-foreground">
-                    Rekening terindikasi ilegal
-                  </span>
-                </div>
-                <a
-                  href="https://cekrekening.id/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-10 items-center gap-1 text-xs font-medium text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                >
-                  <span>Buka</span>
-                  <ExternalLink className="size-3.5" aria-hidden="true" />
-                </a>
-              </li>
-            </ul>
-            <p className="border-t border-border pt-3 text-xs leading-relaxed text-muted-foreground">
-              Format aman: tulis alamat situs atau nomor rekening sebagai teks
-              biasa. Sistem kami tidak pernah membuka tautan yang dikirim.
-            </p>
           </div>
         </aside>
       </div>
@@ -518,10 +484,7 @@ function EvidenceField({
   );
 }
 
-/**
- * Receipt screen. The guest tracking token is shown exactly once: it is the
- * only way a guest can reopen the report, and the API never returns it again.
- */
+// Guest tracking token is returned once on create and never exposed again by the API.
 function ReportReceipt({
   result,
   onReset,
@@ -553,20 +516,25 @@ function ReportReceipt({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3">
-        <p className="inline-flex w-fit items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground">
-          <CheckCircle2 className="size-3.5 text-primary" aria-hidden="true" />
-          Laporan tercatat
-        </p>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          Terima kasih sudah melapor
-        </h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          Nomor laporanmu <span className="font-medium text-foreground">{result.id}</span>.
-          Statusnya sekarang{" "}
-          <span className="font-medium text-foreground">terkirim</span> dan akan
-          ditinjau moderator.
-        </p>
+      <div className="flex items-start gap-4 sm:items-center">
+        <LottieAnimation
+          animationData={pulihSuccessCheck}
+          loop={false}
+          staticFrame={89}
+          className="size-16"
+        />
+        <div className="flex flex-col gap-1.5">
+          <SectionLabel>Laporan tercatat</SectionLabel>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+            Terima kasih sudah melapor
+          </h1>
+          <p className="max-w-2xl text-sm text-muted-foreground">
+            Nomor laporanmu <span className="font-medium text-foreground">{result.id}</span>.
+            Statusnya sekarang{" "}
+            <span className="font-medium text-foreground">terkirim</span> dan akan
+            ditinjau moderator.
+          </p>
+        </div>
       </div>
 
       {result.guestTrackingToken ? (
