@@ -284,6 +284,70 @@ details[open] > .faq-answer {
     transform 500ms var(--ease-pulih) var(--reveal-delay, 0ms);
 }
 
+.pulih-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 28px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.pulih-range::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    to right,
+    var(--secondary) 0%,
+    var(--secondary) var(--range-progress, 0%),
+    color-mix(in srgb, var(--primary-foreground) 22%, transparent) var(--range-progress, 0%),
+    color-mix(in srgb, var(--primary-foreground) 22%, transparent) 100%
+  );
+}
+
+.pulih-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -7px;
+  border-radius: 9999px;
+  background: var(--primary-foreground);
+  border: 2.5px solid var(--primary);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+  transition: transform 150ms var(--ease-pulih);
+}
+
+.pulih-range:hover::-webkit-slider-thumb {
+  transform: scale(1.08);
+}
+
+.pulih-range:active::-webkit-slider-thumb {
+  transform: scale(0.98);
+}
+
+.pulih-range::-moz-range-track {
+  height: 8px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--primary-foreground) 22%, transparent);
+}
+
+.pulih-range::-moz-range-progress {
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--secondary);
+}
+
+.pulih-range::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: var(--primary-foreground);
+  border: 2.5px solid var(--primary);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+  transition: transform 150ms var(--ease-pulih);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hero-enter,
   .hero-stagger-1,

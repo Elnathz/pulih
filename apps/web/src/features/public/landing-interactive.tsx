@@ -200,11 +200,15 @@ const PILLARS: readonly PillarDetail[] = [
   },
 ] as const;
 
-const GOAL_LABELS = [
-  "Dana darurat keluarga",
-  "Pelunasan pokok utang",
-  "Biaya sekolah",
+const AMOUNT_PRESETS = [
+  { value: 25000, label: "Rp 25 rb" },
+  { value: 50000, label: "Rp 50 rb" },
+  { value: 100000, label: "Rp 100 rb" },
+  { value: 250000, label: "Rp 250 rb" },
 ] as const;
+
+const MIN_AMOUNT = 10000;
+const MAX_AMOUNT = 500000;
 
 function useAnimatedNumber(target: number): number {
   const [display, setDisplay] = React.useState(target);
@@ -250,15 +254,25 @@ export function LandingInteractiveCalculator() {
   });
 
   const monthlyTarget = estimate.ok ? Number(estimate.monthlyIdr) : 0;
+  const halfYearlyTarget = monthlyTarget * 6;
   const yearlyTarget = estimate.ok ? Number(estimate.yearlyIdr) : 0;
   const animatedMonthly = useAnimatedNumber(monthlyTarget);
+  const animatedHalfYearly = useAnimatedNumber(halfYearlyTarget);
   const animatedYearly = useAnimatedNumber(yearlyTarget);
   const monthlyIdr = BigInt(animatedMonthly);
+  const halfYearlyIdr = BigInt(animatedHalfYearly);
   const yearlyIdr = BigInt(animatedYearly);
 
+  const amountProgress = `${Math.round(
+    ((perSession - MIN_AMOUNT) / (MAX_AMOUNT - MIN_AMOUNT)) * 100,
+  )}%`;
+  const freqProgress = `${Math.round(
+    ((sessionsPerMonth - 1) / (MAX_FREQUENCY - 1)) * 100,
+  )}%`;
+
   return (
-    <div className="grid items-center gap-10 rounded-2xl bg-primary p-6 text-primary-foreground [--ring:var(--primary-foreground)] sm:p-10 lg:grid-cols-12">
-      <div className="flex flex-col gap-8 lg:col-span-6">
+    <div className="grid items-center gap-8 rounded-2xl bg-primary p-6 text-primary-foreground [--ring:var(--primary-foreground)] sm:p-8 lg:grid-cols-12 lg:gap-10 lg:p-10">
+      <div className="flex flex-col gap-7 lg:col-span-6">
         <div className="flex flex-col gap-3">
           <h2 className="text-2xl font-bold leading-tight tracking-tight sm:text-3xl">
             Hitung dana yang bisa kamu selamatkan tiap bulan.
@@ -270,83 +284,128 @@ export function LandingInteractiveCalculator() {
         </div>
 
         <div className="flex flex-col gap-6">
-          <label className="flex flex-col gap-2 text-sm">
-            <span className="flex items-center justify-between gap-4 font-medium">
-              <span>Nominal rata-rata per sesi</span>
-              <span className="tabular-nums-idr font-semibold">
+          <div className="flex flex-col gap-2.5">
+            <div className="flex items-center justify-between gap-4 text-sm font-medium">
+              <label htmlFor="landing-calc-amount">Nominal rata-rata per sesi</label>
+              <span className="tabular-nums-idr rounded-lg bg-primary-foreground/14 px-2.5 py-1 text-sm font-semibold text-primary-foreground">
                 {formatIdr(BigInt(perSession))}
               </span>
-            </span>
+            </div>
             <input
+              id="landing-calc-amount"
               type="range"
-              min={10000}
-              max={500000}
-              step={10000}
+              min={MIN_AMOUNT}
+              max={MAX_AMOUNT}
+              step={5000}
               value={perSession}
               onChange={(event) => setPerSession(Number(event.target.value))}
-              className="h-2 w-full cursor-pointer accent-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              style={{ "--range-progress": amountProgress } as React.CSSProperties}
+              className="pulih-range rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
               aria-label="Nominal rata-rata per sesi"
             />
-          </label>
+            <div className="flex items-center justify-between text-[11px] tabular-nums-idr text-primary-foreground/65">
+              <span>Rp 10 rb</span>
+              <span>Rp 500 rb</span>
+            </div>
+            <div className="flex flex-wrap gap-1.5 pt-0.5" role="group" aria-label="Pilih nominal cepat">
+              {AMOUNT_PRESETS.map((preset) => {
+                const active = perSession === preset.value;
+                return (
+                  <button
+                    key={preset.value}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setPerSession(preset.value)}
+                    className={cn(
+                      "min-h-9 rounded-full border px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                      active
+                        ? "border-primary-foreground bg-primary-foreground text-primary"
+                        : "border-primary-foreground/25 bg-primary-foreground/8 text-primary-foreground/85 hover:bg-primary-foreground/15",
+                    )}
+                  >
+                    {preset.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
-          <label className="flex flex-col gap-2 text-sm">
-            <span className="flex items-center justify-between gap-4 font-medium">
-              <span>Frekuensi per bulan</span>
-              <span className="tabular-nums-idr font-semibold">
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-4 text-sm font-medium">
+              <label htmlFor="landing-calc-freq">Frekuensi per bulan</label>
+              <span className="tabular-nums-idr rounded-lg bg-primary-foreground/14 px-2.5 py-1 text-sm font-semibold text-primary-foreground">
                 {sessionsPerMonth} sesi
               </span>
-            </span>
+            </div>
             <input
+              id="landing-calc-freq"
               type="range"
               min={1}
               max={MAX_FREQUENCY}
               step={1}
               value={sessionsPerMonth}
               onChange={(event) => setSessionsPerMonth(Number(event.target.value))}
-              className="h-2 w-full cursor-pointer accent-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              style={{ "--range-progress": freqProgress } as React.CSSProperties}
+              className="pulih-range rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
               aria-label="Frekuensi per bulan"
             />
-          </label>
+            <div className="flex items-center justify-between text-[11px] tabular-nums-idr text-primary-foreground/65">
+              <span>1 sesi</span>
+              <span>{MAX_FREQUENCY} sesi / bulan</span>
+            </div>
+          </div>
         </div>
       </div>
 
-      <div className="flex flex-col gap-6 rounded-xl border border-primary-foreground/20 bg-primary-foreground/5 p-5 sm:p-8 lg:col-span-6">
+      <div className="flex flex-col gap-5 rounded-xl border border-primary-foreground/20 bg-primary-foreground/10 p-5 sm:p-7 lg:col-span-6">
         <div className="flex flex-col gap-1.5">
           <span className="text-xs font-medium text-primary-foreground/75">
             Estimasi dana yang dapat dialihkan
           </span>
-          <p className="tabular-nums-idr text-3xl font-bold tracking-tight sm:text-5xl">
-            {formatIdr(monthlyIdr)}
-            <span className="ml-2 inline-block text-sm font-normal text-primary-foreground/75">
-              per bulan
+          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+            <p className="tabular-nums-idr text-3xl font-bold tracking-tight text-primary-foreground sm:text-4xl xl:text-[2.75rem]">
+              {formatIdr(monthlyIdr)}
+            </p>
+            <span className="text-sm font-medium text-primary-foreground/75">
+              / bulan
             </span>
-          </p>
-          <p className="tabular-nums-idr text-sm text-primary-foreground/75">
-            Atau sekitar {formatIdr(yearlyIdr)} dalam setahun untuk:
-          </p>
+          </div>
         </div>
 
-        <ul className="flex flex-col border-t border-primary-foreground/15">
-          {GOAL_LABELS.map((goal) => (
-            <li
-              key={goal}
-              className="flex items-center gap-2.5 border-b border-primary-foreground/15 py-2.5 text-sm text-primary-foreground/90"
-            >
-              <Check
-                className="size-4 shrink-0 text-primary-foreground/75"
-                aria-hidden="true"
-              />
-              <span>{goal}</span>
-            </li>
-          ))}
-        </ul>
+        <div className="grid grid-cols-1 gap-3 border-t border-primary-foreground/15 pt-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-1 rounded-lg bg-primary-foreground/10 px-3.5 py-3">
+            <span className="text-xs text-primary-foreground/70">
+              Proyeksi 6 bulan
+            </span>
+            <p className="tabular-nums-idr text-lg font-bold text-primary-foreground">
+              {formatIdr(halfYearlyIdr)}
+            </p>
+          </div>
+          <div className="flex flex-col gap-1 rounded-lg bg-primary-foreground/10 px-3.5 py-3">
+            <span className="text-xs text-primary-foreground/70">
+              Proyeksi 1 tahun
+            </span>
+            <p className="tabular-nums-idr text-lg font-bold text-primary-foreground">
+              {formatIdr(yearlyIdr)}
+            </p>
+          </div>
+        </div>
+
+        <p className="text-xs leading-relaxed text-primary-foreground/80">
+          Dana ini bisa dialihkan untuk dana darurat keluarga, pelunasan pokok
+          utang, atau kebutuhan pendidikan.
+        </p>
 
         <Button
           asChild
-          className="min-h-11 rounded-md bg-primary-foreground text-primary hover:bg-primary-foreground/90"
+          className="min-h-11 rounded-xl bg-primary-foreground font-semibold text-primary hover:bg-primary-foreground/90"
         >
-          <Link href="/edukasi#kalkulator">
-            Buka kalkulator lengkap di Edukasi
+          <Link
+            href="/edukasi#kalkulator"
+            className="inline-flex items-center justify-center gap-2"
+          >
+            <span>Buka kalkulator lengkap di Edukasi</span>
+            <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
         </Button>
       </div>
@@ -365,10 +424,10 @@ function PillarPreviewCard({
   return (
     <div
       style={delayMs > 0 ? { animationDelay: `${delayMs}ms` } : undefined}
-      className="panel-enter flex flex-col gap-3 rounded-xl border border-border bg-muted/45 p-5"
+      className="panel-enter flex flex-col gap-3 rounded-2xl border border-border/80 bg-muted/45 p-6"
     >
       <div className="flex items-center justify-between gap-3">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-card text-primary ring-1 ring-border">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-card text-primary ring-1 ring-border">
           <Icon className="size-4" aria-hidden="true" />
         </span>
         <span className="inline-flex items-center rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-primary">
@@ -487,10 +546,10 @@ export function LandingPillarsExplorer() {
         tabIndex={0}
         className="panel-enter grid overflow-hidden rounded-2xl border border-border bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring lg:grid-cols-12"
       >
-        <div className="flex flex-col justify-between gap-6 border-b border-border bg-secondary/65 p-6 sm:p-8 lg:col-span-5 lg:border-b-0 lg:border-r">
+        <div className="flex flex-col justify-between gap-6 border-b border-border/80 bg-secondary/65 p-6 sm:p-8 lg:col-span-5 lg:border-b-0 lg:border-r lg:p-10">
           <div className="flex flex-col gap-4">
             <div className="flex items-center gap-2.5">
-              <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+              <span className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
                 <ActiveIcon className="size-4" aria-hidden="true" />
               </span>
               <span className="tabular-nums-idr text-xs font-semibold text-primary">
@@ -523,7 +582,7 @@ export function LandingPillarsExplorer() {
             </ul>
           </div>
 
-          <Button asChild className="min-h-11 w-full px-5 sm:w-fit">
+          <Button asChild className="min-h-11 w-full rounded-xl px-5 font-semibold sm:w-fit">
             <Link
               href={activePillar.href}
               className="inline-flex items-center justify-center gap-2"
@@ -534,11 +593,11 @@ export function LandingPillarsExplorer() {
           </Button>
         </div>
 
-        <div className="flex flex-col justify-center gap-4 p-6 sm:p-8 lg:col-span-7">
+        <div className="flex flex-col justify-center gap-5 p-6 sm:p-8 lg:col-span-7 lg:p-10">
           <p className="text-xs font-semibold text-muted-foreground">
             Fitur utama di pilar ini
           </p>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-5 sm:grid-cols-2 sm:gap-6">
             <PillarPreviewCard card={activePillar.primary} delayMs={40} />
             <PillarPreviewCard card={activePillar.secondary} delayMs={110} />
           </div>

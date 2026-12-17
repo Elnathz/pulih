@@ -446,7 +446,7 @@ export default function HeroPhone3D({
     let cancelled = false;
     const loader = new THREE.TextureLoader();
     loader.load(
-      "/illustrations/app-screen.png?v=3",
+      "/illustrations/app-screen.png?v=4",
       (texture) => {
         if (cancelled) {
           texture.dispose();

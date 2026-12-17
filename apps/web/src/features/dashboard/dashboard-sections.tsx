@@ -7,8 +7,10 @@ import {
   Briefcase,
   CalendarCheck2,
   Check,
+  CircleDot,
   Clock,
   Lock,
+  Minus,
   ShieldCheck,
   Wallet,
 } from "lucide-react";
@@ -190,54 +192,119 @@ export function NyalaHeroCard({ recovery, checkins }: NyalaHeroCardProps) {
           </div>
         )}
 
-        <ul
-          aria-label="Riwayat check-in 7 hari terakhir"
-          className="grid grid-cols-7 gap-1 pt-1 sm:gap-1.5"
-        >
-          {weekDates.map((iso) => {
-            const entry = checkinMap.get(iso);
-            const isToday = iso === recovery.localToday;
-            const status = entry?.gamblingStatus ?? null;
-            return (
-              <li
-                key={iso}
-                className={cn(
-                  "flex flex-col items-center justify-center gap-1 rounded-md py-1.5 text-center",
-                  isToday
-                    ? "border border-primary-foreground/45 bg-primary-foreground/15"
-                    : "bg-primary-foreground/8",
-                )}
-              >
-                <span className="text-[10px] font-medium text-primary-foreground/75">
-                  {formatDayShort(iso)}
-                </span>
-                <span className="tabular-nums-idr text-xs font-semibold text-primary-foreground">
-                  {iso.slice(8, 10)}
-                </span>
-                <span
-                  aria-label={
-                    status === "NO"
-                      ? "Bebas judi"
-                      : status === "YES"
-                        ? "Kambuh tercatat"
-                        : status === "SKIP"
-                          ? "Dilewati"
-                          : "Belum diisi"
-                  }
-                  className="flex h-4 items-center justify-center"
-                >
-                  {status === "NO" ? (
-                    <Check className="h-3.5 w-3.5 text-secondary" aria-hidden="true" />
-                  ) : status === "YES" || status === "SKIP" ? (
-                    <span className="h-1.5 w-1.5 rounded-full bg-primary-foreground/75" />
-                  ) : (
-                    <span className="h-0.5 w-2 rounded-full bg-primary-foreground/35" />
+        <div className="flex flex-col gap-2 pt-1">
+          <ul
+            aria-label="Riwayat check-in 7 hari terakhir"
+            className="grid grid-cols-7 gap-1 sm:gap-1.5"
+          >
+            {weekDates.map((iso) => {
+              const entry = checkinMap.get(iso);
+              const isToday = iso === recovery.localToday;
+              const status = entry?.gamblingStatus ?? null;
+              const isClean = status === "NO";
+              const isRelapse = status === "YES";
+              const isSkip = status === "SKIP";
+              return (
+                <li
+                  key={iso}
+                  className={cn(
+                    "flex flex-col items-center justify-center gap-1 rounded-lg border py-1.5 text-center transition-colors",
+                    isClean
+                      ? "border-secondary bg-secondary text-primary shadow-xs"
+                      : isRelapse
+                        ? "border-warm-cta-foreground/25 bg-warm-cta text-warm-cta-foreground shadow-xs"
+                        : isSkip
+                          ? "border-primary-foreground/30 bg-primary-foreground/14 text-primary-foreground/85"
+                          : "border-dashed border-primary-foreground/25 bg-transparent text-primary-foreground/50",
+                    isToday
+                      ? "ring-2 ring-primary-foreground ring-offset-2 ring-offset-primary"
+                      : null,
                   )}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
+                >
+                  <span
+                    className={cn(
+                      "text-[10px] font-medium",
+                      isClean
+                        ? "text-primary/75"
+                        : isRelapse
+                          ? "text-warm-cta-foreground/85"
+                          : isSkip
+                            ? "text-primary-foreground/75"
+                            : "text-primary-foreground/50",
+                    )}
+                  >
+                    {formatDayShort(iso)}
+                  </span>
+                  <span
+                    className={cn(
+                      "tabular-nums-idr text-xs font-bold",
+                      isClean
+                        ? "text-primary"
+                        : isRelapse
+                          ? "text-warm-cta-foreground"
+                          : isSkip
+                            ? "text-primary-foreground"
+                            : "text-primary-foreground/60",
+                    )}
+                  >
+                    {iso.slice(8, 10)}
+                  </span>
+                  <span
+                    aria-label={
+                      isClean
+                        ? "Bebas judi"
+                        : isRelapse
+                          ? "Kambuh tercatat"
+                          : isSkip
+                            ? "Dilewati"
+                            : "Belum diisi"
+                    }
+                    className="flex h-4 items-center justify-center"
+                  >
+                    {isClean ? (
+                      <span className="flex size-4 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                        <Check className="h-2.5 w-2.5 stroke-[3]" aria-hidden="true" />
+                      </span>
+                    ) : isRelapse ? (
+                      <CircleDot
+                        className="h-3.5 w-3.5 text-warm-cta-foreground"
+                        aria-hidden="true"
+                      />
+                    ) : isSkip ? (
+                      <Minus
+                        className="h-3.5 w-3.5 text-primary-foreground/80"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <span className="h-0.5 w-2.5 rounded-full bg-primary-foreground/30" />
+                    )}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <div
+            aria-hidden="true"
+            className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-primary-foreground/80"
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <span className="inline-block size-2.5 rounded-xs bg-secondary" />
+              Bebas judi
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="inline-block size-2.5 rounded-xs bg-warm-cta ring-1 ring-primary-foreground/40" />
+              Berjudi (tercatat)
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="inline-block size-2.5 rounded-xs bg-primary-foreground/20" />
+              Dilewati
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="inline-block size-2.5 rounded-xs border border-dashed border-primary-foreground/50" />
+              Belum diisi
+            </span>
+          </div>
+        </div>
 
         <div className="flex flex-col gap-1.5">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-primary-foreground/80">

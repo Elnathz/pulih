@@ -179,14 +179,16 @@ export function RecoveryCalendar({
                 aria-label={`${formatDateId(isoDate)}: ${statusText}${editable ? ", dapat diisi atau dikoreksi" : ""}`}
                 onClick={() => onSelectDate(isoDate)}
                 className={cn(
-                  "tabular-nums-idr flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-md border px-1 py-1 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-40",
+                  "tabular-nums-idr flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg border px-1 py-1 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-40",
                   entry?.gamblingStatus === "NO" &&
-                    "border-primary/40 bg-secondary text-foreground",
+                    "border-primary/45 bg-accent font-semibold text-primary",
                   entry?.gamblingStatus === "YES" &&
-                    "border-foreground/40 bg-muted text-foreground",
+                    "border-warm-cta/50 bg-warm-cta/15 font-semibold text-warm-cta",
                   entry?.gamblingStatus === "SKIP" &&
-                    "border-dashed border-border bg-muted/40 text-muted-foreground",
-                  !entry && !future && "border-border bg-card text-foreground hover:bg-accent",
+                    "border-dashed border-border bg-muted/60 text-muted-foreground",
+                  !entry &&
+                    !future &&
+                    "border-border/80 bg-card text-foreground hover:bg-muted/60",
                   selected && "ring-2 ring-primary ring-offset-1",
                 )}
               >
@@ -202,19 +204,27 @@ export function RecoveryCalendar({
           className="flex flex-wrap gap-x-4 gap-y-2 border-t border-border pt-3 text-xs text-muted-foreground"
         >
           <span className="inline-flex items-center gap-1.5">
-            <Check className="h-3.5 w-3.5 text-foreground" aria-hidden="true" />
+            <span className="inline-flex size-4 items-center justify-center rounded-xs border border-primary/45 bg-accent text-primary">
+              <Check className="h-3 w-3" aria-hidden="true" />
+            </span>
             <span>Bebas judi</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <CircleDot className="h-3.5 w-3.5 text-foreground" aria-hidden="true" />
+            <span className="inline-flex size-4 items-center justify-center rounded-xs border border-warm-cta/50 bg-warm-cta/15 text-warm-cta">
+              <CircleDot className="h-3 w-3" aria-hidden="true" />
+            </span>
             <span>Kambuh (dicatat jujur)</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <Minus className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+            <span className="inline-flex size-4 items-center justify-center rounded-xs border border-dashed border-border bg-muted/60 text-muted-foreground">
+              <Minus className="h-3 w-3" aria-hidden="true" />
+            </span>
             <span>Dilewati</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span aria-hidden="true">·</span>
+            <span className="inline-flex size-4 items-center justify-center rounded-xs border border-border/80 bg-card text-muted-foreground" aria-hidden="true">
+              ·
+            </span>
             <span>Belum diisi (tidak dihitung abstinen)</span>
           </span>
         </div>
