@@ -401,10 +401,10 @@ export function LandingInteractiveCalculator() {
           className="min-h-11 rounded-xl bg-primary-foreground font-semibold text-primary hover:bg-primary-foreground/90"
         >
           <Link
-            href="/edukasi#kalkulator"
+            href="/kalkulator"
             className="inline-flex items-center justify-center gap-2"
           >
-            <span>Buka kalkulator lengkap di Edukasi</span>
+            <span>Buka kalkulator lengkap</span>
             <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
         </Button>

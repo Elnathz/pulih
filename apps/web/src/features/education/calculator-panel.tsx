@@ -70,12 +70,12 @@ export function CalculatorPanel() {
             <Calculator className="size-3.5 text-foreground/70" aria-hidden="true" />
             <span>Kalkulator Dampak Judi Online</span>
           </span>
-          <h2
+          <h1
             id="kalkulator-judul"
             className="text-xl font-bold tracking-tight text-foreground sm:text-2xl"
           >
             Hitung estimasi pengeluaran
-          </h2>
+          </h1>
           <p className="text-sm leading-relaxed text-muted-foreground">
             Masukkan perkiraan nominal sekali deposit atau taruhan dan seberapa
             sering dalam sebulan untuk melihat total dana yang sebenarnya keluar
