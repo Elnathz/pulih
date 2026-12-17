@@ -106,7 +106,7 @@ export function KaryaWorkspace() {
           title={hasFilters ? "Tidak ada pekerjaan yang cocok" : "Belum ada pekerjaan"}
           description={
             hasFilters
-              ? "Coba kata kunci lain, keterampilan lain, atau matikan filter sandbox."
+              ? "Coba kata kunci lain, keterampilan lain, atau matikan filter pembayaran."
               : "Pekerjaan tampil setelah mitra terverifikasi dan pendanaannya jelas. Cek lagi nanti."
           }
           action={

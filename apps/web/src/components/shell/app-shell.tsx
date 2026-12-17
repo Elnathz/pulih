@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { MoreHorizontal } from "lucide-react";
@@ -11,6 +12,9 @@ import { PulihMark } from "@/components/shared/pulih-mark";
 import { SectionLabel } from "@/components/shared/section-label";
 import { NavIcon } from "@/components/shell/nav-icon";
 import { SessionControls } from "@/features/auth/session-controls";
+import { useKaryaImage } from "@/features/karya/karya-image";
+import { partnerOrganizationName } from "@/features/karya/constants";
+import { usePartnerProfile } from "@/features/karya/partner/partner-api";
 import { useSession } from "@/features/auth/use-session";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -56,14 +60,18 @@ function useShellProfile() {
       return response.data;
     },
   });
-  return { profile: query.data ?? null, signedIn: Boolean(userId), loading };
+  return { profile: query.data ?? null, signedIn: Boolean(userId), loading, userId };
 }
 
 // Shared role-aware application shell (desktop sidebar + mobile 360px bottom nav).
 export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = React.useState(false);
-  const { profile, signedIn, loading } = useShellProfile();
+  const { profile, signedIn, loading, userId } = useShellProfile();
+  const partnerProfile = usePartnerProfile(userId, role === "partner");
+  const partner = role === "partner" ? partnerProfile.data : null;
+  const organization = partner ? partnerOrganizationName(partner) : null;
+  const logo = useKaryaImage("/partner/profile/logo", userId, Boolean(partner?.hasLogo));
   const pseudonym = profile?.username ?? null;
 
   const navItems = React.useMemo(() => getNavItemsForRole(role), [role]);
@@ -111,6 +119,19 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
             </span>
           </Link>
 
+          {role === "partner" ? (
+            <div className="flex min-w-0 items-center gap-2.5 rounded-lg border border-border bg-muted/55 px-2.5 py-2.5">
+              {logo ? <Image src={logo} alt="" width={36} height={36} unoptimized referrerPolicy="no-referrer" className="size-9 shrink-0 rounded-md bg-card object-contain" /> : (
+              <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-md bg-secondary text-xs font-semibold text-primary">
+                {organization?.split(/\s+/).slice(0, 2).map((word) => Array.from(word)[0]).join("").toUpperCase() || "M"}
+              </span>
+              )}
+              <div className="min-w-0">
+                <p className="break-words text-sm font-semibold text-foreground">{organization ?? "Mitra Karya"}</p>
+                {organization && <p className="text-xs text-muted-foreground">Mitra Karya</p>}
+              </div>
+            </div>
+          ) : (
           <div className="flex items-center justify-between gap-2 rounded-lg bg-muted/70 px-3 py-2">
             <div className="min-w-0">
               <p className="text-[11px] font-medium text-muted-foreground">
@@ -124,6 +145,8 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
               {roleLabel}
             </Badge>
           </div>
+
+          )}
 
           <nav aria-label="Menu workspace" className="flex flex-col gap-0.5">
             {navItems.map((item, index) => {
@@ -235,7 +258,7 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
                 /
               </span>
               <span className="truncate text-sm font-medium text-muted-foreground sm:text-base sm:font-semibold sm:text-foreground">
-                {workspaceTitle}
+                {organization ?? workspaceTitle}
               </span>
             </div>
 

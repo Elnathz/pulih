@@ -3,6 +3,8 @@
 import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
+import { ImagePicker } from "./image-picker";
+import { jobCoverPath, useKaryaImage } from "../karya-image";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FieldMessage } from "@/components/ui/field-message";
@@ -26,11 +28,12 @@ interface JobEditorProps {
   mode: "create" | "edit";
   job?: KaryaJob;
   skills: readonly KaryaSkill[];
+  userId: string | null;
   submitting: boolean;
   errorMessage: string | null;
   /** Demo-only partner: sandbox stays forced on, so the checkbox is locked. */
   demoOnlyLocked?: boolean;
-  onSubmit: (values: JobFormValues) => void;
+  onSubmit: (values: JobFormValues, cover?: File) => void;
   onCancel: () => void;
 }
 
@@ -59,12 +62,15 @@ export function JobEditor({
   mode,
   job,
   skills,
+  userId,
   submitting,
   errorMessage,
   demoOnlyLocked = false,
   onSubmit,
   onCancel,
 }: JobEditorProps) {
+  const [cover, setCover] = React.useState<File>();
+  const currentCover = useKaryaImage(jobCoverPath(job?.id ?? ""), userId, Boolean(job?.hasCover));
   const form = useForm<JobFormValues>({
     resolver: zodResolver(jobFormSchema),
     defaultValues: job
@@ -122,7 +128,7 @@ export function JobEditor({
     <form
       noValidate
       className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:p-5"
-      onSubmit={form.handleSubmit(onSubmit)}
+      onSubmit={form.handleSubmit((values) => onSubmit(values, cover))}
     >
       <div className="flex flex-col gap-1">
         <h2 className="text-lg font-semibold text-foreground">
@@ -130,9 +136,11 @@ export function JobEditor({
         </h2>
         <p className="text-sm text-muted-foreground">
           Draf tidak tayang sampai kamu kirim untuk ditinjau dan admin menyetujui
-          pendanaannya. Semua kolom wajib diisi.
+          pendanaannya.
         </p>
       </div>
+
+      <ImagePicker label="Sampul pekerjaan" file={cover} onChange={setCover} currentSrc={currentCover} disabled={submitting} />
 
       <FormField id="job-title" label="Judul" error={errors.title?.message}>
         <Input
@@ -391,15 +399,15 @@ export function JobEditor({
           disabled={mode === "edit" || demoOnlyLocked}
           {...form.register("demoOnly")}
         />
-        Pekerjaan sandbox (tanpa uang sungguhan)
+        Nominal pekerjaan ini tidak dibayarkan
       </label>
       {mode === "edit" ? (
         <FieldMessage>
-          Status sandbox terkunci setelah pekerjaan dibuat.
+          Jenis pendanaan tetap mengikuti pilihan saat draf dibuat.
         </FieldMessage>
       ) : demoOnlyLocked ? (
         <FieldMessage>
-          Profil mitra ini khusus demo, jadi pekerjaan selalu berstatus sandbox.
+          Nominal dari organisasi ini tidak dibayarkan.
         </FieldMessage>
       ) : null}
 

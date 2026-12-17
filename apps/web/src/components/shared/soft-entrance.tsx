@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { animate } from "motion/react";
+import { animate, inView } from "motion/react";
 
 export function softEnter(element: HTMLElement | null) {
   if (!element || !element.getClientRects().length || typeof window.matchMedia !== "function") {
@@ -27,9 +27,23 @@ export function softEnter(element: HTMLElement | null) {
   };
 }
 
-export function SoftEntrance({ children, className }: { children: ReactNode; className?: string }) {
+export function SoftEntrance({ children, className, whenVisible = false }: {
+  children: ReactNode;
+  className?: string;
+  whenVisible?: boolean;
+}) {
   const content = useRef<HTMLDivElement>(null);
-  useEffect(() => softEnter(content.current), []);
+  useEffect(() => {
+    const element = content.current;
+    if (!whenVisible || !element || typeof IntersectionObserver === "undefined") return softEnter(element);
+
+    let stopAnimation: (() => void) | undefined;
+    const stopObserving = inView(element, () => { stopAnimation = softEnter(element); }, { amount: 0.2 });
+    return () => {
+      stopObserving();
+      stopAnimation?.();
+    };
+  }, [whenVisible]);
 
   return <div ref={content} className={className}>{children}</div>;
 }

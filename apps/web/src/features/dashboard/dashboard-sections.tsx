@@ -27,9 +27,10 @@ import {
   deliverableLabel,
   formatDeadline,
   formatDuration,
+  partnerOrganizationName,
   type KaryaJob,
 } from "@/features/karya/constants";
-import { KARYA_DELIVERABLE_COVERS } from "@/features/karya/job-card";
+import { KARYA_DELIVERABLE_COVERS } from "@/features/karya/job-cover";
 import {
   shiftIsoDate,
   type CheckinEntry,
@@ -578,7 +579,7 @@ export function KaryaPreviewSection({
                     {job.title}
                   </h3>
                   <p className="text-xs text-muted-foreground">
-                    {job.partner.displayName}
+                    {partnerOrganizationName(job.partner)}
                   </p>
                   {job.description ? (
                     <p className="line-clamp-2 text-sm text-muted-foreground">
@@ -630,7 +631,7 @@ export function KaryaPreviewSection({
                     {job.title}
                   </h3>
                   <p className="truncate text-xs text-muted-foreground">
-                    {job.partner.displayName}
+                    {partnerOrganizationName(job.partner)}
                   </p>
                 </div>
 

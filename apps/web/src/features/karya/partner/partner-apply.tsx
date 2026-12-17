@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { FieldMessage } from "@/components/ui/field-message";
 import { FormField, describedBy } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
+import { ImagePicker } from "./image-picker";
 import { Textarea } from "@/components/ui/textarea";
 
 interface PartnerApplyFormProps {
@@ -14,6 +15,7 @@ interface PartnerApplyFormProps {
     displayName: string;
     description: string;
     demoOnly: boolean;
+    logo?: File;
   }) => void;
 }
 
@@ -34,6 +36,7 @@ export function PartnerApplyForm({
 }: PartnerApplyFormProps) {
   const [displayName, setDisplayName] = React.useState("");
   const [description, setDescription] = React.useState("");
+  const [logo, setLogo] = React.useState<File>();
   const [demoOnly, setDemoOnly] = React.useState(true);
 
   const nameError =
@@ -62,6 +65,7 @@ export function PartnerApplyForm({
           displayName: displayName.trim(),
           description: description.trim(),
           demoOnly,
+          ...(logo ? { logo } : {}),
         });
       }}
     >
@@ -76,7 +80,7 @@ export function PartnerApplyForm({
 
       <FormField
         id="partner-name"
-        label="Nama mitra"
+        label="Nama organisasi"
         error={nameError}
         hint="Nama yang tampil di daftar Karya."
       >
@@ -115,6 +119,8 @@ export function PartnerApplyForm({
         />
       </FormField>
 
+      <ImagePicker label="Logo organisasi" file={logo} onChange={setLogo} disabled={submitting} />
+
       <label className="flex min-h-11 items-center gap-2 text-sm text-foreground">
         <input
           type="checkbox"
@@ -123,7 +129,7 @@ export function PartnerApplyForm({
           disabled={submitting}
           onChange={(event) => setDemoOnly(event.target.checked)}
         />
-        Mitra sandbox (pekerjaan hanya untuk demo)
+        Pekerjaan organisasi ini tidak membayarkan nominal yang ditampilkan
       </label>
 
       {errorMessage ? (

@@ -7,6 +7,7 @@ import { safeErrorMessage } from "@/lib/api/error-copy";
 import { useIdempotencyKeys } from "@/lib/api/idempotency";
 import { queryKeys } from "@/lib/api/query-keys";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { uploadKaryaImage } from "../karya-image";
 import type {
   CreatePartnerJobInput,
   KaryaAssignment,
@@ -73,7 +74,8 @@ export function useApplyPartner(userId: string | null) {
   const queryClient = useQueryClient();
   const keys = useIdempotencyKeys();
   return useMutation({
-    mutationFn: async (payload: ApplyPartnerInput) => {
+    mutationFn: async ({ logo, ...input }: ApplyPartnerInput & { logo?: File }) => {
+      const payload = logo ? { ...input, logoObjectKey: await uploadKaryaImage(logo, "PARTNER_LOGO", userId) } : input;
       const response = await apiRequest<PartnerProfile>("/partner/profile", {
         method: "POST",
         body: payload,
@@ -107,7 +109,8 @@ export function useCreatePartnerJob(userId: string | null) {
   const queryClient = useQueryClient();
   const keys = useIdempotencyKeys();
   return useMutation({
-    mutationFn: async (payload: CreatePartnerJobInput) => {
+    mutationFn: async ({ cover, ...input }: CreatePartnerJobInput & { cover?: File }) => {
+      const payload = cover ? { ...input, coverObjectKey: await uploadKaryaImage(cover, "JOB_COVER", userId) } : input;
       const response = await apiRequest<KaryaJob>("/partner/jobs", {
         method: "POST",
         body: payload,
@@ -127,7 +130,8 @@ export function useCreatePartnerJob(userId: string | null) {
 export function useUpdatePartnerJob(userId: string | null, jobId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (payload: UpdatePartnerJobInput) => {
+    mutationFn: async ({ cover, ...input }: UpdatePartnerJobInput & { cover?: File }) => {
+      const payload = cover ? { ...input, coverObjectKey: await uploadKaryaImage(cover, "JOB_COVER", userId) } : input;
       const response = await apiRequest<KaryaJob>(
         `/partner/jobs/${encodeURIComponent(jobId)}`,
         {
@@ -139,6 +143,7 @@ export function useUpdatePartnerJob(userId: string | null, jobId: string) {
       return response.data;
     },
     onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["user", userId, "karya-image"] });
       await invalidatePartner(queryClient, userId);
     },
   });
@@ -307,4 +312,23 @@ export function partnerErrorMessage(error: unknown): string {
     return safeErrorMessage(error);
   }
   return safeErrorMessage(error);
+}
+
+export function useUpdatePartnerLogo(userId: string | null) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const logoObjectKey = await uploadKaryaImage(file, "PARTNER_LOGO", userId);
+      const response = await apiRequest<PartnerProfile>("/partner/profile/logo", {
+        method: "PATCH",
+        body: { logoObjectKey },
+        accessToken: await accessToken(),
+      });
+      return response.data;
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["user", userId, "karya-image", "/partner/profile/logo"] });
+      await invalidatePartner(queryClient, userId);
+    },
+  });
 }

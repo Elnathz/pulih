@@ -1,11 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { Briefcase, Plus } from "lucide-react";
+import Image from "next/image";
+import { ArrowDownRight, Briefcase, Plus } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
-import { PageHeader } from "@/components/shared/page-header";
+import { SoftEntrance } from "@/components/shared/soft-entrance";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,6 +28,7 @@ import {
   formatIdr,
   jobStatusLabel,
   partnerStatusLabel,
+  partnerOrganizationName,
   reasonLabel,
   type KaryaAssignment,
   type KaryaJob,
@@ -52,7 +54,11 @@ import {
   usePartnerProfile,
   useSubmitPartnerJobReview,
   useUpdatePartnerJob,
+  useUpdatePartnerLogo,
 } from "./partner-api";
+import { ImagePicker } from "./image-picker";
+import { JobCover } from "../job-cover";
+import { useKaryaImage } from "../karya-image";
 import { JobEditor } from "./job-editor";
 import { PartnerApplyForm } from "./partner-apply";
 import { PaymentProofForm } from "./payment-proof-form";
@@ -90,9 +96,9 @@ function CreateJobPanel({
 }) {
   const createJob = useCreatePartnerJob(userId);
 
-  function submit(values: JobFormValues) {
+  function submit(values: JobFormValues, cover?: File) {
     onSavingChange(true);
-    createJob.mutate(toCreatePayload(values), {
+    createJob.mutate({ ...toCreatePayload(values), ...(cover ? { cover } : {}) }, {
       onSuccess: (job) => {
         onSaved(`Draf "${job.title}" dibuat. Kirim untuk ditinjau jika sudah siap.`);
         onDone();
@@ -104,6 +110,7 @@ function CreateJobPanel({
   return (
     <JobEditor
       mode="create"
+      userId={userId}
       skills={skills}
       submitting={createJob.isPending}
       errorMessage={createJob.isError ? partnerErrorMessage(createJob.error) : null}
@@ -129,9 +136,9 @@ function EditJobPanel({
 }) {
   const updateJob = useUpdatePartnerJob(userId, job.id);
 
-  function submit(values: JobFormValues) {
+  function submit(values: JobFormValues, cover?: File) {
     onSavingChange(true);
-    updateJob.mutate(toUpdatePayload(values, job.revision), {
+    updateJob.mutate({ ...toUpdatePayload(values, job.revision), ...(cover ? { cover } : {}) }, {
       onSuccess: (updated) => {
         onSaved(`Draf "${updated.title}" diperbarui.`);
         onDone();
@@ -143,6 +150,7 @@ function EditJobPanel({
   return (
     <JobEditor
       mode="edit"
+      userId={userId}
       job={job}
       skills={skills}
       submitting={updateJob.isPending}
@@ -186,27 +194,22 @@ function PartnerJobRow({
     : null;
 
   return (
-    <article className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-4 sm:p-5">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="flex min-w-0 flex-col gap-1">
-          <h3 className="text-base font-semibold text-foreground">{job.title}</h3>
-          <p className="text-xs text-muted-foreground">
-            {deliverableLabel(job.deliverableType)} · {formatIdr(job.rewardIdr)} ·{" "}
-            {job.claimedCount}/{job.quota} diklaim
-          </p>
+    <article className="flex min-w-0 flex-col gap-2 px-3 py-3.5 text-sm transition-colors hover:bg-muted/55 focus-within:bg-secondary/50 sm:px-4">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <div className="relative h-12 w-16 shrink-0 overflow-hidden rounded-md bg-secondary sm:h-14 sm:w-20">
+            <JobCover job={job} userId={userId} sizes="80px" />
+          </div>
+          <h3 className="min-w-0 break-words text-base font-semibold text-foreground">{job.title}</h3>
         </div>
-        <Badge variant={isDraft ? "outline" : "secondary"}>
-          {jobStatusLabel(job.status)}
-        </Badge>
+        <Badge variant={job.status === "OPEN" ? "secondary" : "outline"}>{jobStatusLabel(job.status)}</Badge>
       </div>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="secondary">{job.fundingLabel}</Badge>
-        {job.demoOnly ? <Badge variant="outline">Sandbox demo</Badge> : null}
-        <span className="text-xs text-muted-foreground">
-          Tenggat {formatDeadline(job.deadlineAt)}
-        </span>
-      </div>
+      <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm text-muted-foreground lg:grid-cols-4">
+        <div><dt className="text-xs">Jenis hasil</dt><dd className="font-medium text-foreground">{deliverableLabel(job.deliverableType)}</dd></div>
+        <div><dt className="text-xs">{job.demoOnly ? "Nominal" : "Tarif"}</dt><dd className="font-medium tabular-nums text-foreground">{formatIdr(job.rewardIdr)}</dd></div>
+        <div><dt className="text-xs">Kuota terisi</dt><dd className="font-medium tabular-nums text-foreground">{job.claimedCount}/{job.quota}</dd></div>
+        <div><dt className="text-xs">Tenggat</dt><dd className="font-medium text-foreground">{formatDeadline(job.deadlineAt)}</dd></div>
+      </dl>
 
       {reviewFeedback ? (
         <div
@@ -222,10 +225,6 @@ function PartnerJobRow({
         </div>
       ) : null}
 
-      <p className="rounded-md border border-border bg-muted px-3 py-2 text-xs text-muted-foreground">
-        {job.nonEscrowNotice}
-      </p>
-
       {actionError ? (
         <FieldMessage invalid role="alert">
           {actionError}
@@ -233,7 +232,7 @@ function PartnerJobRow({
       ) : null}
 
       {isDraft || canClose ? (
-        <div className="flex flex-wrap gap-2 border-t border-border pt-2">
+        <div className="flex flex-wrap gap-1 pt-1">
           {isDraft ? (
             <>
               <Button
@@ -350,7 +349,7 @@ function PendingPartnerNotice({ profile }: { profile: PartnerProfile }) {
       role="status"
     >
       <p className="text-sm font-medium text-foreground">
-        {profile.displayName} · {partnerStatusLabel(profile.status)}
+        {partnerOrganizationName(profile)} · {partnerStatusLabel(profile.status)}
       </p>
       <p className="text-sm text-muted-foreground">
         {profile.status === "PENDING"
@@ -571,6 +570,9 @@ export function PartnerWorkspace() {
   const skillsQuery = useKaryaSkills(userId, enabled);
   const jobsQuery = usePartnerJobs(userId, enabled && verified);
   const applyPartner = useApplyPartner(userId);
+  const updateLogo = useUpdatePartnerLogo(userId);
+  const logo = useKaryaImage("/partner/profile/logo", userId, Boolean(profile?.hasLogo));
+  const [logoFile, setLogoFile] = React.useState<File>();
 
   const [editor, setEditor] = React.useState<
     { mode: "create" } | { mode: "edit"; job: KaryaJob } | null
@@ -619,10 +621,24 @@ export function PartnerWorkspace() {
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
-      <PageHeader
-        title="Workspace Mitra Karya"
-        description="Siapkan pekerjaan dengan tarif tetap dan kriteria yang jelas. Admin meninjau draf sebelum tayang. Pembayaran dilakukan langsung di luar Pulih."
-      />
+      <header className="relative isolate flex items-center justify-between gap-3 overflow-hidden rounded-xl border border-primary/20 bg-secondary/70 p-4 sm:px-6 sm:py-5">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Workspace Mitra Karya</h1>
+          <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-muted-foreground">
+            Buat pekerjaan, kirim untuk ditinjau, lalu periksa hasil yang masuk.
+          </p>
+          {verified && (
+            <a href="#hasil-pekerjaan" className="group inline-flex min-h-11 items-center gap-1.5 rounded-sm text-sm font-semibold text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring">
+              Lihat hasil yang masuk
+              <ArrowDownRight size={16} aria-hidden="true" className="motion-safe:transition-transform motion-safe:group-hover:translate-y-0.5" />
+            </a>
+          )}
+        </div>
+        <SoftEntrance className="w-20 shrink-0 sm:w-32 lg:w-44">
+          <Image src="/illustrations/partner-workspace.webp" width={456} height={304} alt="" loading="eager"
+            sizes="(min-width: 1024px) 176px, (min-width: 640px) 128px, 80px" className="w-full object-contain" />
+        </SoftEntrance>
+      </header>
 
       {notice ? (
         <div
@@ -642,6 +658,28 @@ export function PartnerWorkspace() {
         </div>
       ) : null}
 
+      {profile && (
+        <details className="rounded-lg border border-border bg-card px-3.5 sm:px-4">
+          <summary className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md text-sm font-semibold text-primary focus-visible:outline-2 focus-visible:outline-ring">
+            Logo organisasi
+            <ArrowDownRight size={16} aria-hidden="true" />
+          </summary>
+          <form className="flex flex-col gap-2 border-t border-border py-3" onSubmit={(event) => {
+            event.preventDefault();
+            if (logoFile) updateLogo.mutate(logoFile, { onSuccess: () => {
+              setLogoFile(undefined);
+              handleSaved("Logo organisasi diperbarui.");
+            } });
+          }}>
+            <ImagePicker label="Pilih logo baru" file={logoFile} onChange={setLogoFile} disabled={updateLogo.isPending} currentSrc={logo} />
+            {updateLogo.isError && <FieldMessage invalid role="alert">{partnerErrorMessage(updateLogo.error)}</FieldMessage>}
+            <Button type="submit" size="sm" className="min-h-11 w-fit" disabled={!logoFile || updateLogo.isPending}>
+              {updateLogo.isPending ? "Menyimpan..." : "Simpan logo"}
+            </Button>
+          </form>
+        </details>
+      )}
+
       {!profile ? (
         <PartnerApplyForm
           submitting={applyPartner.isPending}
@@ -657,7 +695,7 @@ export function PartnerWorkspace() {
       {verified ? (
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold text-foreground">Pekerjaanmu</h2>
+            <h2 className="text-xl font-semibold tracking-tight text-foreground">Pekerjaanmu</h2>
             {!editor ? (
               <Button
                 type="button"
@@ -693,6 +731,12 @@ export function PartnerWorkspace() {
             />
           ) : null}
 
+          {jobs.some((job) => job.demoOnly) && (
+            <p className="border-l-2 border-primary/50 pl-3 text-sm text-muted-foreground">
+              Nominal pada pekerjaan tanpa pendanaan nyata tidak dibayarkan.
+            </p>
+          )}
+
           {jobsQuery.isLoading ? (
             <LoadingState label="Memuat pekerjaan mitra..." rows={3} />
           ) : jobsQuery.isError ? (
@@ -708,7 +752,7 @@ export function PartnerWorkspace() {
               description="Buat draf pertama, lengkapi tarif dan kriteria, lalu kirim untuk ditinjau admin."
             />
           ) : (
-            <ul className="flex list-none flex-col gap-4">
+            <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
               {jobs.map((job) => (
                 <li key={job.id} className="min-w-0">
                   <PartnerJobRow
@@ -727,11 +771,9 @@ export function PartnerWorkspace() {
       ) : null}
 
       {verified ? (
-        <IncomingResultsPanel
-          userId={userId}
-          enabled={enabled}
-          onNoticed={handleSaved}
-        />
+        <div id="hasil-pekerjaan" tabIndex={-1} className="scroll-mt-24 rounded-md focus-visible:outline-2 focus-visible:outline-ring">
+          <SoftEntrance whenVisible><IncomingResultsPanel userId={userId} enabled={enabled} onNoticed={handleSaved} /></SoftEntrance>
+        </div>
       ) : null}
     </div>
   );
