@@ -122,12 +122,24 @@ BEGIN
         (today + 8 + time '14:00') AT TIME ZONE 'Asia/Jakarta')
     ) AS fixture(id, owner_id, starts_at)
    WHERE fixture.owner_id IS NOT NULL
+     AND NOT EXISTS (
+       SELECT 1 FROM pulih_private.availability_slots s
+        WHERE s.professional_id = fixture.owner_id AND s.status IN ('OPEN', 'HELD', 'BOOKED')
+          AND s.starts_at < fixture.starts_at + interval '30 minutes'
+          AND s.ends_at > fixture.starts_at
+     )
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO pulih_private.availability_slots
     (id, professional_id, starts_at, ends_at, kind, status, demo_only)
-  VALUES ('f1390002-0000-4000-8000-000000000008', professional_id, now() - interval '3 days 30 minutes',
-          now() - interval '3 days', 'FREE_INTRO', 'BOOKED', true)
+  SELECT 'f1390002-0000-4000-8000-000000000008', professional_id, now() - interval '3 days 30 minutes',
+         now() - interval '3 days', 'FREE_INTRO', 'BOOKED', true
+   WHERE NOT EXISTS (
+     SELECT 1 FROM pulih_private.availability_slots s
+      WHERE s.professional_id = uat.professional_id AND s.status IN ('OPEN', 'HELD', 'BOOKED')
+        AND s.starts_at < now() - interval '3 days'
+        AND s.ends_at > now() - interval '3 days 30 minutes'
+   )
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO pulih_private.appointments
