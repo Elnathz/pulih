@@ -17,12 +17,7 @@ function categoryHref(slug: string | null, search?: string): string {
   return suffix ? `/edukasi?${suffix}` : "/edukasi";
 }
 
-/**
- * Plain GET form plus link-based category chips: works without JavaScript and
- * keeps the query in the URL so a filtered list is shareable (native platform
- * over JS). Enter submits the form; the pill field and chips sit on one row on
- * desktop so the filter block stays quiet (Figma 362:1322).
- */
+// Plain GET form + link chips keep search state shareable in the URL without JS.
 export function ArticleSearch({
   categories,
   activeCategory,
@@ -43,7 +38,7 @@ export function ArticleSearch({
           <button
             type="submit"
             aria-label="Cari artikel"
-            className="absolute left-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="absolute left-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="size-4">
               <circle cx="8.5" cy="8.5" r="5.25" stroke="currentColor" strokeWidth="1.5" />
@@ -58,7 +53,7 @@ export function ArticleSearch({
             maxLength={80}
             enterKeyHint="search"
             placeholder="Cari topik atau kata kunci…"
-            className="rounded-full pl-11"
+            className="rounded-xl pl-11"
           />
         </div>
         {activeCategory ? (

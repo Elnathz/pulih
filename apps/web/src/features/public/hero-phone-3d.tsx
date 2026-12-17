@@ -446,7 +446,7 @@ export default function HeroPhone3D({
     let cancelled = false;
     const loader = new THREE.TextureLoader();
     loader.load(
-      "/illustrations/app-screen.png?v=4",
+      "/illustrations/app-screen.png?v=5",
       (texture) => {
         if (cancelled) {
           texture.dispose();
@@ -550,6 +550,21 @@ export default function HeroPhone3D({
 
     let rafId = 0;
     const startTime = performance.now();
+    const BASE_CAM_Z = 8.9;
+    let scrollRatio = 0;
+
+    function syncScrollRatio() {
+      if (window.innerWidth < 768) {
+        scrollRatio = 0;
+        return;
+      }
+      const span = Math.max(420, window.innerHeight * 0.85);
+      scrollRatio = Math.max(0, Math.min(1, window.scrollY / span));
+    }
+
+    syncScrollRatio();
+    window.addEventListener("scroll", syncScrollRatio, { passive: true });
+    window.addEventListener("resize", syncScrollRatio, { passive: true });
 
     function animate(now: number) {
       rafId = window.requestAnimationFrame(animate);
@@ -565,17 +580,24 @@ export default function HeroPhone3D({
       const idleSwayY = Math.sin(elapsed * 0.55) * 0.06;
       const idleSwayX = Math.cos(elapsed * 0.45) * 0.025;
 
-      const targetX = BASE_ROT_X + idleSwayX + hoverX + dragOffsetX;
-      const targetY = BASE_ROT_Y + idleSwayY + hoverY + dragOffsetY;
+      const scrollRotY = scrollRatio * 0.85;
+      const scrollRotX = -scrollRatio * 0.16;
+
+      const targetX = BASE_ROT_X + idleSwayX + hoverX + dragOffsetX + scrollRotX;
+      const targetY = BASE_ROT_Y + idleSwayY + hoverY + dragOffsetY + scrollRotY;
+      const targetCamZ = BASE_CAM_Z - scrollRatio * 0.65;
 
       rig.rotation.x += (targetX - rig.rotation.x) * 0.09;
       rig.rotation.y += (targetY - rig.rotation.y) * 0.09;
-      rig.rotation.z = BASE_ROT_Z + Math.sin(elapsed * 0.55) * 0.012;
-      rig.position.y = idleFloat;
+      rig.rotation.z = BASE_ROT_Z + Math.sin(elapsed * 0.55) * 0.012 - scrollRatio * 0.04;
+      rig.position.y = idleFloat - scrollRatio * 0.18;
+      camera.position.z += (targetCamZ - camera.position.z) * 0.08;
 
-      sageRing.position.y = 1.38 + Math.sin(elapsed * 0.8 + 0.8) * 0.08;
-      sageRing.rotation.z = 0.2 + elapsed * 0.12;
-      terracottaOrb.position.y = -1.25 + Math.cos(elapsed * 0.9) * 0.07;
+      sageRing.position.y =
+        1.38 + Math.sin(elapsed * 0.8 + 0.8) * 0.08 + scrollRatio * 0.65;
+      sageRing.rotation.z = 0.2 + elapsed * 0.12 + scrollRatio * 0.7;
+      terracottaOrb.position.y =
+        -1.25 + Math.cos(elapsed * 0.9) * 0.07 - scrollRatio * 0.52;
 
       const shadowScale = 1 - idleFloat * 0.4;
       shadowMesh.scale.set(shadowScale, shadowScale, 1);
@@ -588,6 +610,8 @@ export default function HeroPhone3D({
     return () => {
       cancelled = true;
       window.cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", syncScrollRatio);
+      window.removeEventListener("resize", syncScrollRatio);
       resizeObserver.disconnect();
       renderer.domElement.removeEventListener("pointerdown", onPointerDown);
       renderer.domElement.removeEventListener("pointermove", onPointerMove);

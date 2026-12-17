@@ -108,7 +108,7 @@ export function MyReportsList() {
                 <button
                   type="button"
                   onClick={() => setSelectedId(report.id)}
-                  className="group flex w-full min-w-0 cursor-pointer flex-col gap-2.5 rounded-lg border border-border bg-card p-5 text-left transition-[border-color,background-color] duration-150 hover:border-primary/40 hover:bg-secondary/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  className="group flex w-full min-w-0 cursor-pointer flex-col gap-2.5 rounded-xl border border-border/80 bg-card p-5 text-left shadow-[var(--card-shadow)] transition-[border-color,background-color,box-shadow] duration-150 hover:border-primary/40 hover:bg-secondary/25 hover:shadow-[var(--card-shadow-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   <div className="flex w-full flex-wrap items-start justify-between gap-2">
                     <div className="flex min-w-0 flex-col gap-1">
@@ -129,7 +129,7 @@ export function MyReportsList() {
                       />
                     </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                  <div className="tabular-nums-idr flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                     <span>{categoryLabel(report.category)}</span>
                     <span>Dikirim {formatDateId(report.createdAt)}</span>
                     {report.evidenceCount > 0 ? (
@@ -215,7 +215,7 @@ export function MyReportsList() {
                   </dd>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 border-t border-border pt-3 text-xs">
+                <div className="tabular-nums-idr grid grid-cols-2 gap-3 border-t border-border pt-3 text-xs">
                   <div>
                     <dt className="text-muted-foreground">Dikirim</dt>
                     <dd className="mt-0.5 font-medium text-foreground">
@@ -243,7 +243,7 @@ export function MyReportsList() {
                         href={detail.officialChannel.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex min-h-9 items-center gap-1 text-xs font-semibold text-primary underline underline-offset-4"
+                        className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-primary underline underline-offset-4 sm:min-h-9"
                       >
                         <span>Buka kanal</span>
                         <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />

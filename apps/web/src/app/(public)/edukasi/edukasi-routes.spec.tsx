@@ -59,7 +59,7 @@ async function renderEdukasi(params: Record<string, string> = {}) {
 }
 
 describe("/edukasi list route", () => {
-  it("renders a published article card and the calculator", async () => {
+  it("renders a published article card without the calculator", async () => {
     await renderEdukasi();
 
     expect(
@@ -70,8 +70,9 @@ describe("/edukasi list route", () => {
     ).toBeTruthy();
     expect(screen.getByText("Mengenali dorongan bermain")).toBeTruthy();
     expect(
-      screen.getByRole("heading", { name: "Hitung estimasi pengeluaran" }),
-    ).toBeTruthy();
+      screen.queryByRole("heading", { name: "Hitung estimasi pengeluaran" }),
+    ).toBeNull();
+    expect(screen.queryByText("Simulasi dana lokal")).toBeNull();
   });
 
   it("shows the not-yet-published placeholder when the list is empty", async () => {
@@ -119,15 +120,18 @@ describe("/edukasi list route", () => {
     );
   });
 
-  it("keeps the calculator available when the API fails", async () => {
+  it("keeps the anonymous screening banner available when the API fails", async () => {
     vi.mocked(getArticles).mockRejectedValue(new Error("boom"));
 
     await renderEdukasi();
 
     expect(screen.getByText("Artikel belum bisa dimuat")).toBeTruthy();
     expect(
-      screen.getByRole("heading", { name: "Hitung estimasi pengeluaran" }),
+      screen.getByRole("link", { name: "Mulai skrining anonim" }),
     ).toBeTruthy();
+    expect(
+      screen.queryByRole("heading", { name: "Hitung estimasi pengeluaran" }),
+    ).toBeNull();
   });
 });
 
