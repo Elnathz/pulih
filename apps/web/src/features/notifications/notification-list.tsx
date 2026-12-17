@@ -6,6 +6,7 @@ import { Bell, CheckCheck } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
+import { PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/features/auth/use-session";
@@ -59,21 +60,15 @@ export function NotificationList() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-            Notifikasi
-          </h1>
-          {unreadCount > 0 ? (
+      <PageHeader
+        title="Notifikasi"
+        meta={
+          unreadCount > 0 ? (
             <Badge variant="secondary">{unreadCount} belum dibaca</Badge>
-          ) : null}
-        </div>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          Pembaruan status tugas Karya, jadwal, dan laporan. Isinya sengaja
-          singkat dan netral: tanpa isi pesan, nominal, atau rincian pribadi.
-          Notifikasi tidak bisa dihapus, hanya ditandai sudah dibaca.
-        </p>
-      </header>
+          ) : undefined
+        }
+        description="Pembaruan status tugas Karya, jadwal, dan laporan. Isinya sengaja singkat dan netral: tanpa isi pesan, nominal, atau rincian pribadi. Notifikasi tidak bisa dihapus, hanya ditandai sudah dibaca."
+      />
 
       <div className="flex flex-wrap items-center gap-2">
         <Button

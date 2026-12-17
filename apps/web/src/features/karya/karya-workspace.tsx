@@ -146,8 +146,8 @@ export function KaryaWorkspace() {
 
       {jobs.length > 0 ? (
         <p className="border-t border-border pt-4 text-xs leading-relaxed text-muted-foreground">
-          {jobs[0]?.nonEscrowNotice ||
-            "Pembayaran dilakukan langsung oleh mitra di luar Pulih, bukan saldo dompet digital atau escrow."}
+          Pembayaran dilakukan di luar Pulih, bukan escrow. Pulih tidak
+          menyimpan saldo dompet digital.
         </p>
       ) : null}
     </div>

@@ -7,8 +7,10 @@ import {
   Briefcase,
   CalendarCheck2,
   Check,
+  CircleDot,
   Clock,
   Lock,
+  Minus,
   ShieldCheck,
   Wallet,
 } from "lucide-react";
@@ -160,29 +162,29 @@ export function NyalaHeroCard({ recovery, checkins }: NyalaHeroCardProps) {
             </p>
           </div>
         ) : (
-          <div className="grid gap-4 pt-1 sm:grid-cols-2 sm:divide-x sm:divide-primary-foreground/20">
-            <div className="flex flex-col gap-1">
-              <p className="text-xs font-medium text-primary-foreground/75">
+          <div className="grid grid-cols-2 gap-2.5 pt-1 sm:gap-4 sm:divide-x sm:divide-primary-foreground/20">
+            <div className="flex flex-col gap-1 rounded-lg bg-primary-foreground/10 p-3 sm:rounded-none sm:bg-transparent sm:p-0">
+              <p className="text-[11px] font-medium text-primary-foreground/75 sm:text-xs">
                 Streak check-in
               </p>
-              <p className="font-display tabular-nums-idr text-4xl font-bold tracking-tight text-primary-foreground">
+              <p className="font-display tabular-nums-idr text-2xl font-bold tracking-tight text-primary-foreground sm:text-4xl">
                 {recovery.checkinStreak}{" "}
-                <span className="text-base font-medium text-primary-foreground/75">
+                <span className="text-sm font-medium text-primary-foreground/75 sm:text-base">
                   hari
                 </span>
               </p>
             </div>
-            <div className="flex flex-col gap-1 sm:pl-5">
-              <p className="inline-flex items-center gap-1.5 text-xs font-medium text-primary-foreground/75">
+            <div className="flex flex-col gap-1 rounded-lg bg-primary-foreground/10 p-3 sm:rounded-none sm:bg-transparent sm:p-0 sm:pl-5">
+              <p className="inline-flex items-center gap-1.5 text-[11px] font-medium text-primary-foreground/75 sm:text-xs">
                 <ShieldCheck
-                  className="h-3.5 w-3.5 text-primary-foreground/90"
+                  className="h-3.5 w-3.5 shrink-0 text-primary-foreground/90"
                   aria-hidden="true"
                 />
-                <span>Bebas judi (laporan sendiri)</span>
+                <span className="truncate">Bebas judi (laporan sendiri)</span>
               </p>
-              <p className="font-display tabular-nums-idr text-4xl font-bold tracking-tight text-primary-foreground">
+              <p className="font-display tabular-nums-idr text-2xl font-bold tracking-tight text-primary-foreground sm:text-4xl">
                 {recovery.confirmedNoStreak}{" "}
-                <span className="text-base font-medium text-primary-foreground/75">
+                <span className="text-sm font-medium text-primary-foreground/75 sm:text-base">
                   hari
                 </span>
               </p>
@@ -190,54 +192,119 @@ export function NyalaHeroCard({ recovery, checkins }: NyalaHeroCardProps) {
           </div>
         )}
 
-        <ul
-          aria-label="Riwayat check-in 7 hari terakhir"
-          className="grid grid-cols-7 gap-1.5 pt-1"
-        >
-          {weekDates.map((iso) => {
-            const entry = checkinMap.get(iso);
-            const isToday = iso === recovery.localToday;
-            const status = entry?.gamblingStatus ?? null;
-            return (
-              <li
-                key={iso}
-                className={cn(
-                  "flex flex-col items-center justify-center gap-1 rounded-md py-1.5 text-center",
-                  isToday
-                    ? "border border-primary-foreground/45 bg-primary-foreground/15"
-                    : "bg-primary-foreground/8",
-                )}
-              >
-                <span className="text-[10px] font-medium text-primary-foreground/75">
-                  {formatDayShort(iso)}
-                </span>
-                <span className="tabular-nums-idr text-xs font-semibold text-primary-foreground">
-                  {iso.slice(8, 10)}
-                </span>
-                <span
-                  aria-label={
-                    status === "NO"
-                      ? "Bebas judi"
-                      : status === "YES"
-                        ? "Kambuh tercatat"
-                        : status === "SKIP"
-                          ? "Dilewati"
-                          : "Belum diisi"
-                  }
-                  className="flex h-4 items-center justify-center"
-                >
-                  {status === "NO" ? (
-                    <Check className="h-3.5 w-3.5 text-secondary" aria-hidden="true" />
-                  ) : status === "YES" || status === "SKIP" ? (
-                    <span className="h-1.5 w-1.5 rounded-full bg-primary-foreground/75" />
-                  ) : (
-                    <span className="h-0.5 w-2 rounded-full bg-primary-foreground/35" />
+        <div className="flex flex-col gap-2 pt-1">
+          <ul
+            aria-label="Riwayat check-in 7 hari terakhir"
+            className="grid grid-cols-7 gap-1 sm:gap-1.5"
+          >
+            {weekDates.map((iso) => {
+              const entry = checkinMap.get(iso);
+              const isToday = iso === recovery.localToday;
+              const status = entry?.gamblingStatus ?? null;
+              const isClean = status === "NO";
+              const isRelapse = status === "YES";
+              const isSkip = status === "SKIP";
+              return (
+                <li
+                  key={iso}
+                  className={cn(
+                    "flex flex-col items-center justify-center gap-1 rounded-lg border py-1.5 text-center transition-colors",
+                    isClean
+                      ? "border-secondary bg-secondary text-primary shadow-xs"
+                      : isRelapse
+                        ? "border-warm-cta-foreground/25 bg-warm-cta text-warm-cta-foreground shadow-xs"
+                        : isSkip
+                          ? "border-primary-foreground/30 bg-primary-foreground/14 text-primary-foreground/85"
+                          : "border-dashed border-primary-foreground/25 bg-transparent text-primary-foreground/50",
+                    isToday
+                      ? "ring-2 ring-primary-foreground ring-offset-2 ring-offset-primary"
+                      : null,
                   )}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
+                >
+                  <span
+                    className={cn(
+                      "text-[10px] font-medium",
+                      isClean
+                        ? "text-primary/75"
+                        : isRelapse
+                          ? "text-warm-cta-foreground/85"
+                          : isSkip
+                            ? "text-primary-foreground/75"
+                            : "text-primary-foreground/50",
+                    )}
+                  >
+                    {formatDayShort(iso)}
+                  </span>
+                  <span
+                    className={cn(
+                      "tabular-nums-idr text-xs font-bold",
+                      isClean
+                        ? "text-primary"
+                        : isRelapse
+                          ? "text-warm-cta-foreground"
+                          : isSkip
+                            ? "text-primary-foreground"
+                            : "text-primary-foreground/60",
+                    )}
+                  >
+                    {iso.slice(8, 10)}
+                  </span>
+                  <span
+                    aria-label={
+                      isClean
+                        ? "Bebas judi"
+                        : isRelapse
+                          ? "Kambuh tercatat"
+                          : isSkip
+                            ? "Dilewati"
+                            : "Belum diisi"
+                    }
+                    className="flex h-4 items-center justify-center"
+                  >
+                    {isClean ? (
+                      <span className="flex size-4 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                        <Check className="h-2.5 w-2.5 stroke-[3]" aria-hidden="true" />
+                      </span>
+                    ) : isRelapse ? (
+                      <CircleDot
+                        className="h-3.5 w-3.5 text-warm-cta-foreground"
+                        aria-hidden="true"
+                      />
+                    ) : isSkip ? (
+                      <Minus
+                        className="h-3.5 w-3.5 text-primary-foreground/80"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <span className="h-0.5 w-2.5 rounded-full bg-primary-foreground/30" />
+                    )}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <div
+            aria-hidden="true"
+            className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-primary-foreground/80"
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <span className="inline-block size-2.5 rounded-xs bg-secondary" />
+              Bebas judi
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="inline-block size-2.5 rounded-xs bg-warm-cta ring-1 ring-primary-foreground/40" />
+              Berjudi (tercatat)
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="inline-block size-2.5 rounded-xs bg-primary-foreground/20" />
+              Dilewati
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="inline-block size-2.5 rounded-xs border border-dashed border-primary-foreground/50" />
+              Belum diisi
+            </span>
+          </div>
+        </div>
 
         <div className="flex flex-col gap-1.5">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-primary-foreground/80">
@@ -266,8 +333,8 @@ export function NyalaHeroCard({ recovery, checkins }: NyalaHeroCardProps) {
         </div>
       </CardHeader>
 
-      <CardContent className="flex flex-wrap items-center justify-between gap-3 border-t border-primary-foreground/15 pt-4 text-xs text-primary-foreground/80">
-        <div className="flex flex-wrap gap-x-4 gap-y-1 tabular-nums-idr">
+      <CardContent className="flex flex-col gap-3.5 border-t border-primary-foreground/15 pt-4 text-xs text-primary-foreground/80 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="flex flex-wrap gap-x-3.5 gap-y-1 tabular-nums-idr sm:gap-x-4">
           <span>Total check-in: {recovery.totalCheckins}</span>
           <span>Bebas judi: {recovery.confirmedNoDays}</span>
           <span>Lewati: {recovery.skippedDays}</span>
@@ -277,7 +344,7 @@ export function NyalaHeroCard({ recovery, checkins }: NyalaHeroCardProps) {
         <Button
           asChild
           size="sm"
-          className="min-h-11 bg-primary-foreground text-primary hover:bg-primary-foreground/90"
+          className="min-h-11 w-full bg-primary-foreground text-primary hover:bg-primary-foreground/90 sm:w-auto"
         >
           <Link href="/check-in">Isi Check-in Hari Ini</Link>
         </Button>
@@ -327,13 +394,13 @@ export function FinanceSnapshotCard({
 
   return (
     <Card className="flex h-full flex-col justify-between">
-      <CardHeader className="flex-row items-center justify-between gap-3 pb-3">
-        <div className="flex items-center gap-2.5">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 pb-3 sm:gap-3">
+        <div className="flex min-w-0 items-center gap-2.5">
           <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-secondary text-primary">
             <Wallet className="h-4 w-4" aria-hidden="true" />
           </span>
-          <div>
-            <CardTitle className="text-base font-semibold">
+          <div className="min-w-0">
+            <CardTitle className="text-base font-semibold leading-snug">
               Keuangan — Ringkasan Bulan Ini
             </CardTitle>
           </div>
@@ -389,11 +456,11 @@ export function FinanceSnapshotCard({
               </div>
             </dl>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <Button asChild size="sm" className="min-h-11">
+            <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
+              <Button asChild size="sm" className="min-h-11 w-full sm:w-auto">
                 <Link href="/keuangan">Catat Transaksi</Link>
               </Button>
-              <Button asChild size="sm" variant="outline" className="min-h-11">
+              <Button asChild size="sm" variant="outline" className="min-h-11 w-full sm:w-auto">
                 <Link href="/keuangan">Kelola Utang &amp; Tujuan</Link>
               </Button>
             </div>
@@ -460,7 +527,7 @@ export function KaryaPreviewSection({
         </div>
 
         {isLive ? (
-          <Button asChild size="sm" variant="outline" className="min-h-11 w-fit">
+          <Button asChild size="sm" variant="outline" className="min-h-11 w-full sm:w-fit">
             <Link href="/karya">Lihat Semua Tugas</Link>
           </Button>
         ) : null}

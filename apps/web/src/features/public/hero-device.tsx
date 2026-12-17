@@ -1,68 +1,154 @@
+"use client";
+
+import * as React from "react";
 import Image from "next/image";
+import { MoveHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
+import HeroPhone3D from "./hero-phone-3d";
+
+type HeroStageMode = "pending" | "3d" | "fallback";
+
+function subscribeReducedMotion(onChange: () => void): () => void {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return () => {};
+  }
+  const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  mediaQuery.addEventListener("change", onChange);
+  return () => mediaQuery.removeEventListener("change", onChange);
+}
+
+function getHeroStageClient(): HeroStageMode {
+  if (typeof window === "undefined") return "pending";
+  if (
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  ) {
+    return "fallback";
+  }
+  return typeof window.WebGLRenderingContext !== "undefined"
+    ? "3d"
+    : "fallback";
+}
+
+function getHeroStageServer(): HeroStageMode {
+  return "pending";
+}
 
 interface HeroDeviceProps {
   className?: string;
 }
 
 /**
- * Hero phone mockup traced from Figma 362:718/362:722: a 310×650 shell with a
- * 5px bezel, 37px outer radius, 32px screen radius, three side buttons and an
- * 80×20 notch with a 32×4 pill. The screen is a synthetic demo capture of the
- * app; no real user data is shown. Motion is transform/opacity only and stops
- * under prefers-reduced-motion.
+ * Hero phone stage: avoids flashing a flat 2D phone during SSR/hard reload on
+ * WebGL browsers by rendering a quiet stage placeholder until Three.js is
+ * ready, and falling back cleanly to the static phone only when reduced-motion
+ * is requested or WebGL is unavailable.
  */
 export function HeroDevice({ className }: HeroDeviceProps) {
+  const stageMode = React.useSyncExternalStore(
+    subscribeReducedMotion,
+    getHeroStageClient,
+    getHeroStageServer,
+  );
+  const [ready3d, setReady3d] = React.useState(false);
+  const [failed3d, setFailed3d] = React.useState(false);
+
+  const handleReady = React.useCallback(() => {
+    setReady3d(true);
+  }, []);
+
+  const handleUnavailable = React.useCallback(() => {
+    setFailed3d(true);
+    setReady3d(false);
+  }, []);
+
+  const showLive3d = stageMode === "3d" && !failed3d;
+  const showFallback = stageMode === "fallback" || failed3d;
+  const active3d = showLive3d && ready3d;
+
   return (
-    <div className={cn("relative mx-auto w-full max-w-[500px]", className)}>
+    <div
+      className={cn(
+        "relative mx-auto flex w-full max-w-[520px] flex-col items-center",
+        className,
+      )}
+    >
       <div
         aria-hidden="true"
-        className="hero-glow pointer-events-none absolute inset-[-24px] rounded-full bg-accent/60 blur-[64px]"
+        className="hero-glow pointer-events-none absolute inset-[-18px] rounded-full bg-accent/55 blur-[64px]"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute right-2 top-4 size-72 rounded-full bg-warm-cta/10 blur-[64px]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-[9%] bottom-2 h-9 rounded-full bg-primary/20 blur-3xl"
+        className="pointer-events-none absolute right-2 top-6 size-64 rounded-full bg-warm-cta/10 blur-[64px]"
       />
 
-      <div className="hero-enter relative flex justify-center">
-        <div className="hero-float relative">
-          <div className="relative w-[300px] rounded-[37px] bg-device-shell p-[5px] drop-shadow-[0_24px_40px_var(--device-shadow)] ring-1 ring-primary-foreground/15 sm:w-[310px]">
-            <div
-              aria-hidden="true"
-              className="absolute -left-[3px] top-[96px] h-7 w-[3px] rounded-l-sm bg-device-button"
-            />
-            <div
-              aria-hidden="true"
-              className="absolute -left-[3px] top-[144px] h-11 w-[3px] rounded-l-sm bg-device-button"
-            />
-            <div
-              aria-hidden="true"
-              className="absolute -right-[3px] top-[128px] h-14 w-[3px] rounded-r-sm bg-device-button"
-            />
+      <div className="relative flex h-[470px] w-full items-center justify-center sm:h-[580px]">
+        {showFallback ? (
+          <div className="hero-enter relative flex justify-center">
+            <div className="hero-float relative">
+              <div className="relative w-[228px] rounded-[32px] bg-device-shell p-[5px] drop-shadow-[0_24px_40px_var(--device-shadow)] ring-1 ring-primary-foreground/15 sm:w-[274px] sm:rounded-[36px]">
+                <div
+                  aria-hidden="true"
+                  className="absolute -left-[3px] top-[82px] h-6 w-[3px] rounded-l-sm bg-device-button"
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute -left-[3px] top-[122px] h-10 w-[3px] rounded-l-sm bg-device-button"
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute -right-[3px] top-[110px] h-12 w-[3px] rounded-r-sm bg-device-button"
+                />
 
-            <div className="relative overflow-hidden rounded-[32px] bg-device-shell">
-              <Image
-                src="/illustrations/app-screen.png"
-                alt="Tampilan aplikasi Pulih di ponsel: Nyala, Jeda, dan ringkasan pemulihan."
-                width={300}
-                height={640}
-                priority
-                className="block h-auto w-full"
-              />
-              <div
-                aria-hidden="true"
-                className="absolute left-1/2 top-[10px] flex h-5 w-20 -translate-x-1/2 items-center justify-center rounded-full bg-device-shell"
-              >
-                <span className="h-1 w-8 rounded-full bg-primary-foreground/20" />
+                <div className="relative overflow-hidden rounded-[27px] bg-device-shell sm:rounded-[31px]">
+                  <Image
+                    src="/illustrations/app-screen.png?v=4"
+                    alt="Tampilan aplikasi Pulih di ponsel: Nyala, Jeda, dan ringkasan pemulihan."
+                    width={300}
+                    height={640}
+                    priority
+                    className="block h-auto w-full"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="absolute left-1/2 top-[9px] flex h-4 w-16 -translate-x-1/2 items-center justify-center rounded-full bg-device-shell sm:h-5 sm:w-20"
+                  >
+                    <span className="h-1 w-7 rounded-full bg-primary-foreground/20 sm:w-8" />
+                  </div>
+                </div>
               </div>
             </div>
           </div>
-        </div>
+        ) : null}
+
+        {!showFallback && !active3d ? (
+          <div
+            aria-hidden="true"
+            className="h-[420px] w-[210px] animate-pulse rounded-[32px] border border-primary/10 bg-primary/5 motion-reduce:animate-none sm:h-[500px] sm:w-[248px] sm:rounded-[36px]"
+          />
+        ) : null}
+
+        {showLive3d ? (
+          <div
+            className={cn(
+              "absolute inset-0 transition-opacity duration-300",
+              active3d ? "opacity-100" : "pointer-events-none opacity-0",
+            )}
+          >
+            <HeroPhone3D
+              onReady={handleReady}
+              onUnavailable={handleUnavailable}
+            />
+          </div>
+        ) : null}
       </div>
+
+      {active3d ? (
+        <p className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-card/80 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur-xs">
+          <MoveHorizontal className="size-3.5 text-primary" aria-hidden="true" />
+          <span>Geser untuk memutar tampilan 3D</span>
+        </p>
+      ) : null}
     </div>
   );
 }

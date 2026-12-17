@@ -22,8 +22,44 @@ import { cn } from "@/lib/utils";
 export function PublicHeader() {
   const pathname = usePathname();
   const [open, setOpen] = React.useState(false);
+  const progressRef = React.useRef<HTMLSpanElement | null>(null);
   const session = useSession();
   const signedIn = session.status === "masuk";
+
+  React.useEffect(() => {
+    const bar = progressRef.current;
+    if (!bar || typeof window === "undefined") return;
+    if (
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+
+    let rafId = 0;
+    const updateProgress = () => {
+      rafId = 0;
+      const maxScroll =
+        document.documentElement.scrollHeight - window.innerHeight;
+      const ratio =
+        maxScroll > 40 ? Math.max(0, Math.min(1, window.scrollY / maxScroll)) : 0;
+      bar.style.transform = `scaleX(${ratio})`;
+    };
+
+    const onScroll = () => {
+      if (rafId !== 0) return;
+      rafId = window.requestAnimationFrame(updateProgress);
+    };
+
+    updateProgress();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      if (rafId !== 0) window.cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [pathname]);
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/70 bg-background/95 backdrop-blur-xs">
@@ -33,13 +69,13 @@ export function PublicHeader() {
       >
         Langsung ke konten utama
       </a>
-      <div className="mx-auto flex h-20 max-w-[1280px] items-center justify-between gap-4 px-5 sm:px-8">
+      <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-2.5 px-4 sm:h-20 sm:gap-4 sm:px-8">
         <Link
           href="/"
-          className="inline-flex min-h-11 items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="inline-flex min-h-11 shrink-0 items-center gap-2.5 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:gap-3"
         >
-          <PulihMark className="size-8" />
-          <span className="text-2xl font-semibold tracking-tight text-primary">
+          <PulihMark className="size-7 sm:size-8" />
+          <span className="text-xl font-semibold tracking-tight text-primary sm:text-2xl">
             Pulih
           </span>
         </Link>
@@ -93,7 +129,7 @@ export function PublicHeader() {
           )}
           <HelpCta
             label="Butuh Jeda"
-            className="min-h-11 whitespace-nowrap rounded-full px-4 text-xs sm:px-5 sm:text-sm"
+            className="min-h-11 whitespace-nowrap rounded-full px-3.5 text-xs sm:px-5 sm:text-sm"
           />
 
           <Sheet open={open} onOpenChange={setOpen}>
@@ -102,20 +138,20 @@ export function PublicHeader() {
                 type="button"
                 variant="outline"
                 size="icon"
-                className="min-h-11 min-w-11 lg:hidden"
+                className="min-h-11 min-w-11 shrink-0 lg:hidden"
                 aria-label="Buka menu navigasi"
               >
                 <Menu className="h-5 w-5" aria-hidden="true" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="right">
+            <SheetContent side="right" className="overflow-y-auto">
               <SheetHeader>
                 <SheetTitle>Menu Pulih</SheetTitle>
                 <SheetDescription>
                   Akses fitur, artikel edukasi, bantuan resmi, dan akun.
                 </SheetDescription>
               </SheetHeader>
-              <nav aria-label="Menu mobile publik" className="flex flex-col">
+              <nav aria-label="Menu mobile publik" className="mt-2 flex flex-col gap-1">
                 {PUBLIC_NAV_ITEMS.map((item) => {
                   const active =
                     item.href === "/"
@@ -128,10 +164,10 @@ export function PublicHeader() {
                       onClick={() => setOpen(false)}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "flex min-h-11 items-center border-b border-border px-1 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                        "flex min-h-11 items-center rounded-lg px-3 text-sm transition-[background-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                         active
-                          ? "font-semibold text-primary"
-                          : "font-medium text-muted-foreground",
+                          ? "bg-primary font-semibold text-primary-foreground"
+                          : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
                       )}
                     >
                       {item.label}
@@ -141,31 +177,37 @@ export function PublicHeader() {
                 <Link
                   href="/skrining"
                   onClick={() => setOpen(false)}
-                  className="flex min-h-11 items-center border-b border-border px-1 text-sm font-medium text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  aria-current={pathname.startsWith("/skrining") ? "page" : undefined}
+                  className={cn(
+                    "flex min-h-11 items-center rounded-lg px-3 text-sm transition-[background-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                    pathname.startsWith("/skrining")
+                      ? "bg-primary font-semibold text-primary-foreground"
+                      : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
+                  )}
                 >
                   Kenali Diri (Anonim)
                 </Link>
               </nav>
-              <div className="mt-6 flex flex-col gap-2">
+              <div className="mt-6 flex flex-col gap-2.5 border-t border-border pt-5">
                 {session.loading ? (
                   <span
                     className="h-11 w-full animate-pulse rounded-md bg-muted motion-reduce:animate-none"
                     aria-hidden="true"
                   />
                 ) : signedIn ? (
-                  <Button asChild className="w-full">
+                  <Button asChild className="min-h-11 w-full">
                     <Link href="/dashboard" onClick={() => setOpen(false)}>
                       Buka Dashboard
                     </Link>
                   </Button>
                 ) : (
                   <>
-                    <Button asChild className="w-full">
+                    <Button asChild className="min-h-11 w-full">
                       <Link href="/login" onClick={() => setOpen(false)}>
                         Masuk
                       </Link>
                     </Button>
-                    <Button asChild variant="outline" className="w-full">
+                    <Button asChild variant="outline" className="min-h-11 w-full">
                       <Link href="/register" onClick={() => setOpen(false)}>
                         Daftar Akun
                       </Link>
@@ -177,6 +219,11 @@ export function PublicHeader() {
           </Sheet>
         </div>
       </div>
+      <span
+        ref={progressRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] origin-left scale-x-0 bg-primary/75 will-change-transform motion-reduce:hidden"
+      />
     </header>
   );
 }

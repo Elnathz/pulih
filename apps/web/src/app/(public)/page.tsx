@@ -1,8 +1,17 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
-import { ChevronDown } from "lucide-react";
+import {
+  Briefcase,
+  HeartHandshake,
+  Plus,
+  ShieldCheck,
+  SlidersHorizontal,
+  Wallet,
+  Wind,
+} from "lucide-react";
 import { HelpCta } from "@/components/shared/help-cta";
+import { Reveal } from "@/components/shared/reveal";
 import { SectionLabel } from "@/components/shared/section-label";
 import { Button } from "@/components/ui/button";
 import { ArticleCard } from "@/features/education/article-card";
@@ -18,18 +27,21 @@ const RECOVERY_STAGES = [
   {
     number: "01",
     title: "Kendali perilaku",
+    icon: Wind,
     description:
       "Redakan dorongan sesaat lewat Jeda tanpa perlu login, lalu jaga ritme harianmu di Nyala. Hari yang terlewat dicatat apa adanya. Kekambuhan tidak menghapus kemajuanmu.",
   },
   {
     number: "02",
     title: "Peluang produktif",
+    icon: Briefcase,
     description:
       "Salurkan waktu luang ke pekerjaan sah berbasis keahlian di Karya. Kelayakan dinilai dari kemampuan kerja nyata, bukan dari angka streak.",
   },
   {
     number: "03",
     title: "Tata ulang finansial",
+    icon: Wallet,
     description:
       "Catat pemasukan, pengeluaran, dan cicilan secara manual di ruang privat. Pokok utang selalu dicatat terpisah dari bunga dan tabungan.",
   },
@@ -38,16 +50,19 @@ const RECOVERY_STAGES = [
 const ETHICS_PILLARS = [
   {
     title: "Tanpa jejak iklan",
+    icon: ShieldCheck,
     description:
       "Pulih bebas pelacak iklan pihak ketiga, tidak menjual data perilaku, dan menjaga data pemulihan terpisah per akun.",
   },
   {
     title: "Kontrol persetujuan jelas",
+    icon: SlidersHorizontal,
     description:
       "Refleksi tamu berjalan di memori perangkat. Untuk pengguna masuk, fitur sensitif hanya aktif dengan persetujuan yang dapat dicabut kapan saja.",
   },
   {
     title: "Rujukan resmi dan non-klinis",
+    icon: HeartHandshake,
     description:
       "Materi edukasi dan alur rujukan disusun tanpa bahasa yang menyalahkan, terhubung langsung ke kanal resmi pemerintah Indonesia.",
   },
@@ -77,9 +92,9 @@ async function LatestEducationSection() {
   if (latestArticles.length === 0 && !unavailable) return null;
 
   return (
-    <section aria-labelledby="edukasi-terbaru" className="flex flex-col gap-8">
-      <div className="flex flex-col gap-3 border-t border-border pt-10 sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex flex-col gap-3">
+    <section aria-labelledby="edukasi-terbaru" className="flex flex-col gap-6 sm:gap-8">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-2.5">
           <SectionLabel>Artikel pilihan</SectionLabel>
           <h2
             id="edukasi-terbaru"
@@ -94,7 +109,7 @@ async function LatestEducationSection() {
       </div>
 
       {unavailable ? (
-        <div className="flex flex-col gap-2 rounded-xl border border-border bg-card p-6">
+        <div className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-6">
           <p className="text-base font-semibold text-foreground">
             Pustaka edukasi belum bisa dimuat
           </p>
@@ -104,11 +119,16 @@ async function LatestEducationSection() {
           </p>
         </div>
       ) : (
-        <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {latestArticles.map((article) => (
-            <li key={article.slug} className="min-w-0">
+        <ul className="grid gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
+          {latestArticles.map((article, index) => (
+            <Reveal
+              key={article.slug}
+              as="li"
+              delayMs={index * 80}
+              className="min-w-0"
+            >
               <ArticleCard article={article} />
-            </li>
+            </Reveal>
           ))}
         </ul>
       )}
@@ -118,39 +138,45 @@ async function LatestEducationSection() {
 
 export default function HomePage() {
   return (
-    <div className="flex flex-col gap-16 sm:gap-24">
-      <section className="grid items-center gap-12 border-b border-border pb-16 lg:grid-cols-12">
-        <div className="flex flex-col gap-8 lg:col-span-6">
-          <div className="flex flex-col gap-5">
-            <p className="text-sm font-medium text-muted-foreground">
-              Untuk dewasa 18+ di Indonesia. Gratis dan privat.
-            </p>
-            <h1 className="text-[2.5rem] font-bold leading-[1.05] tracking-[-0.02em] text-foreground sm:text-[3.5rem]">
-              Masa depan{" "}
-              <span className="underline decoration-warm-cta/60 decoration-[3px] underline-offset-[6px]">
-                bukan taruhan
+    <div className="flex flex-col gap-16 sm:gap-20">
+      <section className="grid items-center gap-8 border-b border-border/80 pb-10 sm:gap-12 sm:pb-12 lg:grid-cols-12">
+        <div className="flex flex-col gap-6 sm:gap-7 lg:col-span-6">
+          <div className="flex flex-col gap-4">
+            <h1 className="font-display text-[2rem] font-bold leading-[1.1] tracking-[-0.025em] text-foreground sm:text-[3.25rem] sm:leading-[1.06] lg:text-[3.5rem]">
+              <span className="hero-line-clip">
+                <span className="hero-line-1">
+                  Masa depan{" "}
+                  <span className="hero-underline">bukan taruhan</span>.{" "}
+                </span>
               </span>
-              . Pulih tenang, satu langkah setiap hari.
+              <span className="hero-line-clip">
+                <span className="hero-line-2">
+                  Pulih tenang, satu langkah setiap hari.
+                </span>
+              </span>
             </h1>
-            <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+            <p className="hero-stagger-1 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
               Ruang aman non-klinis untuk meredakan dorongan lewat Jeda, menjaga
               rutinitas di Nyala, mencatat keuangan secara privat, dan kembali
               produktif lewat Karya.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <Button asChild className="min-h-11 px-6">
+          <div className="hero-stagger-2 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+            <Button
+              asChild
+              className="min-h-11 w-full rounded-xl px-6 font-semibold sm:w-auto"
+            >
               <Link href="/register">Mulai Pulih Gratis</Link>
             </Button>
             <HelpCta
               label="Butuh Jeda sekarang"
               variant="outline"
-              className="min-h-11 px-5"
+              className="min-h-11 w-full rounded-xl px-5 sm:w-auto"
             />
           </div>
 
-          <ul className="flex flex-wrap gap-x-6">
+          <ul className="hero-stagger-3 flex flex-wrap gap-x-5 gap-y-1 sm:gap-x-6">
             {HERO_LINKS.map((item) => (
               <li key={item.href}>
                 <Link href={item.href} className={INLINE_LINK_CLASS}>
@@ -166,75 +192,108 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section aria-labelledby="tiga-tahap" className="flex flex-col gap-10">
-        <h2
-          id="tiga-tahap"
-          className="max-w-3xl text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl"
-        >
-          Bukan sekadar menahan dorongan berjudi, tetapi membantu menata ulang
-          kebiasaan, mencari peluang kerja nyata, dan merapikan kondisi keuangan.
-        </h2>
+      <section aria-labelledby="tiga-tahap" className="flex flex-col gap-6 sm:gap-8">
+        <Reveal>
+          <h2
+            id="tiga-tahap"
+            className="max-w-3xl text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl"
+          >
+            Menata ulang kebiasaan, membuka peluang kerja sah, dan merapikan
+            kondisi keuangan dalam satu alur.
+          </h2>
+        </Reveal>
 
-        <ol className="grid gap-8 md:grid-cols-3 md:gap-10">
-          {RECOVERY_STAGES.map((stage) => (
-            <li
-              key={stage.number}
-              className="flex flex-col gap-3 border-t border-border pt-6"
-            >
-              <span className="text-xs font-semibold tabular-nums-idr text-warm-cta">
-                {stage.number}
-              </span>
-              <h3 className="text-xl font-bold tracking-tight text-foreground">
-                {stage.title}
-              </h3>
-              <p className="text-sm leading-relaxed text-muted-foreground">
-                {stage.description}
-              </p>
-            </li>
-          ))}
+        <ol className="grid gap-5 sm:gap-6 md:grid-cols-3">
+          {RECOVERY_STAGES.map((stage, index) => {
+            const Icon = stage.icon;
+            return (
+              <Reveal
+                key={stage.number}
+                as="li"
+                delayMs={index * 90}
+                className="flex flex-col gap-4 rounded-2xl border border-border/80 bg-card p-6 transition-[border-color,box-shadow] duration-200 hover:border-primary/30"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <span className="flex size-10 items-center justify-center rounded-xl bg-secondary text-primary">
+                    <Icon className="size-5" aria-hidden="true" />
+                  </span>
+                  <span className="tabular-nums-idr text-xs font-semibold text-warm-cta">
+                    {stage.number}
+                  </span>
+                </div>
+                <div className="flex flex-col gap-2">
+                  <h3 className="text-lg font-bold tracking-tight text-foreground sm:text-xl">
+                    {stage.title}
+                  </h3>
+                  <p className="text-sm leading-relaxed text-muted-foreground">
+                    {stage.description}
+                  </p>
+                </div>
+              </Reveal>
+            );
+          })}
         </ol>
       </section>
 
-      <section aria-label="Simulasi dana yang dapat dialihkan">
-        <LandingInteractiveCalculator />
-      </section>
+      <Reveal as="section" className="scroll-mt-24">
+        <div aria-label="Simulasi dana yang dapat dialihkan">
+          <LandingInteractiveCalculator />
+        </div>
+      </Reveal>
 
-      <section aria-labelledby="lima-pilar" className="flex flex-col gap-8">
-        <div className="flex flex-col gap-3">
+      <section aria-labelledby="lima-pilar" className="flex flex-col gap-6 sm:gap-8">
+        <Reveal className="flex flex-col gap-2.5">
           <SectionLabel>Lima pilar</SectionLabel>
           <h2
             id="lima-pilar"
-            className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
+            className="text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl"
           >
             Lima pilar yang saling terhubung
           </h2>
-          <p className="max-w-2xl text-base text-muted-foreground">
+          <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
             Pilih tiap pilar untuk melihat cara kerjanya dan batasan
             perlindungannya.
           </p>
-        </div>
-        <LandingPillarsExplorer />
+        </Reveal>
+        <Reveal delayMs={80}>
+          <LandingPillarsExplorer />
+        </Reveal>
       </section>
 
-      <section aria-labelledby="privasi-etika" className="flex flex-col gap-10">
-        <h2
-          id="privasi-etika"
-          className="max-w-2xl text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl"
-        >
-          Ruang aman yang menjaga privasi dan martabatmu.
-        </h2>
+      <section
+        aria-labelledby="privasi-etika"
+        className="flex flex-col gap-6 rounded-2xl border border-border/80 bg-muted/50 p-6 sm:gap-8 sm:p-8 lg:p-10"
+      >
+        <Reveal>
+          <h2
+            id="privasi-etika"
+            className="max-w-2xl text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl"
+          >
+            Ruang aman yang menjaga privasi dan martabatmu.
+          </h2>
+        </Reveal>
 
-        <div className="grid gap-8 md:grid-cols-3 md:gap-10">
-          {ETHICS_PILLARS.map((item) => (
-            <div key={item.title} className="flex flex-col gap-2 border-t border-border pt-6">
-              <h3 className="text-base font-semibold text-foreground">
-                {item.title}
-              </h3>
-              <p className="text-sm leading-relaxed text-muted-foreground">
-                {item.description}
-              </p>
-            </div>
-          ))}
+        <div className="grid gap-5 sm:gap-6 md:grid-cols-3">
+          {ETHICS_PILLARS.map((item, index) => {
+            const Icon = item.icon;
+            return (
+              <Reveal
+                key={item.title}
+                delayMs={index * 90}
+                className="flex flex-col gap-3 border-t border-border/80 pt-5"
+              >
+                <span className="flex size-10 items-center justify-center rounded-xl bg-card text-primary ring-1 ring-border">
+                  <Icon className="size-4" aria-hidden="true" />
+                </span>
+                <h3 className="text-base font-semibold text-foreground">
+                  {item.title}
+                </h3>
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  {item.description}
+                </p>
+              </Reveal>
+            );
+          })}
         </div>
       </section>
 
@@ -245,38 +304,35 @@ export default function HomePage() {
       <section
         id="faq"
         aria-labelledby="faq-judul"
-        className="grid gap-10 border-t border-border pt-12 lg:grid-cols-12"
+        className="mx-auto flex w-full max-w-3xl flex-col gap-6 pb-2 sm:gap-8 sm:pb-6"
       >
-        <div className="flex flex-col gap-3 lg:col-span-4">
-          <SectionLabel>Pertanyaan umum</SectionLabel>
+        <Reveal className="flex flex-col items-center gap-2.5 text-center">
           <h2
             id="faq-judul"
-            className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
+            className="text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl"
           >
-            Pertanyaan yang sering diajukan.
+            Pertanyaan yang sering diajukan
           </h2>
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            Informasi singkat mengenai privasi, cara kerja fitur, dan batasan
+          <p className="max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+            Ringkasan singkat mengenai privasi, cara kerja fitur, dan batasan
             layanan Pulih.
           </p>
-        </div>
+        </Reveal>
 
-        <div className="flex flex-col lg:col-span-8">
+        <div className="divide-y divide-border/80 border-y border-border/80">
           {PUBLIC_FAQ_ITEMS.map((item) => (
-            <details
-              key={item.id}
-              className="group border-b border-border first:border-t"
-            >
-              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 text-base font-medium text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+            <details key={item.id} className="group">
+              <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 py-5 text-left text-base font-semibold text-foreground transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
                 <span>{item.question}</span>
-                <ChevronDown
-                  className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180"
-                  aria-hidden="true"
-                />
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground transition-[background-color,border-color,color,transform] duration-200 group-open:rotate-45 group-open:border-primary group-open:bg-primary group-open:text-primary-foreground">
+                  <Plus className="size-4" aria-hidden="true" />
+                </span>
               </summary>
-              <p className="max-w-2xl pb-5 text-sm leading-relaxed text-muted-foreground">
-                {item.answer}
-              </p>
+              <div className="faq-answer pb-5 pr-10">
+                <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-[15px]">
+                  {item.answer}
+                </p>
+              </div>
             </details>
           ))}
         </div>

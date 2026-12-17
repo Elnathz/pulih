@@ -5,6 +5,7 @@ import { Bookmark, ShieldAlert, Users } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
+import { PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -176,16 +177,10 @@ export function CommunityWorkspace() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          Ruang Cerita
-        </h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          Cerita berbasis teks dari sesama pejuang pemulihan. Setiap kiriman
-          ditinjau moderator sebelum tayang, tanpa pesan pribadi dan tanpa
-          gambar. Tab Lingkar membuka thread per tema dengan aturan yang sama.
-        </p>
-      </header>
+      <PageHeader
+        title="Ruang Cerita"
+        description="Cerita berbasis teks dari sesama pejuang pemulihan. Setiap kiriman ditinjau moderator sebelum tayang, tanpa pesan pribadi dan tanpa gambar. Tab Lingkar membuka thread per tema dengan aturan yang sama."
+      />
 
       {statusQuery.isError ? (
         <ErrorState

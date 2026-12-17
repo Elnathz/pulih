@@ -263,7 +263,7 @@ export function DashboardWorkspace() {
           <div
             role="group"
             aria-label="Filter rentang hari analisis"
-            className="inline-flex items-center gap-1 rounded-md border border-border bg-muted/50 p-1"
+            className="grid w-full grid-cols-4 items-center gap-1 rounded-md border border-border bg-muted/50 p-1 sm:inline-flex sm:w-auto"
           >
             {WINDOW_DAY_OPTIONS.map((days) => {
               const active = windowDays === days;
@@ -274,7 +274,7 @@ export function DashboardWorkspace() {
                   aria-pressed={active}
                   onClick={() => setWindowDays(days)}
                   className={cn(
-                    "tabular-nums-idr inline-flex min-h-11 cursor-pointer items-center justify-center rounded-sm px-3.5 text-xs font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                    "tabular-nums-idr inline-flex min-h-11 cursor-pointer items-center justify-center whitespace-nowrap rounded-sm px-2 text-xs font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:px-3.5",
                     active
                       ? "bg-primary text-primary-foreground"
                       : "text-muted-foreground hover:bg-background/80 hover:text-foreground",
@@ -315,7 +315,7 @@ export function DashboardWorkspace() {
                 </span>
               </div>
 
-              <CardTitle className="font-display tabular-nums-idr text-3xl font-bold tracking-tight">
+              <CardTitle className="font-display tabular-nums-idr text-2xl font-bold tracking-tight sm:text-3xl">
                 {jeda.sessionsInWindow} sesi ({windowDays} hari)
               </CardTitle>
 
@@ -327,13 +327,13 @@ export function DashboardWorkspace() {
               </CardDescription>
             </CardHeader>
 
-            <CardContent className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-3.5">
+            <CardContent className="flex flex-col gap-3 border-t border-border/70 pt-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
               <span className="text-xs text-muted-foreground">
                 {jeda.lastSessionAt
                   ? `Terakhir ${formatDateId(jeda.lastSessionAt)}`
                   : "Tersedia kapan saja"}
               </span>
-              <Button asChild size="sm" className="min-h-11">
+              <Button asChild size="sm" className="min-h-11 w-full sm:w-auto">
                 <Link href="/jeda">Mulai Jeda</Link>
               </Button>
             </CardContent>
@@ -341,24 +341,33 @@ export function DashboardWorkspace() {
 
           <nav
             aria-label="Pintasan modul pemulihan"
-            className="grid grid-cols-2 gap-3"
+            className="grid grid-cols-2 gap-2.5 sm:gap-3"
           >
             {quickShortcuts.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                className="group flex min-h-14 items-center justify-between gap-2 rounded-lg border border-border bg-card px-3.5 py-2.5 transition-[border-color,background-color] duration-150 hover:border-primary/40 hover:bg-secondary/35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="group flex min-h-14 flex-col justify-between gap-2.5 rounded-xl border border-border bg-card p-3.5 transition-[border-color,background-color] duration-150 hover:border-primary/40 hover:bg-secondary/35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:flex-row sm:items-center sm:gap-2 sm:rounded-lg sm:py-2.5"
               >
-                <span className="flex min-w-0 items-center gap-2.5">
+                <span className="flex w-full items-center justify-between sm:hidden">
                   <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-secondary text-primary">
                     {item.icon}
                   </span>
+                  <ArrowRight
+                    className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-primary"
+                    aria-hidden="true"
+                  />
+                </span>
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <span className="hidden size-8 shrink-0 items-center justify-center rounded-md bg-secondary text-primary sm:flex">
+                    {item.icon}
+                  </span>
                   <span className="flex min-w-0 flex-col">
-                    <span className="truncate text-sm font-semibold text-foreground">
+                    <span className="text-sm font-semibold leading-snug text-foreground sm:truncate">
                       {item.label}
                     </span>
                     {item.status ? (
-                      <span className="inline-flex items-center gap-1 truncate text-[11px] text-muted-foreground">
+                      <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
                         {!consultationAvailable ? (
                           <Lock className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
                         ) : null}
@@ -368,7 +377,7 @@ export function DashboardWorkspace() {
                   </span>
                 </span>
                 <ArrowRight
-                  className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-primary"
+                  className="hidden h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-primary sm:block"
                   aria-hidden="true"
                 />
               </Link>

@@ -6,6 +6,7 @@ import { Briefcase } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
+import { PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -60,15 +61,10 @@ export function AssignmentWorkspace() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          Tugas Saya di Karya
-        </h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          Kirim hasil, tanggapi revisi, dan konfirmasi pembayaran dari mitra.
-          Tarif dan tenggat dikunci saat kamu mengambil pekerjaan.
-        </p>
-      </header>
+      <PageHeader
+        title="Tugas Saya di Karya"
+        description="Kirim hasil, tanggapi revisi, dan konfirmasi pembayaran dari mitra. Tarif dan tenggat dikunci saat kamu mengambil pekerjaan."
+      />
 
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1.5">

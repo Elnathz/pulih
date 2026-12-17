@@ -59,6 +59,7 @@ export function LoginForm() {
           id="email"
           type="email"
           autoComplete="email"
+          className="rounded-xl"
           aria-invalid={errors.email ? true : undefined}
           aria-describedby={describedBy(
             errors.email ? "email-error" : undefined,
@@ -72,6 +73,7 @@ export function LoginForm() {
           id="password"
           type="password"
           autoComplete="current-password"
+          className="rounded-xl"
           aria-invalid={errors.password ? true : undefined}
           aria-describedby={describedBy(
             errors.password ? "password-error" : undefined,
@@ -82,7 +84,11 @@ export function LoginForm() {
 
       {formError ? <AuthErrorNotice message={formError} /> : null}
 
-      <Button type="submit" disabled={isSubmitting}>
+      <Button
+        type="submit"
+        disabled={isSubmitting}
+        className="mt-1 rounded-xl font-semibold"
+      >
         {isSubmitting ? "Memproses…" : "Masuk"}
       </Button>
 

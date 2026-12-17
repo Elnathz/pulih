@@ -124,7 +124,7 @@ function PageHeading() {
         <BookOpen className="size-3.5 text-primary" aria-hidden="true" />
         Pustaka Edukasi
       </p>
-      <h1 className="text-[2.5rem] font-bold leading-[1.05] tracking-[-0.02em] text-foreground sm:text-[3.5rem]">
+      <h1 className="font-display text-[2rem] font-bold leading-[1.08] tracking-[-0.025em] text-foreground sm:text-[3.25rem] sm:leading-[1.05] lg:text-[3.5rem]">
         Bacaan tenang untuk memahami kebiasaan dan pemulihan
       </h1>
       <p className="max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
