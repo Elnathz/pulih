@@ -23,7 +23,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
       {/* Same brand lockup as PublicHeader, but without the nav and the
           "Masuk" button, which make no sense on a sign-in screen and would
           turn this group into a client component. */}
-      <header className="sticky top-0 z-30 border-b border-border/80 bg-background/85 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-border/70 bg-background/95 backdrop-blur-xs">
         {/* Full-bleed like PublicHeader: the brand sits on the left edge and the
             Jeda CTA on the right edge. Only the form card stays narrow. */}
         <div className="mx-auto flex h-16 w-full max-w-[1280px] items-center justify-between gap-3 px-4 sm:h-20 sm:px-8">
@@ -31,7 +31,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
             href="/"
             className="inline-flex min-h-11 items-center gap-2.5 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
-            <PulihMark className="size-8" />
+            <PulihMark className="size-7 sm:size-8" />
             <span className="text-xl font-semibold tracking-tight text-primary sm:text-2xl">
               Pulih
             </span>
@@ -43,7 +43,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         </div>
       </header>
       <main className="mx-auto flex w-full max-w-[496px] flex-1 flex-col justify-center px-4 py-8 sm:py-12">
-        <div className="rounded-2xl border border-border/80 bg-card p-6 shadow-[0_14px_38px_-18px_rgba(23,58,44,0.12)] sm:p-8">
+        <div className="rounded-2xl border border-border/80 bg-card p-6 shadow-[var(--card-elevated-shadow)] sm:p-8">
           {children}
         </div>
         <div className="mt-4 flex justify-center">

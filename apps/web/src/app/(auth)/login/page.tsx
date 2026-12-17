@@ -13,7 +13,7 @@ export default function LoginPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1.5">
-        <h1 className="text-[1.625rem] font-semibold leading-tight tracking-tight text-foreground sm:text-3xl">
+        <h1 className="font-display text-[1.625rem] font-semibold leading-tight tracking-tight text-foreground sm:text-3xl">
           Masuk ke Pulih
         </h1>
         <p className="text-sm leading-relaxed text-muted-foreground">
