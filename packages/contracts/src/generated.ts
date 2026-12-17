@@ -719,6 +719,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/karya/jobs/{id}/cover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["KaryaController_getJobCover"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/karya/jobs/{id}": {
         parameters: {
             query?: never;
@@ -877,6 +893,38 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partner/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PartnerController_uploadImage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partner/profile/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PartnerController_getLogo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["PartnerController_updateLogo"];
         trace?: never;
     };
     "/api/v1/partner/profile": {
@@ -2673,6 +2721,7 @@ export interface components {
             eligible: boolean;
         };
         KaryaJobItemDto: {
+            hasCover?: boolean;
             /** Format: uuid */
             id: string;
             /** Format: uuid */
@@ -2718,6 +2767,14 @@ export interface components {
         KaryaJobListEnvelopeDto: {
             data: components["schemas"]["KaryaJobItemDto"][];
             meta?: components["schemas"]["KaryaCursorMetaDto"];
+        };
+        SignedDownloadDto: {
+            objectKey: string;
+            downloadUrl: string;
+            expiresInSeconds: number;
+        };
+        SignedDownloadEnvelopeDto: {
+            data: components["schemas"]["SignedDownloadDto"];
         };
         KaryaJobEnvelopeDto: {
             data: components["schemas"]["KaryaJobItemDto"];
@@ -2885,6 +2942,15 @@ export interface components {
              */
             amountIdr: string;
         };
+        KaryaImageObjectDto: {
+            objectKey: string;
+        };
+        KaryaImageUploadEnvelopeDto: {
+            data: components["schemas"]["KaryaImageObjectDto"];
+        };
+        UpdatePartnerLogoDto: {
+            logoObjectKey: string;
+        };
         PartnerProfileDto: {
             /** Format: uuid */
             id: string;
@@ -2894,6 +2960,7 @@ export interface components {
             status: "PENDING" | "VERIFIED" | "SUSPENDED";
             /** Format: date-time */
             verifiedAt: string | null;
+            hasLogo?: boolean;
             /** Format: uuid */
             ownerId: string;
             ownerUsername: string;
@@ -2908,6 +2975,7 @@ export interface components {
             data: components["schemas"]["PartnerProfileDto"];
         };
         ApplyPartnerProfileDto: {
+            logoObjectKey?: string;
             displayName: string;
             description: string;
             /** @default true */
@@ -2919,6 +2987,7 @@ export interface components {
             minLevel: number;
         };
         CreatePartnerJobDto: {
+            coverObjectKey?: string;
             title: string;
             description: string;
             instructions: string;
@@ -2942,6 +3011,7 @@ export interface components {
             skillRequirements?: components["schemas"]["SkillRequirementInputDto"][];
         };
         UpdatePartnerJobDto: {
+            coverObjectKey?: string;
             revision: number;
             title?: string;
             description?: string;
@@ -2982,6 +3052,8 @@ export interface components {
         AdminJobDecisionDto: {
             /** @enum {string} */
             decision: "APPROVE" | "REQUEST_CHANGES" | "CANCEL";
+            /** @description The job revision inspected by the reviewer. */
+            revision?: number;
             /** @enum {string} */
             fundingStatus?: "UNFUNDED" | "SANDBOX_FUNDED" | "CONFIRMED";
             /**
@@ -3062,14 +3134,6 @@ export interface components {
             /** Format: uuid */
             assignmentId: string;
             objectKey: string;
-        };
-        SignedDownloadDto: {
-            objectKey: string;
-            downloadUrl: string;
-            expiresInSeconds: number;
-        };
-        SignedDownloadEnvelopeDto: {
-            data: components["schemas"]["SignedDownloadDto"];
         };
         FinanceCategoryItemDto: {
             /** Format: uuid */
@@ -5318,6 +5382,27 @@ export interface operations {
             };
         };
     };
+    KaryaController_getJobCover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignedDownloadEnvelopeDto"];
+                };
+            };
+        };
+    };
     KaryaController_getOpenJob: {
         parameters: {
             query?: never;
@@ -5565,6 +5650,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KaryaAssignmentEnvelopeDto"];
+                };
+            };
+        };
+    };
+    PartnerController_uploadImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** @enum {string} */
+                    kind: "PARTNER_LOGO" | "JOB_COVER";
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KaryaImageUploadEnvelopeDto"];
+                };
+            };
+        };
+    };
+    PartnerController_getLogo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignedDownloadEnvelopeDto"];
+                };
+            };
+        };
+    };
+    PartnerController_updateLogo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePartnerLogoDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerProfileEnvelopeDto"];
                 };
             };
         };

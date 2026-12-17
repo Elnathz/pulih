@@ -639,6 +639,7 @@ enum JobStatus {
 }
 
 model Partner {
+  logoObjectKey    String?       @map("logo_object_key") @db.VarChar(200)
   id               String        @id @default(uuid()) @db.Uuid
   ownerId          String        @unique @map("owner_id") @db.Uuid
   displayName      String        @map("display_name") @db.VarChar(120)
@@ -672,6 +673,7 @@ model Skill {
 }
 
 model Job {
+  coverObjectKey     String?               @map("cover_object_key") @db.VarChar(200)
   id                 String                @id @default(uuid()) @db.Uuid
   partnerId          String                @map("partner_id") @db.Uuid
   title              String                @db.VarChar(160)

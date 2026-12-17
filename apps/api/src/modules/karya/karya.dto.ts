@@ -216,6 +216,12 @@ export class ResolveDisputeDto {
 }
 
 export class ApplyPartnerProfileDto {
+  @ApiPropertyOptional({ type: String, maxLength: 200 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  logoObjectKey?: string;
+
   @ApiProperty({ type: String, minLength: 2, maxLength: 120 })
   @IsString()
   @Length(2, 120)
@@ -247,6 +253,12 @@ export class SkillRequirementInputDto {
 }
 
 export class CreatePartnerJobDto {
+  @ApiPropertyOptional({ type: String, maxLength: 200 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  coverObjectKey?: string;
+
   @ApiProperty({ type: String, minLength: 5, maxLength: 160 })
   @IsString()
   @Length(5, 160)
@@ -323,6 +335,12 @@ export class CreatePartnerJobDto {
 }
 
 export class UpdatePartnerJobDto {
+  @ApiPropertyOptional({ type: String, maxLength: 200 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  coverObjectKey?: string;
+
   @ApiProperty({ type: 'integer', minimum: 1, maximum: 2147483647 })
   @IsInt()
   @Min(1)
@@ -426,6 +444,12 @@ export class AdminJobDecisionDto {
   @IsIn(adminJobDecisions)
   decision!: AdminJobDecision;
 
+  @ApiPropertyOptional({ type: 'integer', minimum: 1, description: 'The job revision inspected by the reviewer.' })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  revision?: number;
+
   @ApiPropertyOptional({ enum: JobFundingStatus })
   @IsOptional()
   @IsEnum(JobFundingStatus)
@@ -467,6 +491,7 @@ export class PartnerSummaryDto {
 }
 
 export class PartnerProfileDto extends PartnerSummaryDto {
+  @ApiPropertyOptional({ type: Boolean }) hasLogo?: boolean;
   @ApiProperty({ format: 'uuid' }) ownerId!: string;
   @ApiProperty() ownerUsername!: string;
   @ApiProperty() description!: string;
@@ -496,6 +521,7 @@ export class JobSkillMatchDto {
 }
 
 export class KaryaJobItemDto {
+  @ApiPropertyOptional({ type: Boolean }) hasCover?: boolean;
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ format: 'uuid' }) partnerId!: string;
   @ApiProperty({ type: PartnerSummaryDto }) partner!: PartnerSummaryDto;
@@ -781,4 +807,28 @@ export class DeleteUserSkillResultDto {
 
 export class DeleteUserSkillEnvelopeDto {
   @ApiProperty({ type: DeleteUserSkillResultDto }) data!: DeleteUserSkillResultDto;
+}
+
+export const karyaImageKinds = ['PARTNER_LOGO', 'JOB_COVER'] as const;
+export type KaryaImageKind = (typeof karyaImageKinds)[number];
+
+export class UploadKaryaImageDto {
+  @ApiProperty({ enum: karyaImageKinds })
+  @IsIn(karyaImageKinds)
+  kind!: KaryaImageKind;
+}
+
+export class KaryaImageObjectDto {
+  @ApiProperty() objectKey!: string;
+}
+
+export class KaryaImageUploadEnvelopeDto {
+  @ApiProperty({ type: () => KaryaImageObjectDto }) data!: KaryaImageObjectDto;
+}
+
+export class UpdatePartnerLogoDto {
+  @ApiProperty({ type: String, maxLength: 200 })
+  @IsString()
+  @Length(1, 200)
+  logoObjectKey!: string;
 }

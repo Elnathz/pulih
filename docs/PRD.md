@@ -226,6 +226,7 @@ Kriteria penerimaan:
 Kebutuhan:
 - FR-04.1: Mitra terverifikasi menyusun pekerjaan berisi judul, deskripsi, kompetensi, kuota, tarif IDR tetap, estimasi waktu, tenggat, deliverable, kriteria penerimaan, batas revisi, dan komitmen pembayaran. Admin meninjau pekerjaan dan status pendanaan. Draft tidak dipublikasikan. Tidak ada deposit, referral berbayar, atau manipulasi ulasan.
 - FR-04.2: User melihat detail dan mengklaim jika pekerjaan masih terbuka dan kuota cukup. Assignment menyimpan salinan tarif, ketentuan, dan tenggat saat klaim. Kuota dipotong secara atomik. Satu assignment aktif per user per pekerjaan. Mitra tidak melihat profil kesehatan. Klaim gratis dan tidak bergantung pada streak atau skrining.
+- FR-04.2a: Nama organisasi mitra wajib. Logo organisasi dan sampul pekerjaan bersifat opsional. Profil lama tanpa logo memakai inisial, sementara pekerjaan tanpa sampul memakai gambar sesuai jenis hasil. Admin meninjau sampul bersama draf sebelum pekerjaan tampil di Karya.
 - FR-04.3: Workspace berisi instruksi, submission file privat atau teks, review, revisi terbatas, serta approval atau sengketa. Mitra mengunggah bukti pembayaran langsung, lalu pekerja mengonfirmasi penerimaan atau membuka sengketa. Status Paid bukan saldo platform dan tidak ada penarikan. Rencana SLA (usulan, harus disepakati mitra): review 2 hari, pembayaran 3 hari setelah approval.
 - FR-04.4: Setelah pembayaran diterima, user bisa mencatat pendapatan itu satu kali ke keuangan. Portofolio hanya dibuka atas persetujuan dan tidak mengungkap riwayat judi.
 
