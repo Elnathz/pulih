@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, EyeOff, RotateCcw } from "lucide-react";
+import { ChevronRight, EyeOff, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -25,10 +25,7 @@ interface DashboardActionsCardProps {
   className?: string;
 }
 
-/**
- * Ordered daily actions with explicit reason explanations (`PRD FR-10.2`).
- * All items can be dismissed locally without affecting CrisisReferralCard access.
- */
+// Ordered daily actions with explicit reasons; dismissible without hiding crisis support.
 export function DashboardActionsCard({
   actions,
   dismissedCodes,
@@ -72,13 +69,12 @@ export function DashboardActionsCard({
                 className="flex flex-col gap-3 px-5 py-4 transition-[background-color] duration-150 hover:bg-muted/30"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <span className="font-semibold text-primary">
                       {index + 1}. {ACTION_SOURCE_LABELS[action.source]}
                     </span>
-                    <span className="text-muted-foreground">
-                      ({action.reasonLabel})
-                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span>{action.reasonLabel}</span>
                   </div>
                   <span>Diperbarui {formatDateId(action.updatedAt)}</span>
                 </div>
@@ -100,7 +96,7 @@ export function DashboardActionsCard({
                   >
                     <Link href={action.route}>
                       <span>{getActionCtaLabel(action.code)}</span>
-                      <ArrowRight
+                      <ChevronRight
                         className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
                         aria-hidden="true"
                       />

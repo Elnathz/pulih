@@ -101,14 +101,14 @@ function SlotPicker({
         const selected = selectedSlotId === slot.id;
         const content = (
           <>
-            <span className="flex flex-wrap items-center gap-2 text-sm font-medium text-foreground">
+            <span className="tabular-nums-idr flex flex-wrap items-center gap-2 text-sm font-medium text-foreground">
               <Clock className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{formatDateTimeId(slot.startsAt)}</span>
               <span className="text-xs text-muted-foreground">
                 s.d. {formatDateTimeId(slot.endsAt)}
               </span>
             </span>
-            <span className="text-xs text-muted-foreground">
+            <span className="tabular-nums-idr text-xs text-muted-foreground">
               {slotKindLabel(slot.kind)}
               {slot.kind === "PAID_EXTERNAL" && slot.feeIdr
                 ? ` · Perkiraan eksternal ${formatIdr(slot.feeIdr)}`
@@ -560,7 +560,7 @@ export function KonsultasiWorkspace() {
       : null);
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title="Konsultasi & Rujukan"
         description="Rujukan resmi pemerintah dan simulasi penjadwalan pendampingan."
@@ -664,7 +664,7 @@ export function KonsultasiWorkspace() {
                     ) : null}
 
                     <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
-                      <span className="text-xs font-medium text-muted-foreground">
+                      <span className="tabular-nums-idr text-xs font-medium text-muted-foreground">
                         {prof.openSlotCount > 0
                           ? `${prof.openSlotCount} slot terbuka`
                           : "Belum ada slot terbuka"}

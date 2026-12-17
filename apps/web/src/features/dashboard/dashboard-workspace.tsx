@@ -3,10 +3,9 @@
 import * as React from "react";
 import Link from "next/link";
 import {
-  ArrowRight,
   Briefcase,
   CalendarCheck2,
-  Compass,
+  ChevronRight,
   Lock,
   Stethoscope,
   Wallet,
@@ -55,9 +54,7 @@ import {
 } from "./dashboard-sections";
 import { TriggerPatternCard } from "./trigger-pattern-card";
 
-/**
- * Protected recovery dashboard workspace (`WBS 2.10`, `PRD F10`, `D-028`).
- */
+// Protected recovery dashboard workspace aggregating Nyala, Jeda, Finance, Karya, and recommendations.
 export function DashboardWorkspace() {
   const session = useSession();
   const enabled = session.status === "masuk" && Boolean(session.userId);
@@ -263,7 +260,7 @@ export function DashboardWorkspace() {
           <div
             role="group"
             aria-label="Filter rentang hari analisis"
-            className="grid w-full grid-cols-4 items-center gap-1 rounded-md border border-border bg-muted/50 p-1 sm:inline-flex sm:w-auto"
+            className="grid w-full grid-cols-4 items-center gap-1 rounded-xl border border-border/80 bg-card p-1 shadow-[var(--card-shadow)] sm:inline-flex sm:w-auto"
           >
             {WINDOW_DAY_OPTIONS.map((days) => {
               const active = windowDays === days;
@@ -274,10 +271,10 @@ export function DashboardWorkspace() {
                   aria-pressed={active}
                   onClick={() => setWindowDays(days)}
                   className={cn(
-                    "tabular-nums-idr inline-flex min-h-11 cursor-pointer items-center justify-center whitespace-nowrap rounded-sm px-2 text-xs font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:px-3.5",
+                    "tabular-nums-idr inline-flex min-h-11 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg px-2 text-xs font-semibold transition-[background-color,color,box-shadow,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-h-9 sm:px-3.5",
                     active
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:bg-background/80 hover:text-foreground",
+                      ? "bg-primary text-primary-foreground shadow-[var(--control-shadow)]"
+                      : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
                   )}
                 >
                   {days} hari
@@ -304,11 +301,8 @@ export function DashboardWorkspace() {
           <Card className="flex flex-1 flex-col justify-between bg-secondary/55">
             <CardHeader className="gap-2.5 pb-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-2 text-xs font-semibold text-primary">
-                  <span className="flex size-7 items-center justify-center rounded-md bg-card text-primary">
-                    <Compass className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <span>Jeda — Intervensi Cepat</span>
+                <span className="text-xs font-semibold text-primary">
+                  Jeda · Intervensi cepat
                 </span>
                 <span className="text-xs font-medium text-muted-foreground">
                   {jeda.consentActive ? "Simpan sesi aktif" : "Mode lokal"}
@@ -347,23 +341,12 @@ export function DashboardWorkspace() {
               <Link
                 key={item.href}
                 href={item.href}
-                className="group flex min-h-14 flex-col justify-between gap-2.5 rounded-xl border border-border bg-card p-3.5 transition-[border-color,background-color] duration-150 hover:border-primary/40 hover:bg-secondary/35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:flex-row sm:items-center sm:gap-2 sm:rounded-lg sm:py-2.5"
+                className="group flex min-h-14 items-center justify-between gap-2 rounded-xl border border-border/80 bg-card px-3.5 py-3 shadow-[var(--card-shadow)] transition-[border-color,background-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-secondary/30 hover:shadow-[var(--card-shadow-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
-                <span className="flex w-full items-center justify-between sm:hidden">
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-secondary text-primary">
-                    {item.icon}
-                  </span>
-                  <ArrowRight
-                    className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-primary"
-                    aria-hidden="true"
-                  />
-                </span>
                 <span className="flex min-w-0 items-center gap-2.5">
-                  <span className="hidden size-8 shrink-0 items-center justify-center rounded-md bg-secondary text-primary sm:flex">
-                    {item.icon}
-                  </span>
+                  <span className="shrink-0 text-primary">{item.icon}</span>
                   <span className="flex min-w-0 flex-col">
-                    <span className="text-sm font-semibold leading-snug text-foreground sm:truncate">
+                    <span className="truncate text-sm font-semibold leading-snug text-foreground">
                       {item.label}
                     </span>
                     {item.status ? (
@@ -376,8 +359,8 @@ export function DashboardWorkspace() {
                     ) : null}
                   </span>
                 </span>
-                <ArrowRight
-                  className="hidden h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-primary sm:block"
+                <ChevronRight
+                  className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-primary"
                   aria-hidden="true"
                 />
               </Link>

@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import type { KaryaSkill } from "./constants";
@@ -105,9 +106,8 @@ export function JobFilters({
         </div>
 
         <label className="flex min-h-11 items-center gap-2 text-sm text-foreground">
-          <input
-            type="checkbox"
-            className="h-4 w-4 rounded border-input"
+          <Checkbox
+            className="mt-0"
             checked={Boolean(filters.demoOnly)}
             disabled={disabled}
             onChange={(event) =>
