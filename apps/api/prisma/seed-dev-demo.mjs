@@ -4,7 +4,11 @@ import { createClient } from '@supabase/supabase-js';
 import pg from 'pg';
 import { assertDevelopmentDatabasePair } from '../test/helpers/dev-db-guard.ts';
 import { encryptDebtCreditorAlias } from '../src/modules/finance/finance-crypto.ts';
-import { computeTargetHash, encryptReportField } from '../src/modules/reporting/reporting-rules.ts';
+import {
+  computeTargetHash,
+  encryptReportField,
+  normalizeReportTarget,
+} from '../src/modules/reporting/reporting-rules.ts';
 
 const accounts = [
   ['budi', 'uat_budi', 'USER'],
@@ -102,6 +106,20 @@ async function seedAccount(db, admin, config, account, existingUser) {
     throw new SeedError(`Existing Auth account needs review for ${email}.`);
   }
 
+  if (profile) {
+    const expectedRoles = role === 'USER' ? ['USER'] : ['USER', role];
+    const { rowCount } = await db.query(
+      `SELECT 1 FROM pulih_private.user_roles ur
+       JOIN pulih_private.roles r ON r.id = ur.role_id
+       WHERE ur.user_id = $1 AND r.code = ANY($2)`,
+      [profile.id, expectedRoles],
+    );
+    if (rowCount !== expectedRoles.length) {
+      throw new SeedError(`Existing UAT roles need review for ${email}.`);
+    }
+    return profile.id;
+  }
+
   let user = existingUser;
   if (!user) {
     const { data, error } = await admin.createUser({
@@ -114,22 +132,20 @@ async function seedAccount(db, admin, config, account, existingUser) {
     user = data.user;
   }
 
-  const profileId = profile?.id ?? randomUUID();
-  if (!profile) {
+  const profileId = randomUUID();
+  await db.query(
+    `INSERT INTO pulih_private.profiles
+       (id, auth_user_id, username, timezone, adult_confirmed_at, status, locale, updated_at)
+     VALUES ($1, $2, $3, 'Asia/Jakarta', now(), 'ACTIVE', 'id-ID', now())`,
+    [profileId, user.id, username],
+  );
+  // These newly created identities represent consenting fictional adults in UAT.
+  for (const [purpose, version] of config.consents) {
     await db.query(
-      `INSERT INTO pulih_private.profiles
-         (id, auth_user_id, username, timezone, adult_confirmed_at, status, locale, updated_at)
-       VALUES ($1, $2, $3, 'Asia/Jakarta', now(), 'ACTIVE', 'id-ID', now())`,
-      [profileId, user.id, username],
+      `INSERT INTO pulih_private.consents (id, user_id, purpose, version, granted_at)
+       VALUES ($1, $2, $3, $4, now())`,
+      [randomUUID(), profileId, purpose, version],
     );
-    // These newly created identities represent consenting fictional adults in UAT.
-    for (const [purpose, version] of config.consents) {
-      await db.query(
-        `INSERT INTO pulih_private.consents (id, user_id, purpose, version, granted_at)
-         VALUES ($1, $2, $3, $4, now())`,
-        [randomUUID(), profileId, purpose, version],
-      );
-    }
   }
   await db.query(
     `INSERT INTO pulih_private.user_roles (user_id, role_id)
@@ -193,7 +209,8 @@ async function seedPrivateFixtures(db, budiId, interventionVersion) {
             description_ciphertext, observed_at, updated_at)
          VALUES ($1, $2, 'SITE_URL', 'Situs web (Demo)', $3, $4, $5, now() - interval '1 day', now())
          ON CONFLICT (id) DO NOTHING`,
-        [id, budiId, encryptReportField('target', target, id), computeTargetHash('SITE_URL', target),
+        [id, budiId, encryptReportField('target', target, id),
+          computeTargetHash('SITE_URL', normalizeReportTarget('SITE_URL', target)),
           encryptReportField('description', 'Laporan fiktif untuk mencoba alur Pulih.', id)],
       );
     }

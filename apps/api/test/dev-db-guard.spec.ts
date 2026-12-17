@@ -59,6 +59,14 @@ describe('assertDevelopmentDatabasePair fail-closed guard', () => {
     ).toThrow(/DATABASE_URL/);
   });
 
+  it.each([
+    [DEV_DIRECT_HOST, 'host=db.eblintpbhbzmifkswgxd.supabase.co'],
+    [DEV_DIRECT_POOLER, '%75ser=postgres.eblintpbhbzmifkswgxd'],
+    [DEV_DIRECT_POOLER, 'port=6543'],
+  ])('rejects query overrides for an otherwise valid development URL', (url, query) => {
+    expect(() => assertDevelopmentDatabaseUrl(`${url}?${query}`, 'DIRECT_URL')).toThrow(/DIRECT_URL/);
+  });
+
   it('rejects missing, malformed, unknown-project, or substring-spoofed URLs', () => {
     expect(() =>
       assertDevelopmentDatabasePair({
