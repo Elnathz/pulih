@@ -41,6 +41,16 @@ test.describe("beranda publik", () => {
     }
   });
 
+  test("kalkulator lengkap tetap bisa dibuka dari beranda dengan reduced motion", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+
+    await expect(page.getByRole("img", { name: /tampilan aplikasi pulih di ponsel/i })).toBeVisible();
+    await page.getByRole("link", { name: "Buka kalkulator lengkap" }).click();
+    await expect(page).toHaveURL(/\/kalkulator$/);
+    await expect(page.getByRole("heading", { name: "Hitung estimasi pengeluaran" })).toBeVisible();
+  });
+
   test("/register menawarkan akses tanpa akun untuk pengunjung bawah 18 tahun", async ({
     page,
   }) => {
