@@ -63,7 +63,7 @@ describe("admin constants", () => {
   it("maps status and reason codes to Indonesian labels", () => {
     expect(partnerStatusLabel("VERIFIED")).toBe("Terverifikasi");
     expect(jobStatusLabel("REVIEW")).toBe("Menunggu tinjauan");
-    expect(fundingStatusLabel("SANDBOX_FUNDED")).toBe("Pendanaan sandbox");
+    expect(fundingStatusLabel("SANDBOX_FUNDED")).toBe("Tanpa pembayaran nyata");
     expect(articleStatusLabel("PENDING_REVIEW")).toBe("Menunggu tinjauan");
     expect(karyaReasonLabel("FUNDING_VERIFIED")).toBe("Pendanaan terverifikasi");
     expect(karyaReasonLabel(null)).toBe("—");

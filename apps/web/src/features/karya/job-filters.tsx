@@ -117,7 +117,7 @@ export function JobFilters({
               })
             }
           />
-          Hanya pekerjaan sandbox
+          Hanya pekerjaan tanpa pembayaran nyata
         </label>
 
         {hasFilters ? (
@@ -135,7 +135,7 @@ export function JobFilters({
       </div>
 
       <p id="karya-filter-help" className="text-xs text-muted-foreground">
-        Pencarian maksimal {SEARCH_MAX_LENGTH} karakter. Pekerjaan sandbox tidak
+        Pencarian maksimal {SEARCH_MAX_LENGTH} karakter. Pekerjaan tanpa pendanaan nyata tidak
         memakai uang sungguhan.
       </p>
     </form>

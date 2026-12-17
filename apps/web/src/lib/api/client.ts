@@ -103,7 +103,8 @@ export async function apiRequest<T>(
   const headers = new Headers();
   headers.set("Accept", "application/json");
 
-  if (body !== undefined) {
+  const isMultipart = body instanceof FormData;
+  if (body !== undefined && !isMultipart) {
     headers.set("Content-Type", "application/json");
   }
   if (accessToken) {
@@ -121,7 +122,7 @@ export async function apiRequest<T>(
     response = await fetchImpl(url, {
       method,
       headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: isMultipart ? body : body !== undefined ? JSON.stringify(body) : undefined,
       cache: isPublic ? "default" : "no-store",
       signal,
     });

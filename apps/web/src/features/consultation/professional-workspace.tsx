@@ -6,6 +6,7 @@ import { Calendar } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
+import { PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FieldMessage } from "@/components/ui/field-message";
@@ -403,29 +404,11 @@ export function ProfessionalWorkspace() {
     (createSlot.isError ? consultationErrorMessage(createSlot.error) : null);
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-            Workspace Profesional
-          </h1>
-          <Badge variant="secondary">Mode Sandbox</Badge>
-        </div>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          Kelola slot ketersediaan dan konfirmasi janji temu simulasi tanpa
-          pemrosesan pembayaran di aplikasi.
-        </p>
-      </header>
-
-      <SandboxModeBanner
-        sandboxNotice={
-          incomingAppointments[0]?.sandboxNotice ??
-          allAppointments[0]?.sandboxNotice
-        }
-        nonClinicalNotice={
-          incomingAppointments[0]?.nonClinicalNotice ??
-          allAppointments[0]?.nonClinicalNotice
-        }
+    <div className="flex min-w-0 flex-col gap-6">
+      <PageHeader
+        title="Workspace Profesional"
+        description="Kelola ketersediaan dan konfirmasi janji temu simulasi. Pembayaran tidak diproses di Pulih."
+        meta={<Badge variant="secondary">Mode Sandbox</Badge>}
       />
 
       {notice ? (
@@ -638,6 +621,11 @@ export function ProfessionalWorkspace() {
           </ul>
         )}
       </section>
+
+      <SandboxModeBanner
+        sandboxNotice={incomingAppointments[0]?.sandboxNotice ?? allAppointments[0]?.sandboxNotice}
+        nonClinicalNotice={incomingAppointments[0]?.nonClinicalNotice ?? allAppointments[0]?.nonClinicalNotice}
+      />
     </div>
   );
 }

@@ -139,12 +139,14 @@ export function useDecideJob(userId: string | null) {
       decision: AdminJobDecision;
       reasonCode: KaryaReasonCode;
       fundingStatus?: string;
+      revision?: number;
       note?: string;
     }) => {
       const body = {
         decision: payload.decision,
         reasonCode: payload.reasonCode,
         ...(payload.fundingStatus ? { fundingStatus: payload.fundingStatus } : {}),
+        ...(payload.revision !== undefined ? { revision: payload.revision } : {}),
         ...(payload.note ? { note: payload.note } : {}),
       };
       const response = await apiRequest<KaryaJob>(

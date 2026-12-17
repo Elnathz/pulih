@@ -14,12 +14,15 @@ export interface LegalDocumentContent {
   slug: "ketentuan" | "privasi";
   title: string;
   version: string;
+  effectiveDate: string;
   statusNote: string;
   intro: string;
   siblingHref: "/ketentuan" | "/privasi";
   siblingLabel: string;
   sections: readonly LegalSection[];
 }
+
+export const LEGAL_CONTACT_EMAIL = "senyumbersamapulih@gmail.com";
 
 /**
  * Mirrors `docs/legal/terms-v1.md` (v2026-11-30-v1).
@@ -30,6 +33,7 @@ export const TERMS_DOCUMENT: LegalDocumentContent = {
   slug: "ketentuan",
   title: "Ketentuan Layanan Pulih",
   version: "2026-11-30-v1",
+  effectiveDate: "6 Desember 2026",
   statusNote:
     "Aktif untuk demo dan evaluasi kompetisi TECHCOMFEST 2027 (berlaku sejak 6 Desember 2026).",
   intro:
@@ -128,7 +132,7 @@ export const TERMS_DOCUMENT: LegalDocumentContent = {
       id: "kontak",
       heading: "10. Kontak pengelola",
       paragraphs: [
-        "Pertanyaan terkait Ketentuan Layanan ini dalam cakupan demo kompetisi TECHCOMFEST 2027 dapat disampaikan ke tim pengelola Pulih melalui senyumbersamapulih@gmail.com.",
+        `Pertanyaan terkait Ketentuan Layanan ini dalam cakupan demo kompetisi TECHCOMFEST 2027 dapat disampaikan ke tim pengelola Pulih melalui ${LEGAL_CONTACT_EMAIL}.`,
       ],
     },
   ],
@@ -145,6 +149,7 @@ export const PRIVACY_DOCUMENT: LegalDocumentContent = {
   slug: "privasi",
   title: "Kebijakan Privasi Pulih",
   version: "2026-12-07-v2",
+  effectiveDate: "6 Desember 2026",
   statusNote:
     "Aktif untuk demo dan evaluasi kompetisi TECHCOMFEST 2027 (berlaku sejak 6 Desember 2026).",
   intro:
@@ -256,7 +261,7 @@ export const PRIVACY_DOCUMENT: LegalDocumentContent = {
       heading: "8. Perubahan kebijakan dan kontak",
       paragraphs: [
         "Jika kebijakan ini berubah secara substansial, Pulih menerbitkan versi baru dan menjelaskan perubahannya. Jika perubahan memerlukan persetujuan, Pulih meminta persetujuan sebelum memproses data untuk tujuan tersebut.",
-        "Tim Pulih mengelola data demo TECHCOMFEST 2027. Untuk pertanyaan atau permintaan terkait data uji, hubungi senyumbersamapulih@gmail.com. Sebutkan jenis permintaan dan akun yang dimaksud. Jangan kirim kata sandi, kode verifikasi, dokumen identitas, atau catatan sensitif melalui email.",
+        `Tim Pulih mengelola data demo TECHCOMFEST 2027. Untuk pertanyaan atau permintaan terkait data uji, hubungi ${LEGAL_CONTACT_EMAIL}. Sebutkan jenis permintaan dan akun yang dimaksud. Jangan kirim kata sandi, kode verifikasi, dokumen identitas, atau catatan sensitif melalui email.`,
       ],
     },
   ],

@@ -11,7 +11,6 @@ import {
 import { SectionLabel } from "@/components/shared/section-label";
 import { VantaFogCanvas } from "@/components/shared/vanta-fog-canvas";
 import { Button } from "@/components/ui/button";
-import { JedaBreathingStage } from "@/features/public/jeda-breathing-stage";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
@@ -24,7 +23,7 @@ const HERO_OVERVIEW = [
   {
     index: "01",
     title: "Jeda cepat tanpa akun",
-    detail: "Latihan napas terpandu saat dorongan datang tiba-tiba.",
+    detail: "Atur napas atau langsung cari langkah saat dorongan berjudi muncul.",
   },
   {
     index: "02",
@@ -55,7 +54,7 @@ const SUPPORT_TOOLS = [
     title: "Hitung dampak dana & refleksi kondisi diri",
     description:
       "Simulasi perhitungan dana yang bisa dialihkan dan refleksi diri anonim yang berjalan sepenuhnya di perangkatmu, tanpa jawaban dikirim ke server.",
-    href: "/#kalkulator",
+    href: "/kalkulator",
     cta: "Coba kalkulator",
   },
   {
@@ -200,7 +199,7 @@ export default function FiturPage() {
                   <Wind className="size-4" aria-hidden="true" />
                 </span>
                 <p className="text-xs font-semibold text-primary-foreground/75">
-                  01 / Saat dorongan muncul
+                  Saat dorongan muncul
                 </p>
               </div>
               <h2
@@ -210,9 +209,8 @@ export default function FiturPage() {
                 Jeda
               </h2>
               <p className="max-w-md text-sm leading-relaxed text-primary-foreground/85 sm:text-base">
-                Panduan napas dan pengalihan fokus untuk memberi jarak antara
-                dorongan dan keputusan. Bisa dipakai tanpa login, bahkan saat
-                terasa sulit.
+                Atur napas sebentar, lalu pilih yang memicu doronganmu untuk
+                melihat langkah yang bisa dicoba. Kamu bisa mulai tanpa akun.
               </p>
               <div>
                 <HelpCta label="Coba Jeda" className="min-h-11 w-full px-5 sm:w-auto" />
@@ -226,7 +224,7 @@ export default function FiturPage() {
               </li>
               <li className="flex items-center gap-2.5">
                 <Check className="size-4 shrink-0 text-primary-foreground/75" aria-hidden="true" />
-                <span>Latihan napas, grounding, dan pengalihan fokus</span>
+                <span>Latihan napas boleh dilewati kapan saja</span>
               </li>
               <li className="flex items-center gap-2.5">
                 <Check className="size-4 shrink-0 text-primary-foreground/75" aria-hidden="true" />
@@ -235,9 +233,17 @@ export default function FiturPage() {
             </ul>
           </div>
 
-            <div className="relative lg:col-span-6">
-              <JedaBreathingStage />
+          <div className="relative isolate grid min-h-52 content-center justify-items-center gap-2 overflow-hidden rounded-xl border border-primary-foreground/20 px-5 py-8 text-center lg:col-span-6">
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 grid place-items-center">
+              <div className="grid size-52 place-items-center rounded-full bg-primary-foreground/8 sm:size-64">
+                <div className="grid size-40 place-items-center rounded-full bg-primary-foreground/8 sm:size-48">
+                  <div className="size-28 rounded-full bg-primary-foreground/8 sm:size-32" />
+                </div>
+              </div>
             </div>
+            <p className="text-2xl font-semibold tracking-tight">Atur napas dulu</p>
+            <p className="text-sm text-primary-foreground/85">Cuplikan latihan napas di Jeda</p>
+          </div>
           </div>
         </ScrollExpandStage>
       </section>

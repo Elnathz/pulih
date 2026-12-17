@@ -35,6 +35,9 @@ tetap, bukan token tema Pulih.
 
 | Berkas | Isi | Sumber | Lisensi / pemilik |
 |---|---|---|---|
+| `apps/web/public/illustrations/karya-seed-copydesk.webp` | Sampul Periksa Ejaan Artikel Edukasi, meja dengan naskah dan tanda koreksi | ImageGen, diarahkan untuk Pulih | Ilustrasi sintetis untuk Pulih |
+| `apps/web/public/illustrations/karya-seed-library.webp` | Sampul Buat Daftar Bacaan Perpustakaan, tumpukan buku di meja ruang baca | ImageGen, diarahkan untuk Pulih | Ilustrasi sintetis untuk Pulih |
+| `apps/web/public/illustrations/partner-workspace.webp` | Map pekerjaan untuk pembuka Mitra Karya | ImageGen, diarahkan untuk Pulih | Ilustrasi sintetis untuk Pulih |
 | `apps/web/public/illustrations/app-screen.png` | Tangkapan layar sintetis tampilan mobile dashboard Pulih terbaru (salam `@raka`, filter 7/30/60/90 hari, kartu Forest Green Nyala 7 hari, kartu Jeda, pintasan Keuangan/Karya, dan bottom nav) untuk layar ponsel 3D hero (`1440x3072` UHD PNG, tanpa bingkai perangkat eksternal) | Dirender lokal dari token & tata letak mobile `/dashboard` Pulih memakai data demo sintetis (tanpa data pengguna nyata) | Dibuat tim, milik Pulih |
 | `apps/web/public/illustrations/edukasi-kanal-bantuan-profesional.webp` | Cover editorial artikel `mengenali-kanal-bantuan-dan-kapan-menghubungi-profesional` (`dukungan`, 1376x768 WebP, dua cangkir teh terakota hangat dan teko keramik di atas meja kayu ruang tenang dekat jendela) | Dibuat tim (Satria) memakai generator gambar sintetis dengan arahan palet Pulih (Issue #70) | Aset sintetis buatan tim, milik Pulih (tanpa orang/wajah/watermark/simbol judi) |
 | `apps/web/public/illustrations/edukasi-menata-ulang-cicilan.webp` | Cover editorial artikel `menata-ulang-cicilan-tanpa-menambah-utang` (`pemulihan`, 1376x768 WebP, meja kayu dengan buku catatan kosong, kalkulator meja polos, pena hijau, lipatan kertas catatan, dan tatakan terakota) | Dibuat tim (Satria) memakai generator gambar sintetis dengan arahan palet Pulih (Issue #70) | Aset sintetis buatan tim, milik Pulih (tanpa uang tunai/orang/wajah/watermark/simbol judi) |
@@ -75,7 +78,7 @@ artikel di luar 7 slug terdaftar langsung memakai cover berbasis token di
 | Berkas | Isi | Sumber | Lisensi / pemilik |
 |---|---|---|---|
 | `apps/web/src/components/shared/lottie-assets/pulih-jeda-breath.json` | Animasi vektor Lottie gelombang napas konsentris + mark jeda dua batang (palet `#184735`/`#d6e8dd`/`#8e4a1f`, 240 frame loop) untuk strip "Apa itu Jeda?" di beranda | Ditulis langsung oleh tim (Iqbal) dalam format Lottie v5.9.6 | Dibuat tim, milik Pulih |
-| `apps/web/src/components/shared/lottie-assets/pulih-success-check.json` | Animasi vektor Lottie lingkaran hijau + centang tergambar + aksen terakota (90 frame putar sekali) untuk bukti laporan tercatat di `/lapor` | Ditulis langsung oleh tim (Iqbal) dalam format Lottie v5.9.6 | Dibuat tim, milik Pulih |
+| `apps/web/src/components/shared/lottie-assets/pulih-success-check.json` | Konfirmasi laporan tercatat dan sesi Jeda tersimpan. Animasi diputar sekali dengan bingkai statis untuk reduced motion. | Ditulis langsung oleh Iqbal dalam format Lottie v5.9.6 | Dibuat tim, milik Pulih |
 | `apps/web/src/components/shared/lottie-assets/pulih-empty-calm.json` | Animasi vektor Lottie garis horizon tenang + titik tunas terakota mengambang lembut (240 frame loop) untuk `EmptyState` | Ditulis langsung oleh tim (Iqbal) dalam format Lottie v5.9.6 | Dibuat tim, milik Pulih |
 | `apps/web/src/components/shared/vanta-fog-canvas.tsx` | Shader GLSL prosedural kabut lembut berbasis `three` (MIT) memakai token semantik Pulih untuk banner utama | Ditulis langsung oleh tim (Iqbal) | Dibuat tim, milik Pulih |
 

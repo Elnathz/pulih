@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { Briefcase } from "lucide-react";
+import Image from "next/image";
+import { ArrowRight, Briefcase, CheckCircle2 } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
@@ -16,6 +17,10 @@ import {
 import { FieldMessage } from "@/components/ui/field-message";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { JobCover } from "@/features/karya/job-cover";
+import { jobCoverPath, useKaryaImageQuery } from "@/features/karya/karya-image";
+import { partnerOrganizationName } from "@/features/karya/constants";
+import { ApiClientError } from "@/lib/api/client";
 import { formatDateTimeId, formatIdr } from "@/lib/format";
 import { adminErrorMessage, useAdminJobs, useDecideJob } from "./admin-api";
 import {
@@ -66,6 +71,7 @@ export function JobPanel({ userId }: { userId: string | null }) {
 
   const jobs = useAdminJobs(userId, status);
   const decide = useDecideJob(userId);
+  const staleReview = decide.error instanceof ApiClientError && decide.error.status === 409;
 
   const items = React.useMemo(
     () => jobs.data?.pages.flatMap((page) => page.items) ?? [],
@@ -74,20 +80,12 @@ export function JobPanel({ userId }: { userId: string | null }) {
 
   return (
     <section className="flex flex-col gap-4" aria-label="Tinjau pekerjaan">
-      <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold text-foreground">Pekerjaan</h2>
-        <p className="text-sm text-muted-foreground">
-          Tinjau pekerjaan yang diajukan mitra. Pekerjaan baru bisa diambil
-          setelah disetujui dan pendanaannya sesuai aturan.
-        </p>
-      </div>
-
       {notice ? (
         <div
           className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-secondary p-4 text-sm text-secondary-foreground"
           role="status"
         >
-          <span>{notice}</span>
+          <span className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{notice}</span>
           <Button
             type="button"
             variant="ghost"
@@ -100,21 +98,27 @@ export function JobPanel({ userId }: { userId: string | null }) {
         </div>
       ) : null}
 
-      <div className="flex flex-col gap-1.5 sm:max-w-xs">
-        <label htmlFor="job-status" className="text-sm font-medium text-foreground">
-          Status
-        </label>
-        <Select
-          id="job-status"
-          value={status}
-          onChange={(event) => setStatus(event.target.value)}
-        >
-          {JOB_STATUS_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </Select>
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
+        <div>
+          <h2 className="text-xl font-semibold tracking-tight text-foreground">Antrean pekerjaan</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Periksa kriteria dan pendanaan sebelum pekerjaan dibuka.</p>
+        </div>
+        <div className="flex w-full flex-col gap-1.5 sm:w-52">
+          <label htmlFor="job-status" className="text-sm font-medium text-foreground">
+            Status
+          </label>
+          <Select
+            id="job-status"
+            value={status}
+            onChange={(event) => setStatus(event.target.value)}
+          >
+            {JOB_STATUS_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </Select>
+        </div>
       </div>
 
       {jobs.isLoading ? (
@@ -132,52 +136,52 @@ export function JobPanel({ userId }: { userId: string | null }) {
           description="Belum ada pekerjaan dengan status ini."
         />
       ) : (
-        <ul className="flex list-none flex-col gap-3">
+        <ul className="grid gap-3">
           {items.map((job) => (
             <li key={job.id}>
-              <article className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-medium text-foreground">
-                    {job.title}
-                  </span>
-                  <Badge variant="outline">{jobStatusLabel(job.status)}</Badge>
-                  <Badge variant="secondary">
-                    {fundingStatusLabel(job.fundingStatus)}
-                  </Badge>
-                  {job.demoOnly ? <Badge variant="secondary">Demo</Badge> : null}
-                  <span className="ml-auto text-xs text-muted-foreground">
-                    {formatDateTimeId(job.createdAt)}
-                  </span>
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  {job.partner.displayName} · {formatIdr(job.rewardIdr)} · kuota{" "}
-                  {job.claimedCount}/{job.quota}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Tenggat {formatDateTimeId(job.deadlineAt)} · ID pekerjaan:{" "}
-                  <span className="font-mono">{job.id}</span>
-                </p>
-                {job.reviewReasonCode ? (
-                  <p className="text-xs text-muted-foreground">
-                    Alasan terakhir: {karyaReasonLabel(job.reviewReasonCode)}
-                    {job.reviewNote ? ` · ${job.reviewNote}` : ""}
-                  </p>
-                ) : null}
-                {job.status === "REVIEW" ? (
-                  <div className="border-t border-border pt-3">
-                    <Button
-                      type="button"
-                      size="sm"
-                      className="min-h-11"
-                      onClick={() => {
-                        decide.reset();
-                        setTarget(job);
-                      }}
-                    >
-                      Tinjau pekerjaan
-                    </Button>
+              <article className="group grid min-w-0 gap-4 rounded-xl border border-border bg-card p-3.5 transition-[border-color,box-shadow] duration-200 hover:border-primary/45 hover:shadow-[var(--card-shadow)] focus-within:border-primary/55 motion-reduce:transition-none lg:grid-cols-[8rem_minmax(0,1fr)] lg:p-4">
+                <div className="flex min-w-0 items-start gap-3 lg:contents">
+                  <div className="relative h-12 w-[4.5rem] shrink-0 overflow-hidden rounded-md bg-secondary sm:h-16 sm:w-24 lg:row-span-2 lg:h-full lg:min-h-24 lg:w-full">
+                    <JobCover job={job} userId={userId} sizes="(min-width: 1024px) 128px, 96px"
+                      className="motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-[1.04]" />
                   </div>
-                ) : null}
+                  <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-4 gap-y-1.5">
+                    <div className="min-w-0">
+                      <h3 className="break-words text-base font-semibold leading-snug text-foreground">{job.title}</h3>
+                      <p className="mt-1 text-sm text-muted-foreground">{partnerOrganizationName({ ...job.partner, demoOnly: job.demoOnly })}</p>
+                    </div>
+                    <Badge variant={job.status === "REVIEW" ? "secondary" : "outline"}>{jobStatusLabel(job.status)}</Badge>
+                  </div>
+                </div>
+                <div className="flex min-w-0 flex-col gap-3 border-t border-border/70 pt-3">
+                  <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
+                    <dl className="grid min-w-0 flex-1 basis-80 grid-cols-2 gap-x-3 gap-y-2 text-sm sm:grid-cols-4">
+                      <div><dt className="text-xs text-muted-foreground">Nominal</dt><dd className="tabular-nums">{formatIdr(job.rewardIdr)}</dd></div>
+                      <div><dt className="text-xs text-muted-foreground">Kuota terisi</dt><dd className="tabular-nums">{job.claimedCount}/{job.quota}</dd></div>
+                      <div><dt className="text-xs text-muted-foreground">Tenggat</dt><dd>{formatDateTimeId(job.deadlineAt)}</dd></div>
+                      <div><dt className="text-xs text-muted-foreground">Pendanaan</dt><dd>{fundingStatusLabel(job.fundingStatus)}</dd></div>
+                    </dl>
+                    {job.status === "REVIEW" ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        className="min-h-11"
+                        onClick={() => {
+                          decide.reset();
+                          setTarget(job);
+                        }}
+                      >
+                        Tinjau pekerjaan <ArrowRight className="size-4" aria-hidden="true" />
+                      </Button>
+                    ) : null}
+                  </div>
+                  {job.reviewReasonCode ? (
+                    <p className="text-xs text-muted-foreground">
+                      Alasan terakhir: {karyaReasonLabel(job.reviewReasonCode)}
+                      {job.reviewNote ? ` ? ${job.reviewNote}` : ""}
+                    </p>
+                  ) : null}
+                </div>
               </article>
             </li>
           ))}
@@ -199,14 +203,18 @@ export function JobPanel({ userId }: { userId: string | null }) {
       <JobDecisionDialog
         key={`job-${target?.id ?? "none"}`}
         job={target}
+        userId={userId}
         onClose={() => setTarget(null)}
         submitting={decide.isPending}
-        errorMessage={decide.isError ? adminErrorMessage(decide.error) : null}
+        errorMessage={staleReview ? "Pekerjaan berubah sejak tinjauan dibuka. Tutup dan buka kembali untuk melihat perubahan." : decide.isError ? adminErrorMessage(decide.error) : null}
         onSubmit={(input) => {
           if (!target) return;
           decide.mutate(
             { jobId: target.id, ...input },
             {
+              onError: (error) => {
+                if (error instanceof ApiClientError && error.status === 409) void jobs.refetch();
+              },
               onSuccess: () => {
                 setTarget(null);
                 setNotice(
@@ -227,6 +235,7 @@ export function JobPanel({ userId }: { userId: string | null }) {
 
 interface JobDecisionDialogProps {
   job: KaryaJob | null;
+  userId: string | null;
   onClose: () => void;
   submitting: boolean;
   errorMessage: string | null;
@@ -234,17 +243,22 @@ interface JobDecisionDialogProps {
     decision: AdminJobDecision;
     reasonCode: KaryaReasonCode;
     fundingStatus?: JobFundingStatus;
+    revision?: number;
     note?: string;
   }) => void;
 }
 
 function JobDecisionDialog({
   job,
+  userId,
   onClose,
   submitting,
   errorMessage,
   onSubmit,
 }: JobDecisionDialogProps) {
+  const cover = useKaryaImageQuery(jobCoverPath(job?.id ?? ""), userId, Boolean(job?.hasCover), job?.revision);
+  const [loadedCover, setLoadedCover] = React.useState<string>();
+  const [failedCover, setFailedCover] = React.useState<string>();
   const [decision, setDecision] = React.useState<AdminJobDecision>("APPROVE");
   const [reasonCode, setReasonCode] = React.useState<KaryaReasonCode>(
     "FUNDING_VERIFIED",
@@ -255,6 +269,7 @@ function JobDecisionDialog({
     job?.demoOnly === false ? "CONFIRMED" : "SANDBOX_FUNDED";
   const reasons = reasonsFor(decision);
   const noteTooLong = note.length > JOB_NOTE_MAX_LENGTH;
+  const requiresCoverReview = Boolean(job?.hasCover) && decision === "APPROVE" && (!cover.data || loadedCover !== cover.data || failedCover === cover.data);
 
   return (
     <Dialog
@@ -268,21 +283,42 @@ function JobDecisionDialog({
           <DialogTitle>Tinjau pekerjaan</DialogTitle>
           <DialogDescription>
             {job
-              ? `${job.title} · ${job.partner.displayName}. Pendanaan wajib ${fundingStatusLabel(requiredFunding).toLowerCase()} untuk pekerjaan ${job.demoOnly ? "demo" : "nyata"}.`
+              ? job.title + ". " + (job.demoOnly ? "Nominal ini tidak dibayarkan." : "Periksa komitmen pendanaan sebelum menyetujui.")
               : "Pilih keputusan untuk pekerjaan ini."}
           </DialogDescription>
         </div>
+
+        {job && !job.hasCover && (
+          <div className="relative h-28 overflow-hidden rounded-md border border-border bg-secondary">
+            <JobCover job={job} userId={userId} sizes="440px" />
+          </div>
+        )}
+        {cover.data && failedCover !== cover.data && (
+          <Image src={cover.data} alt="Sampul pekerjaan" width={360} height={180} unoptimized referrerPolicy="no-referrer"
+            className="h-28 w-full rounded-md border border-border object-contain" onLoad={() => setLoadedCover(cover.data)}
+            onError={() => setFailedCover(cover.data)} />
+        )}
+        {job?.hasCover && (cover.isError || (cover.data && failedCover === cover.data)) && (
+          <div role="status" className="space-y-1 text-sm text-muted-foreground">
+            <p>Sampul gagal dimuat. Periksa sampul sebelum menyetujui pekerjaan.</p>
+            <Button variant="outline" size="sm" type="button" className="min-h-11" onClick={() => {
+              setFailedCover(undefined);
+              setLoadedCover(undefined);
+              void cover.refetch();
+            }}>Muat ulang sampul</Button>
+          </div>
+        )}
 
         <form
           className="flex flex-col gap-4"
           noValidate
           onSubmit={(event) => {
             event.preventDefault();
-            if (noteTooLong) return;
+            if (!job || noteTooLong || requiresCoverReview) return;
             onSubmit({
               decision,
               reasonCode,
-              ...(decision === "APPROVE" ? { fundingStatus: requiredFunding } : {}),
+              ...(decision === "APPROVE" ? { fundingStatus: requiredFunding, revision: job.revision } : {}),
               ...(note.trim() ? { note: note.trim() } : {}),
             });
           }}
@@ -373,7 +409,7 @@ function JobDecisionDialog({
               type="submit"
               variant={decision === "CANCEL" ? "destructive" : "default"}
               className="min-h-11"
-              disabled={submitting || noteTooLong}
+              disabled={submitting || noteTooLong || requiresCoverReview}
             >
               {submitting ? "Menyimpan..." : "Simpan keputusan"}
             </Button>

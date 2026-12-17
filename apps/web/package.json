@@ -23,6 +23,7 @@
     "clsx": "^2.1.1",
     "lottie-web": "^5.13.0",
     "lucide-react": "^1.83.0",
+    "motion": "15.0.3",
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",

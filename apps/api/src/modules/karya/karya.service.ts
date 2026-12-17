@@ -75,6 +75,7 @@ import type {
   KaryaJobListEnvelopeDto,
   KaryaJobsQueryDto,
   KaryaPageQueryDto,
+  KaryaImageKind,
   OpenDisputeDto,
   PartnerListEnvelopeDto,
   PartnerProfileDto,
@@ -84,6 +85,7 @@ import type {
   SignedDownloadDto,
   SignedUploadDto,
   SignUploadDto,
+  UploadKaryaImageDto,
   SkillItemDto,
   SkillRequirementInputDto,
   SubmitPaymentProofDto,
@@ -96,6 +98,8 @@ import {
   StorageService,
 } from './storage.service.js';
 
+import { buildKaryaImageKey, karyaImageMatchesMime, KARYA_IMAGE_MIMES, MAX_KARYA_IMAGE_BYTES, validateKaryaImageKey, validateKaryaImageUpload } from './karya-image.js';
+
 const idempotencyLifetime = 86_400_000;
 
 export interface KaryaActor {
@@ -105,6 +109,7 @@ export interface KaryaActor {
 }
 
 interface PartnerRow {
+  logoObjectKey?: string | null;
   id: string;
   ownerId: string;
   displayName: string;
@@ -120,6 +125,7 @@ interface PartnerRow {
 }
 
 interface JobRow {
+  coverObjectKey?: string | null;
   id: string;
   partnerId: string;
   title: string;
@@ -164,6 +170,7 @@ interface LockedPartnerRow {
 
 interface LockedJobRow {
   id: string;
+  cover_object_key?: string | null;
   partner_id: string;
   partner_owner_id: string;
   partner_status: PartnerStatus;
@@ -586,6 +593,7 @@ function toPartnerDto(row: PartnerRow): PartnerProfileDto {
     id: row.id,
     ownerId: row.ownerId,
     ownerUsername: row.owner.username,
+    ...(row.logoObjectKey ? { hasLogo: true } : {}),
     displayName: row.displayName,
     description: row.description,
     demoOnly: row.demoOnly,
@@ -620,6 +628,7 @@ function toJobDto(
   return {
     id: row.id,
     partnerId: row.partnerId,
+    ...(row.coverObjectKey ? { hasCover: true } : {}),
     partner: {
       id: row.partner.id,
       displayName: row.partner.displayName,
@@ -964,6 +973,120 @@ export class KaryaService {
     }
   }
 
+  async uploadKaryaImage(
+    input: UploadKaryaImageDto,
+    file: { buffer: Buffer; mimetype: string } | undefined,
+    actor: KaryaActor,
+  ): Promise<{ objectKey: string }> {
+    if (!file) throw new UnprocessableEntityException();
+    const { buffer, mimetype } = file;
+    const sizeBytes = buffer.byteLength;
+    const extension = validateKaryaImageUpload(mimetype, sizeBytes);
+    if (!karyaImageMatchesMime(buffer, mimetype)) throw new UnprocessableEntityException();
+
+    return this.withDatabase(async () => {
+      const client = this.database.getClient();
+      const audit = await client.auditLog.count({
+        where: {
+          actorId: actor.profileId,
+          action: 'KARYA_IMAGE_UPLOADED',
+          occurredAt: { gte: new Date(Date.now() - UPLOAD_SIGN_RATE_LIMIT_WINDOW_MS) },
+        },
+      });
+      if (audit >= UPLOAD_SIGN_RATE_LIMIT_MAX) throw new TooManyRequestsException();
+      if (input.kind === 'JOB_COVER') {
+        const partner = await client.partner.findUnique({
+          where: { ownerId: actor.profileId },
+          select: { status: true },
+        });
+        if (!actor.roles.includes('PARTNER') || partner?.status !== 'VERIFIED') {
+          throw new ForbiddenException();
+        }
+      }
+
+      const objectKey = buildKaryaImageKey(actor.profileId, input.kind, extension);
+      await this.storage.storeKaryaImage(objectKey, buffer, mimetype);
+      await client.auditLog.create({
+        data: {
+          actorId: actor.profileId,
+          action: 'KARYA_IMAGE_UPLOADED',
+          entityType: 'profile',
+          entityId: actor.profileId,
+          requestId: actor.requestId,
+          metadata: { kind: input.kind, sizeBytes },
+          occurredAt: new Date(),
+        },
+      });
+      return { objectKey };
+    });
+  }
+
+  async signPartnerLogo(ownerId: string): Promise<SignedDownloadDto> {
+    const partner = await this.withDatabase(() => this.database.getClient().partner.findUnique({
+      where: { ownerId },
+      select: { logoObjectKey: true },
+    }));
+    if (!partner?.logoObjectKey) throw new NotFoundException();
+    return this.storage.createSignedDownloadUrl(partner.logoObjectKey);
+  }
+
+  async updatePartnerLogo(logoObjectKey: string, actor: KaryaActor): Promise<PartnerProfileDto> {
+    await this.assertKaryaImage(logoObjectKey, 'PARTNER_LOGO', actor.profileId);
+    return this.withDatabase(async () => {
+      const client = this.database.getClient();
+      const existing = await client.partner.findUnique({ where: { ownerId: actor.profileId } });
+      if (!existing) throw new NotFoundException();
+      const row = await client.$transaction(async (tx) => {
+        const updated = await tx.partner.update({
+          where: { ownerId: actor.profileId },
+          data: { logoObjectKey },
+          include: { owner: { select: { username: true } } },
+        });
+        await tx.auditLog.create({
+          data: {
+            actorId: actor.profileId,
+            action: 'PARTNER_LOGO_UPDATED',
+            entityType: 'partner',
+            entityId: updated.id,
+            requestId: actor.requestId,
+            metadata: {},
+            occurredAt: new Date(),
+          },
+        });
+        return updated;
+      });
+      return toPartnerDto(row);
+    });
+  }
+
+  async signJobCover(jobId: string, actor: KaryaActor): Promise<SignedDownloadDto> {
+    const job = await this.withDatabase(() => this.database.getClient().job.findUnique({
+      where: { id: jobId },
+      select: {
+        coverObjectKey: true,
+        status: true,
+        fundingStatus: true,
+        partner: { select: { ownerId: true, status: true } },
+      },
+    }));
+    if (!job?.coverObjectKey) throw new NotFoundException();
+    const isOwner = actor.roles.includes('PARTNER') && job.partner.ownerId === actor.profileId;
+    const isPublic = job.status === 'OPEN' && job.partner.status === 'VERIFIED' && job.fundingStatus !== 'UNFUNDED';
+    if (!isOwner && !actor.roles.includes('ADMIN') && !(isPublic && actor.roles.includes('USER'))) {
+      throw new NotFoundException();
+    }
+    return this.storage.createSignedDownloadUrl(job.coverObjectKey);
+  }
+
+  private async assertKaryaImage(key: string, kind: KaryaImageKind, ownerId: string): Promise<void> {
+    const mime = validateKaryaImageKey(key, ownerId, kind);
+    await this.storage.assertObjectValid(key, {
+      maxBytes: MAX_KARYA_IMAGE_BYTES,
+      allowedMimes: KARYA_IMAGE_MIMES,
+      expectedMime: mime,
+    });
+  }
+
   async getMyPartnerProfile(ownerId: string): Promise<PartnerProfileDto> {
     return this.withDatabase(async () => {
       const row = await this.database.getClient().partner.findUnique({
@@ -983,11 +1106,14 @@ export class KaryaService {
     const displayName = sanitizeKaryaText(input.displayName, 2, 120);
     const description = sanitizeKaryaText(input.description, 10, 1000);
     const demoOnly = input.demoOnly ?? true;
+    const logoObjectKey = input.logoObjectKey ?? undefined;
+    if (logoObjectKey) await this.assertKaryaImage(logoObjectKey, 'PARTNER_LOGO', actor.profileId);
     const operation = 'karya_partner_apply';
     const requestHash = karyaRequestHash(operation, {
       displayName,
       description,
       demoOnly,
+      ...(logoObjectKey ? { logoObjectKey } : {}),
     });
 
     return this.withDatabase(() =>
@@ -1022,6 +1148,7 @@ export class KaryaService {
             ownerId: actor.profileId,
             displayName,
             description,
+            ...(logoObjectKey ? { logoObjectKey } : {}),
             demoOnly,
             status: 'PENDING',
           },
@@ -1142,6 +1269,8 @@ export class KaryaService {
     const revisionLimit = input.revisionLimit ?? 2;
     const skillInputs = input.skillRequirements ?? [];
 
+    const coverObjectKey = input.coverObjectKey ?? undefined;
+    if (coverObjectKey) await this.assertKaryaImage(coverObjectKey, 'JOB_COVER', actor.profileId);
     const operation = 'karya_job_create';
     const requestHash = karyaRequestHash(operation, {
       title,
@@ -1157,6 +1286,7 @@ export class KaryaService {
       paymentCommitment,
       demoOnly: input.demoOnly ?? true,
       skillInputs,
+      ...(coverObjectKey ? { coverObjectKey } : {}),
     });
 
     return this.withDatabase(() =>
@@ -1207,6 +1337,7 @@ export class KaryaService {
             revisionLimit,
             paymentCommitment,
             fundingStatus: 'UNFUNDED',
+            ...(coverObjectKey ? { coverObjectKey } : {}),
             status: 'DRAFT',
             demoOnly: effectiveDemoOnly,
             ...(resolvedSkills.length > 0
@@ -1265,6 +1396,10 @@ export class KaryaService {
     const patch: Prisma.JobUpdateInput = {
       revision: { increment: 1 },
     };
+    if (input.coverObjectKey) {
+      await this.assertKaryaImage(input.coverObjectKey, 'JOB_COVER', actor.profileId);
+      patch.coverObjectKey = input.coverObjectKey;
+    }
     if (input.title !== undefined) {
       patch.title = sanitizeKaryaText(input.title, 5, 160);
     }
@@ -1733,6 +1868,7 @@ export class KaryaService {
       fundingStatus: input.fundingStatus ?? null,
       reasonCode: input.reasonCode,
       note,
+      ...(input.revision !== undefined ? { revision: input.revision } : {}),
     });
 
     return this.withDatabase(() =>
@@ -1768,11 +1904,17 @@ export class KaryaService {
         let nextFunding: JobFundingStatus = locked.funding_status;
 
         if (input.decision === 'APPROVE') {
+          if ((locked.cover_object_key || input.revision !== undefined) && input.revision !== locked.revision) {
+            throw new ConflictException();
+          }
           if (locked.partner_status !== 'VERIFIED') {
             throw new UnprocessableEntityException();
           }
           if (locked.deadline_at.getTime() <= now.getTime()) {
             throw new UnprocessableEntityException();
+          }
+          if (locked.cover_object_key) {
+            await this.assertKaryaImage(locked.cover_object_key, "JOB_COVER", locked.partner_owner_id);
           }
           const targetFunding = input.fundingStatus ?? locked.funding_status;
           assertFundingPublishInvariant(
@@ -3501,6 +3643,7 @@ export class KaryaService {
     const rows = await tx.$queryRaw<LockedJobRow[]>`
       SELECT
         j.id,
+        j.cover_object_key,
         j.partner_id,
         p.owner_id AS partner_owner_id,
         p.status AS partner_status,

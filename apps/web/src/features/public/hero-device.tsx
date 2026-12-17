@@ -88,7 +88,7 @@ export function HeroDevice({ className }: HeroDeviceProps) {
 
                 <div className="relative overflow-hidden rounded-[27px] bg-device-shell sm:rounded-[31px]">
                   <Image
-                    src="/illustrations/app-screen.png?v=5"
+                    src="/illustrations/app-screen.png"
                     alt="Tampilan aplikasi Pulih di ponsel: Nyala, Jeda, dan ringkasan pemulihan."
                     width={300}
                     height={640}

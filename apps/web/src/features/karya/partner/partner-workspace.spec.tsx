@@ -133,6 +133,36 @@ describe("PartnerWorkspace", () => {
     ).toBeNull();
   });
 
+  it("uploads an optional organization logo before sending the partner application", async () => {
+    stubAuthenticatedUser();
+    vi.stubGlobal("URL", class extends URL {
+      static createObjectURL() { return "blob:preview"; }
+      static revokeObjectURL() {}
+    });
+    const request = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("/partner/profile") && init?.method === "POST") return jsonResponse({ data: makeProfile({ status: "PENDING", hasLogo: true }) });
+      if (url.endsWith("/partner/profile")) return errorResponse("NOT_FOUND", 404);
+      if (url.endsWith("/partner/images")) return jsonResponse({ data: { objectKey: "private/logo.png" } });
+      if (url.endsWith("/karya/skills")) return jsonResponse({ data: SKILLS });
+      throw new Error("Unexpected request: " + url);
+    });
+    vi.stubGlobal("fetch", request);
+    renderWithQueryClient(<PartnerWorkspace />);
+
+    fireEvent.change(await screen.findByLabelText("Nama organisasi"), { target: { value: "Studio Aksara" } });
+    fireEvent.change(screen.getByLabelText("Deskripsi mitra"), { target: { value: "Menyiapkan naskah singkat untuk kegiatan warga." } });
+    const logo = new File(["image-bytes"], "logo.png", { type: "image/png" });
+    fireEvent.change(screen.getByLabelText("Logo organisasi"), { target: { files: [logo] } });
+    expect(await screen.findByAltText("Pratinjau gambar")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Kirim pendaftaran" }));
+    await waitFor(() => {
+      const application = request.mock.calls.find(([url, init]) => String(url).endsWith("/partner/profile") && init?.method === "POST");
+      expect(application?.[1]?.body).toBe(JSON.stringify({ displayName: "Studio Aksara", description: "Menyiapkan naskah singkat untuk kegiatan warga.", demoOnly: true, logoObjectKey: "private/logo.png" }));
+    });
+    expect(request.mock.calls.some(([url, init]) => String(url).endsWith("/partner/images") && init?.method === "POST" && init.body instanceof FormData && init.body.get("file") === logo && init.body.get("kind") === "PARTNER_LOGO")).toBe(true);
+  });
+
   it("keeps the editor closed while the partner is pending", async () => {
     stubAuthenticatedUser();
     vi.stubGlobal(
@@ -188,8 +218,12 @@ describe("PartnerWorkspace", () => {
     expect(screen.getByRole("button", { name: /Buat pekerjaan/i })).toBeTruthy();
   });
 
-  it("creates a draft job with an Idempotency-Key", async () => {
+  it("creates a draft with an uploaded cover and an Idempotency-Key", async () => {
     stubAuthenticatedUser();
+    vi.stubGlobal("URL", class extends URL {
+      static createObjectURL() { return "blob:cover"; }
+      static revokeObjectURL() {}
+    });
     const postHeaders: string[] = [];
     const postBodies: Array<Record<string, unknown>> = [];
     vi.stubGlobal(
@@ -201,6 +235,11 @@ describe("PartnerWorkspace", () => {
           return jsonResponse({ data: makeProfile() });
         }
         if (url.includes("/karya/skills")) return jsonResponse({ data: SKILLS });
+        if (url.endsWith("/partner/images") && init?.body instanceof FormData) {
+          expect(init.body.get("kind")).toBe("JOB_COVER");
+          expect((init.body.get("file") as File).type).toBe("image/png");
+          return jsonResponse({ data: { objectKey: "private/cover.png" } });
+        }
         if (url.endsWith("/partner/jobs") && method === "POST") {
           postHeaders.push(String(new Headers(init?.headers).get("Idempotency-Key")));
           postBodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
@@ -237,12 +276,15 @@ describe("PartnerWorkspace", () => {
       target: { value: "2027-02-01T10:00" },
     });
 
+    const cover = new File(["image-bytes"], "cover.png", { type: "image/png" });
+    fireEvent.change(screen.getByLabelText("Sampul pekerjaan"), { target: { files: [cover] } });
     fireEvent.click(screen.getByRole("button", { name: /^Buat draf$/ }));
 
     await waitFor(() => expect(postBodies).toHaveLength(1));
     expect(postBodies[0]).toMatchObject({
       title: "Pekerjaan baru untuk ditinjau",
       rewardIdr: "25000",
+      coverObjectKey: "private/cover.png",
       deadlineAt: "2027-02-01T10:00:00+07:00",
     });
     expect(postHeaders[0]).toMatch(/^[0-9a-f-]{36}$/i);

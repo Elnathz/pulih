@@ -68,6 +68,8 @@ describe("Public routes WBS 2.2.1 (/, /bantuan, FAQ, skip link)", () => {
 
     const jedaCta = screen.getByRole("link", { name: /butuh jeda sekarang/i });
     expect(jedaCta.getAttribute("href")).toBe("/jeda");
+    expect(screen.getByRole("link", { name: "Buka kalkulator lengkap" }).getAttribute("href"))
+      .toBe("/kalkulator");
     expect(
       screen.getByRole("heading", { level: 2, name: /apa itu jeda\?/i }),
     ).toBeTruthy();

@@ -1,0 +1,33 @@
+.jeda-breathing-panel {
+  --breathing-surface: #586d36;
+  background-color: var(--breathing-surface);
+  color: var(--background);
+}
+
+.jeda-breathing-panel[data-tone="exhale"] {
+  --breathing-surface: #a24b1c;
+}
+
+.jeda-breathing-panel[data-tone="paused"],
+.jeda-breathing-panel[data-tone="complete"] {
+  --breathing-surface: #30201b;
+}
+
+.jeda-breathing-orb {
+  mix-blend-mode: multiply;
+  opacity: 0.72;
+}
+
+.jeda-breathing-orb[data-visible="false"] {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .jeda-breathing-panel {
+    transition: background-color 420ms var(--ease-pulih);
+  }
+
+  .jeda-breathing-orb {
+    transition: opacity 300ms var(--ease-pulih);
+  }
+}

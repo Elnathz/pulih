@@ -4,6 +4,7 @@ import * as React from "react";
 import { Gavel, ScrollText, ShieldAlert, ShieldCheck } from "lucide-react";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
+import { PageHeader } from "@/components/shared/page-header";
 import { Tabs, getTabPanelProps, type TabItem } from "@/components/ui/tabs";
 import { useProfile } from "@/features/auth/profile-form";
 import { useSession } from "@/features/auth/use-session";
@@ -77,17 +78,11 @@ export function ModerationWorkspace() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          Pusat Moderasi
-        </h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          Tinjau kiriman dan komentar, tangani laporan, terbitkan sanksi, dan
-          catat setiap tindakan. Moderator hanya melihat konten yang diperlukan
-          untuk keputusan.
-        </p>
-      </header>
+    <div className="flex min-w-0 flex-col gap-6">
+      <PageHeader
+        title="Pusat Moderasi"
+        description="Tinjau kiriman dan komentar, tangani laporan, dan lihat riwayat keputusan moderasi."
+      />
 
       <Tabs
         items={TABS}

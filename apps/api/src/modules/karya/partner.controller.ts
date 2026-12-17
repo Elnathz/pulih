@@ -11,14 +11,19 @@ import {
   Post,
   Query,
   Req,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiConsumes,
+  ApiBody,
   ApiCreatedResponse,
   ApiHeader,
   ApiOkResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { isUUID } from 'class-validator';
 import type { Request } from 'express';
 import { Roles } from '../auth/auth.decorators.js';
@@ -31,8 +36,13 @@ import {
   KaryaJobListEnvelopeDto,
   KaryaPageQueryDto,
   PartnerProfileEnvelopeDto,
+  SignedDownloadEnvelopeDto,
+  KaryaImageUploadEnvelopeDto,
+  UploadKaryaImageDto,
+  UpdatePartnerLogoDto,
   UpdatePartnerJobDto,
 } from './karya.dto.js';
+import { MAX_KARYA_IMAGE_BYTES } from './karya-image.js';
 import { KaryaService, type KaryaActor } from './karya.service.js';
 
 type KaryaRequest = Request & {
@@ -63,6 +73,66 @@ function requireIdempotencyKey(value: string | undefined): string {
 @Controller('partner')
 export class PartnerController {
   constructor(private readonly karya: KaryaService) {}
+
+  @Post('images')
+  @Roles('USER', 'PARTNER')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: {
+        fileSize: MAX_KARYA_IMAGE_BYTES,
+        files: 1,
+        fields: 1,
+        parts: 3,
+      },
+    }),
+  )
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['kind', 'file'],
+      properties: {
+        kind: { type: 'string', enum: ['PARTNER_LOGO', 'JOB_COVER'] },
+        file: { type: 'string', format: 'binary' },
+      },
+    },
+  })
+  @ApiCreatedResponse({ type: KaryaImageUploadEnvelopeDto })
+  async uploadImage(
+    @Body() body: UploadKaryaImageDto,
+    @UploadedFile() file: { buffer: Buffer; mimetype: string } | undefined,
+    @Req() request: KaryaRequest,
+  ): Promise<KaryaImageUploadEnvelopeDto> {
+    return {
+      data: await this.karya.uploadKaryaImage(body, file, actorOf(request)),
+    };
+  }
+
+  @Get('profile/logo')
+  @Roles('USER', 'PARTNER')
+  @ApiOkResponse({ type: SignedDownloadEnvelopeDto })
+  async getLogo(
+    @Req() request: KaryaRequest,
+  ): Promise<SignedDownloadEnvelopeDto> {
+    return {
+      data: await this.karya.signPartnerLogo(actorOf(request).profileId),
+    };
+  }
+
+  @Patch('profile/logo')
+  @Roles('USER', 'PARTNER')
+  @ApiOkResponse({ type: PartnerProfileEnvelopeDto })
+  async updateLogo(
+    @Body() body: UpdatePartnerLogoDto,
+    @Req() request: KaryaRequest,
+  ): Promise<PartnerProfileEnvelopeDto> {
+    return {
+      data: await this.karya.updatePartnerLogo(
+        body.logoObjectKey,
+        actorOf(request),
+      ),
+    };
+  }
 
   @Get('profile')
   @Roles('USER', 'PARTNER')

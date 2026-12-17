@@ -373,6 +373,19 @@ export function LandingInteractiveCalculator() {
           Dana ini bisa dialihkan untuk dana darurat keluarga, pelunasan pokok
           utang, atau kebutuhan pendidikan.
         </p>
+
+        <Button
+          asChild
+          className="min-h-11 rounded-xl bg-primary-foreground font-semibold text-primary hover:bg-primary-foreground/90"
+        >
+          <Link
+            href="/kalkulator"
+            className="inline-flex items-center justify-center gap-2"
+          >
+            <span>Buka kalkulator lengkap</span>
+            <ChevronRight className="size-4" aria-hidden="true" />
+          </Link>
+        </Button>
       </div>
     </div>
   );

@@ -1,8 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { ChevronRight, Clock, Users } from "lucide-react";
+import { useSession } from "@/features/auth/use-session";
+import { JobCover } from "./job-cover";
 import { Badge } from "@/components/ui/badge";
 import {
   deliverableLabel,
@@ -10,6 +11,7 @@ import {
   formatDuration,
   formatIdr,
   formatSkillMatchLabel,
+  partnerOrganizationName,
   type KaryaJob,
 } from "./constants";
 
@@ -17,21 +19,12 @@ interface JobCardProps {
   job: KaryaJob;
 }
 
-export const KARYA_DELIVERABLE_COVERS: Record<string, string> = {
-  TEXT: "/illustrations/karya-cover-text.jpg",
-  TEXT_AND_FILE: "/illustrations/karya-cover-link.jpg",
-  FILE: "/illustrations/karya-cover-file.jpg",
-};
-
 /**
  * One Karya listing entry (PRD F04 FR-04.1). Keeps each card scannable while
  * page-level non-escrow transparency sits once at the bottom of `/karya`.
  */
 export function JobCard({ job }: JobCardProps) {
-  const coverSrc =
-    KARYA_DELIVERABLE_COVERS[job.deliverableType] ??
-    "/illustrations/karya-cover-text.jpg";
-
+  const { userId } = useSession();
   return (
     <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-border/80 bg-card shadow-[var(--card-shadow)] transition-[border-color,box-shadow] duration-200 hover:border-primary/40 hover:shadow-[var(--card-shadow-hover)]">
       <Link
@@ -40,12 +33,11 @@ export function JobCard({ job }: JobCardProps) {
         aria-hidden="true"
         className="relative aspect-[16/9] w-full overflow-hidden border-b border-border bg-secondary"
       >
-        <Image
-          src={coverSrc}
-          alt=""
-          fill
+        <JobCover
+          job={job}
+          userId={userId}
           sizes="(min-width: 768px) 45vw, 100vw"
-          className="object-cover transition-transform duration-500 ease-[var(--ease-pulih)] group-hover:scale-[1.03]"
+          className="motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-[var(--ease-pulih)] motion-safe:group-hover:scale-[1.03]"
         />
         <span className="absolute left-3 top-3 rounded-sm bg-background/92 px-2.5 py-1 text-xs font-semibold text-foreground backdrop-blur-xs">
           {deliverableLabel(job.deliverableType)}
@@ -57,7 +49,7 @@ export function JobCard({ job }: JobCardProps) {
           <div className="flex min-w-0 items-start justify-between gap-3">
             <div className="flex min-w-0 flex-col gap-0.5">
               <span className="text-xs font-medium text-muted-foreground">
-                {job.partner.displayName}
+                {partnerOrganizationName(job.partner)}
               </span>
               <Link
                 href={`/karya/${job.id}`}
@@ -76,7 +68,7 @@ export function JobCard({ job }: JobCardProps) {
           </p>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            <Badge variant="secondary">{job.fundingLabel}</Badge>
+            <Badge variant="secondary">{job.demoOnly ? "Nominal tidak dibayarkan" : job.fundingLabel}</Badge>
             {job.skills.map((skill) => (
               <span
                 key={skill.skillCode}

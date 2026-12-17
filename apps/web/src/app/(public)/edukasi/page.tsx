@@ -13,7 +13,7 @@ import { getArticleCategories, getArticles } from "@/lib/api/education";
 export const metadata: Metadata = {
   title: "Artikel & Edukasi · Pulih",
   description:
-    "Panduan praktis tentang judi online, pemulihan, dan keuangan yang dapat diakses tanpa akun.",
+    "Panduan praktis untuk memahami judi online, memulai pemulihan, dan menata keuangan.",
 };
 
 interface EdukasiPageProps {
@@ -41,9 +41,8 @@ export default async function EdukasiPage({ searchParams }: EdukasiPageProps) {
         <PageHeading />
         <ErrorState
           title="Artikel belum bisa dimuat"
-          description="Layanan edukasi sedang tidak tersedia. Kamu tetap bisa mencoba refleksi anonim di bawah."
+          description="Layanan edukasi sedang tidak tersedia. Coba buka halaman ini lagi nanti."
         />
-        <AnonymousScreeningBanner />
       </div>
     );
   }
@@ -80,7 +79,7 @@ export default async function EdukasiPage({ searchParams }: EdukasiPageProps) {
         ) : (
           <UnavailableState
             title="Belum ada artikel terbit"
-            description="Artikel edukasi sedang disiapkan tim editorial. Kamu tetap bisa mencoba refleksi anonim di bawah."
+            description="Artikel edukasi sedang disiapkan tim editorial."
             badgeLabel="Menunggu publikasi"
           />
         )
@@ -109,10 +108,6 @@ export default async function EdukasiPage({ searchParams }: EdukasiPageProps) {
           ) : null}
         </>
       )}
-
-      <Reveal>
-        <AnonymousScreeningBanner />
-      </Reveal>
     </div>
   );
 }
@@ -128,26 +123,6 @@ function PageHeading() {
         Panduan praktis untuk memahami dorongan, menata ulang keuangan, dan
         membangun ritme harian tanpa menghakimi. Semua bisa dibaca tanpa akun.
       </p>
-    </section>
-  );
-}
-
-function AnonymousScreeningBanner() {
-  return (
-    <section className="flex flex-col gap-6 rounded-2xl border border-border/80 bg-card p-6 shadow-[var(--card-shadow)] sm:flex-row sm:items-center sm:justify-between sm:p-8">
-      <div className="flex max-w-xl flex-col gap-1.5">
-        <p className="text-lg font-semibold text-foreground">
-          Ingin refleksi kondisi diri tanpa perlu masuk akun?
-        </p>
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          Jawab beberapa pertanyaan singkat langsung di perangkatmu. Seluruh
-          jawaban tamu hanya berjalan di memori browser dan tidak dikirim ke
-          server.
-        </p>
-      </div>
-      <Button asChild className="min-h-11 w-full shrink-0 px-5 sm:w-auto">
-        <Link href="/skrining">Mulai skrining anonim</Link>
-      </Button>
     </section>
   );
 }

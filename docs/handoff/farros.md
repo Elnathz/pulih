@@ -3,7 +3,14 @@
 Pemilik: Farros (Project Lead dan Backend Engineer). Branch kerja: `dev-eln`.
 Hanya Farros dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: 10 Des 2026 (Sore - F06 Expiry/Concurrency Fix & Release Verification).
+Terakhir diperbarui: 17 Des 2026 (Issue #139).
+
+## Pembaruan 17 Des 2026: Polish publik, workspace, dan data demo (#139)
+
+- P0 mencakup tata baca detail artikel, kalkulator publik mandiri, pembuka napas dan panduan Jeda, serta ringkasan Privasi dan Ketentuan. Aset Lottie dari PR #141 diputar sekali saat penyimpanan sesi Jeda berhasil. Rough Notation menandai judul dokumen lengkap dengan versi statis untuk reduced motion.
+- P1 menyeragamkan header Mitra, Profesional, Moderator, dan Admin. Keterangan sandbox ditempatkan di bawah workspace Profesional seperti pada Konsultasi.
+- Seeder `db:seed:dev-demo` membatasi target ke Supabase development dan menambah data sintetis untuk skenario demo. Seeder awal sudah berjalan di staging. Perluasan diuji terisolasi dengan 21 migrasi dan simulasi Auth. Fitur tulis Ruang Cerita mengikuti keputusan moderasi yang berlaku di staging.
+- Handoff ke Iqbal dan Satria: saat mengintegrasikan PR #141, pertahankan rute `/kalkulator`, daftar Artikel tanpa panel tambahan, dan latihan napas interaktif di `/jeda`. Periksa hasil gabungan sebelum UI freeze.
 
 ## Pembaruan 10 Des 2026 (Sore): F06 Expiry & State Machine Concurrency + Verifikasi Rilis (#107, #96, #117, #121)
 

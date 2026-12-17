@@ -1,0 +1,221 @@
+DO $demo$
+<<uat>>
+DECLARE
+  profiles jsonb := current_setting('pulih.demo_profiles')::jsonb;
+  budi_id uuid := (profiles->>'budi')::uuid;
+  sari_id uuid := (profiles->>'sari')::uuid;
+  partner_owner_id uuid := (profiles->>'mitra')::uuid;
+  professional_owner_id uuid := (profiles->>'professional')::uuid;
+  admin_id uuid := (profiles->>'admin1')::uuid;
+  partner_id uuid;
+  professional_id uuid;
+  finance_professional_id uuid;
+  today date := (now() AT TIME ZONE 'Asia/Jakarta')::date;
+BEGIN
+  INSERT INTO pulih_private.partners
+    (id, owner_id, display_name, description, status, demo_only, verified_by, verified_at)
+  VALUES
+    ('f1390001-0000-4000-8000-000000000001', partner_owner_id, 'Studio Aksara (Sandbox)',
+     'Mitra sintetis untuk mencoba alur Karya dalam sesi UAT Pulih.', 'VERIFIED', true, admin_id, now())
+  ON CONFLICT (owner_id) DO NOTHING;
+
+  SELECT p.id INTO partner_id
+    FROM pulih_private.partners p WHERE p.owner_id = partner_owner_id AND p.demo_only;
+  IF partner_id IS NULL THEN
+    RAISE EXCEPTION 'The UAT partner profile must be a sandbox profile.';
+  END IF;
+
+  INSERT INTO pulih_private.jobs
+    (id, partner_id, title, description, instructions, deliverable_type, acceptance_criteria,
+     estimated_minutes, reward_idr, quota, deadline_at, payment_commitment, funding_status,
+     status, demo_only, reviewed_by, reviewed_at)
+  VALUES
+    ('f1390001-0000-4000-8000-000000000002', partner_id, 'Periksa Ejaan Artikel Edukasi',
+     'Tugas sandbox untuk memeriksa teks edukasi singkat.', 'Tulis tiga contoh perbaikan ejaan.',
+     'TEXT', 'Sertakan kalimat awal dan perbaikannya.', 30, 35000, 3, now() + interval '21 days',
+     'Simulasi tarif untuk UAT. Tidak ada pembayaran nyata.', 'SANDBOX_FUNDED', 'OPEN',
+     true, admin_id, now()),
+    ('f1390001-0000-4000-8000-000000000003', partner_id, 'Susun Teks Alternatif Ilustrasi',
+     'Tugas sandbox untuk menulis teks alternatif yang mudah dipahami.',
+     'Buat tiga contoh teks pendek untuk ilustrasi tentang kegiatan sehari-hari.',
+     'TEXT', 'Teks menjelaskan isi utama setiap ilustrasi dengan ringkas.', 45, 50000, 2,
+     now() + interval '21 days', 'Simulasi tarif untuk UAT. Tidak ada pembayaran nyata.',
+     'SANDBOX_FUNDED', 'REVIEW', true, NULL, NULL),
+    ('f1390001-0000-4000-8000-000000000004', partner_id, 'Buat Daftar Bacaan Perpustakaan',
+     'Tugas sandbox untuk mengurutkan daftar bacaan menurut topik.', 'Kelompokkan enam judul dalam satu dokumen.',
+     'FILE', 'Kirim satu PDF berisi daftar yang sudah dikelompokkan.', 35, 40000, 4, now() + interval '21 days',
+     'Simulasi tarif untuk UAT. Tidak ada pembayaran nyata.', 'SANDBOX_FUNDED', 'OPEN',
+     true, admin_id, now()),
+    ('f1390001-0000-4000-8000-000000000005', partner_id, 'Ringkas Panduan Hemat Energi',
+     'Tugas sandbox untuk merangkum kebiasaan hemat energi.', 'Susun satu halaman ringkasan dan tuliskan dua poin utama.',
+     'TEXT_AND_FILE', 'Sertakan ringkasan tertulis dan satu berkas PDF.', 45, 50000, 4, now() + interval '21 days',
+     'Simulasi tarif untuk UAT. Tidak ada pembayaran nyata.', 'SANDBOX_FUNDED', 'OPEN',
+     true, admin_id, now()),
+    ('f1390001-0000-4000-8000-000000000006', partner_id, 'Rapikan Daftar Kegiatan Warga',
+     'Tugas sandbox untuk menyusun jadwal kegiatan komunitas dari contoh teks.',
+     'Susun tiga agenda dari yang terdekat dan ringkas keterangannya.',
+     'TEXT', 'Setiap agenda memuat tanggal dan satu kalimat keterangan.', 30, 35000, 4,
+     now() + interval '21 days', 'Simulasi tarif untuk UAT. Tidak ada pembayaran nyata.',
+     'SANDBOX_FUNDED', 'OPEN', true, admin_id, now())
+  ON CONFLICT (id) DO NOTHING;
+
+  WITH candidate AS (
+    SELECT j.* FROM pulih_private.jobs j
+     WHERE j.id = 'f1390001-0000-4000-8000-000000000004'
+       AND j.partner_id = uat.partner_id
+       AND j.demo_only AND j.funding_status = 'SANDBOX_FUNDED'
+       AND j.status = 'OPEN' AND j.deadline_at > now() AND j.claimed_count < j.quota
+     FOR UPDATE
+  ), assigned AS (
+    INSERT INTO pulih_private.job_assignments
+      (id, job_id, worker_id, title_snapshot, instructions_snapshot, deliverable_type_snapshot,
+       criteria_snapshot, reward_snapshot, deadline_snapshot, revision_limit_snapshot,
+       payment_commitment_snapshot, demo_only_snapshot, funding_status_snapshot, updated_at)
+    SELECT 'f1390001-0000-4000-8000-000000000007', id, budi_id, title, instructions,
+           deliverable_type, acceptance_criteria, reward_idr, deadline_at, revision_limit,
+           payment_commitment, true, funding_status, now()
+      FROM candidate
+    ON CONFLICT DO NOTHING
+    RETURNING job_id
+  )
+  UPDATE pulih_private.jobs j
+     SET claimed_count = j.claimed_count + 1, updated_at = now()
+    FROM assigned WHERE j.id = assigned.job_id;
+
+  INSERT INTO pulih_private.professionals
+    (id, user_id, display_name, category, specialties, service_scope, bio, demo_only,
+     verification_status, verified_at)
+  VALUES
+    ('f1390002-0000-4000-8000-000000000001', professional_owner_id,
+     'Konselor UAT Pulih (Sandbox)', 'COUNSELOR', '["Kebiasaan digital"]',
+     'Simulasi sesi perkenalan untuk menguji pemesanan.', 'Profil fiktif untuk demo Pulih.',
+     true, 'VERIFIED', now())
+  ON CONFLICT (user_id) DO NOTHING;
+
+  SELECT p.id INTO professional_id
+    FROM pulih_private.professionals p WHERE p.user_id = professional_owner_id AND p.demo_only;
+  IF professional_id IS NULL THEN
+    RAISE EXCEPTION 'The UAT professional profile must be a sandbox profile.';
+  END IF;
+
+  SELECT p.id INTO finance_professional_id
+    FROM pulih_private.professionals p
+   WHERE p.id = 'f0600001-0000-4000-8000-000000000002'
+     AND p.demo_only AND p.active AND p.verification_status = 'VERIFIED';
+
+  INSERT INTO pulih_private.availability_slots
+    (id, professional_id, starts_at, ends_at, kind, status, demo_only)
+  SELECT fixture.id::uuid, fixture.owner_id, fixture.starts_at,
+         fixture.starts_at + interval '30 minutes', 'FREE_INTRO', 'OPEN', true
+    FROM (VALUES
+      ('f1390002-0000-4000-8000-000000000002', professional_id,
+        (today + 2 + time '10:00') AT TIME ZONE 'Asia/Jakarta'),
+      ('f1390002-0000-4000-8000-000000000003', professional_id,
+        (today + 4 + time '14:00') AT TIME ZONE 'Asia/Jakarta'),
+      ('f1390002-0000-4000-8000-000000000004', professional_id,
+        (today + 7 + time '10:30') AT TIME ZONE 'Asia/Jakarta'),
+      ('f1390002-0000-4000-8000-000000000005', finance_professional_id,
+        (today + 3 + time '10:00') AT TIME ZONE 'Asia/Jakarta'),
+      ('f1390002-0000-4000-8000-000000000006', finance_professional_id,
+        (today + 5 + time '13:00') AT TIME ZONE 'Asia/Jakarta'),
+      ('f1390002-0000-4000-8000-000000000007', finance_professional_id,
+        (today + 8 + time '14:00') AT TIME ZONE 'Asia/Jakarta')
+    ) AS fixture(id, owner_id, starts_at)
+   WHERE fixture.owner_id IS NOT NULL
+     AND NOT EXISTS (
+       SELECT 1 FROM pulih_private.availability_slots s
+        WHERE s.professional_id = fixture.owner_id AND s.status IN ('OPEN', 'HELD', 'BOOKED')
+          AND s.starts_at < fixture.starts_at + interval '30 minutes'
+          AND s.ends_at > fixture.starts_at
+     )
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO pulih_private.availability_slots
+    (id, professional_id, starts_at, ends_at, kind, status, demo_only)
+  SELECT 'f1390002-0000-4000-8000-000000000008', professional_id, now() - interval '3 days 30 minutes',
+         now() - interval '3 days', 'FREE_INTRO', 'BOOKED', true
+   WHERE NOT EXISTS (
+     SELECT 1 FROM pulih_private.availability_slots s
+      WHERE s.professional_id = uat.professional_id AND s.status IN ('OPEN', 'HELD', 'BOOKED')
+        AND s.starts_at < now() - interval '3 days'
+        AND s.ends_at > now() - interval '3 days 30 minutes'
+   )
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO pulih_private.appointments
+    (id, slot_id, professional_id, user_id, status, demo_only, requested_at, confirmed_at, completed_at)
+  SELECT 'f1390002-0000-4000-8000-000000000009', s.id, s.professional_id, budi_id, 'COMPLETED',
+         true, s.starts_at - interval '1 day', s.starts_at - interval '1 hour', s.ends_at
+    FROM pulih_private.availability_slots s
+   WHERE s.id = 'f1390002-0000-4000-8000-000000000008' AND s.demo_only AND s.status = 'BOOKED'
+  ON CONFLICT DO NOTHING;
+
+  INSERT INTO pulih_private.daily_checkins
+    (id, user_id, local_date, timezone_at_entry, gambling_status, urge_level, triggers)
+  SELECT ('f1390003-0000-4000-8000-00000000000' || age)::uuid, budi_id, today - age,
+         'Asia/Jakarta',
+         (CASE WHEN age = 6 THEN 'YES' ELSE 'NO' END)::pulih_private."GamblingStatus",
+         (3 + age % 4)::smallint,
+         ARRAY[CASE WHEN age % 3 = 0 THEN 'BOREDOM' ELSE 'STRESS' END]::pulih_private."CheckinTrigger"[]
+    FROM generate_series(1, 7) AS days(age)
+  ON CONFLICT DO NOTHING;
+
+  INSERT INTO pulih_private.transactions
+    (id, user_id, category_id, direction, amount_idr, occurred_on, updated_at)
+  SELECT fixture.id::uuid, budi_id, category.id, category.direction, fixture.amount,
+         today - fixture.age, now()
+    FROM (VALUES
+      ('f1390004-0000-4000-8000-000000000001', 'SALARY', 2400000, 5),
+      ('f1390004-0000-4000-8000-000000000002', 'ESSENTIALS', 175000, 3),
+      ('f1390004-0000-4000-8000-000000000003', 'BILLS', 225000, 2),
+      ('f1390004-0000-4000-8000-000000000005', 'FREELANCE', 250000, 4),
+      ('f1390004-0000-4000-8000-000000000006', 'ESSENTIALS', 75000, 2),
+      ('f1390004-0000-4000-8000-000000000007', 'OTHER_EXPENSE', 45000, 1)
+    ) AS fixture(id, code, amount, age)
+    JOIN pulih_private.transaction_categories category ON category.code = fixture.code
+      AND category.user_id IS NULL AND category.active
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO pulih_private.financial_goals (id, user_id, name, target_idr, updated_at)
+  VALUES ('f1390004-0000-4000-8000-000000000004', budi_id, 'Dana darurat (Demo)', 1500000, now())
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO pulih_private.posts (id, author_id, category, body, status, created_at, updated_at)
+  SELECT fixture.id::uuid, fixture.author_id, fixture.category::pulih_private."PostCategory",
+         fixture.body, 'APPROVED', now() - fixture.age * interval '1 day', now()
+    FROM (VALUES
+      ('f1390005-0000-4000-8000-000000000001', budi_id, 'JOURNEY', '[Demo] Aku mulai menulis satu kalimat tiap malam tentang hal yang membuat hari terasa lebih ringan.', 1),
+      ('f1390005-0000-4000-8000-000000000002', sari_id, 'SUPPORT', '[Demo] Saat akhir pekan terasa sepi, aku mengajak teman jalan pagi. Ada ide kegiatan sederhana lain?', 2),
+      ('f1390005-0000-4000-8000-000000000003', budi_id, 'MILESTONE', '[Demo] Minggu ini aku berhasil mencatat pengeluaran selama tiga hari. Kelihatannya kecil, tapi membantuku memahami kebiasaan sendiri.', 3),
+      ('f1390005-0000-4000-8000-000000000004', sari_id, 'PRODUCTIVITY', '[Demo] Aku menyisihkan 15 menit untuk merapikan meja. Setelah mulai, ternyata lebih mudah untuk lanjut.', 4),
+      ('f1390005-0000-4000-8000-000000000005', budi_id, 'SUPPORT', '[Demo] Aku sedang mencoba menyiapkan satu kegiatan pengganti sebelum membuka ponsel pada malam hari.', 5),
+      ('f1390005-0000-4000-8000-000000000006', sari_id, 'JOURNEY', '[Demo] Hari ini cukup berat. Aku ambil jeda, makan malam, lalu menghubungi orang yang bisa mendengarkan.', 6)
+    ) AS fixture(id, author_id, category, body, age)
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO pulih_private.comments (id, post_id, author_id, body, status, updated_at)
+  VALUES
+    ('f1390005-0000-4000-8000-000000000007', 'f1390005-0000-4000-8000-000000000001', sari_id,
+     '[Demo] Menulis satu kalimat juga terasa lebih mudah buatku. Terima kasih sudah bercerita.', 'APPROVED', now()),
+    ('f1390005-0000-4000-8000-000000000008', 'f1390005-0000-4000-8000-000000000002', budi_id,
+     '[Demo] Aku biasanya menyiapkan sarapan sederhana atau merawat tanaman sebentar.', 'APPROVED', now())
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO pulih_private.reactions (user_id, post_id)
+  VALUES (sari_id, 'f1390005-0000-4000-8000-000000000001'),
+         (budi_id, 'f1390005-0000-4000-8000-000000000002')
+  ON CONFLICT DO NOTHING;
+
+  INSERT INTO pulih_private.posts (id, author_id, circle_id, category, body, status, updated_at)
+  SELECT ('f1390006-0000-4000-8000-' || right(c.id::text, 11) || fixture.entry)::uuid,
+         fixture.author_id, c.id, fixture.category::pulih_private."PostCategory",
+         fixture.body, 'APPROVED', now()
+    FROM pulih_private.circles c
+    CROSS JOIN (VALUES
+      ('1', budi_id, 'JOURNEY', '[Demo] Pekan ini aku memilih satu rutinitas yang sanggup kulakukan setiap hari. Aku mulai dari aktivitas yang paling mudah.'),
+      ('2', sari_id, 'SUPPORT', '[Demo] Kalau rutinitas itu terlewat, besok masih bisa mulai lagi. Aku sedang belajar memberi ruang buat hari yang berat.')
+    ) AS fixture(entry, author_id, category, body)
+   WHERE c.active AND c.id::text LIKE 'a7f07001-0000-4000-8000-00000000000%'
+  ON CONFLICT (id) DO NOTHING;
+END uat
+$demo$;

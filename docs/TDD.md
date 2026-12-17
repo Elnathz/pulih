@@ -336,6 +336,8 @@ Ketentuan feed:
 | job_disputes | assignment_id FK, opened_by FK, previous_status JobAssignmentStatus, reason text, status OPEN/RESOLVED, resolution text?, resolved_by FK?, resolved_at?, created_at, updated_at | Partial UQ `assignment_id WHERE status = 'OPEN'`, CHECK konsistensi resolusi `OPEN`/`RESOLVED`, indeks antrean FIFO `(status, created_at, id)`, tanpa `DELETE` runtime |
 | job_status_events | assignment_id FK, actor_id FK?, from_status, to_status, reason_code, created_at | Append-only, indeks assignment_id dan created_at |
 
+Media Karya (D-040): kolom logo_object_key pada partners dan cover_object_key pada jobs bersifat opsional. Pendaftaran menerima logoObjectKey. Buat dan ubah draf menerima coverObjectKey. Respons daftar hanya menandai keberadaan gambar. Kunci objek disimpan di database, dan URL baca diterbitkan per permintaan setelah cek akses. Penyimpanan memakai bucket privat yang sama. Berkas yang diunggah tetapi gagal ditautkan mengikuti pekerjaan pembersihan objek yatim Storage pada D-029.
+
 Aturan kuota dan pendanaan:
 
 - Hitungan klaim adalah jumlah kursi yang pernah dialokasikan. Assignment yang batal atau kedaluwarsa tidak otomatis mengembalikan kuota di MVP. Membuka kembali slot butuh pekerjaan baru yang disetujui moderator, atau kebijakan masa depan yang eksplisit dan diaudit. Ini mencegah klaim ganda.
@@ -636,6 +638,10 @@ Path relatif terhadap `/api/v1`.
 | PUT /karya/my-skills/:skillCode | User aktif | Body `{ level }` (`1..2` untuk `SELF_DECLARED`, `422` bila `level` di luar `1..2`, `404` bila skill tidak ditemukan/tidak aktif; tolak menimpa `VERIFIED_WORK`/`ADMIN_VERIFIED` `409`) |
 | DELETE /karya/my-skills/:skillCode | User aktif | Hapus keterampilan `SELF_DECLARED` milik sendiri (`409` bila `VERIFIED_WORK` atau `ADMIN_VERIFIED`, `404` bila belum dimiliki) |
 | GET /karya/jobs | User | Query `q?`, `skillCode?`, `demoOnly?`, `cursor?`, `limit` (1–50). Hanya job `OPEN`, mitra `VERIFIED`, `fundingStatus` `CONFIRMED`/`SANDBOX_FUNDED`, `deadlineAt > now`, beserta `remainingSlots`, `fundingLabel`, `nonEscrowNotice`, dan ringkasan non-blocking `skillMatch` (`D-036`, `no-store`) |
+| POST /partner/images | User atau mitra | Multipart kind PARTNER_LOGO atau JOB_COVER dan file JPEG/PNG, maksimum 2 MiB. API membatasi ukuran dan memeriksa signature sebelum menyimpan ke bucket privat. Sampul hanya untuk mitra terverifikasi. Kunci objek acak terikat ke pemilik dan tujuan. |
+| GET /partner/profile/logo | Pemilik akun mitra | Signed URL maksimum 5 menit. Profil tanpa logo mengembalikan 404. |
+| PATCH /partner/profile/logo | Pemilik akun mitra | Body logoObjectKey. Backend memeriksa pemilik, tujuan, ukuran, MIME, dan signature. Perubahan diaudit. |
+| GET /karya/jobs/:id/cover | Mitra pemilik, Admin, atau pengguna untuk pekerjaan tayang | Signed URL maksimum 5 menit, 404 bila tak punya akses atau sampul kosong. |
 | GET /karya/jobs/:id | User | Ketentuan, persyaratan, label pendanaan, `demoOnly`, `rewardIdr` string integer, dan ringkasan non-blocking `skillMatch` (`D-036`); selain job tayang -> `404` |
 | GET dan POST /partner/profile | User / Partner | Lihat profil mitra sendiri atau ajukan profil mitra baru (`Idempotency-Key`, status awal `PENDING`, tidak bisa self-verify) |
 | GET /partner/jobs dan GET /partner/jobs/:id | Partner pemilik | Daftar dan detail semua job milik mitra sendiri (termasuk `reviewReasonCode`/`reviewNote`) |
@@ -644,7 +650,7 @@ Path relatif terhadap `/api/v1`.
 | POST /partner/jobs/:id/submit-review | Partner pemilik | Header `Idempotency-Key` UUID; validasi tenggat & mitra `VERIFIED`, transisi `DRAFT -> REVIEW` |
 | POST /partner/jobs/:id/close | Partner pemilik | Header `Idempotency-Key` UUID; tutup `OPEN -> CLOSED` atau batalkan `DRAFT`/`REVIEW -> CANCELLED` dengan `reasonCode` |
 | GET /admin/partners dan POST /admin/partners/:id/decision | Admin | Daftar mitra & keputusan `APPROVE` (`VERIFIED` + beri role `PARTNER` di `user_roles` secara atomik) atau `SUSPEND` (tutup seluruh job `OPEN` miliknya ke `CLOSED`). Tolak self-verification (`403`) |
-| GET /admin/jobs dan POST /admin/jobs/:id/decision | Admin | Daftar antrean job (default `REVIEW`) & keputusan `APPROVE` (wajib mitra `VERIFIED`, `deadlineAt > now`, dan kecocokan `SANDBOX_FUNDED`/`CONFIRMED`, tolak self-approval `403`), `REQUEST_CHANGES` (`REVIEW -> DRAFT`), atau `CANCEL` |
+| GET /admin/jobs dan POST /admin/jobs/:id/decision | Admin | Daftar antrean job (default `REVIEW`) & keputusan `APPROVE` (wajib mitra `VERIFIED`, `deadlineAt > now`, dan kecocokan `SANDBOX_FUNDED`/`CONFIRMED`, dan `revision` yang sesuai jika ada sampul. Perubahan revisi menghasilkan `409`. Tolak self-approval `403`), `REQUEST_CHANGES` (`REVIEW -> DRAFT`), atau `CANCEL` |
 | POST /karya/jobs/:id/claim | User aktif | Header `Idempotency-Key` UUID; atomic conditional update kuota (`409 SLOT_UNAVAILABLE` bila penuh/tutup/kedaluwarsa, `404` bila `DRAFT`/`REVIEW`/`UNFUNDED`/mitra belum `VERIFIED`, `403` bila self-claim), menghasilkan assignment dengan snapshot immutable dan event `JOB_CLAIMED` |
 | GET /karya/assignments | User atau partner | Query `roleView?` (`WORKER`/`PARTNER`), `jobId?`, `status?`, `cursor?`, `limit` (1–50). Daftar assignment sesuai cakupan sendiri tanpa data kesehatan/keuangan pekerja |
 | GET /karya/assignments/:id | Peserta | Detail workspace snapshot immutable + riwayat `events`, `submissions` (termasuk `files` dan `review`), ringkasan `payment`, dan `disputes`; peserta asing -> `404` |

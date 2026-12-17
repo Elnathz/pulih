@@ -34,8 +34,20 @@ const ARTICLE_COVERS: Record<string, string> = {
     "/illustrations/edukasi-kanal-bantuan-profesional.webp",
 };
 
-// Decorative cover beside the card heading; uses empty alt for screen readers.
-function ArticleCover({
+export function getArticleCoverSrc(slug: string): string | undefined {
+  return Object.hasOwn(ARTICLE_COVERS, slug) ? ARTICLE_COVERS[slug] : undefined;
+}
+
+/**
+ * Token-based cover standing in for the Figma article photos, which have no
+ * confirmed license (AGENTS 8.3). Concentric rings read as "napas" so the
+ * stand-in still belongs to the brand; no copy is baked in. Articles without a
+ * generated cover keep this version. Recorded in docs/design/ASSETS.md.
+ *
+ * The generated covers are decorative next to the card title, so they carry an
+ * empty alt instead of repeating the heading for screen readers.
+ */
+export function ArticleCover({
   slug,
   sizes,
   className,
@@ -44,7 +56,7 @@ function ArticleCover({
   sizes: string;
   className?: string;
 }) {
-  const src = ARTICLE_COVERS[slug];
+  const src = getArticleCoverSrc(slug);
 
   return (
     <div

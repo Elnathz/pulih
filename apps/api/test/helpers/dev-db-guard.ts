@@ -30,6 +30,10 @@ export function assertDevelopmentDatabaseUrl(
     throw new Error(`${envName} must use postgres:// or postgresql:// protocol`);
   }
 
+  if (['host', 'hostaddr', 'user', 'port'].some((key) => parsed.searchParams.has(key))) {
+    throw new Error(`${envName} must not override its connection target through query parameters`);
+  }
+
   const hostname = parsed.hostname.toLowerCase();
   const username = decodeURIComponent(parsed.username ?? '');
 

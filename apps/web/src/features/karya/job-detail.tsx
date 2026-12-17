@@ -5,12 +5,14 @@ import Link from "next/link";
 import { AlertTriangle, ArrowLeft, CheckCircle2, Clock, Users } from "lucide-react";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
+import { JobCover } from "./job-cover";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/features/auth/use-session";
 import {
   claimBlockedReason,
   deliverableLabel,
+  partnerOrganizationName,
   formatDeadline,
   formatDuration,
   formatIdr,
@@ -105,8 +107,7 @@ export function JobDetail({ jobId }: JobDetailProps) {
       <header className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="outline">{deliverableLabel(job.deliverableType)}</Badge>
-          <Badge variant="secondary">{job.fundingLabel}</Badge>
-          {job.demoOnly ? <Badge variant="outline">Sandbox demo</Badge> : null}
+          <Badge variant="secondary">{job.demoOnly ? "Nominal tidak dibayarkan" : job.fundingLabel}</Badge>
         </div>
         <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
           {job.title}
@@ -114,10 +115,14 @@ export function JobDetail({ jobId }: JobDetailProps) {
         <p className="text-sm text-muted-foreground">
           Mitra{" "}
           <span className="font-medium text-foreground">
-            {job.partner.displayName}
+            {partnerOrganizationName(job.partner)}
           </span>
         </p>
       </header>
+
+      <div className="relative aspect-[3/1] min-h-28 max-h-56 overflow-hidden rounded-xl border border-border bg-secondary">
+        <JobCover job={job} userId={userId} sizes="(min-width: 768px) 720px, 100vw" />
+      </div>
 
       <dl className="grid grid-cols-2 gap-4 rounded-lg border border-border bg-card p-4 sm:grid-cols-4">
         <div className="flex flex-col gap-1">
@@ -208,7 +213,7 @@ export function JobDetail({ jobId }: JobDetailProps) {
           className="mt-0.5 h-5 w-5 shrink-0 text-foreground"
           aria-hidden="true"
         />
-        <p className="text-sm text-muted-foreground">{job.nonEscrowNotice}</p>
+        <p className="text-sm text-muted-foreground">{job.demoOnly ? "Nominal ini tidak dibayarkan. Tidak ada dana yang dititipkan di Pulih." : job.nonEscrowNotice}</p>
       </div>
 
       <section className="flex flex-col gap-2" aria-labelledby="karya-komitmen">

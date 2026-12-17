@@ -2,219 +2,181 @@
 
 import * as React from "react";
 import dynamic from "next/dynamic";
-import { Pause, Play } from "lucide-react";
+import { ArrowRight, Pause, Play, RotateCcw } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import type { BreathPhase, BreathTick } from "./jeda-breathing-orb-3d";
+import { BREATHING_DURATION_SECONDS, getBreathingFrame } from "./jeda-breathing-rhythm";
+import "./jeda-breathing-stage.css";
 
-const JedaBreathingOrb3D = dynamic(() => import("./jeda-breathing-orb-3d"), {
-  ssr: false,
-});
+const BreathingOrb = dynamic(
+  () => import("./jeda-breathing-orb-3d").catch(() => ({ default: () => null })),
+  { ssr: false },
+);
 
-const BREATH_STEPS: ReadonlyArray<{
-  phase: BreathPhase;
-  label: string;
-  durationSec: number;
-  cue: string;
-}> = [
-  {
-    phase: 0,
-    label: "Tarik pelan",
-    durationSec: 4,
-    cue: "Tarik napas perlahan melalui hidung.",
-  },
-  {
-    phase: 1,
-    label: "Tahan sebentar",
-    durationSec: 2,
-    cue: "Tahan sejenak tanpa memaksa.",
-  },
-  {
-    phase: 2,
-    label: "Hembuskan",
-    durationSec: 4,
-    cue: "Hembuskan perlahan, lepaskan ketegangan.",
-  },
-];
+const motionPreference = "(prefers-reduced-motion: reduce)";
 
-function subscribeReducedMotion(onChange: () => void): () => void {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
-    return () => {};
+function subscribeToMotionPreference(onChange: () => void) {
+  const preference = window.matchMedia?.(motionPreference);
+  preference?.addEventListener("change", onChange);
+  return () => preference?.removeEventListener("change", onChange);
+}
+
+function canRenderOrb() {
+  return Boolean(window.WebGL2RenderingContext && !window.matchMedia?.(motionPreference).matches);
+}
+
+interface JedaBreathingStageProps {
+  headingRef: React.Ref<HTMLHeadingElement>;
+  onContinue: () => void;
+}
+
+export function JedaBreathingStage({ headingRef, onContinue }: JedaBreathingStageProps) {
+  const [playback, setPlayback] = React.useState<"idle" | "playing" | "paused" | "complete">("idle");
+  const [elapsedSeconds, setElapsedSeconds] = React.useState(0);
+  const [orbReady, setOrbReady] = React.useState(false);
+  const [orbUnavailable, setOrbUnavailable] = React.useState(false);
+  const canRender3D = React.useSyncExternalStore(subscribeToMotionPreference, canRenderOrb, () => false);
+  const clock = React.useRef<{ elapsedMs: number; startedAt: number | null }>({
+    elapsedMs: 0,
+    startedAt: null,
+  });
+  const getElapsedMs = React.useCallback(() => {
+    const { elapsedMs, startedAt } = clock.current;
+    const currentMs = startedAt === null ? elapsedMs : elapsedMs + (performance.now() - startedAt);
+    return Math.min(BREATHING_DURATION_SECONDS * 1_000, currentMs);
+  }, []);
+
+  const syncTime = React.useCallback((elapsedMs: number) => {
+    const seconds = Math.floor(elapsedMs / 1_000);
+    setElapsedSeconds(seconds);
+    if (seconds === BREATHING_DURATION_SECONDS) {
+      clock.current = { elapsedMs, startedAt: null };
+      setPlayback("complete");
+    }
+  }, []);
+
+  React.useEffect(() => {
+    if (playback !== "playing") return;
+    const interval = window.setInterval(() => syncTime(getElapsedMs()), 125);
+    return () => window.clearInterval(interval);
+  }, [getElapsedMs, playback, syncTime]);
+
+  function togglePlayback() {
+    if (playback === "playing") {
+      clock.current = { elapsedMs: getElapsedMs(), startedAt: null };
+      setPlayback("paused");
+      syncTime(clock.current.elapsedMs);
+    } else {
+      if (playback === "complete") {
+        clock.current.elapsedMs = 0;
+        setElapsedSeconds(0);
+      }
+      clock.current.startedAt = performance.now();
+      setPlayback("playing");
+    }
   }
-  const mql = window.matchMedia("(prefers-reduced-motion: reduce)");
-  mql.addEventListener("change", onChange);
-  return () => mql.removeEventListener("change", onChange);
-}
 
-function getCanRender3DClient(): boolean {
-  if (typeof window === "undefined") return false;
-  if (
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  ) {
-    return false;
-  }
-  return typeof window.WebGLRenderingContext !== "undefined";
-}
-
-function getCanRender3DServer(): boolean {
-  return false;
-}
-
-const INITIAL_TICK: BreathTick = {
-  phase: 0,
-  session: 1,
-  second: 1,
-  durationSec: 4,
-};
-
-/**
- * Interactive Jeda breathing stage for `/fitur` featuring a silky-smooth
- * Three.js breathing orb synced with live session cycling (`Sesi 1..3 dari 3`)
- * and a gentle second cue per breath phase.
- */
-export function JedaBreathingStage() {
-  const canRender3D = React.useSyncExternalStore(
-    subscribeReducedMotion,
-    getCanRender3DClient,
-    getCanRender3DServer,
-  );
-  const [tick, setTick] = React.useState<BreathTick>(INITIAL_TICK);
-  const [ready3d, setReady3d] = React.useState(false);
-  const [failed3d, setFailed3d] = React.useState(false);
-  const [paused, setPaused] = React.useState(false);
-
-  const handleTick = React.useCallback((next: BreathTick) => {
-    setTick(next);
-  }, []);
-
-  const handleReady = React.useCallback(() => {
-    setReady3d(true);
-  }, []);
-
-  const handleUnavailable = React.useCallback(() => {
-    setFailed3d(true);
-    setReady3d(false);
-  }, []);
-
-  const showLive3d = canRender3D && !failed3d;
-  const active3d = showLive3d && ready3d;
-  const activeStep = BREATH_STEPS[tick.phase];
-  const progressRatio = active3d
-    ? Math.max(0.1, Math.min(1, tick.second / tick.durationSec))
-    : 0.35;
+  const { phase } = getBreathingFrame(elapsedSeconds * 1_000);
+  const tone = playback === "playing" ? phase : playback;
+  const secondsLeft = BREATHING_DURATION_SECONDS - elapsedSeconds;
+  const timer = `${String(Math.floor(secondsLeft / 60)).padStart(2, "0")}:${String(secondsLeft % 60).padStart(2, "0")}`;
+  const showOrb = canRender3D && (playback === "playing" || playback === "paused") && !orbUnavailable;
+  const onOrbReady = React.useCallback(() => setOrbReady(true), []);
+  const onOrbUnavailable = React.useCallback(() => setOrbUnavailable(true), []);
+  const controlLabel = {
+    idle: "Mulai latihan",
+    playing: "Jeda latihan",
+    paused: "Lanjutkan latihan",
+    complete: "Ulangi latihan",
+  }[playback];
+  const instruction = {
+    idle: "Bernapas pelan",
+    playing: phase === "inhale" ? "Tarik napas" : "Hembuskan napas",
+    paused: "Latihan dijeda",
+    complete: "Latihan selesai",
+  }[playback];
+  const ControlIcon = { idle: Play, playing: Pause, paused: Play, complete: RotateCcw }[playback];
 
   return (
-    <div className="flex flex-col gap-5 rounded-xl border border-primary-foreground/20 bg-primary-foreground/5 p-5 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-primary-foreground/80">
-        <span>Panduan ritme napas</span>
-        <div className="flex items-center gap-2">
-          <span className="tabular-nums-idr inline-flex items-center gap-2 rounded-full bg-primary-foreground/12 px-2.5 py-1 font-medium text-primary-foreground">
-            <span>Sesi {active3d ? tick.session : 1} dari 3</span>
-            {active3d ? (
-              <span className="text-primary-foreground/75">
-                {tick.second}/{tick.durationSec} dtk
-              </span>
-            ) : null}
+    <section aria-labelledby="napas-jeda" className="grid gap-4">
+      <div className="space-y-2">
+        <h2
+          ref={headingRef}
+          id="napas-jeda"
+          tabIndex={-1}
+          className="w-fit rounded-sm text-2xl font-semibold tracking-tight focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring sm:text-3xl"
+        >
+          Atur napas dulu
+        </h2>
+        <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
+          Ikuti ritme yang terasa nyaman. Kamu bisa langsung lanjut saat siap.
+        </p>
+      </div>
+
+      <div data-tone={tone} className="jeda-breathing-panel overflow-hidden rounded-2xl">
+        <div className="relative isolate grid min-h-60 place-items-center overflow-hidden sm:min-h-72">
+          <div
+            aria-hidden="true"
+            className={cn(
+              "pointer-events-none absolute inset-0 grid place-items-center motion-safe:transition-opacity",
+              (playback === "paused" || playback === "complete" || (showOrb && orbReady)) && "opacity-0",
+            )}
+          >
+            <div className="grid size-56 place-items-center rounded-full bg-current/8 sm:size-72">
+              <div className="grid size-40 place-items-center rounded-full bg-current/8 sm:size-52">
+                <div className="size-24 rounded-full bg-current/10 sm:size-32" />
+              </div>
+            </div>
+          </div>
+          {showOrb ? (
+            <div
+              aria-hidden="true"
+              data-visible={orbReady && playback === "playing"}
+              className="jeda-breathing-orb pointer-events-none absolute inset-0"
+            >
+              <BreathingOrb
+                playing={playback === "playing"}
+                getElapsedMs={getElapsedMs}
+                onReady={onOrbReady}
+                onUnavailable={onOrbUnavailable}
+              />
+            </div>
+          ) : null}
+          <p role="status" className="relative px-4 text-center text-3xl font-semibold tracking-tight sm:text-4xl">
+            {instruction}
+          </p>
+        </div>
+        <div className="flex flex-col items-center gap-3 px-4 pb-6 sm:gap-4 sm:pb-8">
+          <span
+            role="timer"
+            aria-label="Sisa waktu latihan"
+            aria-live="off"
+            className="text-2xl leading-none font-medium tracking-tight tabular-nums"
+          >
+            {timer}
           </span>
           <button
             type="button"
-            aria-pressed={paused}
-            aria-label={paused ? "Lanjutkan animasi napas" : "Jeda animasi napas"}
-            onClick={() => setPaused((prev) => !prev)}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-primary-foreground/25 bg-primary-foreground/10 px-3 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary-foreground/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-h-8"
+            className="group flex min-h-11 cursor-pointer flex-col items-center gap-2 rounded-lg px-3 py-1 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
+            onClick={togglePlayback}
           >
-            {paused ? (
-              <Play className="size-3" aria-hidden="true" />
-            ) : (
-              <Pause className="size-3" aria-hidden="true" />
-            )}
-            <span>{paused ? "Lanjutkan" : "Jeda"}</span>
+            <span className="grid size-14 place-items-center rounded-full bg-background text-foreground motion-safe:transition-transform motion-safe:group-active:scale-95">
+              <ControlIcon size={23} aria-hidden="true" />
+            </span>
+            {controlLabel}
           </button>
         </div>
       </div>
 
-      <div className="relative flex h-44 w-full items-center justify-center sm:h-52">
-        {!active3d ? (
-          <div className="relative flex items-center justify-center">
-            <span
-              aria-hidden="true"
-              className={cn(
-                "absolute size-24 rounded-full border border-primary-foreground/35",
-                !paused && "breath-ring",
-              )}
-            />
-            <span
-              aria-hidden="true"
-              className="flex size-14 items-center justify-center rounded-full bg-primary-foreground/12"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-                className="size-5 fill-primary-foreground/85"
-              >
-                <rect x="7" y="5" width="3.5" height="14" rx="1.5" />
-                <rect x="13.5" y="5" width="3.5" height="14" rx="1.5" />
-              </svg>
-            </span>
-          </div>
-        ) : null}
-
-        {showLive3d ? (
-          <div
-            className={cn(
-              "absolute inset-0 transition-opacity duration-500",
-              active3d ? "opacity-100" : "pointer-events-none opacity-0",
-            )}
-          >
-            <JedaBreathingOrb3D
-              paused={paused}
-              onTick={handleTick}
-              onReady={handleReady}
-              onUnavailable={handleUnavailable}
-            />
-          </div>
-        ) : null}
-      </div>
-
-      <div className="flex flex-col items-center gap-1.5 text-center">
-        <p className="text-base font-medium">
-          {active3d ? activeStep.cue : "Tarik napas, lalu hembuskan perlahan."}
-        </p>
-        <p className="max-w-xs text-sm text-primary-foreground/75">
-          Ikuti ritme yang nyaman. Tidak ada skor atau batas wajib.
-        </p>
-      </div>
-
-      <div className="flex flex-col gap-3 border-t border-primary-foreground/15 pt-4">
-        <div
-          aria-hidden="true"
-          className="h-1 w-full overflow-hidden rounded-full bg-primary-foreground/15"
-        >
-          <div
-            className="h-full w-full origin-left rounded-full bg-primary-foreground/85 transition-transform duration-700 ease-out"
-            style={{ transform: `scaleX(${progressRatio})` }}
-          />
-        </div>
-
-        <ol className="grid grid-cols-3 gap-2 text-center text-xs">
-          {BREATH_STEPS.map((step) => {
-            const isCurrent = active3d && step.phase === tick.phase;
-            return (
-              <li
-                key={step.label}
-                className={cn(
-                  "rounded-lg py-2 font-medium transition-[background-color,color] duration-300",
-                  isCurrent
-                    ? "bg-primary-foreground text-primary"
-                    : "bg-primary-foreground/10 text-primary-foreground/85",
-                )}
-              >
-                {step.label}
-              </li>
-            );
-          })}
-        </ol>
-      </div>
-    </div>
+      <Button
+        type="button"
+        variant="outline"
+        onClick={onContinue}
+        className="min-h-11 justify-self-end px-5 text-primary"
+      >
+        {playback === "idle" ? "Lewati ke pemicu" : "Lanjut ke pemicu"}
+        <ArrowRight aria-hidden="true" />
+      </Button>
+    </section>
   );
 }

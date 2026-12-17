@@ -37,6 +37,7 @@ import {
   OpenDisputeDto,
   ReviewSubmissionDto,
   SkillListEnvelopeDto,
+  SignedDownloadEnvelopeDto,
   SubmitPaymentProofDto,
   UpsertUserSkillDto,
   UserSkillEnvelopeDto,
@@ -122,6 +123,16 @@ export class KaryaController {
     @Req() request: KaryaRequest,
   ): Promise<KaryaJobListEnvelopeDto> {
     return this.karya.listOpenJobs(query, actorOf(request).profileId);
+  }
+
+  @Get('jobs/:id/cover')
+  @Roles('USER', 'PARTNER', 'ADMIN')
+  @ApiOkResponse({ type: SignedDownloadEnvelopeDto })
+  async getJobCover(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() request: KaryaRequest,
+  ): Promise<SignedDownloadEnvelopeDto> {
+    return { data: await this.karya.signJobCover(id, actorOf(request)) };
   }
 
   @Get('jobs/:id')

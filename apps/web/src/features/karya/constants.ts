@@ -325,3 +325,7 @@ export function canConfirmPayment(assignment: KaryaAssignment): boolean {
     assignment.payment?.status === "PROOF_SUBMITTED"
   );
 }
+
+export function partnerOrganizationName(partner: { displayName: string; demoOnly?: boolean }): string {
+  return partner.demoOnly === false ? partner.displayName : partner.displayName.replace(/\s+\(Sandbox\)$/i, "");
+}
