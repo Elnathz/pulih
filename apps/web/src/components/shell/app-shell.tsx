@@ -39,12 +39,7 @@ interface AppShellProps {
   children: React.ReactNode;
 }
 
-/**
- * The backend profile for the signed-in user, or null when signed out.
- * Pseudonym comes from `GET /me`, never from the JWT or a mock (AGENTS 0.5,
- * TDD 3.1). The `role` prop still picks the navigation set: role-gated routes
- * are enforced by the API, not by which menu renders.
- */
+// Reads backend pseudonym from GET /me; role prop selects UI navigation only.
 function useShellProfile() {
   const { userId, loading } = useSession();
   const query = useQuery({
@@ -64,10 +59,7 @@ function useShellProfile() {
   return { profile: query.data ?? null, signedIn: Boolean(userId), loading };
 }
 
-/**
- * Shared role-aware application shell for authenticated route groups.
- * Renders desktop sidebar and mobile 360px bottom nav + overflow drawer.
- */
+// Shared role-aware application shell (desktop sidebar + mobile 360px bottom nav).
 export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = React.useState(false);
@@ -136,8 +128,11 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
           <nav aria-label="Menu workspace" className="flex flex-col gap-0.5">
             {navItems.map((item, index) => {
               const prevSection = index > 0 ? navItems[index - 1]?.section : undefined;
+              const showGroupLabel = Boolean(
+                item.section && item.section !== prevSection,
+              );
               const showDivider = Boolean(
-                index > 0 && item.section && item.section !== prevSection,
+                index > 0 && !showGroupLabel && item.section !== prevSection,
               );
               const active =
                 pathname === item.href ||
@@ -146,7 +141,16 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
                   pathname.startsWith(`${item.href}/`));
               return (
                 <React.Fragment key={item.href}>
-                  {showDivider ? (
+                  {showGroupLabel ? (
+                    <p
+                      className={cn(
+                        "px-3 pb-1 text-[11px] font-semibold text-muted-foreground",
+                        index > 0 ? "mt-3 border-t border-border/60 pt-3" : "pt-1",
+                      )}
+                    >
+                      {item.section}
+                    </p>
+                  ) : showDivider ? (
                     <div
                       aria-hidden="true"
                       className="my-1 border-t border-border/60"
@@ -156,9 +160,9 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex h-10 items-center gap-3 rounded-lg px-3 text-sm transition-[background-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                      "flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm transition-[background-color,color,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                       active
-                        ? "bg-primary font-semibold text-primary-foreground"
+                        ? "bg-primary font-semibold text-primary-foreground shadow-[var(--control-shadow)]"
                         : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
                     )}
                   >
@@ -184,9 +188,9 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex h-10 items-center gap-3 rounded-lg px-3 text-sm transition-[background-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                      "flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm transition-[background-color,color,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                       active
-                        ? "bg-primary font-semibold text-primary-foreground"
+                        ? "bg-primary font-semibold text-primary-foreground shadow-[var(--control-shadow)]"
                         : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
                     )}
                   >
@@ -202,7 +206,7 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
         <div className="flex flex-col gap-2 border-t border-border pt-2.5">
           <Link
             href="/bantuan"
-            className="flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-[background-color,color] duration-150 hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium text-muted-foreground transition-[background-color,color] duration-150 hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <NavIcon iconKey="heart" />
             <span>Bantuan Resmi</span>
