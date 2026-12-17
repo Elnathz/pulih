@@ -64,6 +64,12 @@ yang terbit lewat `D-023` tidak menerima gambar bertema spesifik yang keliru;
 artikel di luar 7 slug terdaftar langsung memakai cover berbasis token di
 `apps/web/src/features/education/article-card.tsx` sebagai fallback netral.
 
+## Animasi
+
+| Berkas | Penggunaan | Sumber dan hak pakai |
+|---|---|---|
+| `apps/web/src/components/shared/lottie-assets/pulih-success-check.json` | Putar sekali saat penyimpanan sesi Jeda berhasil. Tampilkan bingkai statis untuk reduced motion. | Aset vektor lokal dari [PR #141](https://github.com/Elnathz/pulih/pull/141), dibuat Iqbal untuk Pulih. |
+
 ## Tipografi
 
 | Keluarga | Berkas | Lisensi |

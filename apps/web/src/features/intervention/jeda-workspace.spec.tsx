@@ -64,6 +64,18 @@ const API_MONEY_TEMPLATE: InterventionTemplate = {
   },
 };
 
+function chooseTrigger(name: RegExp) {
+  const skip = screen.queryByRole("button", { name: "Lewati ke pemicu" });
+  if (skip) fireEvent.click(skip);
+  fireEvent.click(screen.getByRole("button", { name }));
+}
+
+function openIntensity(stage: HTMLElement) {
+  const summary = within(stage).getByText("Cek dorongan (opsional)");
+  if (!summary.closest("details")?.open) fireEvent.click(summary);
+  return summary;
+}
+
 beforeEach(() => {
   setSupabaseDouble(null);
 });
@@ -92,33 +104,29 @@ describe("JedaWorkspace guest & offline resilience", () => {
     renderWithQueryClient(<JedaWorkspace />);
 
     expect(
-      screen.getByRole("heading", { level: 1, name: "Jeda Sejenak" }),
+      screen.getByRole("heading", { level: 1, name: "Jeda dulu" }),
     ).toBeTruthy();
 
     // Pick trigger MONEY_STRESS -> loads template & support options.
-    fireEvent.click(
-      screen.getByRole("button", { name: /Tekanan uang atau utang/i }),
-    );
+    chooseTrigger(/Tekanan uang atau utang/i);
 
-    await waitFor(() => {
-      expect(screen.getByText(/Terhubung ke panduan server/i)).toBeTruthy();
-    });
+    expect(await screen.findByLabelText(/Tunda keputusan keuangan 10 menit/i)).toBeTruthy();
 
     // Skip steps intentionally: support options & crisis referral still appear.
     fireEvent.click(
       screen.getByRole("button", {
-        name: "Lewati langkah & langsung lihat bantuan",
+        name: "Lewati ke bantuan",
       }),
     );
 
     expect(
-      screen.getByText("Langkah dilewati — dukungan tetap terbuka"),
+      screen.getByRole("heading", { name: "Dukungan dan refleksi" }),
     ).toBeTruthy();
     expect(
       screen.getByText("Susun catatan keuangan manual saat kondisi sudah tenang"),
     ).toBeTruthy();
     expect(screen.getByText("Perlu login")).toBeTruthy();
-    expect(screen.getByText("Mode tamu — sesi tidak disimpan")).toBeTruthy();
+    expect(screen.getByText("Sesi tamu tidak disimpan")).toBeTruthy();
     expect(postCalls).toEqual([]);
   });
 
@@ -132,18 +140,12 @@ describe("JedaWorkspace guest & offline resilience", () => {
 
     renderWithQueryClient(<JedaWorkspace />);
 
-    fireEvent.click(
-      screen.getByRole("button", { name: /Ajakan teman atau lingkungan/i }),
-    );
+    chooseTrigger(/Ajakan teman atau lingkungan/i);
 
-    await waitFor(() => {
-      expect(screen.getByText("Mode luring statis aktif")).toBeTruthy();
-    });
-
-    expect(screen.getByText(/Koneksi API tidak tersedia/i)).toBeTruthy();
+    expect(await screen.findByText("Panduan tetap tersedia saat koneksi terganggu.")).toBeTruthy();
 
     fireEvent.click(
-      screen.getByRole("button", { name: /Lanjut ke dukungan/i }),
+      screen.getByRole("button", { name: "Lihat pilihan bantuan" }),
     );
 
     expect(
@@ -178,9 +180,9 @@ describe("JedaWorkspace guest & offline resilience", () => {
 
     renderWithQueryClient(<JedaWorkspace />);
 
-    fireEvent.click(
-      screen.getByRole("button", { name: /Tekanan uang atau utang/i }),
-    );
+    chooseTrigger(/Tekanan uang atau utang/i);
+    const guide = screen.getByRole("region", { name: "Coba langkah ini" });
+    const intensity = openIntensity(guide);
     fireEvent.click(
       screen.getByRole("button", { name: "Intensitas 9 dari 10 (dorongan berat)" }),
     );
@@ -188,22 +190,41 @@ describe("JedaWorkspace guest & offline resilience", () => {
     await waitFor(() => {
       expect(screen.getAllByText("Prioritas dukungan").length).toBeGreaterThan(0);
     });
+    expect(within(guide).getByRole("link", { name: "Cari bantuan sekarang" }).getAttribute("href"))
+      .toBe("/bantuan");
+    fireEvent.click(intensity);
+    expect(intensity.closest("details")?.open).toBe(false);
+    expect(within(guide).getAllByRole("link")[0]?.textContent)
+      .toBe("Lihat kanal bantuan resmi");
+
+    fireEvent.click(screen.getByRole("button", { name: "Kembali ke pilihan pemicu" }));
+    const triggers = screen.getByRole("region", { name: "Apa yang memicu doronganmu?" });
+    expect(within(triggers).getByRole("link", { name: "Lihat kanal bantuan resmi" }).getAttribute("href"))
+      .toBe("/bantuan");
+    chooseTrigger(/Tekanan uang atau utang/i);
 
     fireEvent.click(
-      screen.getByRole("button", { name: /Lanjut ke dukungan/i }),
+      screen.getByRole("button", { name: "Lihat pilihan bantuan" }),
     );
 
     expect(
       screen.queryByLabelText(/Saya merasa cukup tenang untuk melihat peluang Karya/i),
     ).toBeNull();
-    expect(
-      screen.getByText("Utamakan jeda dan bantuan saat dorongan berat"),
-    ).toBeTruthy();
+    const support = screen.getByRole("region", { name: "Dukungan dan refleksi" });
+    expect(within(support).getByText("Prioritas dukungan")).toBeTruthy();
+    expect(within(support).getAllByRole("link")[0]?.textContent)
+      .toBe("Buka Rujukan Resmi");
 
     // Lowering afterLevel to 3 (< 8) calms distress state and re-enables optional Karya check.
+    openIntensity(support);
     const afterFieldset = screen.getByRole("group", {
       name: /Intensitas dorongan setelah Jeda/i,
     });
+    fireEvent.click(
+      within(afterFieldset).getByRole("button", { name: "Intensitas 9 dari 10 (dorongan berat)" }),
+    );
+    expect(within(support).getByRole("link", { name: "Cari bantuan sekarang" }).getAttribute("href"))
+      .toBe("/bantuan");
     fireEvent.click(
       within(afterFieldset).getByRole("button", { name: "Intensitas 3 dari 10" }),
     );
@@ -222,6 +243,8 @@ describe("JedaWorkspace signed-in opt-in save flow", () => {
     setSupabaseDouble(makeAuthDouble());
 
     let interventionConsentGranted = false;
+    let finishDelayedSave!: () => void;
+    const delayedSave = new Promise<void>((resolve) => { finishDelayedSave = resolve; });
     const postHeaders: Array<{ url: string; key: string | null }> = [];
     const postBodies: unknown[] = [];
 
@@ -304,14 +327,16 @@ describe("JedaWorkspace signed-in opt-in save flow", () => {
           url,
           key: (init?.headers as Headers).get("Idempotency-Key"),
         });
-        postBodies.push(JSON.parse(String(init?.body)));
+        const payload = JSON.parse(String(init?.body));
+        postBodies.push(payload);
+        if (postBodies.length === 3) await delayedSave;
         return jsonResponse({
           data: {
             id: "sess-1",
             templateId: API_MONEY_TEMPLATE.id,
             triggerCode: "MONEY_STRESS",
-            beforeLevel: 4,
-            afterLevel: 2,
+            beforeLevel: payload.beforeLevel ?? null,
+            afterLevel: payload.afterLevel ?? null,
             chosenActions: ["money-pause"],
             skippedSteps: false,
             readyForKarya: true,
@@ -329,9 +354,8 @@ describe("JedaWorkspace signed-in opt-in save flow", () => {
 
     renderWithQueryClient(<JedaWorkspace />);
 
-    fireEvent.click(
-      screen.getByRole("button", { name: /Tekanan uang atau utang/i }),
-    );
+    chooseTrigger(/Tekanan uang atau utang/i);
+    openIntensity(screen.getByRole("region", { name: "Coba langkah ini" }));
     fireEvent.click(
       screen.getByRole("button", { name: "Intensitas 4 dari 10" }),
     );
@@ -341,7 +365,7 @@ describe("JedaWorkspace signed-in opt-in save flow", () => {
     });
     fireEvent.click(screen.getByLabelText(/Tunda keputusan keuangan 10 menit/i));
     fireEvent.click(
-      screen.getByRole("button", { name: /Lanjut ke dukungan/i }),
+      screen.getByRole("button", { name: "Lihat pilihan bantuan" }),
     );
 
     const optInBtn = await screen.findByRole("button", {
@@ -371,6 +395,42 @@ describe("JedaWorkspace signed-in opt-in save flow", () => {
       skippedSteps: false,
       completed: true,
     });
+
+    fireEvent.click(screen.getByRole("button", { name: "Kembali ke panduan" }));
+    fireEvent.click(screen.getByRole("button", { name: "Kembali ke pilihan pemicu" }));
+    chooseTrigger(/Tekanan uang atau utang/i);
+    fireEvent.click(screen.getByRole("button", { name: "Lihat pilihan bantuan" }));
+    const savedButton = screen.getByRole<HTMLButtonElement>("button", { name: "Sesi tersimpan" });
+    expect(savedButton.disabled).toBe(true);
+    fireEvent.click(savedButton);
+    expect(postHeaders).toHaveLength(2);
+
+    fireEvent.click(screen.getByRole("button", { name: "Mulai sesi baru" }));
+    chooseTrigger(/Tekanan uang atau utang/i);
+    openIntensity(screen.getByRole("region", { name: "Coba langkah ini" }));
+    const newIntensity = screen.getByRole("button", { name: "Intensitas 4 dari 10" });
+    expect(newIntensity.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(newIntensity);
+    fireEvent.click(screen.getByLabelText(/Tunda keputusan keuangan 10 menit/i));
+    fireEvent.click(screen.getByRole("button", { name: "Lihat pilihan bantuan" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Simpan sesi Jeda" }));
+
+    await screen.findByText("Sesi Jeda tersimpan");
+    expect(postBodies[1]).toEqual(postBodies[0]);
+    expect(postHeaders[2]?.key).toMatch(/^[0-9a-f-]{36}$/i);
+    expect(postHeaders[2]?.key).not.toBe(postHeaders[1]?.key);
+
+    const support = screen.getByRole("region", { name: "Dukungan dan refleksi" });
+    openIntensity(support);
+    fireEvent.click(within(support).getByRole("button", { name: "Intensitas 2 dari 10" }));
+    fireEvent.click(within(support).getByRole("button", { name: "Simpan sesi Jeda" }));
+    await waitFor(() => expect(postBodies).toHaveLength(3));
+    fireEvent.click(within(support).getByRole("button", { name: "Intensitas 9 dari 10 (dorongan berat)" }));
+    finishDelayedSave();
+
+    await within(support).findByRole("button", { name: "Simpan sesi Jeda" });
+    expect(within(support).getByRole("link", { name: "Cari bantuan sekarang" })).toBeTruthy();
+    expect(within(support).queryByLabelText(/Saya merasa cukup tenang untuk melihat peluang Karya/i)).toBeNull();
   });
 
   it("keeps public Jeda usable without redirecting when private user check returns 401", async () => {
@@ -399,11 +459,9 @@ describe("JedaWorkspace signed-in opt-in save flow", () => {
     );
 
     renderWithQueryClient(<JedaWorkspace />);
+    chooseTrigger(/Tekanan uang atau utang/i);
     fireEvent.click(
-      screen.getByRole("button", { name: /Tekanan uang atau utang/i }),
-    );
-    fireEvent.click(
-      screen.getByRole("button", { name: "Lewati langkah & langsung lihat bantuan" }),
+      screen.getByRole("button", { name: "Lewati ke bantuan" }),
     );
 
     await waitFor(() => {
@@ -450,11 +508,9 @@ describe("JedaWorkspace signed-in opt-in save flow", () => {
     );
 
     renderWithQueryClient(<JedaWorkspace />);
+    chooseTrigger(/Tekanan uang atau utang/i);
     fireEvent.click(
-      screen.getByRole("button", { name: /Tekanan uang atau utang/i }),
-    );
-    fireEvent.click(
-      screen.getByRole("button", { name: "Lewati langkah & langsung lihat bantuan" }),
+      screen.getByRole("button", { name: "Lewati ke bantuan" }),
     );
 
     await waitFor(() => {

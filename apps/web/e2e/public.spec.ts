@@ -12,7 +12,7 @@ test.describe("beranda publik", () => {
     await page.getByRole("link", { name: "Butuh Jeda sekarang" }).click();
     await expect(page).toHaveURL(/\/jeda$/);
     await expect(
-      page.getByRole("heading", { name: "Jeda Sejenak" }),
+      page.getByRole("heading", { name: "Jeda dulu" }),
     ).toBeVisible();
   });
 

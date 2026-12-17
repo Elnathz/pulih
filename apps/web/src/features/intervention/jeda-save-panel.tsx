@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { CheckCircle2, Lock } from "lucide-react";
+import { LottieAnimation } from "@/components/shared/lottie-animation";
+import successCheck from "@/components/shared/lottie-assets/pulih-success-check.json";
 import type { ConsentRecord, UserProfile } from "@pulih/contracts";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -146,21 +147,12 @@ export function JedaSavePanel({
 
   if (sessionStatus !== "masuk" || !userId) {
     return (
-      <Alert variant="muted">
-        <Lock className="mb-1 h-4 w-4 text-muted-foreground" aria-hidden="true" />
-        <AlertTitle>Mode tamu — sesi tidak disimpan</AlertTitle>
-        <AlertDescription className="space-y-2">
-          <span className="block">
-            Pilihan pemicu, intensitas, dan langkahmu hanya ada di halaman ini
-            dan tidak dikirim ke server.
-          </span>
-          <span className="flex flex-wrap gap-2 pt-1">
-            <Button asChild size="sm" variant="outline" className="min-h-11">
-              <Link href="/login?lanjut=%2Fjeda">Masuk untuk simpan opsional</Link>
-            </Button>
-          </span>
-        </AlertDescription>
-      </Alert>
+      <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
+        <p className="text-sm text-muted-foreground">Sesi tamu tidak disimpan</p>
+        <Button asChild size="sm" variant="outline" className="min-h-11">
+          <Link href="/login?lanjut=%2Fjeda">Masuk untuk menyimpan</Link>
+        </Button>
+      </div>
     );
   }
 
@@ -449,7 +441,12 @@ export function JedaSavePanel({
 
       {savedSession ? (
         <Alert>
-          <CheckCircle2 className="mb-1 h-4 w-4 text-primary" aria-hidden="true" />
+          <LottieAnimation
+            animationData={successCheck}
+            loop={false}
+            staticFrame={70}
+            className="mb-1 size-8"
+          />
           <AlertTitle>Sesi Jeda tersimpan</AlertTitle>
           <AlertDescription>
             Catatan Jeda berhasil disimpan ke riwayat pribadimu.
