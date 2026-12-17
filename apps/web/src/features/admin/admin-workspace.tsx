@@ -4,6 +4,7 @@ import * as React from "react";
 import { Info, ShieldCheck } from "lucide-react";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
+import { PageHeader } from "@/components/shared/page-header";
 import { Tabs, getTabPanelProps, type TabItem } from "@/components/ui/tabs";
 import { useProfile } from "@/features/auth/profile-form";
 import { useSession } from "@/features/auth/use-session";
@@ -66,17 +67,11 @@ export function AdminWorkspace() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          Panel Admin
-        </h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          Verifikasi mitra, tinjau pekerjaan dan pendanaannya, selesaikan
-          sengketa, dan kelola artikel edukasi. Tindakan moderasi konten ada di
-          Pusat Moderasi.
-        </p>
-      </header>
+    <div className="flex min-w-0 flex-col gap-6">
+      <PageHeader
+        title="Panel Admin"
+        description="Verifikasi mitra, tinjau pekerjaan dan pendanaan, tangani sengketa, dan kelola artikel edukasi."
+      />
 
       <Tabs items={TABS} value={tab} onValueChange={setTab} idPrefix="admin">
         <div {...getTabPanelProps("admin", "partners", tab === "partners")}>

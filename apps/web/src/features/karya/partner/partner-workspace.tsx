@@ -5,6 +5,7 @@ import { Briefcase, Plus } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
+import { PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -617,17 +618,11 @@ export function PartnerWorkspace() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          Workspace Mitra Karya
-        </h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          Pasang pekerjaan dengan tarif tetap dan kriteria jelas. Draf ditinjau
-          admin sebelum tayang, dan pendanaan dikunci backend. Pulih tidak
-          menahan uang atau menjadi escrow.
-        </p>
-      </header>
+    <div className="flex min-w-0 flex-col gap-6">
+      <PageHeader
+        title="Workspace Mitra Karya"
+        description="Siapkan pekerjaan dengan tarif tetap dan kriteria yang jelas. Admin meninjau draf sebelum tayang. Pembayaran dilakukan langsung di luar Pulih."
+      />
 
       {notice ? (
         <div
