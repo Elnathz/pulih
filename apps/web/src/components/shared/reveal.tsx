@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 
 interface RevealProps {
   children: React.ReactNode;
+  id?: string;
   className?: string;
   delayMs?: number;
   as?: "div" | "section" | "li";
@@ -18,6 +19,7 @@ interface RevealProps {
  */
 export function Reveal({
   children,
+  id,
   className,
   delayMs = 0,
   as = "div",
@@ -75,6 +77,7 @@ export function Reveal({
   if (as === "section") {
     return (
       <section
+        id={id}
         ref={(el) => {
           ref.current = el;
         }}
@@ -89,6 +92,7 @@ export function Reveal({
   if (as === "li") {
     return (
       <li
+        id={id}
         ref={(el) => {
           ref.current = el;
         }}
@@ -102,6 +106,7 @@ export function Reveal({
 
   return (
     <div
+      id={id}
       ref={(el) => {
         ref.current = el;
       }}
