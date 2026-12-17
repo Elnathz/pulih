@@ -1,5 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
+import { ParallaxImageFrame } from "@/components/shared/scroll-scrub";
 import type { PublicArticleSummary } from "@/lib/api/education";
 import { cn } from "@/lib/utils";
 
@@ -9,21 +11,12 @@ interface ArticleCardProps {
   featured?: boolean;
 }
 
-/**
- * The list DTO has no body, so we cannot derive a real read time from it.
- * Show an honest kind marker instead of a fake "±1 menit baca". A derived
- * estimate can return once the list DTO exposes an actual word or body count.
- */
+// List DTO omits body text, so show article kind instead of an invented read time.
 function readingLabel(article: PublicArticleSummary): string {
   return article.kind === "EXTERNAL" ? "Ringkasan sumber" : "Artikel Pulih";
 }
 
-/**
- * Covers generated for the seven seeded editorial articles (Issue #70). The
- * mapping is purely `article.slug` 1-to-1 so a newly published article never
- * inherits a themed image that does not match its content; anything outside
- * this list keeps the token cover below. Recorded in docs/design/ASSETS.md.
- */
+// Mapped 1:1 by slug so newly published articles fall back to the neutral token cover.
 const ARTICLE_COVERS: Record<string, string> = {
   "memahami-pola-candu-judi-online":
     "/illustrations/edukasi-cara-kerja-judi-online.webp",
@@ -78,7 +71,15 @@ export function ArticleCover({
       <span className="absolute right-6 top-7 size-16 rounded-full border border-warm-cta/30" />
       <span className="absolute bottom-6 left-6 h-px w-10 bg-warm-cta/70" />
       {src ? (
-        <Image src={src} alt="" fill sizes={sizes} className="object-cover" />
+        <ParallaxImageFrame travel={18} className="h-full w-full">
+          <Image
+            src={src}
+            alt=""
+            fill
+            sizes={sizes}
+            className="object-cover transition-transform duration-500 ease-[var(--ease-pulih)] group-hover:scale-[1.04]"
+          />
+        </ParallaxImageFrame>
       ) : null}
     </div>
   );
@@ -87,18 +88,18 @@ export function ArticleCover({
 const CARD_LINK_CLASS =
   "inline-flex min-h-11 items-center text-sm font-semibold text-foreground underline decoration-primary/30 decoration-1 underline-offset-4 transition-colors hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
-const CATEGORY_EYEBROW_CLASS =
-  "text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-warm-cta";
+const CATEGORY_EYEBROW_CLASS = "text-xs font-semibold text-warm-cta";
 
 const KIND_LABEL_CLASS = "text-xs text-muted-foreground";
 
 function CardLink({ slug, label }: { slug: string; label: string }) {
   return (
     <Link href={`/edukasi/${slug}`} className={CARD_LINK_CLASS}>
-      {label}
-      <span aria-hidden="true" className="ml-1.5">
-        →
-      </span>
+      <span>{label}</span>
+      <ChevronRight
+        aria-hidden="true"
+        className="ml-1 size-4 transition-transform duration-150 group-hover:translate-x-0.5"
+      />
     </Link>
   );
 }
@@ -108,7 +109,7 @@ export function ArticleCard({ article, featured = false }: ArticleCardProps) {
 
   if (featured) {
     return (
-      <article className="grid overflow-hidden rounded-xl border border-border bg-card md:grid-cols-12">
+      <article className="group grid overflow-hidden rounded-xl border border-border/80 bg-card shadow-[var(--card-shadow)] transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[var(--card-shadow-hover)] md:grid-cols-12">
         <div className="flex flex-col gap-4 p-6 sm:p-8 md:col-span-7">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className={CATEGORY_EYEBROW_CLASS}>
@@ -142,7 +143,7 @@ export function ArticleCard({ article, featured = false }: ArticleCardProps) {
   }
 
   return (
-    <article className="flex h-full flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+    <article className="group flex h-full flex-col rounded-xl border border-border/80 bg-card p-5 shadow-[var(--card-shadow)] transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[var(--card-shadow-hover)] sm:p-6">
       <ArticleCover
         slug={article.slug}
         sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"

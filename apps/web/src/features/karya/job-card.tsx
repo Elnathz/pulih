@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Clock, Users } from "lucide-react";
+import { ChevronRight, Clock, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
   deliverableLabel,
@@ -33,7 +33,7 @@ export function JobCard({ job }: JobCardProps) {
     "/illustrations/karya-cover-text.jpg";
 
   return (
-    <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-lg border border-border bg-card transition-[border-color] duration-200 hover:border-primary/40">
+    <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-border/80 bg-card shadow-[var(--card-shadow)] transition-[border-color,box-shadow] duration-200 hover:border-primary/40 hover:shadow-[var(--card-shadow-hover)]">
       <Link
         href={`/karya/${job.id}`}
         tabIndex={-1}
@@ -94,7 +94,7 @@ export function JobCard({ job }: JobCardProps) {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
-          <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
+          <div className="tabular-nums-idr flex flex-wrap items-center gap-x-3.5 gap-y-1">
             <span className="inline-flex items-center gap-1.5">
               <Users className="h-3.5 w-3.5" aria-hidden="true" />
               {job.remainingSlots} dari {job.quota} slot tersisa
@@ -108,10 +108,10 @@ export function JobCard({ job }: JobCardProps) {
 
           <Link
             href={`/karya/${job.id}`}
-            className="inline-flex min-h-9 items-center gap-1 text-xs font-semibold text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="inline-flex min-h-11 items-center gap-0.5 text-xs font-semibold text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-h-9"
           >
             <span>Lihat detail</span>
-            <ArrowRight
+            <ChevronRight
               className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5"
               aria-hidden="true"
             />

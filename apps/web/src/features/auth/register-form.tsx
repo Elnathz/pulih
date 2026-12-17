@@ -289,7 +289,7 @@ export function RegisterForm() {
                 href={item.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-10 items-center rounded-full border border-border/80 bg-background px-3 py-1.5 font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-accent/50 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="inline-flex min-h-11 items-center rounded-full border border-border/80 bg-background px-3 py-1.5 font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-accent/50 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-h-9"
               >
                 {item.label}
               </a>

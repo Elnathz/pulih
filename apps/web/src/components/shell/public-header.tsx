@@ -22,23 +22,24 @@ import { cn } from "@/lib/utils";
 export function PublicHeader() {
   const pathname = usePathname();
   const [open, setOpen] = React.useState(false);
+  const [scrolled, setScrolled] = React.useState(false);
   const progressRef = React.useRef<HTMLSpanElement | null>(null);
   const session = useSession();
   const signedIn = session.status === "masuk";
 
   React.useEffect(() => {
+    if (typeof window === "undefined") return;
     const bar = progressRef.current;
-    if (!bar || typeof window === "undefined") return;
-    if (
+    const reducedMotion =
       typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      return;
-    }
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     let rafId = 0;
     const updateProgress = () => {
       rafId = 0;
+      const isScrolled = window.scrollY > 20;
+      setScrolled((prev) => (prev === isScrolled ? prev : isScrolled));
+      if (!bar || reducedMotion) return;
       const maxScroll =
         document.documentElement.scrollHeight - window.innerHeight;
       const ratio =
@@ -62,14 +63,21 @@ export function PublicHeader() {
   }, [pathname]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border/70 bg-background/95 backdrop-blur-xs">
+    <header
+      className={cn(
+        "sticky top-0 z-40 border-b transition-[background-color,border-color,box-shadow] duration-200",
+        scrolled
+          ? "border-border/80 bg-background/92 shadow-[var(--card-elevated-shadow)] backdrop-blur-md"
+          : "border-transparent bg-background/80 backdrop-blur-xs",
+      )}
+    >
       <a
         href="#konten"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-md focus:bg-primary focus:px-4 focus:text-sm focus:font-medium focus:text-primary-foreground focus:outline-2 focus:outline-offset-2 focus:outline-ring"
       >
         Langsung ke konten utama
       </a>
-      <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-2.5 px-4 sm:h-20 sm:gap-4 sm:px-8">
+      <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-2.5 px-4 sm:h-[72px] sm:gap-4 sm:px-8">
         <Link
           href="/"
           className="inline-flex min-h-11 shrink-0 items-center gap-2.5 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:gap-3"

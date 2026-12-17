@@ -126,12 +126,12 @@ export function AssignmentWorkspace() {
         <ul className="flex list-none flex-col gap-4">
           {assignments.map((assignment) => (
             <li key={assignment.id} className="min-w-0">
-              <article className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-4 sm:p-5">
+              <article className="group flex min-w-0 flex-col gap-3 rounded-xl border border-border/80 bg-card p-4 shadow-[var(--card-shadow)] transition-[border-color,box-shadow] duration-200 hover:border-primary/40 hover:shadow-[var(--card-shadow-hover)] sm:p-5">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="flex min-w-0 flex-col gap-1">
                     <Link
                       href={`/karya/saya/${assignment.id}`}
-                      className="text-base font-semibold text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      className="text-base font-semibold text-foreground underline-offset-4 transition-colors hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                       {assignment.titleSnapshot}
                     </Link>
@@ -144,7 +144,7 @@ export function AssignmentWorkspace() {
                   </Badge>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                <div className="tabular-nums-idr flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                   <span className="font-medium text-foreground">
                     {formatIdr(assignment.rewardSnapshot)}
                   </span>

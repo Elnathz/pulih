@@ -3,16 +3,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import {
-  ArrowRight,
-  Briefcase,
-  CalendarCheck2,
   Check,
+  ChevronRight,
   CircleDot,
   Clock,
   Lock,
   Minus,
   ShieldCheck,
-  Wallet,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -104,10 +101,7 @@ interface NyalaHeroCardProps {
   checkins?: readonly CheckinEntry[];
 }
 
-/**
- * Forest Green hero card combining dual streak counters, a 7-day check-in strip
- * from `GET /recovery/checkins`, and milestone progress (`PRD F03`, `F10`).
- */
+// Forest Green hero card combining dual streaks, 7-day strip, and milestone progress.
 export function NyalaHeroCard({ recovery, checkins }: NyalaHeroCardProps) {
   const checkinMap = new Map<string, CheckinEntry>();
   if (Array.isArray(checkins)) {
@@ -132,16 +126,13 @@ export function NyalaHeroCard({ recovery, checkins }: NyalaHeroCardProps) {
       : null;
 
   return (
-    <Card className="flex h-full flex-col justify-between border-primary bg-primary text-primary-foreground [--ring:var(--primary-foreground)] md:col-span-7">
+    <Card className="flex h-full flex-col justify-between border-primary bg-primary text-primary-foreground shadow-[var(--card-elevated-shadow)] [--ring:var(--primary-foreground)] md:col-span-7">
       <CardHeader className="gap-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-2 text-xs font-semibold text-primary-foreground/85">
-            <span className="flex size-7 items-center justify-center rounded-md bg-primary-foreground/15 text-primary-foreground">
-              <CalendarCheck2 className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <span>Nyala — Konsistensi Harian</span>
+          <span className="text-xs font-semibold text-primary-foreground/85">
+            Nyala · Konsistensi harian
           </span>
-          <span className="rounded-sm bg-primary-foreground/12 px-2.5 py-1 text-xs font-medium text-primary-foreground/90">
+          <span className="rounded-lg bg-primary-foreground/14 px-2.5 py-1 text-xs font-medium text-primary-foreground">
             Hari ini: {formatGamblingStatusLabel(recovery.todayStatus)}
           </span>
         </div>
@@ -214,8 +205,8 @@ export function NyalaHeroCard({ recovery, checkins }: NyalaHeroCardProps) {
                       : isRelapse
                         ? "border-warm-cta-foreground/25 bg-warm-cta text-warm-cta-foreground shadow-xs"
                         : isSkip
-                          ? "border-primary-foreground/30 bg-primary-foreground/14 text-primary-foreground/85"
-                          : "border-dashed border-primary-foreground/25 bg-transparent text-primary-foreground/50",
+                          ? "border-primary-foreground/35 bg-primary-foreground/16 text-primary-foreground"
+                          : "border-dashed border-primary-foreground/35 bg-transparent text-primary-foreground/75",
                     isToday
                       ? "ring-2 ring-primary-foreground ring-offset-2 ring-offset-primary"
                       : null,
@@ -225,12 +216,12 @@ export function NyalaHeroCard({ recovery, checkins }: NyalaHeroCardProps) {
                     className={cn(
                       "text-[10px] font-medium",
                       isClean
-                        ? "text-primary/75"
+                        ? "text-primary/80"
                         : isRelapse
-                          ? "text-warm-cta-foreground/85"
+                          ? "text-warm-cta-foreground/90"
                           : isSkip
-                            ? "text-primary-foreground/75"
-                            : "text-primary-foreground/50",
+                            ? "text-primary-foreground/85"
+                            : "text-primary-foreground/75",
                     )}
                   >
                     {formatDayShort(iso)}
@@ -244,7 +235,7 @@ export function NyalaHeroCard({ recovery, checkins }: NyalaHeroCardProps) {
                           ? "text-warm-cta-foreground"
                           : isSkip
                             ? "text-primary-foreground"
-                            : "text-primary-foreground/60",
+                            : "text-primary-foreground/80",
                     )}
                   >
                     {iso.slice(8, 10)}
@@ -361,11 +352,7 @@ interface FinanceSnapshotCardProps {
   isLoading?: boolean;
 }
 
-/**
- * Manual-ledger finance snapshot (`PRD F05`). Displays live Rupiah figures from
- * `/finance/*` when the endpoints respond, and preserves honest unavailable copy
- * without synthetic `Rp 0` placeholders when disabled or unmocked.
- */
+// Manual-ledger finance snapshot; avoids fake Rp 0 when live data is unavailable.
 export function FinanceSnapshotCard({
   finance,
   summary,
@@ -395,25 +382,18 @@ export function FinanceSnapshotCard({
   return (
     <Card className="flex h-full flex-col justify-between">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 pb-3 sm:gap-3">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-secondary text-primary">
-            <Wallet className="h-4 w-4" aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <CardTitle className="text-base font-semibold leading-snug">
-              Keuangan — Ringkasan Bulan Ini
-            </CardTitle>
-          </div>
-        </div>
+        <CardTitle className="text-base font-semibold leading-snug">
+          Keuangan · Ringkasan bulan ini
+        </CardTitle>
         {!isLive ? (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
             <Lock className="h-3 w-3" aria-hidden="true" />
             <span>Belum tersedia</span>
           </span>
         ) : (
           <Link
             href="/keuangan"
-            className="text-xs font-semibold text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="inline-flex min-h-11 items-center text-xs font-semibold text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-h-9"
           >
             Buka Keuangan
           </Link>
@@ -435,7 +415,7 @@ export function FinanceSnapshotCard({
                   Pemasukan tercatat bulan ini
                 </dt>
                 <dd className="font-display tabular-nums-idr text-base font-semibold text-primary">
-                  {validSummary ? formatIdr(validSummary.totalIncomeIdr) : "—"}
+                  {validSummary ? formatIdr(validSummary.totalIncomeIdr) : "-"}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-4 py-3">
@@ -443,7 +423,7 @@ export function FinanceSnapshotCard({
                   Sisa kewajiban pokok aktif
                 </dt>
                 <dd className="font-display tabular-nums-idr text-base font-semibold text-foreground">
-                  {activeDebtIdr !== null ? formatIdr(activeDebtIdr) : "—"}
+                  {activeDebtIdr !== null ? formatIdr(activeDebtIdr) : "-"}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-4 py-3">
@@ -451,7 +431,7 @@ export function FinanceSnapshotCard({
                   Alokasi tujuan menabung ({goalsCount} tujuan)
                 </dt>
                 <dd className="font-display tabular-nums-idr text-base font-semibold text-foreground">
-                  {goalsTotalIdr !== null ? formatIdr(goalsTotalIdr) : "—"}
+                  {goalsTotalIdr !== null ? formatIdr(goalsTotalIdr) : "-"}
                 </dd>
               </div>
             </dl>
@@ -478,10 +458,7 @@ interface KaryaPreviewSectionProps {
   isLoadingJobs?: boolean;
 }
 
-/**
- * Full-width Karya preview row (`PRD F04`): surfaces up to 3 open tasks from
- * `GET /karya/jobs` cleanly without synthetic figures or per-card clutter.
- */
+// Full-width Karya preview section showing up to 3 open tasks without nested boxes.
 export function KaryaPreviewSection({
   karya,
   jobs,
@@ -494,36 +471,34 @@ export function KaryaPreviewSection({
   const isLive = karya.available || hasLiveJobs;
 
   return (
-    <Card>
-      <CardHeader className="flex flex-col gap-3 pb-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2.5">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-secondary text-primary">
-            <Briefcase className="h-4 w-4" aria-hidden="true" />
-          </span>
-          <div className="flex flex-wrap items-center gap-2">
-            <CardTitle className="text-base font-semibold">
-              Pekerjaan Sah Terverifikasi (Karya)
-            </CardTitle>
-            {karya.available && karya.confirmedIncomeIdr !== null ? (
-              <span className="inline-flex items-center gap-1 rounded-sm bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground">
-                <span>Pendapatan terkonfirmasi:</span>
-                <span className="tabular-nums-idr font-semibold">
-                  {formatIdr(karya.confirmedIncomeIdr)}
-                </span>
+    <section aria-labelledby="karya-preview-judul" className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h2
+            id="karya-preview-judul"
+            className="text-base font-semibold tracking-tight text-foreground sm:text-lg"
+          >
+            Pekerjaan Sah Terverifikasi (Karya)
+          </h2>
+          {karya.available && karya.confirmedIncomeIdr !== null ? (
+            <span className="inline-flex items-center gap-1 rounded-md bg-secondary px-2.5 py-0.5 text-xs font-medium text-secondary-foreground">
+              <span>Pendapatan terkonfirmasi:</span>
+              <span className="tabular-nums-idr font-semibold">
+                {formatIdr(karya.confirmedIncomeIdr)}
               </span>
-            ) : !isLive ? (
-              <span className="inline-flex items-center gap-1 rounded-sm bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                <Lock className="h-3 w-3" aria-hidden="true" />
-                <span>Belum tersedia</span>
-              </span>
-            ) : hasLiveJobs ? (
-              <span className="tabular-nums-idr rounded-sm bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground">
-                {visibleJobs.length > 0
-                  ? `${visibleJobs.length} tugas terbuka`
-                  : "Terbuka"}
-              </span>
-            ) : null}
-          </div>
+            </span>
+          ) : !isLive ? (
+            <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+              <Lock className="h-3 w-3" aria-hidden="true" />
+              <span>Belum tersedia</span>
+            </span>
+          ) : hasLiveJobs ? (
+            <span className="tabular-nums-idr rounded-md bg-secondary px-2.5 py-0.5 text-xs font-medium text-secondary-foreground">
+              {visibleJobs.length > 0
+                ? `${visibleJobs.length} tugas terbuka`
+                : "Terbuka"}
+            </span>
+          ) : null}
         </div>
 
         {isLive ? (
@@ -531,149 +506,151 @@ export function KaryaPreviewSection({
             <Link href="/karya">Lihat Semua Tugas</Link>
           </Button>
         ) : null}
-      </CardHeader>
+      </div>
 
-      <CardContent className="pt-0">
-        {isLoadingJobs && !isLive ? (
-          <p className="border-t border-border pt-4 text-sm text-muted-foreground">
+      {isLoadingJobs && !isLive ? (
+        <Card className="p-5">
+          <p className="text-sm text-muted-foreground">
             Memuat daftar pekerjaan terbuka…
           </p>
-        ) : !isLive ? (
-          <p className="border-t border-border pt-3 text-sm text-muted-foreground">
+        </Card>
+      ) : !isLive ? (
+        <Card className="p-5">
+          <p className="text-sm text-muted-foreground">
             Modul Karya belum aktif. Pekerjaan sah terverifikasi dan ringkasan
             pendapatan akan tampil otomatis di sini.
           </p>
-        ) : isLoadingJobs ? (
-          <p className="border-t border-border pt-4 text-sm text-muted-foreground">
+        </Card>
+      ) : isLoadingJobs ? (
+        <Card className="p-5">
+          <p className="text-sm text-muted-foreground">
             Memuat daftar pekerjaan terbuka…
           </p>
-        ) : visibleJobs.length === 0 ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-            <p className="text-sm text-muted-foreground">
-              Belum ada pekerjaan terbuka saat ini.{" "}
-              {karya.activeAssignmentsCount ?? 0} tugas sedang berjalan.
-            </p>
-            <Button asChild size="sm" variant="outline" className="min-h-11">
-              <Link href="/karya">Buka Karya</Link>
-            </Button>
-          </div>
-        ) : visibleJobs.length === 1 ? (
-          (() => {
-            const job = visibleJobs[0]!;
-            const coverSrc =
-              KARYA_DELIVERABLE_COVERS[job.deliverableType] ??
-              "/illustrations/karya-cover-text.jpg";
-            return (
-              <div className="border-t border-border pt-4">
-                <Link
-                  href={`/karya/${job.id}`}
-                  className="group flex flex-col overflow-hidden rounded-lg border border-border bg-muted/20 transition-[border-color,background-color] duration-150 hover:border-primary/40 hover:bg-secondary/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:flex-row"
-                >
-                  <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden bg-secondary sm:aspect-auto sm:w-60">
-                    <Image
-                      src={coverSrc}
-                      alt=""
-                      fill
-                      sizes="(min-width: 640px) 240px, 100vw"
-                      className="object-cover transition-transform duration-500 ease-[var(--ease-pulih)] group-hover:scale-[1.03]"
-                    />
-                  </div>
-                  <div className="flex min-w-0 flex-1 flex-col justify-between gap-3 p-4 sm:p-5">
-                    <div className="flex flex-col gap-1.5">
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                        <span className="font-semibold text-primary">
-                          {job.deliverableType
-                            ? `${deliverableLabel(job.deliverableType)} · `
-                            : ""}
-                          Sisa {job.remainingSlots}/{job.quota} kuota
-                        </span>
-                        <span className="inline-flex items-center gap-1">
-                          <Clock className="h-3 w-3" aria-hidden="true" />
-                          {typeof job.estimatedMinutes === "number"
-                            ? `${formatDuration(job.estimatedMinutes)} · `
-                            : ""}
-                          Tenggat {formatDeadline(job.deadlineAt)}
-                        </span>
-                      </div>
-                      <h3 className="text-base font-semibold leading-snug text-foreground group-hover:text-primary">
-                        {job.title}
-                      </h3>
-                      <p className="text-xs text-muted-foreground">
-                        {job.partner.displayName}
-                      </p>
-                      {job.description ? (
-                        <p className="line-clamp-2 text-sm text-muted-foreground">
-                          {job.description}
-                        </p>
-                      ) : null}
-                    </div>
-
-                    <div className="flex items-center justify-between gap-3 border-t border-border/70 pt-3">
-                      <span className="font-display tabular-nums-idr text-lg font-bold text-primary">
-                        {formatIdr(job.rewardIdr)}
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-foreground group-hover:text-primary">
-                        <span>Detail pekerjaan</span>
-                        <ArrowRight
-                          className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5"
-                          aria-hidden="true"
-                        />
-                      </span>
-                    </div>
-                  </div>
-                </Link>
+        </Card>
+      ) : visibleJobs.length === 0 ? (
+        <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
+          <p className="text-sm text-muted-foreground">
+            Belum ada pekerjaan terbuka saat ini.{" "}
+            {karya.activeAssignmentsCount ?? 0} tugas sedang berjalan.
+          </p>
+          <Button asChild size="sm" variant="outline" className="min-h-11">
+            <Link href="/karya">Buka Karya</Link>
+          </Button>
+        </Card>
+      ) : visibleJobs.length === 1 ? (
+        (() => {
+          const job = visibleJobs[0]!;
+          const coverSrc =
+            KARYA_DELIVERABLE_COVERS[job.deliverableType] ??
+            "/illustrations/karya-cover-text.jpg";
+          return (
+            <Link
+              href={`/karya/${job.id}`}
+              className="group flex flex-col overflow-hidden rounded-2xl border border-border/80 bg-card shadow-[var(--card-shadow)] transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[var(--card-shadow-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:flex-row"
+            >
+              <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden bg-secondary sm:aspect-auto sm:w-60">
+                <Image
+                  src={coverSrc}
+                  alt=""
+                  fill
+                  sizes="(min-width: 640px) 240px, 100vw"
+                  className="object-cover transition-transform duration-500 ease-[var(--ease-pulih)] group-hover:scale-[1.03]"
+                />
               </div>
-            );
-          })()
-        ) : (
-          <ul
-            className={cn(
-              "grid list-none grid-cols-1 gap-4 border-t border-border pt-4",
-              visibleJobs.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3",
-            )}
-          >
-            {visibleJobs.map((job) => (
-              <li key={job.id} className="min-w-0">
-                <Link
-                  href={`/karya/${job.id}`}
-                  className="group flex h-full flex-col justify-between gap-3 rounded-lg border border-border bg-muted/25 p-4 transition-[border-color,background-color] duration-150 hover:border-primary/40 hover:bg-secondary/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                >
-                  <div className="flex flex-col gap-2">
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                      <span className="font-medium text-primary">
-                        Sisa {job.remainingSlots}/{job.quota} kuota
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="h-3 w-3" aria-hidden="true" />
-                        {formatDeadline(job.deadlineAt)}
-                      </span>
-                    </div>
-                    <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-foreground group-hover:text-primary">
-                      {job.title}
-                    </h3>
-                    <p className="truncate text-xs text-muted-foreground">
-                      {job.partner.displayName}
+              <div className="flex min-w-0 flex-1 flex-col justify-between gap-3 p-5">
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                    <span className="font-semibold text-primary">
+                      {job.deliverableType
+                        ? `${deliverableLabel(job.deliverableType)} · `
+                        : ""}
+                      Sisa {job.remainingSlots}/{job.quota} kuota
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="h-3 w-3" aria-hidden="true" />
+                      {typeof job.estimatedMinutes === "number"
+                        ? `${formatDuration(job.estimatedMinutes)} · `
+                        : ""}
+                      Tenggat {formatDeadline(job.deadlineAt)}
+                    </span>
+                  </div>
+                  <h3 className="text-base font-semibold leading-snug text-foreground group-hover:text-primary">
+                    {job.title}
+                  </h3>
+                  <p className="text-xs text-muted-foreground">
+                    {job.partner.displayName}
+                  </p>
+                  {job.description ? (
+                    <p className="line-clamp-2 text-sm text-muted-foreground">
+                      {job.description}
                     </p>
-                  </div>
+                  ) : null}
+                </div>
 
-                  <div className="flex items-center justify-between gap-2 border-t border-border/70 pt-2.5">
-                    <span className="font-display tabular-nums-idr text-base font-bold text-primary">
-                      {formatIdr(job.rewardIdr)}
+                <div className="flex items-center justify-between gap-3 border-t border-border/70 pt-3">
+                  <span className="font-display tabular-nums-idr text-lg font-bold text-primary">
+                    {formatIdr(job.rewardIdr)}
+                  </span>
+                  <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-foreground group-hover:text-primary">
+                    <span>Detail pekerjaan</span>
+                    <ChevronRight
+                      className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5"
+                      aria-hidden="true"
+                    />
+                  </span>
+                </div>
+              </div>
+            </Link>
+          );
+        })()
+      ) : (
+        <ul
+          className={cn(
+            "grid list-none grid-cols-1 gap-4",
+            visibleJobs.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3",
+          )}
+        >
+          {visibleJobs.map((job) => (
+            <li key={job.id} className="min-w-0">
+              <Link
+                href={`/karya/${job.id}`}
+                className="group flex h-full flex-col justify-between gap-3 rounded-2xl border border-border/80 bg-card p-5 shadow-[var(--card-shadow)] transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[var(--card-shadow-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                <div className="flex flex-col gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                    <span className="font-medium text-primary">
+                      Sisa {job.remainingSlots}/{job.quota} kuota
                     </span>
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-foreground group-hover:text-primary">
-                      <span>Detail</span>
-                      <ArrowRight
-                        className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5"
-                        aria-hidden="true"
-                      />
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="h-3 w-3" aria-hidden="true" />
+                      {formatDeadline(job.deadlineAt)}
                     </span>
                   </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </CardContent>
-    </Card>
+                  <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-foreground group-hover:text-primary">
+                    {job.title}
+                  </h3>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {job.partner.displayName}
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 border-t border-border/70 pt-3">
+                  <span className="font-display tabular-nums-idr text-base font-bold text-primary">
+                    {formatIdr(job.rewardIdr)}
+                  </span>
+                  <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-foreground group-hover:text-primary">
+                    <span>Detail</span>
+                    <ChevronRight
+                      className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5"
+                      aria-hidden="true"
+                    />
+                  </span>
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

@@ -89,7 +89,7 @@ export function Tabs({
               tabIndex={selected ? 0 : -1}
               onClick={() => onValueChange(item.id)}
               className={cn(
-                "min-h-11 shrink-0 rounded-t-md px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                "min-h-11 shrink-0 rounded-t-md px-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                 selected
                   ? "border-b-2 border-primary text-foreground"
                   : "text-muted-foreground hover:text-foreground",

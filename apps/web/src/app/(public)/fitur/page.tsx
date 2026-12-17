@@ -1,20 +1,15 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import {
-  ArrowRight,
-  Briefcase,
-  Calculator,
-  Check,
-  Flame,
-  Layers,
-  MessageSquare,
-  Wallet,
-  Wind,
-} from "lucide-react";
+import { Check, ChevronRight, Wind } from "lucide-react";
 import { HelpCta } from "@/components/shared/help-cta";
 import { Reveal } from "@/components/shared/reveal";
+import {
+  ParallaxImageFrame,
+  ScrollExpandStage,
+} from "@/components/shared/scroll-scrub";
 import { SectionLabel } from "@/components/shared/section-label";
+import { VantaFogCanvas } from "@/components/shared/vanta-fog-canvas";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -26,17 +21,17 @@ export const metadata: Metadata = {
 
 const HERO_OVERVIEW = [
   {
-    icon: Wind,
+    index: "01",
     title: "Jeda cepat tanpa akun",
     detail: "Atur napas atau langsung cari langkah saat dorongan berjudi muncul.",
   },
   {
-    icon: Flame,
+    index: "02",
     title: "Nyala tanpa hukuman reset",
     detail: "Catat rutinitas jujur; hari berat tidak menghapus riwayatmu.",
   },
   {
-    icon: Wallet,
+    index: "03",
     title: "Keuangan privat & Karya sah",
     detail: "Pisahkan pokok utang secara manual dan akses peluang kerja nyata.",
   },
@@ -56,7 +51,6 @@ const SUPPORT_TOOLS = [
   {
     index: "05",
     label: "Kalkulator & refleksi",
-    icon: Calculator,
     title: "Hitung dampak dana & refleksi kondisi diri",
     description:
       "Simulasi perhitungan dana yang bisa dialihkan dan refleksi diri anonim yang berjalan sepenuhnya di perangkatmu, tanpa jawaban dikirim ke server.",
@@ -66,7 +60,6 @@ const SUPPORT_TOOLS = [
   {
     index: "06",
     label: "Ruang Cerita & laporan",
-    icon: MessageSquare,
     title: "Berbagi cerita aman & kanal pelaporan resmi",
     description:
       "Ruang berbagi cerita yang dimoderasi ketat, dilengkapi tautan langsung ke AduanKonten.id, CekRekening.id, dan rujukan krisis resmi.",
@@ -86,7 +79,7 @@ const INLINE_LINK_CLASS =
 
 function NyalaWeekPreview() {
   return (
-    <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+    <div className="rounded-2xl border border-border/80 bg-card p-5 shadow-[var(--card-shadow)] sm:p-6">
       <div className="mb-4 flex items-center justify-between gap-3 text-xs text-muted-foreground">
         <span className="font-medium text-foreground">Ritme 7 hari terakhir</span>
         <span className="rounded-full bg-secondary px-2.5 py-0.5 font-medium text-primary">
@@ -133,7 +126,7 @@ function NyalaWeekPreview() {
         ))}
       </ul>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
-        <span>Sen 01: Provisional</span>
+        <span>Sen 01: Belum diisi</span>
         <span>Hari berat tetap dihitung sebagai proses</span>
       </div>
     </div>
@@ -142,14 +135,11 @@ function NyalaWeekPreview() {
 
 export default function FiturPage() {
   return (
-    <div className="flex flex-col gap-16 sm:gap-24">
+    <div className="flex flex-col gap-16 sm:gap-20">
       <section className="grid items-end gap-10 border-b border-border pb-12 sm:pb-16 lg:grid-cols-12 lg:gap-12">
         <div className="hero-stagger-1 flex flex-col gap-6 lg:col-span-7">
           <div className="flex flex-col gap-4 sm:gap-5">
-            <p className="inline-flex w-fit items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground">
-              <Layers className="size-3.5 text-primary" aria-hidden="true" />
-              Fitur &amp; Alat Pemulihan
-            </p>
+            <SectionLabel>Fitur dan alat pemulihan</SectionLabel>
             <h1 className="font-display text-[2rem] font-bold leading-[1.08] tracking-[-0.025em] text-foreground sm:text-[3.25rem] sm:leading-[1.05] lg:text-[3.5rem]">
               Ruang kerja tenang untuk menata ulang kendali diri.
             </h1>
@@ -173,37 +163,36 @@ export default function FiturPage() {
           </div>
         </div>
 
-        <ul className="hero-stagger-2 flex flex-col divide-y divide-border border-t border-border pt-2 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
-          {HERO_OVERVIEW.map((item) => {
-            const Icon = item.icon;
-            return (
-              <li
-                key={item.title}
-                className="flex items-start gap-3.5 py-4 first:pt-0 last:pb-0"
-              >
-                <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
-                  <Icon className="size-4" aria-hidden="true" />
+        <ol className="hero-stagger-2 flex flex-col divide-y divide-border border-t border-border pt-2 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+          {HERO_OVERVIEW.map((item) => (
+            <li
+              key={item.title}
+              className="flex items-start gap-4 py-4 first:pt-0 last:pb-0"
+            >
+              <span className="tabular-nums-idr pt-0.5 text-xs font-semibold text-warm-cta">
+                {item.index}
+              </span>
+              <div className="flex flex-col gap-0.5">
+                <span className="text-sm font-semibold text-foreground">
+                  {item.title}
                 </span>
-                <div className="flex flex-col gap-0.5">
-                  <span className="text-sm font-semibold text-foreground">
-                    {item.title}
-                  </span>
-                  <span className="text-sm leading-relaxed text-muted-foreground">
-                    {item.detail}
-                  </span>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+                <span className="text-sm leading-relaxed text-muted-foreground">
+                  {item.detail}
+                </span>
+              </div>
+            </li>
+          ))}
+        </ol>
       </section>
 
-      <Reveal as="section">
-        <div
-          aria-labelledby="jeda"
-          className="grid items-stretch gap-8 rounded-2xl bg-primary p-6 text-primary-foreground [--ring:var(--primary-foreground)] sm:gap-10 sm:p-10 lg:grid-cols-12"
-        >
-          <div className="flex flex-col justify-between gap-8 lg:col-span-6 lg:py-1">
+      <section>
+        <ScrollExpandStage>
+          <div
+            aria-labelledby="jeda"
+            className="relative grid items-stretch gap-8 overflow-hidden rounded-2xl bg-primary p-6 text-primary-foreground shadow-[var(--card-elevated-shadow)] ring-1 ring-primary-foreground/10 [--ring:var(--primary-foreground)] sm:gap-10 sm:p-10 lg:grid-cols-12"
+          >
+            <VantaFogCanvas intensity={0.8} />
+            <div className="relative flex flex-col justify-between gap-8 lg:col-span-6 lg:py-1">
             <div className="flex flex-col gap-5">
               <div className="flex items-center gap-2.5">
                 <span className="flex size-8 items-center justify-center rounded-lg bg-primary-foreground/15">
@@ -255,8 +244,9 @@ export default function FiturPage() {
             <p className="text-2xl font-semibold tracking-tight">Atur napas dulu</p>
             <p className="text-sm text-primary-foreground/85">Cuplikan latihan napas di Jeda</p>
           </div>
-        </div>
-      </Reveal>
+          </div>
+        </ScrollExpandStage>
+      </section>
 
       <section
         id="ekosistem"
@@ -265,12 +255,9 @@ export default function FiturPage() {
       >
         <Reveal className="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
           <div className="flex flex-col gap-4 lg:col-span-5">
-            <div className="flex items-center gap-2.5">
-              <span className="flex size-9 items-center justify-center rounded-lg bg-secondary text-primary">
-                <Flame className="size-4" aria-hidden="true" />
-              </span>
-              <p className="text-xs font-semibold text-warm-cta">02 / Nyala</p>
-            </div>
+            <p className="tabular-nums-idr text-xs font-semibold text-warm-cta">
+              02 / Nyala
+            </p>
             <h2 className="text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl">
               Catat kondisi harian tanpa takut mengulang dari nol
             </h2>
@@ -280,7 +267,7 @@ export default function FiturPage() {
             </p>
             <Link href="/check-in" className={INLINE_LINK_CLASS}>
               <span>Lihat Nyala</span>
-              <ArrowRight className="size-4" aria-hidden="true" />
+              <ChevronRight className="size-4" aria-hidden="true" />
             </Link>
           </div>
 
@@ -296,14 +283,9 @@ export default function FiturPage() {
             id="keuangan"
             className="flex flex-col gap-4 scroll-mt-24 lg:order-2 lg:col-span-5"
           >
-            <div className="flex items-center gap-2.5">
-              <span className="flex size-9 items-center justify-center rounded-lg bg-secondary text-primary">
-                <Wallet className="size-4" aria-hidden="true" />
-              </span>
-              <p className="text-xs font-semibold text-warm-cta">
-                03 / Keuangan privat
-              </p>
-            </div>
+            <p className="tabular-nums-idr text-xs font-semibold text-warm-cta">
+              03 / Keuangan privat
+            </p>
             <h2 className="text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl">
               Catat keluar-masuk dana secara mandiri
             </h2>
@@ -313,12 +295,12 @@ export default function FiturPage() {
             </p>
             <Link href="/keuangan" className={INLINE_LINK_CLASS}>
               <span>Lihat Keuangan</span>
-              <ArrowRight className="size-4" aria-hidden="true" />
+              <ChevronRight className="size-4" aria-hidden="true" />
             </Link>
           </div>
 
           <div className="lg:order-1 lg:col-span-7">
-            <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+            <div className="rounded-2xl border border-border/80 bg-card p-5 shadow-[var(--card-shadow)] sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
                 <span className="font-medium text-foreground">
                   Ringkasan bulan ini
@@ -360,12 +342,9 @@ export default function FiturPage() {
 
         <Reveal className="grid items-center gap-8 border-t border-border pt-12 lg:grid-cols-12 lg:gap-12 sm:pt-16">
           <div className="flex flex-col gap-4 lg:col-span-5">
-            <div className="flex items-center gap-2.5">
-              <span className="flex size-9 items-center justify-center rounded-lg bg-secondary text-primary">
-                <Briefcase className="size-4" aria-hidden="true" />
-              </span>
-              <p className="text-xs font-semibold text-warm-cta">04 / Karya</p>
-            </div>
+            <p className="tabular-nums-idr text-xs font-semibold text-warm-cta">
+              04 / Karya
+            </p>
             <h2 className="text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl">
               Pekerjaan nyata berbasis keahlian, tanpa deposit
             </h2>
@@ -376,13 +355,16 @@ export default function FiturPage() {
             </p>
             <Link href="/karya" className={INLINE_LINK_CLASS}>
               <span>Lihat ruang Karya</span>
-              <ArrowRight className="size-4" aria-hidden="true" />
+              <ChevronRight className="size-4" aria-hidden="true" />
             </Link>
           </div>
 
           <div className="lg:col-span-7">
-            <div className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card sm:flex-row">
-              <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden bg-secondary sm:aspect-auto sm:w-48 md:w-52">
+            <div className="flex flex-col overflow-hidden rounded-2xl border border-border/80 bg-card shadow-[var(--card-shadow)] sm:flex-row">
+              <ParallaxImageFrame
+                travel={18}
+                className="aspect-[16/9] w-full shrink-0 bg-secondary sm:aspect-auto sm:w-48 md:w-52"
+              >
                 <Image
                   src="/illustrations/karya-cover-text.jpg"
                   alt="Ilustrasi pengerjaan tugas penulisan katalog produk UMKM di Karya."
@@ -390,7 +372,7 @@ export default function FiturPage() {
                   sizes="(min-width: 768px) 208px, (min-width: 640px) 192px, 100vw"
                   className="object-cover"
                 />
-              </div>
+              </ParallaxImageFrame>
               <div className="flex min-w-0 flex-1 flex-col justify-between gap-4 p-5">
                 <div className="flex flex-col gap-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -438,37 +420,29 @@ export default function FiturPage() {
         </Reveal>
 
         <div className="grid gap-8 md:grid-cols-2 md:gap-12">
-          {SUPPORT_TOOLS.map((item, index) => {
-            const Icon = item.icon;
-            return (
-              <Reveal
-                key={item.title}
-                delayMs={index * 90}
-                className="flex flex-col justify-between gap-5 border-t border-border pt-6"
-              >
-                <div className="flex flex-col gap-3">
-                  <div className="flex items-center gap-2.5">
-                    <span className="flex size-8 items-center justify-center rounded-lg bg-secondary text-primary">
-                      <Icon className="size-4" aria-hidden="true" />
-                    </span>
-                    <p className="text-xs font-semibold text-warm-cta">
-                      {item.index} / {item.label}
-                    </p>
-                  </div>
-                  <h3 className="text-lg font-bold leading-snug tracking-tight text-foreground sm:text-xl">
-                    {item.title}
-                  </h3>
-                  <p className="text-sm leading-relaxed text-muted-foreground">
-                    {item.description}
-                  </p>
-                </div>
-                <Link href={item.href} className={INLINE_LINK_CLASS}>
-                  <span>{item.cta}</span>
-                  <ArrowRight className="size-4" aria-hidden="true" />
-                </Link>
-              </Reveal>
-            );
-          })}
+          {SUPPORT_TOOLS.map((item, index) => (
+            <Reveal
+              key={item.title}
+              delayMs={index * 90}
+              className="flex flex-col justify-between gap-5 rounded-2xl border border-border/80 bg-card p-6 shadow-[var(--card-shadow)] transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-[var(--card-shadow-hover)]"
+            >
+              <div className="flex flex-col gap-3">
+                <p className="tabular-nums-idr text-xs font-semibold text-warm-cta">
+                  {item.index} / {item.label}
+                </p>
+                <h3 className="text-lg font-bold leading-snug tracking-tight text-foreground sm:text-xl">
+                  {item.title}
+                </h3>
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  {item.description}
+                </p>
+              </div>
+              <Link href={item.href} className={INLINE_LINK_CLASS}>
+                <span>{item.cta}</span>
+                <ChevronRight className="size-4" aria-hidden="true" />
+              </Link>
+            </Reveal>
+          ))}
         </div>
       </section>
 

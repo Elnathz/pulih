@@ -64,7 +64,9 @@ export function NotificationList() {
         title="Notifikasi"
         meta={
           unreadCount > 0 ? (
-            <Badge variant="secondary">{unreadCount} belum dibaca</Badge>
+            <Badge variant="secondary" className="tabular-nums-idr">
+              {unreadCount} belum dibaca
+            </Badge>
           ) : undefined
         }
         description="Pembaruan status tugas Karya, jadwal, dan laporan. Isinya sengaja singkat dan netral: tanpa isi pesan, nominal, atau rincian pribadi. Notifikasi tidak bisa dihapus, hanya ditandai sudah dibaca."

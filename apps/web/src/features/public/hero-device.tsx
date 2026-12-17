@@ -38,12 +38,7 @@ interface HeroDeviceProps {
   className?: string;
 }
 
-/**
- * Hero phone stage: avoids flashing a flat 2D phone during SSR/hard reload on
- * WebGL browsers by rendering a quiet stage placeholder until Three.js is
- * ready, and falling back cleanly to the static phone only when reduced-motion
- * is requested or WebGL is unavailable.
- */
+// Defers the static 2D phone fallback until WebGL fails or reduced-motion is enabled.
 export function HeroDevice({ className }: HeroDeviceProps) {
   const stageMode = React.useSyncExternalStore(
     subscribeReducedMotion,
@@ -69,23 +64,14 @@ export function HeroDevice({ className }: HeroDeviceProps) {
   return (
     <div
       className={cn(
-        "relative mx-auto flex w-full max-w-[520px] flex-col items-center",
+        "relative mx-auto flex w-full max-w-[520px] flex-col items-center gap-2",
         className,
       )}
     >
-      <div
-        aria-hidden="true"
-        className="hero-glow pointer-events-none absolute inset-[-18px] rounded-full bg-accent/55 blur-[64px]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute right-2 top-6 size-64 rounded-full bg-warm-cta/10 blur-[64px]"
-      />
-
       <div className="relative flex h-[470px] w-full items-center justify-center sm:h-[580px]">
         {showFallback ? (
           <div className="hero-enter relative flex justify-center">
-            <div className="hero-float relative">
+            <div className="relative">
               <div className="relative w-[228px] rounded-[32px] bg-device-shell p-[5px] drop-shadow-[0_24px_40px_var(--device-shadow)] ring-1 ring-primary-foreground/15 sm:w-[274px] sm:rounded-[36px]">
                 <div
                   aria-hidden="true"
@@ -102,7 +88,7 @@ export function HeroDevice({ className }: HeroDeviceProps) {
 
                 <div className="relative overflow-hidden rounded-[27px] bg-device-shell sm:rounded-[31px]">
                   <Image
-                    src="/illustrations/app-screen.png?v=4"
+                    src="/illustrations/app-screen.png?v=5"
                     alt="Tampilan aplikasi Pulih di ponsel: Nyala, Jeda, dan ringkasan pemulihan."
                     width={300}
                     height={640}
@@ -124,7 +110,7 @@ export function HeroDevice({ className }: HeroDeviceProps) {
         {!showFallback && !active3d ? (
           <div
             aria-hidden="true"
-            className="h-[420px] w-[210px] animate-pulse rounded-[32px] border border-primary/10 bg-primary/5 motion-reduce:animate-none sm:h-[500px] sm:w-[248px] sm:rounded-[36px]"
+            className="h-[420px] w-[210px] rounded-[32px] border border-border/60 bg-muted/60 sm:h-[500px] sm:w-[248px] sm:rounded-[36px]"
           />
         ) : null}
 
@@ -144,7 +130,7 @@ export function HeroDevice({ className }: HeroDeviceProps) {
       </div>
 
       {active3d ? (
-        <p className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-card/80 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur-xs">
+        <p className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
           <MoveHorizontal className="size-3.5 text-primary" aria-hidden="true" />
           <span>Geser untuk memutar tampilan 3D</span>
         </p>

@@ -3,17 +3,16 @@
 import * as React from "react";
 import Link from "next/link";
 import {
-  ArrowRight,
   BookOpen,
   Briefcase,
   Check,
+  ChevronRight,
   Flame,
   MessageSquare,
   ShieldCheck,
-  Wallet,
-  Wind,
   type LucideIcon,
 } from "lucide-react";
+import { VantaFogCanvas } from "@/components/shared/vanta-fog-canvas";
 import { Button } from "@/components/ui/button";
 import { calculateLoss, MAX_FREQUENCY } from "@/features/education/calculator";
 import { formatIdr } from "@/lib/format";
@@ -21,10 +20,8 @@ import { cn } from "@/lib/utils";
 
 interface PillarCard {
   title: string;
-  subtitle: string;
-  badge: string;
+  tag: string;
   description: string;
-  icon: LucideIcon;
 }
 
 interface PillarDetail {
@@ -54,17 +51,13 @@ const PILLARS: readonly PillarDetail[] = [
       "Pahami mekanisme dorongan lewat bacaan faktual, hitung ulang dana yang bisa dialihkan secara lokal, dan jalani refleksi anonim di perangkatmu.",
     primary: {
       title: "Kenali Judol",
-      subtitle: "Artikel & kalkulator dampak",
-      badge: "Terbuka",
-      description: "Artikel terkurasi dan kalkulator pengeluaran tanpa login.",
-      icon: BookOpen,
+      tag: "Terbuka tanpa login",
+      description: "Artikel terkurasi untuk memahami dorongan, pemulihan, dan keuangan.",
     },
     secondary: {
       title: "Kenali Diri",
-      subtitle: "Refleksi anonim di perangkat",
-      badge: "Anonim",
+      tag: "Refleksi anonim",
       description: "Jawaban tamu hanya di memori browser, tanpa dikirim ke server.",
-      icon: ShieldCheck,
     },
     guarantees: [
       "Tanpa skor klinis atau diagnosis medis",
@@ -85,21 +78,17 @@ const PILLARS: readonly PillarDetail[] = [
       "Kelola dorongan sesaat dengan panduan Jeda yang bisa dibuka tanpa login, lalu catat rutinitas harianmu di Nyala secara jujur.",
     primary: {
       title: "Panduan Jeda",
-      subtitle: "Latihan napas & pengalihan impuls",
-      badge: "Siap luring",
-      description: "Dapat diakses langsung saat dorongan muncul, dengan fallback luring.",
-      icon: Wind,
+      tag: "Siap saat luring",
+      description: "Latihan napas dan pengalihan fokus yang bisa dibuka langsung saat dorongan muncul.",
     },
     secondary: {
       title: "Check-in Nyala",
-      subtitle: "Catatan harian tanpa hukuman",
-      badge: "Fleksibel",
-      description: "Kekambuhan dicatat apa adanya, tanpa menghapus pencapaian sebelumnya.",
-      icon: Flame,
+      tag: "Tanpa hukuman reset",
+      description: "Catat kondisi harian apa adanya. Kekambuhan tidak menghapus pencapaian sebelumnya.",
     },
     guarantees: [
       "Tanpa hukuman reset pencapaian saat relaps",
-      "Fallback statis tetap bekerja saat layanan API luring",
+      "Panduan tetap dapat dibuka meski koneksi sedang terputus",
       "Tanpa hitung mundur wajib yang memaksa",
     ],
     href: "/jeda",
@@ -116,17 +105,13 @@ const PILLARS: readonly PillarDetail[] = [
       "Catat pemasukan, pengeluaran, serta pokok utang secara terpisah dan jelajahi pekerjaan sah berbasis keahlian dari mitra terverifikasi.",
     primary: {
       title: "Keuangan Manual",
-      subtitle: "Pencatatan pemasukan & pokok utang",
-      badge: "Privat",
-      description: "Tanpa menghubungkan rekening bank dan tanpa auto-transfer.",
-      icon: Wallet,
+      tag: "Catatan privat",
+      description: "Catat pemasukan, pengeluaran, dan pokok utang tanpa menghubungkan rekening bank.",
     },
     secondary: {
       title: "Karya Terverifikasi",
-      subtitle: "Kerja sah berbasis keahlian",
-      badge: "Non-escrow",
-      description: "Tanpa deposit atau biaya daftar. Kelayakan dinilai dari kemampuan kerja.",
-      icon: Briefcase,
+      tag: "Non-escrow",
+      description: "Kerja sah tanpa deposit atau biaya daftar. Kelayakan dinilai dari kemampuan kerja.",
     },
     guarantees: [
       "Bukan dompet digital maupun rekening escrow",
@@ -147,17 +132,13 @@ const PILLARS: readonly PillarDetail[] = [
       "Berbagi pengalaman pemulihan dengan sesama anggota secara anonim menggunakan username, dijaga oleh filter teks dan moderasi manusia.",
     primary: {
       title: "Pra-moderasi Ketat",
-      subtitle: "Kiriman ditinjau sebelum tampil",
-      badge: "Terjaga",
-      description: "Kiriman ditinjau sebelum tampil publik untuk menahan tautan judi.",
-      icon: ShieldCheck,
+      tag: "Ditinjau sebelum tayang",
+      description: "Setiap kiriman diperiksa moderator terlebih dulu untuk menahan tautan promosi judi.",
     },
     secondary: {
       title: "Tanpa DM Bebas",
-      subtitle: "Tanpa kontak pribadi",
-      badge: "Privat",
-      description: "Mencegah ajakan pribadi, pinjaman ilegal, atau promosi terselubung.",
-      icon: MessageSquare,
+      tag: "Tanpa kontak pribadi",
+      description: "Mencegah ajakan pribadi, pinjaman ilegal, atau promosi terselubung antaranggota.",
     },
     guarantees: [
       "Filter otomatis menahan URL dan nomor kontak eksternal",
@@ -178,17 +159,13 @@ const PILLARS: readonly PillarDetail[] = [
       "Akses cepat ke kanal resmi pemerintah Indonesia untuk melaporkan konten perjudian daring, mengecek rekening terindikasi ilegal, dan rujukan krisis.",
     primary: {
       title: "AduanKonten & CekRekening",
-      subtitle: "Pelaporan situs dan rekening",
-      badge: "Resmi",
-      description: "Tautan langsung ke portal resmi pelaporan situs dan rekening.",
-      icon: ShieldCheck,
+      tag: "Portal pemerintah",
+      description: "Tautan langsung ke kanal resmi pelaporan situs promosi judi dan cek rekening ilegal.",
     },
     secondary: {
       title: "Healing119 & OJK",
-      subtitle: "Rujukan informasi resmi",
-      badge: "Terbuka",
-      description: "Rujukan layanan informasi kesehatan jiwa Kemenkes RI dan literasi OJK.",
-      icon: BookOpen,
+      tag: "Rujukan resmi",
+      description: "Rujukan layanan informasi kesehatan jiwa Kemenkes RI dan literasi keuangan OJK.",
     },
     guarantees: [
       "Tidak menampilkan daftar atau tautan situs judi aktif",
@@ -271,8 +248,9 @@ export function LandingInteractiveCalculator() {
   )}%`;
 
   return (
-    <div className="grid items-center gap-8 rounded-2xl bg-primary p-6 text-primary-foreground [--ring:var(--primary-foreground)] sm:p-8 lg:grid-cols-12 lg:gap-10 lg:p-10">
-      <div className="flex flex-col gap-7 lg:col-span-6">
+    <div className="relative grid items-center gap-8 overflow-hidden rounded-2xl bg-primary p-6 text-primary-foreground shadow-[var(--card-elevated-shadow)] ring-1 ring-primary-foreground/10 [--ring:var(--primary-foreground)] sm:p-8 lg:grid-cols-12 lg:gap-10 lg:p-10">
+      <VantaFogCanvas intensity={0.82} />
+      <div className="relative flex flex-col gap-7 lg:col-span-6">
         <div className="flex flex-col gap-3">
           <h2 className="text-2xl font-bold leading-tight tracking-tight sm:text-3xl">
             Hitung dana yang bisa kamu selamatkan tiap bulan.
@@ -317,7 +295,7 @@ export function LandingInteractiveCalculator() {
                     aria-pressed={active}
                     onClick={() => setPerSession(preset.value)}
                     className={cn(
-                      "min-h-9 rounded-full border px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                      "min-h-11 rounded-full border px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-h-9",
                       active
                         ? "border-primary-foreground bg-primary-foreground text-primary"
                         : "border-primary-foreground/25 bg-primary-foreground/8 text-primary-foreground/85 hover:bg-primary-foreground/15",
@@ -357,7 +335,7 @@ export function LandingInteractiveCalculator() {
         </div>
       </div>
 
-      <div className="flex flex-col gap-5 rounded-xl border border-primary-foreground/20 bg-primary-foreground/10 p-5 sm:p-7 lg:col-span-6">
+      <div className="relative flex flex-col gap-5 rounded-xl border border-primary-foreground/20 bg-primary-foreground/10 p-5 sm:p-7 lg:col-span-6">
         <div className="flex flex-col gap-1.5">
           <span className="text-xs font-medium text-primary-foreground/75">
             Estimasi dana yang dapat dialihkan
@@ -405,7 +383,7 @@ export function LandingInteractiveCalculator() {
             className="inline-flex items-center justify-center gap-2"
           >
             <span>Buka kalkulator lengkap</span>
-            <ArrowRight className="size-4" aria-hidden="true" />
+            <ChevronRight className="size-4" aria-hidden="true" />
           </Link>
         </Button>
       </div>
@@ -420,26 +398,15 @@ function PillarPreviewCard({
   card: PillarCard;
   delayMs?: number;
 }) {
-  const Icon = card.icon;
   return (
     <div
       style={delayMs > 0 ? { animationDelay: `${delayMs}ms` } : undefined}
-      className="panel-enter flex flex-col gap-3 rounded-2xl border border-border/80 bg-muted/45 p-6"
+      className="panel-enter flex flex-col gap-2 py-5 first:pt-0 last:pb-0 sm:py-0 sm:first:pr-6 sm:last:pl-6"
     >
-      <div className="flex items-center justify-between gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-card text-primary ring-1 ring-border">
-          <Icon className="size-4" aria-hidden="true" />
-        </span>
-        <span className="inline-flex items-center rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-primary">
-          {card.badge}
-        </span>
-      </div>
-      <div className="flex flex-col gap-1">
-        <p className="text-base font-semibold text-foreground">{card.title}</p>
-        <p className="text-xs font-medium text-muted-foreground">
-          {card.subtitle}
-        </p>
-      </div>
+      <p className="text-xs font-semibold text-warm-cta">{card.tag}</p>
+      <p className="text-lg font-bold tracking-tight text-foreground">
+        {card.title}
+      </p>
       <p className="text-sm leading-relaxed text-muted-foreground">
         {card.description}
       </p>
@@ -502,10 +469,10 @@ export function LandingPillarsExplorer() {
               onClick={() => setSelectedId(pillar.id)}
               onKeyDown={(event) => handleKeyDown(event, index)}
               className={cn(
-                "flex min-h-12 shrink-0 items-center gap-2.5 rounded-xl border px-4 py-3 text-left transition-[background-color,border-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring lg:shrink",
+                "flex min-h-12 shrink-0 items-center gap-2.5 rounded-xl border px-4 py-3 text-left transition-[background-color,border-color,color,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring lg:shrink",
                 selected
-                  ? "border-primary bg-primary text-primary-foreground shadow-xs"
-                  : "border-border bg-card text-foreground/85 hover:border-primary/35 hover:bg-muted/60",
+                  ? "border-primary bg-primary text-primary-foreground shadow-[var(--control-shadow)]"
+                  : "border-border/80 bg-card text-foreground/85 shadow-[0_1px_2px_rgba(24,71,53,0.06)] hover:border-primary/35 hover:bg-muted/50",
               )}
             >
               <span
@@ -544,7 +511,7 @@ export function LandingPillarsExplorer() {
         id={`pilar-panel-${activePillar.id}`}
         aria-labelledby={`pilar-tab-${activePillar.id}`}
         tabIndex={0}
-        className="panel-enter grid overflow-hidden rounded-2xl border border-border bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring lg:grid-cols-12"
+        className="panel-enter grid overflow-hidden rounded-2xl border border-border/80 bg-card shadow-[var(--card-elevated-shadow)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring lg:grid-cols-12"
       >
         <div className="flex flex-col justify-between gap-6 border-b border-border/80 bg-secondary/65 p-6 sm:p-8 lg:col-span-5 lg:border-b-0 lg:border-r lg:p-10">
           <div className="flex flex-col gap-4">
@@ -585,10 +552,10 @@ export function LandingPillarsExplorer() {
           <Button asChild className="min-h-11 w-full rounded-xl px-5 font-semibold sm:w-fit">
             <Link
               href={activePillar.href}
-              className="inline-flex items-center justify-center gap-2"
+              className="inline-flex items-center justify-center gap-1.5"
             >
               <span>{activePillar.cta}</span>
-              <ArrowRight className="size-4" aria-hidden="true" />
+              <ChevronRight className="size-4" aria-hidden="true" />
             </Link>
           </Button>
         </div>
@@ -597,7 +564,7 @@ export function LandingPillarsExplorer() {
           <p className="text-xs font-semibold text-muted-foreground">
             Fitur utama di pilar ini
           </p>
-          <div className="grid gap-5 sm:grid-cols-2 sm:gap-6">
+          <div className="grid divide-y divide-border/80 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
             <PillarPreviewCard card={activePillar.primary} delayMs={40} />
             <PillarPreviewCard card={activePillar.secondary} delayMs={110} />
           </div>

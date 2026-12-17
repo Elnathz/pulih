@@ -64,17 +64,22 @@ yang terbit lewat `D-023` tidak menerima gambar bertema spesifik yang keliru;
 artikel di luar 7 slug terdaftar langsung memakai cover berbasis token di
 `apps/web/src/features/education/article-card.tsx` sebagai fallback netral.
 
-## Animasi
-
-| Berkas | Penggunaan | Sumber dan hak pakai |
-|---|---|---|
-| `apps/web/src/components/shared/lottie-assets/pulih-success-check.json` | Putar sekali saat penyimpanan sesi Jeda berhasil. Tampilkan bingkai statis untuk reduced motion. | Aset vektor lokal dari [PR #141](https://github.com/Elnathz/pulih/pull/141), dibuat Iqbal untuk Pulih. |
-
 ## Tipografi
 
 | Keluarga | Berkas | Lisensi |
 |---|---|---|
 | Plus Jakarta Sans | dimuat `next/font/google` | SIL Open Font License 1.1 |
+
+## Animasi Lottie dan Grafis Prosedural
+
+| Berkas | Isi | Sumber | Lisensi / pemilik |
+|---|---|---|---|
+| `apps/web/src/components/shared/lottie-assets/pulih-jeda-breath.json` | Animasi vektor Lottie gelombang napas konsentris + mark jeda dua batang (palet `#184735`/`#d6e8dd`/`#8e4a1f`, 240 frame loop) untuk strip "Apa itu Jeda?" di beranda | Ditulis langsung oleh tim (Iqbal) dalam format Lottie v5.9.6 | Dibuat tim, milik Pulih |
+| `apps/web/src/components/shared/lottie-assets/pulih-success-check.json` | Konfirmasi laporan tercatat dan sesi Jeda tersimpan. Animasi diputar sekali dengan bingkai statis untuk reduced motion. | Ditulis langsung oleh Iqbal dalam format Lottie v5.9.6 | Dibuat tim, milik Pulih |
+| `apps/web/src/components/shared/lottie-assets/pulih-empty-calm.json` | Animasi vektor Lottie garis horizon tenang + titik tunas terakota mengambang lembut (240 frame loop) untuk `EmptyState` | Ditulis langsung oleh tim (Iqbal) dalam format Lottie v5.9.6 | Dibuat tim, milik Pulih |
+| `apps/web/src/components/shared/vanta-fog-canvas.tsx` | Shader GLSL prosedural kabut lembut berbasis `three` (MIT) memakai token semantik Pulih untuk banner utama | Ditulis langsung oleh tim (Iqbal) | Dibuat tim, milik Pulih |
+
+Pustaka runtime animasi: `lottie-web` (lisensi MIT, player SVG ringan lokal tanpa CDN/WASM) dan `rough-notation` (lisensi MIT).
 
 ## Ikon
 
