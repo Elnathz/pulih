@@ -162,8 +162,8 @@ export default function HeroPhone3D({
 
     const width = Math.max(100, container.clientWidth || 420);
     const height = Math.max(180, container.clientHeight || 560);
-    const maxDpr = window.innerWidth < 768 ? 1.75 : 2;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
+    const targetDpr = Math.min(Math.max(window.devicePixelRatio || 1, 2), 2.5);
+    renderer.setPixelRatio(targetDpr);
     renderer.setSize(width, height, false);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
@@ -397,7 +397,7 @@ export default function HeroPhone3D({
           const float span = topBar - bottomBar;
 
           if (vUv.y >= topBar || vUv.y <= bottomBar || uHasTex2 < 0.5 || uScroll <= 0.001) {
-            gl_FragColor = texture2D(uTex1, vUv);
+            gl_FragColor = texture2D(uTex1, vUv, -0.55);
             return;
           }
 
@@ -406,10 +406,10 @@ export default function HeroPhone3D({
           float shifted = t - p;
           if (shifted >= 0.0) {
             vec2 uv1 = vec2(vUv.x, bottomBar + shifted * span);
-            gl_FragColor = texture2D(uTex1, uv1);
+            gl_FragColor = texture2D(uTex1, uv1, -0.55);
           } else {
             vec2 uv2 = vec2(vUv.x, bottomBar + (shifted + 1.0) * span);
-            gl_FragColor = texture2D(uTex2, uv2);
+            gl_FragColor = texture2D(uTex2, uv2, -0.55);
           }
         }
       `,
@@ -575,7 +575,7 @@ export default function HeroPhone3D({
     };
 
     loader.load(
-      "/illustrations/app-screen.png?v=7",
+      "/illustrations/app-screen.png?v=8",
       (texture) => {
         if (cancelled) {
           texture.dispose();
@@ -587,7 +587,7 @@ export default function HeroPhone3D({
         onReady?.();
         requestRender();
 
-        loader.load("/illustrations/app-screen-2.jpg?v=1", (tex2) => {
+        loader.load("/illustrations/app-screen-2.jpg?v=2", (tex2) => {
           if (cancelled) {
             tex2.dispose();
             return;
@@ -681,7 +681,7 @@ export default function HeroPhone3D({
       baseCamZ = computeBaseCamZ(camera.aspect);
       camera.updateProjectionMatrix();
       renderer.setPixelRatio(
-        Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1.75 : 2),
+        Math.min(Math.max(window.devicePixelRatio || 1, 2), 2.5),
       );
       renderer.setSize(w, h, false);
       requestRender();
