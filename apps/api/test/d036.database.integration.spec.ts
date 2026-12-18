@@ -8,6 +8,7 @@ import {
 import { PrismaPg } from '@prisma/adapter-pg';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PrismaClient } from '../src/generated/prisma/client.js';
+import { KaryaLevelRequiredException } from '../src/common/api-exception.filter.js';
 import type { PrismaService } from '../src/modules/database/prisma.service.js';
 import { FinanceService } from '../src/modules/finance/finance.service.js';
 import { PAYDAY_DISCLAIMER } from '../src/modules/finance/payday-rules.js';
@@ -493,6 +494,11 @@ describe.skipIf(process.env.D036_DB_TEST !== '1')(
           totalRequired: 1,
           eligible: false,
         });
+
+        await expect(karyaSvc.claimJob(jobId, karyaWorkerB, randomUUID()))
+          .rejects.toBeInstanceOf(KaryaLevelRequiredException);
+        expect(await direct.job.findUnique({ where: { id: jobId }, select: { claimedCount: true } }))
+          .toMatchObject({ claimedCount: 0 });
 
         const claimed = await karyaSvc.claimJob(
           jobId,

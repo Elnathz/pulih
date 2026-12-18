@@ -20,7 +20,7 @@ function profileView(profile: ProfileRecord): UserProfile {
     id: profile.id, username: profile.username, timezone: profile.timezone, locale: profile.locale,
     status: profile.status, adultConfirmed: profile.adultConfirmedAt !== null,
     hideStreak: Boolean(profile.hideStreak),
-    roles: profile.roles.map(({ role }) => role.code),
+    roles: profile.roles.map(({ role }) => role.code).filter((code) => code !== 'MODERATOR'),
   };
 }
 
@@ -101,7 +101,7 @@ export class UsersService {
         const result = await tx.profile.updateMany({
           where: {
             id: profileId, authUserId, status: 'ACTIVE', adultConfirmedAt: { not: null },
-            roles: { some: { role: { code: { in: ['USER', 'PARTNER', 'PROFESSIONAL', 'MODERATOR', 'ADMIN'] } } } },
+            roles: { some: { role: { code: { in: ['USER', 'PARTNER', 'PROFESSIONAL', 'ADMIN'] } } } },
           },
           data: {
             ...(input.username !== undefined ? { username: input.username } : {}),

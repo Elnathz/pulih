@@ -7,6 +7,7 @@ export const MESSAGING_SOCKET_EVENTS = {
   leave: 'conversation:leave',
   messageNew: 'message:new',
   messageRead: 'message:read',
+  messageChanged: 'message:changed',
 } as const;
 
 export const MESSAGING_SOCKET_ERRORS = {
@@ -39,6 +40,12 @@ export interface MessagingMessageNewEvent {
   clientMessageId: string;
   text: string;
   createdAt: string;
+  photo?: { mimeType: 'image/jpeg' | 'image/png' };
+}
+
+export interface MessagingMessageChangedEvent {
+  conversationId: string;
+  messageId: string;
 }
 
 export interface MessagingMessageReadEvent {

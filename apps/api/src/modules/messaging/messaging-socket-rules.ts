@@ -28,6 +28,7 @@ export const MESSAGING_SOCKET_EVENT_NAMES = {
   join: 'conversation:join',
   leave: 'conversation:leave',
   messageNew: 'message:new',
+  messageChanged: 'message:changed',
   messageRead: 'message:read',
 } as const;
 

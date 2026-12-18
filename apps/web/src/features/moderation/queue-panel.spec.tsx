@@ -99,7 +99,7 @@ describe("QueuePanel", () => {
     });
     expect(calls[0].key).toMatch(/^[0-9a-f-]{36}$/i);
     expect(
-      await screen.findByText(/Keputusan tersimpan dan tercatat di audit log/i),
+      await screen.findByText(/Keputusan tersimpan di riwayat moderasi/i),
     ).toBeTruthy();
   });
 

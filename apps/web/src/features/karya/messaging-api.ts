@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import {
   useMutation,
   useQuery,
@@ -100,11 +99,19 @@ export function messagingErrorMessage(error: unknown): string {
   return safeErrorMessage(error);
 }
 
-function newUuid(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID();
-  }
-  return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+export function useConversationList(userId: string | null) {
+  return useQuery({
+    queryKey: queryKeys.conversationList(userId ?? "anonymous"),
+    enabled: Boolean(userId),
+    retry: shouldRetryMessagingQuery,
+    staleTime: 0,
+    queryFn: async () => {
+      const response = await apiRequest<ConversationItem[]>("/conversations", {
+        accessToken: await accessToken(),
+      });
+      return response.data;
+    },
+  });
 }
 
 /**
@@ -198,24 +205,28 @@ export function useSendConversationMessage(
   onSent?: (message: MessageItem) => void,
 ) {
   const queryClient = useQueryClient();
-  const heldRef = React.useRef<{ text: string; clientMessageId: string } | null>(
-    null,
-  );
 
   return useMutation({
-    mutationFn: async (text: string) => {
+    mutationFn: async ({ text, clientMessageId, photo }: OutgoingMessage) => {
       if (!conversationId) {
         throw new Error("Percakapan belum siap.");
       }
-      if (!heldRef.current || heldRef.current.text !== text) {
-        heldRef.current = { text, clientMessageId: newUuid() };
+      const path = `/conversations/${encodeURIComponent(conversationId)}/messages`;
+      if (photo) {
+        const form = new FormData();
+        form.set("file", photo);
+        form.set("clientMessageId", clientMessageId);
+        if (text.trim()) form.set("text", text);
+        return (await apiRequest<MessageItem>(`${path}/photo`, {
+          method: "POST", body: form, accessToken: await accessToken(),
+        })).data;
       }
       const response = await apiRequest<MessageItem>(
-        `/conversations/${encodeURIComponent(conversationId)}/messages`,
+        path,
         {
           method: "POST",
           body: {
-            clientMessageId: heldRef.current.clientMessageId,
+            clientMessageId,
             text,
           },
           accessToken: await accessToken(),
@@ -224,20 +235,11 @@ export function useSendConversationMessage(
       return response.data;
     },
     onSuccess: async (sent) => {
-      heldRef.current = null;
       onSent?.(sent);
       if (!userId) return;
-      await queryClient.invalidateQueries({
-        queryKey: queryKeys.assignmentConversation(userId, assignmentId),
-      });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.conversationList(userId) });
     },
     onError: async (error) => {
-      if (
-        error instanceof ApiClientError &&
-        (error.status === 409 || error.status === 422)
-      ) {
-        heldRef.current = null;
-      }
       if (error instanceof ApiClientError && error.status === 409 && userId) {
         await queryClient.invalidateQueries({
           queryKey: queryKeys.assignmentConversation(userId, assignmentId),
@@ -245,6 +247,39 @@ export function useSendConversationMessage(
       }
     },
   });
+}
+
+export interface OutgoingMessage {
+  clientMessageId: string;
+  text: string;
+  photo?: File;
+}
+
+function messagePath(conversationId: string, messageId: string) {
+  return `/conversations/${encodeURIComponent(conversationId)}/messages/${encodeURIComponent(messageId)}`;
+}
+
+export async function fetchConversationMessage(conversationId: string, messageId: string) {
+  return (await apiRequest<MessageItem>(messagePath(conversationId, messageId), {
+    accessToken: await accessToken(),
+  })).data;
+}
+
+export function useChangeConversationMessage(conversationId: string) {
+  return useMutation({
+    mutationFn: async ({ id, text }: { id: string; text?: string }) =>
+      (await apiRequest<MessageItem>(messagePath(conversationId, id), {
+        method: text === undefined ? "DELETE" : "PATCH",
+        body: text === undefined ? undefined : { text },
+        accessToken: await accessToken(),
+      })).data,
+  });
+}
+
+export async function fetchMessagePhoto(conversationId: string, messageId: string) {
+  return (await apiRequest<{ url: string; expiresIn: number }>(`${messagePath(conversationId, messageId)}/photo`, {
+    accessToken: await accessToken(),
+  })).data;
 }
 
 export function useMarkConversationRead(
@@ -277,6 +312,7 @@ export function useMarkConversationRead(
         queryClient.invalidateQueries({
           queryKey: queryKeys.assignmentConversation(userId, assignmentId),
         }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.conversationList(userId) }),
       ]);
     },
   });

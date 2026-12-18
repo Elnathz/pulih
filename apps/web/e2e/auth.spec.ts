@@ -6,6 +6,7 @@ const PROTECTED_ROUTES = [
   "/keuangan",
   "/check-in",
   "/admin",
+  "/admin/moderasi",
   "/moderation",
 ];
 
@@ -52,8 +53,11 @@ test.describe("sesi terautentikasi", () => {
   test("user biasa ditolak dari area admin dan moderasi", async ({ page }) => {
     await login(page);
 
-    for (const route of ["/admin", "/moderation"]) {
+    for (const route of ["/admin", "/admin/moderasi", "/moderation"]) {
       await page.goto(route);
+      if (route === "/moderation") {
+        await expect(page).toHaveURL(/\/admin\/moderasi$/);
+      }
       await expect(
         page.getByText("Akses terbatas"),
         `${route} harus menolak user biasa`,

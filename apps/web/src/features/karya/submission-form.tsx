@@ -4,13 +4,14 @@ import * as React from "react";
 import { Paperclip, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FieldMessage } from "@/components/ui/field-message";
-import { FormField } from "@/components/ui/form-field";
+import { describedBy, FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
   SUBMISSION_MAX_BYTES,
   SUBMISSION_MAX_FILES,
   SUBMISSION_MIMES,
+  VIDEO_SUBMISSION_MIME,
   type KaryaAssignment,
 } from "./constants";
 import { assignmentErrorMessage, useCreateSubmission } from "./assignment-api";
@@ -27,7 +28,7 @@ function needsText(type: KaryaAssignment["deliverableTypeSnapshot"]): boolean {
 }
 
 function needsFile(type: KaryaAssignment["deliverableTypeSnapshot"]): boolean {
-  return type === "FILE" || type === "TEXT_AND_FILE";
+  return type === "FILE" || type === "TEXT_AND_FILE" || type === "VIDEO";
 }
 
 /**
@@ -53,6 +54,8 @@ export function SubmissionForm({
   const type = assignment.deliverableTypeSnapshot;
   const textRequired = needsText(type);
   const fileRequired = needsFile(type);
+  const videoRequired = type === "VIDEO";
+  const fileFormats = videoRequired ? "MP4" : "PDF, PNG, JPEG, TXT, atau CSV";
   const busy = uploading || createSubmission.isPending;
 
   function addFiles(selected: FileList | null) {
@@ -60,7 +63,7 @@ export function SubmissionForm({
     const incoming = Array.from(selected);
     const next = [...files];
     for (const file of incoming) {
-      const invalid = uploadValidationError("KARYA_SUBMISSION", file);
+      const invalid = uploadValidationError("KARYA_SUBMISSION", file, type);
       if (invalid) {
         setFileError(invalid);
         return;
@@ -93,7 +96,11 @@ export function SubmissionForm({
       return;
     }
     if (fileRequired && files.length === 0) {
-      setFormError("Lampirkan minimal satu berkas hasil pekerjaan.");
+      setFormError(
+        videoRequired
+          ? "Lampirkan minimal satu video MP4."
+          : "Lampirkan minimal satu berkas hasil pekerjaan.",
+      );
       return;
     }
 
@@ -106,7 +113,9 @@ export function SubmissionForm({
           uploaded.push(cached);
           continue;
         }
-        const result = await signAndUpload("KARYA_SUBMISSION", assignment.id, file);
+        const result = await signAndUpload(
+          "KARYA_SUBMISSION", assignment.id, file, type,
+        );
         uploadedRef.current.set(file, result);
         uploaded.push(result);
       }
@@ -156,8 +165,8 @@ export function SubmissionForm({
         <div className="flex flex-col gap-2">
           <FormField
             id="submission-files"
-            label="Berkas hasil"
-            hint={`PDF, PNG, JPEG, TXT, atau CSV. Maks ${Math.round(
+            label={videoRequired ? "Video hasil" : "Berkas hasil"}
+            hint={`${fileFormats}. Maks ${Math.round(
               SUBMISSION_MAX_BYTES / 1_048_576,
             )} MiB per berkas, maksimal ${SUBMISSION_MAX_FILES} berkas.`}
             error={fileError ?? undefined}
@@ -166,9 +175,17 @@ export function SubmissionForm({
               id="submission-files"
               type="file"
               multiple
-              accept={SUBMISSION_MIMES.join(",")}
+              accept={
+                videoRequired
+                  ? `${VIDEO_SUBMISSION_MIME},.mp4`
+                  : SUBMISSION_MIMES.join(",")
+              }
               disabled={busy || files.length >= SUBMISSION_MAX_FILES}
               aria-invalid={fileError ? true : undefined}
+              aria-describedby={describedBy(
+                "submission-files-hint",
+                fileError ? "submission-files-error" : undefined,
+              )}
               onChange={(event) => {
                 addFiles(event.target.files);
                 event.target.value = "";

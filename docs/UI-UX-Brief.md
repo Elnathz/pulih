@@ -128,7 +128,7 @@ Semua tanggal tahun 2026 dan memakai hari kalender, termasuk akhir pekan. Tengga
 
 ### 5 Desember: moderasi, admin, dan penemuan Karya (F14, F04, WBS 3.5.2 dan 3.5.3)
 
-- Moderator: antrean, filter dan detail, alasan, setuju atau tolak, laporan, sanksi, dan status audit. Admin minimum: artikel, verifikasi mitra, feature flag. Tidak ada akses otomatis ke catatan kesehatan atau keuangan.
+- Panel Admin: artikel dan verifikasi mitra. Pusat Moderasi di `/admin/moderasi` memuat antrean, filter dan detail, alasan keputusan, laporan, sanksi, feature flag, dan audit. Tidak ada akses otomatis ke catatan kesehatan atau keuangan.
 - Penemuan Karya: daftar, filter, detail, tarif tetap, syarat, estimasi usaha, tenggat, kuota, konfirmasi klaim, pekerjaan penuh atau tidak tersedia, serta sandbox dan keadaan kosong. Mitra tidak melihat data pemulihan.
 
 ### 6 Desember: workspace Karya dan keuangan (F04, F05, WBS 3.5.4 sampai 3.5.8)

@@ -15,6 +15,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Stethoscope,
+  UserRound,
   Wallet,
 } from "lucide-react";
 import type { NavIconKey } from "@/lib/navigation";
@@ -35,6 +36,7 @@ const ICON_MAP = {
   stethoscope: Stethoscope,
   bell: Bell,
   settings: Settings,
+  profile: UserRound,
   "shield-alert": ShieldAlert,
   "shield-check": ShieldCheck,
 } as const;

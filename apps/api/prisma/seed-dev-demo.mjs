@@ -15,7 +15,6 @@ const accounts = [
   ['sari', 'uat_sari', 'USER'],
   ['mitra', 'uat_mitra_aksara', 'PARTNER'],
   ['professional', 'uat_professional', 'PROFESSIONAL'],
-  ['mod', 'uat_mod_nina', 'MODERATOR'],
   ['admin1', 'uat_admin_raka', 'ADMIN'],
   ['admin2', 'uat_admin_tara', 'ADMIN'],
 ];
@@ -218,6 +217,7 @@ async function seedPrivateFixtures(db, budiId, interventionVersion) {
 }
 
 async function run(config) {
+  const karyaListings = readFileSync(new URL('./dev-karya-listings.sql', import.meta.url), 'utf8');
   const fixtures = readFileSync(new URL('./dev-demo-fixtures.sql', import.meta.url), 'utf8');
   const { auth: { admin } } = createClient(config.supabaseUrl, config.key, {
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
@@ -242,6 +242,7 @@ async function run(config) {
       profiles[account.name] = await seedAccount(db, admin, config, account, users.get(account.email));
     }
     await db.query("SELECT set_config('pulih.demo_profiles', $1, true)", [JSON.stringify(profiles)]);
+    await db.query(karyaListings);
     await db.query(fixtures);
     await seedPrivateFixtures(db, profiles.budi, config.interventionVersion);
     await db.query('COMMIT');

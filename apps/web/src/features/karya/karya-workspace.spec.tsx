@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithQueryClient } from "@/test/render";
 import {
@@ -67,7 +67,13 @@ function makeJob(partial: Partial<KaryaJob> = {}): KaryaJob {
 }
 
 const SKILLS = [
-  { id: "44444444-4444-4444-8444-444444444444", code: "WRITING", name: "Menulis" },
+  {
+    id: "44444444-4444-4444-8444-444444444444",
+    code: "WRITING",
+    name: "Menulis",
+    category: "Konten",
+  },
+  { id: "55555555-5555-4555-8555-555555555555", code: "DESIGN", name: "Desain" },
 ];
 
 beforeEach(() => {
@@ -86,7 +92,7 @@ afterEach(() => {
 });
 
 describe("KaryaWorkspace", () => {
-  it("renders a job card with fee, quota, and the payment boundaries", async () => {
+  it("shows the confirmed tariff for paid jobs and a label for unpaid jobs", async () => {
     stubAuthenticatedUser();
     vi.stubGlobal(
       "fetch",
@@ -94,21 +100,36 @@ describe("KaryaWorkspace", () => {
         const url = String(input);
         if (url.includes("/karya/skills")) return jsonResponse({ data: SKILLS });
         if (url.includes("/karya/my-skills")) return jsonResponse({ data: [] });
-        if (url.includes("/karya/jobs")) return jsonResponse({ data: [makeJob()] });
+        if (url.includes("/karya/jobs")) {
+          return jsonResponse({
+            data: [
+              makeJob(),
+              makeJob({
+                id: "paid-job",
+                title: "Susun panduan singkat",
+                rewardIdr: "35000",
+                demoOnly: false,
+                fundingStatus: "CONFIRMED",
+                fundingLabel: "Pendanaan terkonfirmasi",
+                partner: { ...makeJob().partner, demoOnly: false },
+              }),
+            ],
+          });
+        }
         throw new Error(`Unexpected request: ${url}`);
       }),
     );
 
     renderWithQueryClient(<KaryaWorkspace />);
 
-    expect(await screen.findByText("Tulis ringkasan artikel")).toBeTruthy();
-    expect(screen.getByText("Rp 20.000")).toBeTruthy();
-    expect(screen.getByText("2 dari 3 slot tersisa")).toBeTruthy();
-    expect(screen.getByText("Nominal tidak dibayarkan")).toBeTruthy();
-    expect(
-      screen.getByText(/Pembayaran dilakukan di luar Pulih, bukan escrow\./),
-    ).toBeTruthy();
-    expect(screen.getByText("Mitra Uji")).toBeTruthy();
+    const jobLink = await screen.findByRole("link", { name: "Tulis ringkasan artikel" });
+    expect(jobLink.getAttribute("href")).toBe("/karya/22222222-2222-4222-8222-222222222222");
+    expect(screen.getByText("Rp 35.000")).toBeTruthy();
+    expect(screen.queryByText("Rp 20.000")).toBeNull();
+    expect(screen.getAllByText("2 dari 3 slot tersisa")).toHaveLength(2);
+    expect(screen.getByText("Tanpa bayaran")).toBeTruthy();
+    expect(screen.getByText(/Mitra membayar langsung di luar Pulih/)).toBeTruthy();
+    expect(screen.getAllByText("Mitra Uji")).toHaveLength(2);
   });
 
   it("shows the empty state when no job matches", async () => {
@@ -129,7 +150,7 @@ describe("KaryaWorkspace", () => {
     expect(await screen.findByText("Belum ada pekerjaan")).toBeTruthy();
   });
 
-  it("sends the search term and skill filter to the API", async () => {
+  it("sends the search term, grouped skill, and sort to the API", async () => {
     stubAuthenticatedUser();
     const urls: string[] = [];
     vi.stubGlobal(
@@ -146,6 +167,7 @@ describe("KaryaWorkspace", () => {
 
     renderWithQueryClient(<KaryaWorkspace />);
     await screen.findByText("Tulis ringkasan artikel");
+    expect(urls.some((url) => url.includes("/karya/jobs?") && !new URL(url).searchParams.has("sort"))).toBe(true);
 
     fireEvent.change(screen.getByLabelText("Cari pekerjaan"), {
       target: { value: "artikel" },
@@ -158,7 +180,12 @@ describe("KaryaWorkspace", () => {
       ).toBe(true);
     });
 
-    fireEvent.change(screen.getByLabelText("Keterampilan"), {
+    const skillSelect = screen.getByRole("combobox", { name: "Keterampilan" });
+    const contentGroup = within(skillSelect).getByRole("group", { name: "Konten" });
+    const otherGroup = within(skillSelect).getByRole("group", { name: "Lainnya" });
+    expect(within(contentGroup).getByRole("option", { name: "Menulis" })).toBeTruthy();
+    expect(within(otherGroup).getByRole("option", { name: "Desain" })).toBeTruthy();
+    fireEvent.change(skillSelect, {
       target: { value: "WRITING" },
     });
 
@@ -168,6 +195,20 @@ describe("KaryaWorkspace", () => {
           (url) => url.includes("skillCode=WRITING") && url.includes("q=artikel"),
         ),
       ).toBe(true);
+    });
+
+    const sortSelect = screen.getByRole("combobox", { name: "Urutkan" });
+    expect(within(sortSelect).getAllByRole("option").map((option) => option.textContent))
+      .toEqual(["Tenggat terdekat", "Terbaru", "Terlama", "Termurah", "Termahal", "Tercepat", "Durasi terlama"]);
+    fireEvent.change(sortSelect, { target: { value: "PRICE_DESC" } });
+
+    await waitFor(() => {
+      expect(urls.some((url) => {
+        const params = new URL(url).searchParams;
+        return params.get("sort") === "PRICE_DESC" &&
+          params.get("skillCode") === "WRITING" &&
+          params.get("q") === "artikel";
+      })).toBe(true);
     });
   });
 
@@ -193,7 +234,7 @@ describe("KaryaWorkspace", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Cari$/ }));
 
     await screen.findByText("Tidak ada pekerjaan yang cocok");
-    fireEvent.click(screen.getAllByRole("button", { name: /Hapus filter/i })[0]!);
+    fireEvent.click(screen.getByRole("button", { name: /Hapus filter/i }));
 
     expect(
       (screen.getByLabelText("Cari pekerjaan") as HTMLInputElement).value,

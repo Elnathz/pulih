@@ -4,6 +4,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import type { PrismaService } from '../src/modules/database/prisma.service.js';
+import { StorageService } from '../src/modules/karya/storage.service.js';
 import type { MessagingGateway } from '../src/modules/messaging/messaging.gateway.js';
 import { MessagingService } from '../src/modules/messaging/messaging.service.js';
 
@@ -295,6 +296,7 @@ describe.skipIf(process.env.MESSAGING_CONCURRENCY_TEST !== '1')(
         const service = new MessagingService(
           { getClient: () => runtime } as unknown as PrismaService,
           gateway as unknown as MessagingGateway,
+          new StorageService(),
         );
         const partnerActor = {
           profileId: partnerId,
@@ -384,6 +386,7 @@ describe.skipIf(process.env.MESSAGING_CONCURRENCY_TEST !== '1')(
         const raceService = new MessagingService(
           createBarrierPrismaService(runtime, 2),
           raceGateway as unknown as MessagingGateway,
+          new StorageService(),
         );
         const workerActor = {
           profileId: workerId,
@@ -438,6 +441,7 @@ describe.skipIf(process.env.MESSAGING_CONCURRENCY_TEST !== '1')(
             }),
           } as unknown as PrismaService,
           delayedStaleGateway as unknown as MessagingGateway,
+          new StorageService(),
         );
 
         const delayedStalePromise = delayedStaleService.markRead(
@@ -462,6 +466,7 @@ describe.skipIf(process.env.MESSAGING_CONCURRENCY_TEST !== '1')(
         const sendVsReadService = new MessagingService(
           createBarrierPrismaService(runtime, 2),
           sendVsReadGateway as unknown as MessagingGateway,
+          new StorageService(),
         );
 
         const [sentMsg, staleReadResult] = await Promise.all([

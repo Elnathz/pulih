@@ -33,6 +33,7 @@ model Profile {
   status           ProfileStatus
   locale           String        @db.VarChar(8)
   hideStreak       Boolean       @default(false) @map("hide_streak")
+  showKaryaLevel   Boolean       @default(false) @map("show_karya_level")
   createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt        DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
   roles            UserRole[]
@@ -616,6 +617,7 @@ enum JobDeliverableType {
   TEXT
   FILE
   TEXT_AND_FILE
+  VIDEO
 
   @@schema("pulih_private")
 }
@@ -660,14 +662,27 @@ model Partner {
   @@schema("pulih_private")
 }
 
+model SkillCategory {
+  id     String  @id @default(uuid()) @db.Uuid
+  code   String  @unique @db.VarChar(48)
+  name   String  @db.VarChar(100)
+  skills Skill[]
+
+  @@map("skill_categories")
+  @@schema("pulih_private")
+}
+
 model Skill {
   id         String                @id @default(uuid()) @db.Uuid
   code       String                @unique @db.VarChar(48)
   name       String                @db.VarChar(100)
   active     Boolean               @default(true)
+  categoryId String?               @map("category_id") @db.Uuid
+  category   SkillCategory?        @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   jobLinks   JobSkillRequirement[]
   userSkills UserSkill[]
 
+  @@index([categoryId])
   @@map("skills")
   @@schema("pulih_private")
 }
@@ -1389,7 +1404,10 @@ model Message {
   senderId        String       @map("sender_id") @db.Uuid
   clientMessageId String       @map("client_message_id") @db.Uuid
   bodyCiphertext  String       @map("body_ciphertext") @db.Text
+  photoObjectKey  String?      @map("photo_object_key") @db.Text
+  photoMimeType   String?      @map("photo_mime_type") @db.Text
   createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  editedAt        DateTime?    @map("edited_at") @db.Timestamptz(3)
   removedAt       DateTime?    @map("removed_at") @db.Timestamptz(3)
   conversation    Conversation @relation(fields: [conversationId], references: [id], onDelete: Restrict)
   sender          Profile      @relation("MessageSender", fields: [senderId], references: [id], onDelete: Restrict)
@@ -1403,6 +1421,7 @@ model Message {
 
 enum MessagingOutboxEvent {
   MESSAGE_NEW
+  MESSAGE_CHANGED
 
   @@schema("pulih_private")
 }
@@ -1418,7 +1437,7 @@ model MessagingOutbox {
   conversation   Conversation         @relation(fields: [conversationId], references: [id], onDelete: Restrict)
   message        Message              @relation(fields: [messageId], references: [id], onDelete: Restrict)
 
-  @@unique([messageId, eventType])
+  @@index([messageId, eventType])
   /// The drain index is partial (published_at IS NULL), so it lives in SQL only,
   /// same as notifications_recipient_unread_idx.
   @@map("messaging_outbox")

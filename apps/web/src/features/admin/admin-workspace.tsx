@@ -14,6 +14,7 @@ import {
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
 import { PageHeader } from "@/components/shared/page-header";
+import { SoftEntrance } from "@/components/shared/soft-entrance";
 import { Button } from "@/components/ui/button";
 import { Tabs, getTabPanelProps, type TabItem } from "@/components/ui/tabs";
 import { useProfile } from "@/features/auth/profile-form";
@@ -29,12 +30,14 @@ import { ArticlePanel } from "./article-panel";
 import { DisputePanel } from "./dispute-panel";
 import { JobPanel } from "./job-panel";
 import { PartnerPanel } from "./partner-panel";
+import { SkillCatalogPanel } from "./skill-catalog-panel";
 
-type AdminTab = "partners" | "jobs" | "disputes" | "articles";
+type AdminTab = "partners" | "jobs" | "skills" | "disputes" | "articles";
 
 const TABS: readonly TabItem[] = [
   { id: "partners", label: "Mitra" },
   { id: "jobs", label: "Pekerjaan" },
+  { id: "skills", label: "Keterampilan" },
   { id: "disputes", label: "Sengketa" },
   { id: "articles", label: "Artikel" },
 ];
@@ -51,7 +54,7 @@ function formatQueueCount(
 
 /**
  * Admin workspace (WBS 3.4.2, PRD F00/F14). Role gating here is UX only; the
- * API re-checks `ADMIN` on every endpoint. Moderation lives at `/moderation`.
+ * API re-checks `ADMIN` on every endpoint. Moderation lives at `/admin/moderasi`.
  */
 export function AdminWorkspace() {
   const session = useSession();
@@ -101,7 +104,7 @@ export function AdminWorkspace() {
   }
 
   const overviewCards: ReadonlyArray<{
-    id: AdminTab;
+    id: Exclude<AdminTab, "skills">;
     label: string;
     caption: string;
     count: string;
@@ -163,14 +166,14 @@ export function AdminWorkspace() {
       <div className="dash-card-enter">
         <PageHeader
           title="Panel Admin"
-          description="Kelola antrean verifikasi mitra, peninjauan pekerjaan Karya, resolusi sengketa, dan artikel edukasi."
+          description="Tinjau pengajuan mitra dan pekerjaan baru, kelola keterampilan, tangani sengketa, serta publikasi artikel Pulih."
           actions={
             <Button
               asChild
               variant="outline"
               className="min-h-11 rounded-xl border-border/80 bg-card font-semibold shadow-[0_6px_14px_-8px_rgba(24,71,53,0.18)]"
             >
-              <Link href="/moderation">
+              <Link href="/admin/moderasi">
                 <ShieldAlert className="h-4 w-4 text-primary" aria-hidden="true" />
                 Pusat Moderasi
               </Link>
@@ -240,23 +243,26 @@ export function AdminWorkspace() {
         idPrefix="admin"
       >
         <div {...getTabPanelProps("admin", "partners", tab === "partners")}>
-          {tab === "partners" ? <PartnerPanel userId={session.userId} /> : null}
+          {tab === "partners" ? <SoftEntrance><PartnerPanel userId={session.userId} /></SoftEntrance> : null}
         </div>
         <div {...getTabPanelProps("admin", "jobs", tab === "jobs")}>
-          {tab === "jobs" ? <JobPanel userId={session.userId} /> : null}
+          {tab === "jobs" ? <SoftEntrance><JobPanel userId={session.userId} /></SoftEntrance> : null}
+        </div>
+        <div {...getTabPanelProps("admin", "skills", tab === "skills")}>
+          {tab === "skills" ? <SoftEntrance><SkillCatalogPanel userId={session.userId} /></SoftEntrance> : null}
         </div>
         <div {...getTabPanelProps("admin", "disputes", tab === "disputes")}>
-          {tab === "disputes" ? <DisputePanel userId={session.userId} /> : null}
+          {tab === "disputes" ? <SoftEntrance><DisputePanel userId={session.userId} /></SoftEntrance> : null}
         </div>
         <div {...getTabPanelProps("admin", "articles", tab === "articles")}>
-          {tab === "articles" ? <ArticlePanel userId={session.userId} /> : null}
+          {tab === "articles" ? <SoftEntrance><ArticlePanel userId={session.userId} /></SoftEntrance> : null}
         </div>
       </Tabs>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/65 pt-4 text-xs text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
           <ShieldCheck className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-          Keputusan admin berjejak audit
+          Keputusan admin tercatat
         </span>
         <span className="inline-flex items-center gap-1.5">
           <Info className="h-3.5 w-3.5 text-primary" aria-hidden="true" />

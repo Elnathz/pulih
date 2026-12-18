@@ -84,6 +84,36 @@ afterEach(() => {
 });
 
 describe("AssignmentMessagesPanel", () => {
+  it("shows the queued message immediately and replaces its clock after the server saves it", async () => {
+    let save!: (result: Response) => void;
+    let clientMessageId = "";
+    const waiting = new Promise<Response>((resolve) => { save = resolve; });
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, options?: RequestInit) => {
+      if (String(input).endsWith(`/conversations/for-assignment/${ASSIGNMENT_ID}`)) {
+        return jsonResponse({ data: { ...OPEN_CONVERSATION, unreadCount: 0 } });
+      }
+      if (options?.method === "POST") {
+        clientMessageId = JSON.parse(String(options.body)).clientMessageId;
+        return waiting;
+      }
+      return jsonResponse({ data: [], meta: { hasMore: false } });
+    }));
+    renderWithQueryClient(<AssignmentMessagesPanel assignmentId={ASSIGNMENT_ID} userId="user-1" />);
+    fireEvent.change(await screen.findByLabelText("Tulis pesan"), { target: { value: "Saya mulai hari ini." } });
+    fireEvent.click(screen.getByRole("button", { name: "Kirim pesan" }));
+
+    expect(screen.getByText("Saya mulai hari ini.")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Sedang dikirim" })).toBeTruthy();
+    await waitFor(() => expect(clientMessageId).not.toBe(""));
+    save(jsonResponse({ data: {
+      ...MSG_FROM_PARTNER, clientMessageId, text: "Saya mulai hari ini.", senderId: "user-1", isMine: true,
+    } }, 201));
+
+    expect(await screen.findByRole("img", { name: "Terkirim" })).toBeTruthy();
+    expect(screen.getAllByText("Saya mulai hari ini.")).toHaveLength(1);
+    expect(screen.queryByRole("img", { name: "Sedang dikirim" })).toBeNull();
+  });
+
   it("opens assignment conversation, renders messages, and marks incoming message read", async () => {
     const readCalls: { url: string; body: unknown }[] = [];
     vi.stubGlobal(
@@ -127,7 +157,7 @@ describe("AssignmentMessagesPanel", () => {
     expect(
       await screen.findByText("Format file bebas pakai PDF atau DOCX ya."),
     ).toBeTruthy();
-    expect(screen.getByText("Aktif")).toBeTruthy();
+    expect(screen.getByLabelText("Tulis pesan")).toBeTruthy();
 
     await waitFor(() => {
       expect(readCalls).toHaveLength(1);
@@ -200,12 +230,12 @@ describe("AssignmentMessagesPanel", () => {
       await screen.findByText(/Layanan diskusi sedang tidak tersedia/i),
     ).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Kirim pesan" }));
+    fireEvent.click(screen.getByRole("button", { name: /Gagal dikirim. Coba lagi/i }));
 
     expect(
       await screen.findByText("Siap, saya kirim sore ini."),
     ).toBeTruthy();
-    expect(sentClientIds).toHaveLength(2);
+    await waitFor(() => expect(sentClientIds).toHaveLength(2));
     expect(sentClientIds[0]).toBe(sentClientIds[1]);
   });
 
@@ -355,7 +385,7 @@ describe("AssignmentMessagesPanel", () => {
     ).toBeGreaterThanOrEqual(2);
   });
 
-  it("disables composer with written explanation when assignment is PAID / READ_ONLY", async () => {
+  it("shows only history when assignment is PAID / READ_ONLY", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
@@ -390,12 +420,9 @@ describe("AssignmentMessagesPanel", () => {
       screen.getByText(/Diskusi berstatus hanya-baca karena pembayaran tugas sudah dikonfirmasi selesai/i),
     ).toBeTruthy();
 
-    const textarea = screen.getByLabelText("Tulis pesan") as HTMLTextAreaElement;
-    const sendButton = screen.getByRole("button", {
-      name: "Kirim pesan",
-    }) as HTMLButtonElement;
-    expect(textarea.disabled).toBe(true);
-    expect(sendButton.disabled).toBe(true);
+    expect(screen.queryByLabelText("Tulis pesan")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Kirim pesan" })).toBeNull();
+    expect(await screen.findByText(MSG_FROM_PARTNER.text)).toBeTruthy();
   });
 
   it("keeps polling on schedule even while the user keeps typing in draft", async () => {
@@ -668,5 +695,205 @@ describe("AssignmentMessagesPanel", () => {
     await waitFor(() => {
       expect(readOrder).toEqual([MSG_FROM_PARTNER.id, M2.id]);
     });
+  });
+
+  it("renders double check when peerReadThrough covers an outgoing message and single check otherwise", async () => {
+    const firstMine = {
+      id: "11111111-1111-4111-8111-000000000001",
+      conversationId: CONVERSATION_ID,
+      senderId: "user-1",
+      senderUsername: "pekerjademo",
+      clientMessageId: "22222222-2222-4222-8222-000000000001",
+      text: "Sudah dibaca lawan bicara.",
+      isMine: true,
+      createdAt: "2026-12-09T10:00:00.000Z",
+    };
+    const secondMine = {
+      id: "11111111-1111-4111-8111-000000000002",
+      conversationId: CONVERSATION_ID,
+      senderId: "user-1",
+      senderUsername: "pekerjademo",
+      clientMessageId: "22222222-2222-4222-8222-000000000002",
+      text: "Baru terkirim ke server.",
+      isMine: true,
+      createdAt: "2026-12-09T10:05:00.000Z",
+    };
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith(`/conversations/for-assignment/${ASSIGNMENT_ID}`)) {
+          return jsonResponse({
+            data: {
+              ...OPEN_CONVERSATION,
+              unreadCount: 0,
+              peerReadThrough: {
+                messageId: firstMine.id,
+                createdAt: firstMine.createdAt,
+              },
+            },
+          });
+        }
+        return jsonResponse({ data: [firstMine, secondMine], meta: { hasMore: false } });
+      }),
+    );
+
+    renderWithQueryClient(
+      <AssignmentMessagesPanel
+        assignmentId={ASSIGNMENT_ID}
+        assignmentStatus="IN_PROGRESS"
+        userId="user-1"
+      />,
+    );
+
+    expect(await screen.findByText("Sudah dibaca lawan bicara.")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Dibaca" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Terkirim" })).toBeTruthy();
+  });
+
+  it("edits and retracts own messages while active and shows Diedit / Pesan ditarik", async () => {
+    const ownMsg = {
+      id: "55555555-5555-4555-8555-000000000001",
+      conversationId: CONVERSATION_ID,
+      senderId: "user-1",
+      senderUsername: "pekerjademo",
+      clientMessageId: "66666666-6666-4666-8666-000000000001",
+      text: "Teks awal pesan.",
+      isMine: true,
+      createdAt: "2026-12-09T10:01:00.000Z",
+    };
+    const mutations: Array<{ method: string; body?: unknown }> = [];
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        const method = init?.method ?? "GET";
+        if (url.endsWith(`/conversations/for-assignment/${ASSIGNMENT_ID}`)) {
+          return jsonResponse({ data: { ...OPEN_CONVERSATION, unreadCount: 0 } });
+        }
+        if (url.endsWith(`/conversations/${CONVERSATION_ID}/messages/${ownMsg.id}`) && method === "PATCH") {
+          const parsed = JSON.parse(String(init?.body)) as { text: string };
+          mutations.push({ method, body: parsed });
+          return jsonResponse({
+            data: { ...ownMsg, text: parsed.text, editedAt: "2026-12-09T10:02:00.000Z" },
+          });
+        }
+        if (url.endsWith(`/conversations/${CONVERSATION_ID}/messages/${ownMsg.id}`) && method === "DELETE") {
+          mutations.push({ method });
+          return jsonResponse({
+            data: { ...ownMsg, text: "", removedAt: "2026-12-09T10:03:00.000Z" },
+          });
+        }
+        return jsonResponse({ data: [ownMsg], meta: { hasMore: false } });
+      }),
+    );
+
+    renderWithQueryClient(
+      <AssignmentMessagesPanel
+        assignmentId={ASSIGNMENT_ID}
+        assignmentStatus="IN_PROGRESS"
+        userId="user-1"
+      />,
+    );
+
+    expect(await screen.findByText("Teks awal pesan.")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Opsi pesan" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Sunting" }));
+    expect(screen.getByText("Menyunting pesan")).toBeTruthy();
+
+    const textarea = screen.getByLabelText("Tulis pesan");
+    fireEvent.change(textarea, { target: { value: "Teks sudah disunting." } });
+    fireEvent.click(screen.getByRole("button", { name: "Simpan suntingan" }));
+
+    expect(await screen.findByText("Teks sudah disunting.")).toBeTruthy();
+    expect(screen.getByText("Diedit")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Opsi pesan" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Tarik pesan" }));
+    const confirmButtons = await screen.findAllByRole("button", { name: "Tarik pesan" });
+    fireEvent.click(confirmButtons[confirmButtons.length - 1]);
+
+    expect(await screen.findByText("Pesan ditarik")).toBeTruthy();
+    expect(mutations).toEqual([
+      { method: "PATCH", body: { text: "Teks sudah disunting." } },
+      { method: "DELETE" },
+    ]);
+  });
+
+  it("rejects non-image attachments and sends valid PNG photos via multipart upload", async () => {
+    const createObjectUrl = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:preview");
+    const revokeObjectUrl = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
+    const photoPosts: FormData[] = [];
+
+    try {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+          const url = String(input);
+          if (url.endsWith(`/conversations/for-assignment/${ASSIGNMENT_ID}`)) {
+            return jsonResponse({ data: { ...OPEN_CONVERSATION, unreadCount: 0 } });
+          }
+          if (url.endsWith(`/conversations/${CONVERSATION_ID}/messages/photo`) && init?.method === "POST") {
+            const form = init.body as FormData;
+            photoPosts.push(form);
+            return jsonResponse({
+              data: {
+                id: "77777777-7777-4777-8777-000000000001",
+                conversationId: CONVERSATION_ID,
+                senderId: "user-1",
+                senderUsername: "pekerjademo",
+                clientMessageId: String(form.get("clientMessageId")),
+                text: String(form.get("text") ?? ""),
+                photo: { mimeType: "image/png" },
+                isMine: true,
+                createdAt: "2026-12-09T10:04:00.000Z",
+              },
+            }, 201);
+          }
+          if (url.endsWith("/photo")) {
+            return jsonResponse({
+              data: { url: "https://storage.example/photo.png", expiresIn: 60 },
+            });
+          }
+          return jsonResponse({ data: [], meta: { hasMore: false } });
+        }),
+      );
+
+      const { container } = renderWithQueryClient(
+        <AssignmentMessagesPanel
+          assignmentId={ASSIGNMENT_ID}
+          assignmentStatus="IN_PROGRESS"
+          userId="user-1"
+        />,
+      );
+
+      await screen.findByLabelText("Tulis pesan");
+      const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
+      expect(fileInput).toBeTruthy();
+
+      const pdf = new File(["%PDF-1.4"], "hasil.pdf", { type: "application/pdf" });
+      fireEvent.change(fileInput, { target: { files: [pdf] } });
+      expect(await screen.findByText(/Pilih foto JPEG atau PNG/i)).toBeTruthy();
+
+      const png = new File(["pngbytes"], "progres.png", { type: "image/png" });
+      fireEvent.change(fileInput, { target: { files: [png] } });
+      expect(await screen.findByText("progres.png")).toBeTruthy();
+
+      fireEvent.change(screen.getByLabelText("Tulis pesan"), {
+        target: { value: "Ini progres terbaru." },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Kirim pesan" }));
+
+      expect(await screen.findByText("Ini progres terbaru.")).toBeTruthy();
+      await waitFor(() => expect(photoPosts).toHaveLength(1));
+      expect(photoPosts[0].get("text")).toBe("Ini progres terbaru.");
+      expect(photoPosts[0].get("file")).toBeInstanceOf(File);
+    } finally {
+      createObjectUrl.mockRestore();
+      revokeObjectUrl.mockRestore();
+    }
   });
 });

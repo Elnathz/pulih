@@ -15,8 +15,8 @@ import {
 } from "@/components/ui/dialog";
 import { FieldMessage } from "@/components/ui/field-message";
 import { Select } from "@/components/ui/select";
-import { formatDateTimeId } from "@/lib/format";
 import { partnerOrganizationName } from "@/features/karya/constants";
+import { formatDateTimeId } from "@/lib/format";
 import {
   adminErrorMessage,
   useAdminPartners,
@@ -81,16 +81,15 @@ export function PartnerPanel({ userId }: PartnerPanelProps) {
 
   return (
     <section className="flex flex-col gap-4" aria-label="Verifikasi mitra">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border/70 pb-4">
         <div className="flex flex-col gap-0.5">
           <h2 className="font-display text-base font-bold text-foreground sm:text-lg">
             Verifikasi mitra
           </h2>
-          <p className="text-xs text-muted-foreground">
-            Setujui mitra sebelum pekerjaannya dapat tampil di Karya.
+          <p className="max-w-prose text-xs text-muted-foreground sm:text-sm">
+            Tinjau pengajuan organisasi sebelum pekerjaan mereka bisa ditawarkan di Karya.
           </p>
         </div>
-
         <div className="flex w-full flex-col gap-1 sm:w-52">
           <label htmlFor="partner-status" className="text-xs font-medium text-muted-foreground">
             Status
@@ -145,19 +144,14 @@ export function PartnerPanel({ userId }: PartnerPanelProps) {
         <ul className="flex list-none flex-col gap-3">
           {items.map((partner) => (
             <li key={partner.id}>
-              <article className="flex flex-col gap-3 rounded-2xl border border-border/65 bg-card p-4 shadow-[0_12px_26px_-14px_rgba(24,71,53,0.14)] sm:p-5">
+              <article className="grid min-w-0 gap-3 rounded-2xl border border-border/65 bg-card p-4 shadow-[0_12px_26px_-14px_rgba(24,71,53,0.14)] transition-colors hover:border-primary/45 focus-within:border-primary/55 motion-reduce:transition-none sm:p-5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-display text-base font-bold text-foreground">
+                  <h3 className="min-w-0 break-words font-display text-base font-bold text-foreground">
                     {partnerOrganizationName(partner)}
-                  </span>
+                  </h3>
                   <Badge variant="outline" className="rounded-full text-[11px]">
                     {partnerStatusLabel(partner.status)}
                   </Badge>
-                  {partner.demoOnly ? (
-                    <Badge variant="secondary" className="rounded-full text-[11px]">
-                      Tanpa pembayaran nyata
-                    </Badge>
-                  ) : null}
                   <span className="ml-auto text-xs text-muted-foreground">
                     {formatDateTimeId(partner.createdAt)}
                   </span>
@@ -268,7 +262,7 @@ function PartnerDecisionDialog({
           <DialogTitle>{suspendOnly ? "Suspend mitra" : "Tinjau mitra"}</DialogTitle>
           <DialogDescription>
             {partner
-              ? `${partnerOrganizationName(partner)} · status sekarang ${partnerStatusLabel(partner.status)}. Keputusan tercatat di audit log.`
+              ? `${partnerOrganizationName(partner)} · status sekarang ${partnerStatusLabel(partner.status)}. Keputusan ini akan masuk riwayat.`
               : "Pilih keputusan untuk mitra ini."}
           </DialogDescription>
         </div>

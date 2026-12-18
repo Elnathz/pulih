@@ -11,6 +11,8 @@ import { Select } from "@/components/ui/select";
 import {
   AUDIT_ENTITY_TYPES,
   auditActionLabel,
+  contentStatusLabel,
+  reasonLabel,
   formatDateTimeId,
 } from "./constants";
 import { moderationErrorMessage, useAuditLogs } from "./moderation-api";
@@ -34,12 +36,11 @@ export function AuditPanel({ userId }: AuditPanelProps) {
   );
 
   return (
-    <section className="flex flex-col gap-4" aria-label="Audit moderasi">
+    <section className="flex flex-col gap-4" aria-label="Riwayat keputusan moderasi">
       <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold text-foreground">Audit</h2>
+        <h2 className="text-lg font-semibold text-foreground">Riwayat keputusan</h2>
         <p className="text-sm text-muted-foreground">
-          Jejak tindakan moderator. Audit tidak memuat isi kesehatan atau
-          keuangan privat, dan tidak bisa diubah dari panel ini.
+          Lihat keputusan moderator, pemberlakuan sanksi, dan perubahan izin tulis.
         </p>
       </div>
 
@@ -48,7 +49,7 @@ export function AuditPanel({ userId }: AuditPanelProps) {
           htmlFor="audit-entity"
           className="text-sm font-medium text-foreground"
         >
-          Jenis entitas
+          Jenis catatan
         </label>
         <Select
           id="audit-entity"
@@ -64,56 +65,58 @@ export function AuditPanel({ userId }: AuditPanelProps) {
       </div>
 
       {audit.isLoading ? (
-        <LoadingState label="Memuat audit..." rows={3} />
+        <LoadingState label="Memuat riwayat..." rows={3} />
       ) : audit.isError ? (
         <ErrorState
-          title="Audit gagal dimuat"
+          title="Riwayat gagal dimuat"
           description={moderationErrorMessage(audit.error)}
           onRetry={() => void audit.refetch()}
         />
       ) : items.length === 0 ? (
         <EmptyState
           icon={<ScrollText className="h-5 w-5" aria-hidden="true" />}
-          title="Belum ada catatan audit"
-          description="Setiap keputusan moderator, sanksi, dan perubahan kill switch akan muncul di sini."
+          title="Belum ada keputusan tercatat"
+          description="Keputusan dan perubahan izin tulis akan muncul di sini."
         />
       ) : (
         <ul className="flex list-none flex-col gap-3">
-          {items.map((entry) => (
-            <li key={entry.id}>
-              <article className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="secondary">{auditActionLabel(entry.action)}</Badge>
-                  <span className="text-xs text-muted-foreground">
-                    {entry.entityType}
-                  </span>
-                  <span className="ml-auto text-xs text-muted-foreground">
-                    {formatDateTimeId(entry.occurredAt)}
-                  </span>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Entitas:{" "}
-                  <span className="font-mono">{entry.entityId ?? "—"}</span>
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Aktor:{" "}
-                  <span className="font-mono">{entry.actorId ?? "sistem"}</span>
-                  {" · "}Permintaan:{" "}
-                  <span className="font-mono">{entry.requestId}</span>
-                </p>
-                {Object.keys(entry.metadata ?? {}).length > 0 ? (
+          {items.map((entry) => {
+            const metadata = entry.metadata ?? {};
+            const reason = typeof metadata.reasonCode === "string" ? reasonLabel(metadata.reasonCode) : null;
+            const status = typeof metadata.newStatus === "string" ? contentStatusLabel(metadata.newStatus) : null;
+            return (
+              <li key={entry.id}>
+                <article className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant="secondary">{auditActionLabel(entry.action)}</Badge>
+                    <span className="text-xs text-muted-foreground">
+                      {AUDIT_ENTITY_TYPES.find((type) => type.value === entry.entityType)?.label ?? "Catatan moderasi"}
+                    </span>
+                    <span className="ml-auto text-xs text-muted-foreground">
+                      {formatDateTimeId(entry.occurredAt)}
+                    </span>
+                  </div>
+                  {reason && reason !== metadata.reasonCode && <p className="text-sm text-muted-foreground">Alasan: {reason}</p>}
+                  {status && status !== metadata.newStatus && <p className="text-sm text-muted-foreground">Status setelah keputusan: {status}</p>}
+                  {typeof metadata.newEnabled === "boolean" && (
+                    <p className="text-sm text-muted-foreground">
+                      {metadata.newEnabled ? "Pengguna bisa mengirim kiriman dan komentar." : "Pengguna hanya bisa membaca."}
+                    </p>
+                  )}
                   <details className="text-xs text-muted-foreground">
-                    <summary className="cursor-pointer select-none text-foreground">
-                      Metadata
+                    <summary className="flex min-h-11 w-fit cursor-pointer items-center gap-2 rounded-sm font-medium text-foreground focus-visible:outline-2 focus-visible:outline-ring">
+                      Lihat kode rujukan
                     </summary>
-                    <pre className="mt-2 overflow-x-auto rounded-md border border-border bg-muted p-3 text-xs">
-                      {JSON.stringify(entry.metadata, null, 2)}
-                    </pre>
+                    <dl className="grid gap-2 border-t border-border pt-2 sm:grid-cols-2">
+                      <div><dt>Kode kejadian</dt><dd className="break-all">{entry.requestId}</dd></div>
+                      {entry.actorId && <div><dt>Kode petugas</dt><dd className="break-all">{entry.actorId}</dd></div>}
+                      {entry.entityId && <div><dt>Kode catatan</dt><dd className="break-all">{entry.entityId}</dd></div>}
+                    </dl>
                   </details>
-                ) : null}
-              </article>
-            </li>
-          ))}
+                </article>
+              </li>
+            );
+          })}
         </ul>
       )}
 
@@ -125,7 +128,7 @@ export function AuditPanel({ userId }: AuditPanelProps) {
           disabled={audit.isFetchingNextPage}
           onClick={() => void audit.fetchNextPage()}
         >
-          {audit.isFetchingNextPage ? "Memuat..." : "Muat audit lain"}
+          {audit.isFetchingNextPage ? "Memuat..." : "Muat catatan lain"}
         </Button>
       ) : null}
     </section>

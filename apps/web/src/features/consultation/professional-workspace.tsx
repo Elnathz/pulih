@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   Calendar,
   CalendarClock,
@@ -15,6 +16,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
 import { PageHeader } from "@/components/shared/page-header";
+import { SoftEntrance } from "@/components/shared/soft-entrance";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FieldMessage } from "@/components/ui/field-message";
@@ -24,7 +26,7 @@ import { Tabs, getTabPanelProps, type TabItem } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { useProfile } from "@/features/auth/profile-form";
 import { useSession } from "@/features/auth/use-session";
-import { formatDateTimeId, formatIdr } from "@/lib/format";
+import { formatIdr } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
   CANCEL_REASON_MAX_LENGTH,
@@ -50,7 +52,6 @@ import {
   useProfessionalSlots,
   useProfessionals,
 } from "./consultation-api";
-
 type WorkspaceTab = "jadwal" | "slots";
 type StatusFilter = "ALL" | "REQUESTED" | "CONFIRMED" | "COMPLETED";
 
@@ -75,16 +76,14 @@ function cleanCategoryLabel(category: ProfessionalCategory): string {
 function cleanSlotKindLabel(kind: AvailabilitySlotKind): string {
   return kind === "FREE_INTRO"
     ? "Sesi perkenalan gratis"
-    : "Sesi berbayar eksternal (di luar Pulih)";
+    : "Biaya di luar Pulih, tanpa transaksi di aplikasi";
 }
 
-function detectBrowserTimeZone(): string {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || "zona perangkat";
-  } catch {
-    return "zona perangkat";
-  }
-}
+const scheduleFormatter = new Intl.DateTimeFormat("id-ID", {
+  dateStyle: "long",
+  timeStyle: "short",
+  timeZone: "Asia/Jakarta",
+});
 
 function CancelIncomingForm({
   appointmentId,
@@ -207,8 +206,10 @@ function IncomingAppointmentCard({
             {cleanProfessionalName(item.professional.displayName)}
           </h3>
           <p className="text-sm font-medium text-foreground">
-            {formatDateTimeId(item.slot.startsAt)} s.d.{" "}
-            {formatDateTimeId(item.slot.endsAt)}{" "}
+            {scheduleFormatter.formatRange(
+              new Date(item.slot.startsAt),
+              new Date(item.slot.endsAt),
+            )}{" "}
             <span className="text-xs font-normal text-muted-foreground">(WIB)</span>
           </p>
           <p className="text-xs text-muted-foreground">
@@ -359,7 +360,6 @@ export function ProfessionalWorkspace() {
     (item) => !actorProfileId || item.userId !== actorProfileId,
   );
   const ownBookingCount = allAppointments.length - incomingAppointments.length;
-
   const matchedProfessionalId =
     professionalId ||
     incomingAppointments[0]?.professional.id ||
@@ -381,8 +381,6 @@ export function ProfessionalWorkspace() {
     allowed && tab === "slots" && Boolean(effectiveProfessionalId),
   );
   const openSlots = slotsQuery.data ?? [];
-
-  const browserTimeZone = React.useMemo(() => detectBrowserTimeZone(), []);
 
   function handleCreateSlot(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -414,7 +412,7 @@ export function ProfessionalWorkspace() {
     }
     const normalizedFee = kind === "FREE_INTRO" ? "0" : feeIdr.trim() || "0";
     if (!/^(?:0|[1-9]\d{0,11})$/.test(normalizedFee)) {
-      setSlotClientError("Tarif indikatif harus berupa bilangan bulat IDR.");
+      setSlotClientError("Masukkan perkiraan biaya dalam rupiah tanpa desimal.");
       return;
     }
 
@@ -449,7 +447,7 @@ export function ProfessionalWorkspace() {
     return (
       <ErrorState
         title="Sesi akun belum aktif"
-        description="Masuk ke akun Profesional atau Admin untuk mengelola jadwal."
+        description="Masuk sebagai profesional atau admin untuk mengelola jadwal."
       />
     );
   }
@@ -469,7 +467,7 @@ export function ProfessionalWorkspace() {
       <div className="flex flex-col gap-4">
         <ErrorState
           title="Akses workspace profesional belum tersedia"
-          description="Halaman ini khusus akun ber-role Profesional atau Admin. Untuk menjadwalkan sesi sebagai pengguna, buka halaman Konsultasi."
+          description="Jadwal ini dikelola oleh profesional dan admin. Untuk memilih jadwal sebagai pengguna, buka Konsultasi."
         />
         <Button asChild variant="outline" className="min-h-11 self-start">
           <Link href="/konsultasi">Buka Konsultasi</Link>
@@ -534,12 +532,31 @@ export function ProfessionalWorkspace() {
 
   return (
     <div className="flex min-w-0 flex-col gap-5 sm:gap-6">
-      <div className="dash-card-enter">
+      <header className="relative isolate rounded-2xl border border-primary/20 bg-secondary/65 p-4 shadow-[0_12px_28px_-14px_rgba(24,71,53,0.16)] sm:p-6 lg:pr-48">
         <PageHeader
           title="Workspace Profesional"
-          description="Kelola slot ketersediaan dan konfirmasi janji temu. Pembayaran tidak diproses di Pulih."
+          description="Lihat permintaan jadwal, kelola slot ketersediaan, dan konfirmasi janji temu. Pembayaran tidak diproses di Pulih."
+          className="border-0 pb-0 xl:items-center"
+          actions={
+            <Button asChild className="min-h-11 rounded-xl font-semibold shadow-[var(--control-shadow)]">
+              <a href="#tambah-ketersediaan">
+                <Plus className="size-4" aria-hidden="true" />
+                Tambah waktu tersedia
+              </a>
+            </Button>
+          }
         />
-      </div>
+        <SoftEntrance className="pointer-events-none absolute right-6 top-1/2 hidden w-36 -translate-y-1/2 lg:block">
+          <Image
+            src="/illustrations/professional-calendar.webp"
+            alt=""
+            width={384}
+            height={256}
+            sizes="144px"
+            loading="eager"
+          />
+        </SoftEntrance>
+      </header>
 
       <section
         aria-label="Ringkasan jadwal profesional"
@@ -600,8 +617,8 @@ export function ProfessionalWorkspace() {
         </div>
       ) : null}
 
-      <div className="grid min-w-0 gap-5 lg:grid-cols-12 lg:items-start">
-        <div className="flex min-w-0 flex-col gap-4 lg:col-span-7">
+      <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.68fr)]">
+        <div className="flex min-w-0 flex-col gap-4">
           <Tabs
             items={WORKSPACE_TABS}
             value={tab}
@@ -620,7 +637,7 @@ export function ProfessionalWorkspace() {
                         id="daftar-jadwal-masuk-title"
                         className="font-display text-base font-bold text-foreground sm:text-lg"
                       >
-                        Daftar jadwal masuk
+                        Jadwal masuk
                       </h2>
                       {statusFilter !== "ALL" ? (
                         <button
@@ -635,7 +652,7 @@ export function ProfessionalWorkspace() {
                     {ownBookingCount > 0 ? (
                       <Link
                         href="/konsultasi"
-                        className="inline-flex min-h-9 items-center text-xs font-semibold text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                        className="inline-flex min-h-11 items-center text-xs font-semibold text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                       >
                         Lihat {ownBookingCount} janji temu pribadimu di Konsultasi
                       </Link>
@@ -660,7 +677,7 @@ export function ProfessionalWorkspace() {
                       }
                       description={
                         statusFilter === "ALL"
-                          ? "Tambahkan slot ketersediaan di sebelah kanan supaya pengguna dapat mengajukan janji temu."
+                          ? "Tambahkan waktu tersedia untuk menampilkan pilihan jadwal."
                           : "Pilih filter lain atau tampilkan semua riwayat janji temu."
                       }
                       action={
@@ -781,8 +798,10 @@ export function ProfessionalWorkspace() {
                           >
                             <div className="flex min-w-0 flex-col gap-0.5">
                               <p className="text-sm font-semibold text-foreground">
-                                {formatDateTimeId(slot.startsAt)} s.d.{" "}
-                                {formatDateTimeId(slot.endsAt)}{" "}
+                                {scheduleFormatter.formatRange(
+                                  new Date(slot.startsAt),
+                                  new Date(slot.endsAt),
+                                )}{" "}
                                 <span className="text-xs font-normal text-muted-foreground">
                                   (WIB)
                                 </span>
@@ -812,7 +831,9 @@ export function ProfessionalWorkspace() {
         </div>
 
         <section
-          className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border/65 bg-card p-4 shadow-[0_14px_32px_-12px_rgba(24,71,53,0.14),0_4px_12px_-3px_rgba(24,71,53,0.06)] sm:p-5 lg:sticky lg:top-20 lg:col-span-5"
+          id="tambah-ketersediaan"
+          tabIndex={-1}
+          className="flex min-w-0 scroll-mt-24 flex-col gap-4 rounded-2xl border border-border/65 bg-card p-4 shadow-[0_14px_32px_-12px_rgba(24,71,53,0.14),0_4px_12px_-3px_rgba(24,71,53,0.06)] focus-visible:outline-2 focus-visible:outline-ring sm:p-5 lg:sticky lg:top-20"
           aria-labelledby="tambah-slot-title"
         >
           <div className="flex flex-col gap-1">
@@ -823,7 +844,7 @@ export function ProfessionalWorkspace() {
               Tambah slot ketersediaan
             </h2>
             <p className="text-xs text-muted-foreground">
-              Waktu memakai zona {browserTimeZone}, ditampilkan dalam WIB.
+              Gunakan waktu di perangkatmu. Jadwal yang tersimpan ditampilkan dalam WIB.
             </p>
           </div>
 
@@ -838,7 +859,7 @@ export function ProfessionalWorkspace() {
                   htmlFor="slot-professional"
                   className="text-xs font-semibold text-foreground"
                 >
-                  Profil<span className="sr-only"> Sandbox</span> profesional
+                  Profil profesional
                 </label>
                 <Select
                   id="slot-professional"
@@ -854,13 +875,13 @@ export function ProfessionalWorkspace() {
               </div>
             ) : null}
 
-            <div className="grid grid-cols-1 gap-3">
+            <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
               <div className="flex min-w-0 flex-col gap-1.5">
                 <label
                   htmlFor="slot-starts-at"
                   className="text-xs font-semibold text-foreground"
                 >
-                  Waktu mulai ({browserTimeZone})
+                  Waktu mulai
                 </label>
                 <Input
                   id="slot-starts-at"
@@ -876,7 +897,7 @@ export function ProfessionalWorkspace() {
                   htmlFor="slot-ends-at"
                   className="text-xs font-semibold text-foreground"
                 >
-                  Waktu selesai ({browserTimeZone})
+                  Waktu selesai
                 </label>
                 <Input
                   id="slot-ends-at"
@@ -888,42 +909,44 @@ export function ProfessionalWorkspace() {
               </div>
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="slot-kind"
-                className="text-xs font-semibold text-foreground"
-              >
-                Jenis sesi
-              </label>
-              <Select
-                id="slot-kind"
-                value={kind}
-                onChange={(event) =>
-                  setKind(event.target.value as AvailabilitySlotKind)
-                }
-              >
-                <option value="FREE_INTRO">Sesi perkenalan gratis</option>
-                <option value="PAID_EXTERNAL">
-                  Sesi berbayar eksternal (di luar Pulih)
-                </option>
-              </Select>
-            </div>
+            <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="slot-kind"
+                  className="text-xs font-semibold text-foreground"
+                >
+                  Jenis sesi
+                </label>
+                <Select
+                  id="slot-kind"
+                  value={kind}
+                  onChange={(event) =>
+                    setKind(event.target.value as AvailabilitySlotKind)
+                  }
+                >
+                  <option value="FREE_INTRO">Sesi perkenalan gratis</option>
+                  <option value="PAID_EXTERNAL">
+                    Biaya di luar Pulih, tanpa transaksi di aplikasi
+                  </option>
+                </Select>
+              </div>
 
-            <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="slot-fee"
-                className="text-xs font-semibold text-foreground"
-              >
-                Perkiraan biaya eksternal (IDR)
-              </label>
-              <Input
-                id="slot-fee"
-                inputMode="numeric"
-                className="rounded-xl"
-                value={kind === "FREE_INTRO" ? "0" : feeIdr}
-                disabled={kind === "FREE_INTRO"}
-                onChange={(event) => setFeeIdr(event.target.value)}
-              />
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="slot-fee"
+                  className="text-xs font-semibold text-foreground"
+                >
+                  Perkiraan biaya di luar Pulih (rupiah)
+                </label>
+                <Input
+                  id="slot-fee"
+                  inputMode="numeric"
+                  className="rounded-xl"
+                  value={kind === "FREE_INTRO" ? "0" : feeIdr}
+                  disabled={kind === "FREE_INTRO"}
+                  onChange={(event) => setFeeIdr(event.target.value)}
+                />
+              </div>
             </div>
 
             {slotError ? (

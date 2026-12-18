@@ -17,6 +17,14 @@ import type {
 export const MESSAGE_MAX_LENGTH = 1000;
 export const MESSAGE_RATE_LIMIT_MAX = 20;
 export const MESSAGE_RATE_LIMIT_WINDOW_MS = 60_000;
+export const MAX_MESSAGE_PHOTO_BYTES = 5 * 1024 * 1024;
+export const MESSAGE_PHOTO_URL_TTL_SECONDS = 60;
+
+export function messagePhotoMetadata(mimeType: string | null | undefined) {
+  return mimeType === 'image/jpeg' || mimeType === 'image/png'
+    ? { mimeType } as const
+    : undefined;
+}
 
 const invisibleChars = /[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF\u00AD]/g;
 const rawHtmlPattern = /[<>]/;

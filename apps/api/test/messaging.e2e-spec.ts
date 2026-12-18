@@ -6,11 +6,13 @@ import {
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
+import type { JobAssignmentStatus } from '../src/generated/prisma/enums.js';
 import { AuthService } from '../src/modules/auth/auth.service.js';
 import { PrismaService } from '../src/modules/database/prisma.service.js';
+import { StorageService } from '../src/modules/karya/storage.service.js';
 
 const WORKER_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const PARTNER_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
@@ -26,7 +28,7 @@ function makeInMemoryMessagingPrisma() {
 
   const assignment = {
     id: ASSIGNMENT_ID,
-    status: 'IN_PROGRESS' as 'IN_PROGRESS' | 'PAID',
+    status: 'IN_PROGRESS' as JobAssignmentStatus,
     workerId: WORKER_ID,
     job: {
       title: 'Ringkas Panduan Literasi Keuangan',
@@ -58,7 +60,7 @@ function makeInMemoryMessagingPrisma() {
     }
   >();
 
-  const messages: Array<{
+  type StoredMessage = {
     id: string;
     conversationId: string;
     senderId: string;
@@ -66,7 +68,15 @@ function makeInMemoryMessagingPrisma() {
     bodyCiphertext: string;
     createdAt: Date;
     removedAt: Date | null;
-  }> = [];
+    editedAt?: Date;
+    photoObjectKey?: string | null;
+    photoMimeType?: string | null;
+  };
+  const messages: StoredMessage[] = [];
+  const withSender = (row: StoredMessage) => ({
+    ...row,
+    sender: { username: usernames.get(row.senderId) ?? 'user' },
+  });
 
   const auditLogs: Array<Record<string, unknown>> = [];
 
@@ -285,15 +295,46 @@ function makeInMemoryMessagingPrisma() {
         async ({
           where,
         }: {
-          where: { id: string; conversationId: string };
-        }) =>
-          messages.find(
+          where: {
+            id: string;
+            conversationId: string;
+            senderId?: string;
+            removedAt?: null;
+            conversation?: { members: { some: { userId: string } } };
+          };
+        }) => {
+          const viewer = where.conversation?.members.some.userId;
+          if (viewer && members.get(`${where.conversationId}:${viewer}`)?.revokedAt !== null) return null;
+          const found = messages.find(
             (m) =>
               m.id === where.id &&
               m.conversationId === where.conversationId &&
-              m.removedAt === null,
-          ) ?? null,
+              (where.senderId === undefined || m.senderId === where.senderId) &&
+              (where.removedAt === undefined || m.removedAt === where.removedAt),
+          );
+          return found ? withSender(found) : null;
+        },
       ),
+      update: vi.fn(async ({ where, data }: {
+        where: { id: string; conversationId: string; senderId: string; removedAt: null };
+        data: Partial<StoredMessage>;
+      }) => {
+        const row = messages.find((m) => m.id === where.id && m.conversationId === where.conversationId &&
+          m.senderId === where.senderId && m.removedAt === where.removedAt);
+        if (!row) throw new Error('missing editable message');
+        Object.assign(row, data);
+        return withSender(row);
+      }),
+      updateMany: vi.fn(async ({ where, data }: {
+        where: { id: string; photoObjectKey: string; removedAt: { not: null } };
+        data: Partial<StoredMessage>;
+      }) => {
+        const row = messages.find((m) => m.id === where.id && m.photoObjectKey === where.photoObjectKey &&
+          m.removedAt !== where.removedAt.not);
+        if (!row) return { count: 0 };
+        Object.assign(row, data);
+        return { count: 1 };
+      }),
       findMany: vi.fn(
         async ({
           where,
@@ -313,10 +354,7 @@ function makeInMemoryMessagingPrisma() {
           const isDesc = orderBy?.[0]?.createdAt === 'desc';
           return messages
             .filter((m) => {
-              if (
-                m.conversationId !== where.conversationId ||
-                m.removedAt !== null
-              ) {
+              if (m.conversationId !== where.conversationId) {
                 return false;
               }
               if (where.OR && where.OR.length > 0) {
@@ -369,13 +407,15 @@ function makeInMemoryMessagingPrisma() {
         }: {
           where: {
             conversationId: string;
+            removedAt?: null;
             senderId?: string | { not: string };
             createdAt?: { gte: Date };
             OR?: Array<{ createdAt: { gt: Date } | Date; id?: { gt: string } }>;
           };
         }) =>
           messages.filter((m) => {
-            if (m.conversationId !== where.conversationId || m.removedAt !== null) {
+            if (m.conversationId !== where.conversationId ||
+                (where.removedAt === null && m.removedAt !== null)) {
               return false;
             }
             if (typeof where.senderId === 'string' && m.senderId !== where.senderId) {
@@ -410,14 +450,7 @@ function makeInMemoryMessagingPrisma() {
         async ({
           data,
         }: {
-          data: {
-            id: string;
-            conversationId: string;
-            senderId: string;
-            clientMessageId: string;
-            bodyCiphertext: string;
-            createdAt: Date;
-          };
+          data: Omit<StoredMessage, 'removedAt'>;
         }) => {
           const row = { ...data, removedAt: null };
           messages.push(row);
@@ -450,14 +483,16 @@ function makeInMemoryMessagingPrisma() {
     assignment,
     messages,
     auditLogs,
+    members,
   };
 }
 
 describe('F13 Messaging REST-first E2E (D-038)', () => {
   let app: INestApplication;
   let store: ReturnType<typeof makeInMemoryMessagingPrisma>;
+  const objects = new Map<string, Buffer>();
 
-  beforeAll(async () => {
+  beforeEach(async () => {
     process.env.APP_ENCRYPTION_KEY = Buffer.alloc(32, 41).toString('base64');
     process.env.KEY_VERSION = '1';
     process.env.CONSENT_CURRENT_VERSIONS = JSON.stringify({
@@ -466,12 +501,22 @@ describe('F13 Messaging REST-first E2E (D-038)', () => {
     });
 
     store = makeInMemoryMessagingPrisma();
+    objects.clear();
 
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
     })
       .overrideProvider(PrismaService)
       .useValue({ getClient: store.getClient })
+      .overrideProvider(StorageService)
+      .useValue({
+        storeKaryaImage: async (key: string, content: Buffer) => objects.set(key, content),
+        createSignedDownloadUrl: async (key: string, expiresInSeconds: number) => {
+          if (!objects.has(key)) throw new Error('missing photo');
+          return { objectKey: key, downloadUrl: `https://test.invalid/private/${key}?token=synthetic`, expiresInSeconds };
+        },
+        removePrivateObject: async (key: string) => objects.delete(key),
+      })
       .overrideProvider(AuthService)
       .useValue({
         authenticate: vi.fn(async (token: string) => {
@@ -537,9 +582,157 @@ describe('F13 Messaging REST-first E2E (D-038)', () => {
     await app.init();
   });
 
-  afterAll(async () => {
+  afterEach(async () => {
     await app.close();
   });
+
+  it('lets only the sender edit and retract a message, preserving a tombstone for both participants', async () => {
+    const http = request(app.getHttpServer() as App);
+    const opened = await http.post(`/api/v1/conversations/for-assignment/${ASSIGNMENT_ID}`)
+      .set('Authorization', 'Bearer worker').expect(200);
+    const messagesUrl = `/api/v1/conversations/${opened.body.data.id}/messages`;
+    const input = { clientMessageId: '11111111-1111-4111-8111-111111111101', text: 'Pesan awal' };
+    const sent = await http.post(messagesUrl).set('Authorization', 'Bearer worker')
+      .send(input).expect(201);
+    const url = `${messagesUrl}/${sent.body.data.id}`;
+
+    await http.patch(url).set('Authorization', 'Bearer partner').send({ text: 'Ubah milik orang lain' }).expect(404);
+    const edited = await http.patch(url).set('Authorization', 'Bearer worker').send({ text: 'Pesan perbaikan' }).expect(200);
+    expect(edited.body.data).toMatchObject({ id: sent.body.data.id, text: 'Pesan perbaikan', editedAt: expect.any(String) });
+    const seen = await http.get(url).set('Authorization', 'Bearer partner').expect(200);
+    expect(seen.body.data).toMatchObject({ text: 'Pesan perbaikan', isMine: false });
+    await http.post(`/api/v1/conversations/${opened.body.data.id}/read`)
+      .set('Authorization', 'Bearer partner').send({ lastReadMessageId: sent.body.data.id }).expect(200);
+
+    const removed = await http.delete(url).set('Authorization', 'Bearer worker').expect(200);
+    const tombstone = { id: sent.body.data.id, text: '', removedAt: expect.any(String) };
+    expect(removed.body.data).toMatchObject(tombstone);
+    const page = await http.get(messagesUrl).set('Authorization', 'Bearer partner').expect(200);
+    expect(page.body.data).toEqual([expect.objectContaining(tombstone)]);
+    const replay = await http.post(messagesUrl).set('Authorization', 'Bearer worker').send(input).expect(201);
+    expect(replay.body.data).toMatchObject(tombstone);
+    const updatedConversation = await http.post(`/api/v1/conversations/for-assignment/${ASSIGNMENT_ID}`)
+      .set('Authorization', 'Bearer worker').expect(200);
+    expect(updatedConversation.body.data.peerReadThrough?.messageId).toBe(sent.body.data.id);
+    await http.patch(url).set('Authorization', 'Bearer worker').send({ text: 'Pulihkan pesan' }).expect(409);
+    expect(JSON.stringify(store.auditLogs)).not.toContain('Pesan perbaikan');
+  });
+
+  it('serves private photos only to participants and revokes access after retraction', async () => {
+    const http = request(app.getHttpServer() as App);
+    const opened = await http.post(`/api/v1/conversations/for-assignment/${ASSIGNMENT_ID}`)
+      .set('Authorization', 'Bearer worker').expect(200);
+    const conversationId = opened.body.data.id as string;
+    const url = `/api/v1/conversations/${conversationId}/messages/photo`;
+    const clientMessageId = '11111111-1111-4111-8111-111111111101';
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j2ioAAAAASUVORK5CYII=', 'base64');
+    await http.post(url).set('Authorization', 'Bearer worker')
+      .field('clientMessageId', clientMessageId)
+      .attach('file', Buffer.from('plain text'), { filename: 'photo.png', contentType: 'image/png' })
+      .expect(422);
+    await http.post(url).set('Authorization', 'Bearer worker').field('clientMessageId', clientMessageId)
+      .attach('file', png, { filename: 'photo.jpg', contentType: 'image/jpeg' }).expect(422);
+    await http.post(url).set('Authorization', 'Bearer stranger').field('clientMessageId', clientMessageId)
+      .attach('file', png, { filename: 'photo.png', contentType: 'image/png' }).expect(404);
+    const sent = await http.post(url).set('Authorization', 'Bearer worker').field('clientMessageId', clientMessageId)
+      .attach('file', png, { filename: 'photo.png', contentType: 'image/png' }).expect(201);
+    expect(sent.body.data).toMatchObject({ text: '', photo: { mimeType: 'image/png' } });
+    expect(JSON.stringify(sent.body)).not.toContain('messaging/job/');
+    await http.post(url).set('Authorization', 'Bearer worker').field('clientMessageId', clientMessageId)
+      .attach('file', png, { filename: 'photo.png', contentType: 'image/png' }).expect(201);
+    expect(objects.size).toBe(1);
+
+    const messageUrl = `/api/v1/conversations/${conversationId}/messages/${sent.body.data.id}`;
+    await http.get(`${messageUrl}/photo`).set('Authorization', 'Bearer stranger').expect(404);
+    const photo = await http.get(`${messageUrl}/photo`).set('Authorization', 'Bearer partner').expect(200);
+    expect(photo.body.data).toEqual({ url: expect.stringContaining('token=synthetic'), expiresIn: 60 });
+    expect(photo.headers['cache-control']).toBe('no-store');
+    const partner = store.members.get(`${conversationId}:${PARTNER_ID}`);
+    if (!partner) throw new Error('missing partner membership');
+    partner.revokedAt = new Date();
+    await http.get(`${messageUrl}/photo`).set('Authorization', 'Bearer partner').expect(404);
+    partner.revokedAt = null;
+
+    store.assignment.status = 'PAID';
+    await http.patch(messageUrl).set('Authorization', 'Bearer worker').send({ text: 'Harus ditolak' }).expect(409);
+    await http.delete(messageUrl).set('Authorization', 'Bearer worker').expect(409);
+    await http.get(`${messageUrl}/photo`).set('Authorization', 'Bearer partner').expect(200);
+    store.assignment.status = 'IN_PROGRESS';
+    const removed = await http.delete(messageUrl).set('Authorization', 'Bearer worker').expect(200);
+    expect(removed.body.data).not.toHaveProperty('photo');
+    expect(objects.size).toBe(0);
+    await http.get(`${messageUrl}/photo`).set('Authorization', 'Bearer partner').expect(404);
+  });
+
+  it.each(['ASSIGNED', 'SUBMITTED'] as const)(
+    'shares a writable conversation between the worker and partner when %s',
+    async (status) => {
+      store.assignment.status = status;
+      const http = request(app.getHttpServer() as App);
+      const assignmentConversationUrl = `/api/v1/conversations/for-assignment/${ASSIGNMENT_ID}`;
+      const workerConversation = await http
+        .post(assignmentConversationUrl)
+        .set('Authorization', 'Bearer worker')
+        .expect(200);
+      const partnerConversation = await http
+        .post(assignmentConversationUrl)
+        .set('Authorization', 'Bearer partner')
+        .expect(200);
+
+      const conversationId = workerConversation.body.data.id as string;
+      expect(workerConversation.body.data.canWrite).toBe(true);
+      expect(partnerConversation.body.data).toMatchObject({
+        id: conversationId,
+        canWrite: true,
+      });
+
+      const messagesUrl = `/api/v1/conversations/${conversationId}/messages`;
+      const workerText = 'Apakah ringkasan perlu mencantumkan sumber?';
+      const partnerText = 'Ya, cantumkan sumber di bagian akhir.';
+      const workerMessage = await http
+        .post(messagesUrl)
+        .set('Authorization', 'Bearer worker')
+        .send({
+          clientMessageId: '11111111-1111-4111-8111-111111111101',
+          text: workerText,
+        })
+        .expect(201);
+      const partnerMessage = await http
+        .post(messagesUrl)
+        .set('Authorization', 'Bearer partner')
+        .send({
+          clientMessageId: '22222222-2222-4222-8222-222222222201',
+          text: partnerText,
+        })
+        .expect(201);
+
+      const workerHistory = await http
+        .get(messagesUrl)
+        .set('Authorization', 'Bearer worker')
+        .expect(200);
+      const partnerHistory = await http
+        .get(messagesUrl)
+        .set('Authorization', 'Bearer partner')
+        .expect(200);
+
+      expect(workerHistory.body.data).toContainEqual(
+        expect.objectContaining({
+          id: partnerMessage.body.data.id,
+          senderId: PARTNER_ID,
+          text: partnerText,
+          isMine: false,
+        }),
+      );
+      expect(partnerHistory.body.data).toContainEqual(
+        expect.objectContaining({
+          id: workerMessage.body.data.id,
+          senderId: WORKER_ID,
+          text: workerText,
+          isMine: false,
+        }),
+      );
+    },
+  );
 
   it('scopes conversations strictly to assignment members, encrypts messages, enforces idempotency, rate limit, and read-only on PAID', async () => {
     const http = request(app.getHttpServer() as App);

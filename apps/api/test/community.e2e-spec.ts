@@ -240,6 +240,20 @@ describe('Ruang Cerita HTTP boundaries (WBS 3.1 / F02)', () => {
       commentCount: 1,
       supportedByMe: true,
     });
+    expect(feed.body.data[0]).not.toHaveProperty('authorKaryaLevel');
+  });
+
+  it('publishes only the tier for an author who chooses to show it', async () => {
+    mockTx.post.findMany.mockResolvedValueOnce([{
+      ...approvedPostRow,
+      author: { username: 'rekan_pulih', showKaryaLevel: true, _count: { dailyCheckins: 55 } },
+    }]);
+    const feed = await request(app.getHttpServer()).get('/api/v1/community/posts')
+      .set('Authorization', 'Bearer member').expect(200);
+    expect(feed.body.data[0]).toMatchObject({ authorKaryaLevel: 2 });
+    expect(feed.body.data[0]).not.toHaveProperty('author');
+    expect(feed.body.data[0]).not.toHaveProperty('checkinDays');
+    expect(feed.body.data[0]).not.toHaveProperty('maximumRewardIdr');
   });
 
   it('enforces kill switch (503), suspend sanction (403), rate limit (429), and content filter (422) on post creation', async () => {

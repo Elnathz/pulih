@@ -10,7 +10,9 @@ import { PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
+import { getTabPanelProps, Tabs } from "@/components/ui/tabs";
 import { useSession } from "@/features/auth/use-session";
+import { KaryaChatInbox } from "./karya-chat-inbox";
 import {
   ASSIGNMENT_STATUSES,
   assignmentStatusLabel,
@@ -23,16 +25,29 @@ import {
   assignmentErrorMessage,
   useKaryaAssignments,
 } from "./assignment-api";
+import { useKaryaEarnings } from "./karya-api";
+
+const WORKSPACE_TABS = [
+  { id: "tasks", label: "Tugas" },
+  { id: "chat", label: "Chat" },
+] as const;
 
 /**
  * Worker assignment list (`WBS 4.6`, PRD F04 FR-04.3). Only the worker's own
  * assignments come back; the API scopes by the authenticated profile, so the
  * `roleView` here just tells it which side to read.
  */
-export function AssignmentWorkspace() {
+export function AssignmentWorkspace({
+  initialTab = "tasks",
+}: {
+  initialTab?: "tasks" | "chat";
+} = {}) {
   const session = useSession();
   const userId = session.userId;
   const enabled = session.status === "masuk" && Boolean(userId);
+  const [tab, setTab] = React.useState<"tasks" | "chat">(initialTab);
+
+  const earnings = useKaryaEarnings(userId, enabled);
 
   const [status, setStatus] = React.useState<KaryaAssignmentStatus | "">("");
 
@@ -66,6 +81,29 @@ export function AssignmentWorkspace() {
         title="Tugas Saya di Karya"
         description="Kirim hasil, tanggapi revisi, dan konfirmasi pembayaran dari mitra. Tarif dan tenggat dikunci saat kamu mengambil pekerjaan."
       />
+
+      <Tabs
+        items={WORKSPACE_TABS}
+        idPrefix="tugas-saya"
+        value={tab}
+        onValueChange={(next) => setTab(next === "chat" ? "chat" : "tasks")}
+      >
+        <div {...getTabPanelProps("tugas-saya", "tasks", tab === "tasks")} className="flex flex-col gap-6">
+
+      {earnings.data ? (
+        <dl className="rounded-lg border border-border bg-card px-4 py-3 sm:px-5" aria-label="Pendapatan Karya">
+          <dt className="text-sm text-muted-foreground">Pembayaran terkonfirmasi</dt>
+          <dd className="mt-1 text-xl font-semibold tabular-nums text-foreground">{formatIdr(earnings.data.confirmedIncomeIdr)}</dd>
+          {earnings.data.confirmedIncomeIdr === "0" && (
+            <dd className="mt-1 text-xs text-muted-foreground">Belum ada pembayaran yang kamu konfirmasi.</dd>
+          )}
+        </dl>
+      ) : earnings.isError ? (
+        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground" role="status">
+          Pendapatan belum dapat dimuat.
+          <Button variant="ghost" type="button" onClick={() => void earnings.refetch()}>Coba lagi</Button>
+        </div>
+      ) : null}
 
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1.5">
@@ -130,12 +168,9 @@ export function AssignmentWorkspace() {
               <article className="group flex min-w-0 flex-col gap-3 rounded-xl border border-border/80 bg-card p-4 shadow-[var(--card-shadow)] transition-[border-color,box-shadow] duration-200 hover:border-primary/40 hover:shadow-[var(--card-shadow-hover)] sm:p-5">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="flex min-w-0 flex-col gap-1">
-                    <Link
-                      href={`/karya/saya/${assignment.id}`}
-                      className="text-base font-semibold text-foreground underline-offset-4 transition-colors hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                    >
+                    <h2 className="text-base font-semibold text-foreground">
                       {assignment.titleSnapshot}
-                    </Link>
+                    </h2>
                     <p className="text-sm text-muted-foreground">
                       {partnerOrganizationName({
                         displayName: assignment.partner.displayName,
@@ -165,6 +200,17 @@ export function AssignmentWorkspace() {
                       : assignment.fundingLabel}
                   </Badge>
                 </div>
+
+                <div className="flex flex-wrap gap-2">
+                  <Button asChild>
+                    <Link href={`/karya/saya/${assignment.id}`}>Buka detail</Link>
+                  </Button>
+                  <Button asChild variant="outline">
+                    <Link href={`/karya/saya/${assignment.id}/diskusi`}>
+                      Diskusi dengan mitra
+                    </Link>
+                  </Button>
+                </div>
               </article>
             </li>
           ))}
@@ -182,6 +228,11 @@ export function AssignmentWorkspace() {
           {assignmentsQuery.isFetchingNextPage ? "Memuat..." : "Muat tugas lain"}
         </Button>
       ) : null}
+        </div>
+        <div {...getTabPanelProps("tugas-saya", "chat", tab === "chat")}>
+          {tab === "chat" ? <KaryaChatInbox viewer="worker" embedded /> : null}
+        </div>
+      </Tabs>
     </div>
   );
 }

@@ -1,10 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronRight, Clock, Users } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useSession } from "@/features/auth/use-session";
 import { JobCover } from "./job-cover";
-import { Badge } from "@/components/ui/badge";
 import {
   deliverableLabel,
   formatDeadline,
@@ -20,95 +19,55 @@ interface JobCardProps {
 }
 
 /**
- * One Karya listing entry (PRD F04 FR-04.1). Keeps each card scannable while
- * page-level non-escrow transparency sits once at the bottom of `/karya`.
+ * One Karya listing entry (PRD F04 FR-04.1).
  */
 export function JobCard({ job }: JobCardProps) {
   const { userId } = useSession();
   return (
-    <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-border/80 bg-card shadow-[var(--card-shadow)] transition-[border-color,box-shadow] duration-200 hover:border-primary/40 hover:shadow-[var(--card-shadow-hover)]">
-      <Link
-        href={`/karya/${job.id}`}
-        tabIndex={-1}
-        aria-hidden="true"
-        className="relative aspect-[16/9] w-full overflow-hidden border-b border-border bg-secondary"
-      >
-        <JobCover
-          job={job}
-          userId={userId}
-          sizes="(min-width: 768px) 45vw, 100vw"
-          className="motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-[var(--ease-pulih)] motion-safe:group-hover:scale-[1.03]"
-        />
-        <span className="absolute left-3 top-3 rounded-sm bg-background/92 px-2.5 py-1 text-xs font-semibold text-foreground backdrop-blur-xs">
-          {deliverableLabel(job.deliverableType)}
-        </span>
-      </Link>
-
-      <div className="flex flex-1 flex-col justify-between gap-4 p-5">
-        <div className="flex flex-col gap-3">
-          <div className="flex min-w-0 items-start justify-between gap-3">
-            <div className="flex min-w-0 flex-col gap-0.5">
-              <span className="text-xs font-medium text-muted-foreground">
-                {partnerOrganizationName(job.partner)}
-              </span>
-              <Link
-                href={`/karya/${job.id}`}
-                className="text-base font-semibold leading-snug text-foreground underline-offset-4 hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                {job.title}
-              </Link>
-            </div>
-            <p className="font-display tabular-nums-idr shrink-0 text-lg font-semibold text-primary">
+    <article className="group relative flex h-full min-w-0 flex-col gap-3 rounded-xl border border-border bg-card p-3 hover:border-primary/50 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring sm:p-4">
+      <div className="flex items-start gap-3 sm:gap-4">
+        <div className="relative h-24 w-20 shrink-0 overflow-hidden rounded-lg bg-secondary sm:w-28">
+          <JobCover job={job} userId={userId} sizes="(min-width: 640px) 112px, 80px" />
+        </div>
+        <div className="min-w-0 flex-1 space-y-1">
+          <p className="pr-5 text-xs font-medium text-muted-foreground [overflow-wrap:anywhere]">
+            {partnerOrganizationName(job.partner)}
+          </p>
+          <h2 className="pr-5 text-base font-semibold leading-snug text-foreground [overflow-wrap:anywhere]">
+            <Link
+              href={`/karya/${job.id}`}
+              className="underline-offset-4 after:absolute after:inset-0 after:rounded-xl group-hover:underline focus-visible:underline focus-visible:outline-none"
+            >
+              {job.title}
+              <ChevronRight className="absolute right-3 top-3 size-4 text-muted-foreground sm:right-4 sm:top-4" aria-hidden="true" />
+            </Link>
+          </h2>
+          {job.demoOnly ? (
+            <p className="text-xs font-semibold text-muted-foreground">Tanpa bayaran</p>
+          ) : (
+            <p className="tabular-nums-idr text-lg font-semibold leading-tight text-primary">
               {formatIdr(job.rewardIdr)}
             </p>
-          </div>
-
-          <p className="line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+          )}
+          <p className="line-clamp-1 text-sm leading-snug text-muted-foreground [overflow-wrap:anywhere]">
             {job.description}
           </p>
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Badge variant="secondary">{job.demoOnly ? "Nominal tidak dibayarkan" : job.fundingLabel}</Badge>
-            {job.skills.map((skill) => (
-              <span
-                key={skill.skillCode}
-                className="rounded-sm border border-border px-2 py-0.5 text-xs text-muted-foreground"
-              >
-                {skill.skillName}
-              </span>
-            ))}
-            {job.skills.length > 0 && job.skillMatch ? (
-              <Badge variant={job.skillMatch.eligible ? "secondary" : "outline"}>
-                {formatSkillMatchLabel(job.skillMatch, "card")}
-              </Badge>
-            ) : null}
-          </div>
         </div>
+      </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
-          <div className="tabular-nums-idr flex flex-wrap items-center gap-x-3.5 gap-y-1">
-            <span className="inline-flex items-center gap-1.5">
-              <Users className="h-3.5 w-3.5" aria-hidden="true" />
-              {job.remainingSlots} dari {job.quota} slot tersisa
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-              {formatDuration(job.estimatedMinutes)}
-            </span>
-            <span>Tenggat {formatDeadline(job.deadlineAt)}</span>
-          </div>
-
-          <Link
-            href={`/karya/${job.id}`}
-            className="inline-flex min-h-11 items-center gap-0.5 text-xs font-semibold text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-h-9"
-          >
-            <span>Lihat detail</span>
-            <ChevronRight
-              className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5"
-              aria-hidden="true"
-            />
-          </Link>
-        </div>
+      <div className="space-y-1.5 border-t border-border pt-2.5 text-xs leading-snug text-muted-foreground">
+        <ul className="tabular-nums-idr flex list-none flex-wrap gap-x-3 gap-y-1">
+          <li>{job.remainingSlots} dari {job.quota} slot tersisa</li>
+          <li>{formatDuration(job.estimatedMinutes)}</li>
+          <li>Tenggat {formatDeadline(job.deadlineAt)}</li>
+        </ul>
+        <p className="[overflow-wrap:anywhere]">
+          {deliverableLabel(job.deliverableType)}
+          {job.skills.length ? ` · ${job.skills.map((skill) => skill.skillName).join(", ")}` : ""}
+        </p>
+        {job.skills.length > 0 && job.skillMatch ? (
+          <p>{formatSkillMatchLabel(job.skillMatch, "card")}</p>
+        ) : null}
       </div>
     </article>
   );

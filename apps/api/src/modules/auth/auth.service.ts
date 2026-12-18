@@ -64,7 +64,7 @@ export class AuthService {
               SELECT r.code
               FROM pulih_private.user_roles ur
               JOIN pulih_private.roles r ON r.id = ur.role_id
-              WHERE ur.user_id = p.id
+              WHERE ur.user_id = p.id AND r.code <> 'MODERATOR'
               ORDER BY r.code ASC
             ),
             ARRAY[]::text[]

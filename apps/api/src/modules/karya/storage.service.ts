@@ -204,6 +204,19 @@ export class StorageService {
     }
   }
 
+  async removePrivateObject(objectKey: string): Promise<void> {
+    try {
+      const { client, bucket } = this.getBucketClient();
+      const { error } = await client.storage.from(bucket).remove([objectKey]);
+      if (error && !isObjectNotFoundError(error)) {
+        throw new ServiceUnavailableException();
+      }
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      throw new ServiceUnavailableException();
+    }
+  }
+
   async assertObjectValid(
     objectKey: string,
     options: ObjectValidationOptions,

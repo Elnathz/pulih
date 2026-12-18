@@ -48,9 +48,28 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   cleanup();
+  window.history.replaceState(null, "", "/");
 });
 
 describe("AssignmentDetail", () => {
+  it("links to the dedicated room for the current assignment", async () => {
+    stubAuthenticatedUser();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).endsWith(DETAIL_URL)) {
+          return jsonResponse({ data: makeAssignment({ status: "SUBMITTED" }) });
+        }
+        throw new Error(`Unexpected request: ${String(input)}`);
+      }),
+    );
+
+    renderWithQueryClient(<AssignmentDetail assignmentId={ASSIGNMENT_ID} />);
+
+    const discussionLink = await screen.findByRole("link", { name: "Diskusi dengan mitra" });
+    expect(discussionLink.getAttribute("href")).toBe(`/karya/saya/${ASSIGNMENT_ID}/diskusi`);
+  });
+
   it("starts an assigned job with an Idempotency-Key", async () => {
     stubAuthenticatedUser();
     const posts: Array<{ url: string; key: string | null }> = [];
@@ -152,6 +171,51 @@ describe("AssignmentDetail", () => {
       await screen.findByText(/Lampirkan minimal satu berkas/i),
     ).toBeTruthy();
     expect(submissions).toHaveLength(0);
+  });
+
+  it("uploads an MP4 privately before submitting a video deliverable", async () => {
+    stubAuthenticatedUser();
+    const objectKey = `karya/assignments/${ASSIGNMENT_ID}/submissions/hasil.mp4`;
+    const uploadUrl = `https://storage.example.invalid/signed-upload/${objectKey}`;
+    const submissionRequests: unknown[] = [];
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith(DETAIL_URL)) {
+        return jsonResponse({ data: makeAssignment({ deliverableTypeSnapshot: "VIDEO" }) });
+      }
+      if (url.endsWith("/uploads/sign")) {
+        return jsonResponse({ data: { objectKey, uploadUrl } }, 201);
+      }
+      if (url === uploadUrl && init?.method === "PUT") {
+        return new Response(null, { status: 200 });
+      }
+      if (url.endsWith(`${DETAIL_URL}/submissions`)) {
+        submissionRequests.push(JSON.parse(String(init?.body)));
+        return jsonResponse({ data: makeAssignment({ status: "SUBMITTED" }) }, 201);
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderWithQueryClient(<AssignmentDetail assignmentId={ASSIGNMENT_ID} />);
+
+    const fileInput = await screen.findByLabelText("Video hasil");
+    expect(fileInput.getAttribute("accept")).toContain("video/mp4");
+    expect(fileInput.getAttribute("aria-describedby")).toContain("submission-files-hint");
+    const submit = screen.getByRole("button", { name: /^Kirim hasil$/i });
+    fireEvent.click(submit);
+    expect(screen.getByRole("alert").textContent).toContain("Lampirkan minimal satu video MP4");
+    expect(submissionRequests).toHaveLength(0);
+
+    const mp4 = new File(["video"], "hasil.mp4", { type: "video/mp4" });
+    fireEvent.change(fileInput, { target: { files: [mp4] } });
+    fireEvent.click(submit);
+    await waitFor(() => expect(submissionRequests).toEqual([
+      { files: [{ objectKey, mime: "video/mp4", sizeBytes: 5 }] },
+    ]));
+    expect(fetchMock).toHaveBeenCalledWith(uploadUrl, {
+      method: "PUT", body: mp4, headers: { "Content-Type": "video/mp4" },
+    });
   });
 
   it("shows the partner revision note and lets the worker resubmit", async () => {

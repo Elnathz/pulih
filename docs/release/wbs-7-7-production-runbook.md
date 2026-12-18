@@ -167,7 +167,7 @@ Jika rilis produksi gagal healthcheck, memunculkan 5xx berulang, atau ditemukan 
 
 ### 3.3 Kill Switch Darurat Ruang Cerita (`TDD 11 T16`)
 
-Jika terjadi spam atau moderator tidak aktif memantau antrean `/moderation`, matikan penulisan Ruang Cerita dengan menyetel `pulih_private.feature_flags.community_write_enabled = false` lewat panel `/admin` (atau SQL terkendali oleh Farros). Mode baca dan seluruh modul lain tetap berjalan normal.
+Jika terjadi spam atau admin tidak aktif memantau antrean `/admin/moderasi`, matikan penulisan Ruang Cerita dengan menyetel `pulih_private.feature_flags.community_write_enabled = false` lewat tab **Fitur tulis** di `/admin/moderasi` (atau SQL terkendali oleh Farros). Mode baca dan seluruh modul lain tetap berjalan normal.
 
 ---
 

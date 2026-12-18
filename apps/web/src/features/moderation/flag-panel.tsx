@@ -64,7 +64,7 @@ export function FlagPanel({ userId }: FlagPanelProps) {
   const nextEnabled = !enabled;
 
   return (
-    <section className="flex flex-col gap-4" aria-label="Kill switch Ruang Cerita">
+    <section className="flex flex-col gap-4" aria-label="Izin tulis Ruang Cerita">
       <div className="flex flex-col gap-1">
         <h2 className="text-lg font-semibold text-foreground">
           Fitur tulis Ruang Cerita
@@ -114,7 +114,7 @@ export function FlagPanel({ userId }: FlagPanelProps) {
         <p className="text-sm text-muted-foreground">
           {enabled
             ? "Pengguna bisa mengirim kiriman dan komentar baru. Konten tetap masuk antrean moderasi."
-            : "Pengguna tidak bisa mengirim kiriman atau komentar. Feed yang sudah tayang tetap bisa dibaca."}
+            : "Pengguna tidak bisa mengirim kiriman atau komentar. Kiriman yang sudah tayang tetap bisa dibaca."}
         </p>
 
         <div>

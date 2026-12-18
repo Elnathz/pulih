@@ -9,6 +9,7 @@ import { ArrowLeftRight, Check, ChevronDown, MoreHorizontal } from "lucide-react
 import type { UserProfile } from "@pulih/contracts";
 import { HelpCta } from "@/components/shared/help-cta";
 import { PulihMark } from "@/components/shared/pulih-mark";
+import { MobileWorkspaceNav, mobileNavItemClass } from "@/components/shell/mobile-workspace-nav";
 import { NavIcon } from "@/components/shell/nav-icon";
 import { SessionControls } from "@/features/auth/session-controls";
 import { useKaryaImage } from "@/features/karya/karya-image";
@@ -33,6 +34,7 @@ import {
   getMobilePrimaryNav,
   getNavItemsForRole,
   getRoleDisplayLabel,
+  isWorkspaceNavActive,
 } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
@@ -65,7 +67,6 @@ function useShellProfile() {
 function roleOptionLabel(href: string, fallback: string): string {
   if (href === "/dashboard") return "Pengguna";
   if (href === "/admin") return "Admin";
-  if (href === "/moderation") return "Moderator";
   if (href === "/professional") return "Profesional";
   if (href === "/partner") return "Mitra Karya";
   return fallback;
@@ -73,7 +74,6 @@ function roleOptionLabel(href: string, fallback: string): string {
 
 function roleIconKey(role: AppRole): Parameters<typeof NavIcon>[0]["iconKey"] {
   if (role === "admin") return "shield-check";
-  if (role === "moderator") return "shield-alert";
   if (role === "professional") return "stethoscope";
   if (role === "partner") return "briefcase";
   return "dashboard";
@@ -113,15 +113,21 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
   const logo = useKaryaImage("/partner/profile/logo", userId, Boolean(partner?.hasLogo));
   const pseudonym = profile?.username ?? null;
 
-  const navItems = React.useMemo(() => getNavItemsForRole(role), [role]);
-  const mobilePrimary = React.useMemo(() => getMobilePrimaryNav(role), [role]);
-  const crossWorkspace = React.useMemo(() => {
-    const rolesUpper = (profile?.roles ?? []).map((item) => item.toUpperCase());
-    const hasAdmin = rolesUpper.includes("ADMIN");
-    return getCrossWorkspaceNavItems(profile?.roles ?? [], role).filter(
-      (item) => !(hasAdmin && item.href === "/moderation"),
-    );
-  }, [profile?.roles, role]);
+  const canShowWorkspaceNav =
+    role !== "admin" || profile?.roles.some((value) => value.toUpperCase() === "ADMIN");
+  const partnerVerified = partner?.status === "VERIFIED";
+  const navItems = React.useMemo(() => {
+    if (!canShowWorkspaceNav) return [];
+    return getNavItemsForRole(role).filter(({ href }) => partnerVerified || !href.startsWith("/partner/"));
+  }, [canShowWorkspaceNav, partnerVerified, role]);
+  const mobilePrimary = React.useMemo(
+    () => getMobilePrimaryNav(role).filter(({ href }) => navItems.some((item) => item.href === href)),
+    [navItems, role],
+  );
+  const crossWorkspace = React.useMemo(
+    () => getCrossWorkspaceNavItems(profile?.roles ?? [], role),
+    [profile?.roles, role],
+  );
   const mobileNavOverflow = React.useMemo(() => {
     const primaryHrefs = new Set(mobilePrimary.map((item) => item.href));
     return navItems.filter((item) => !primaryHrefs.has(item.href));
@@ -134,15 +140,7 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
     mobileNavOverflow.length > 0 || mobileCrossOverflow.length > 0;
 
   const roleLabel = getRoleDisplayLabel(role);
-  const mobileSlotCount = mobilePrimary.length + 1;
-  const mobileGridClass =
-    mobileSlotCount <= 2
-      ? "grid-cols-2"
-      : mobileSlotCount === 3
-        ? "grid-cols-3"
-        : mobileSlotCount === 4
-          ? "grid-cols-4"
-          : "grid-cols-5";
+  const moreActive = mobileNavOverflow.some(({ href }) => isWorkspaceNavActive(pathname, href));
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground md:flex-row">
@@ -333,11 +331,7 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
               const showDivider = Boolean(
                 index > 0 && !showGroupLabel && item.section !== prevSection,
               );
-              const active =
-                pathname === item.href ||
-                (item.href !== "/dashboard" &&
-                  item.href !== "/karya" &&
-                  pathname.startsWith(`${item.href}/`));
+              const active = isWorkspaceNavActive(pathname, item.href);
               return (
                 <React.Fragment key={item.href}>
                   {showGroupLabel ? (
@@ -419,158 +413,112 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
           </div>
         </header>
 
-        <main className="w-full max-w-6xl flex-1 px-4 py-6 pb-24 sm:px-6 md:py-7 md:pb-10 lg:px-8">
-          <div key={pathname} className="workspace-enter">
+        <main className="w-full max-w-6xl flex-1 px-4 py-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:px-6 md:py-7 md:pb-10 lg:px-8">
+          <div key={role === "partner" ? undefined : pathname} className="workspace-enter">
             {children}
           </div>
         </main>
       </div>
 
-      <nav
-        aria-label="Navigasi bawah mobile"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xs md:hidden"
-      >
-        <div className={cn("grid items-stretch", mobileGridClass)}>
-          {mobilePrimary.map((item) => {
-            const active =
-              pathname === item.href ||
-              (item.href !== "/dashboard" &&
-                item.href !== "/karya" &&
-                pathname.startsWith(`${item.href}/`));
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "flex min-h-14 flex-col items-center justify-center gap-1 px-1 py-1.5 text-[11px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring",
-                  active
-                    ? "font-semibold text-primary"
-                    : "font-medium text-muted-foreground hover:text-foreground",
-                )}
+      <MobileWorkspaceNav items={mobilePrimary} pathname={pathname} moreActive={moreActive}>
+        {hasMobileOverflow ? (
+          <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
+            <SheetTrigger asChild>
+              <button
+                type="button"
+                aria-label="Menu lainnya"
+                className={cn(mobileNavItemClass, moreActive && "font-semibold text-primary")}
               >
-                <span
-                  className={cn(
-                    "flex h-7 w-11 items-center justify-center rounded-full transition-colors",
-                    active
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-transparent",
-                  )}
-                >
-                  <NavIcon iconKey={item.iconKey} className="h-4 w-4" />
-                </span>
-                <span className="max-w-full truncate">{item.label}</span>
-              </Link>
-            );
-          })}
-
-          {hasMobileOverflow ? (
-            <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
-              <SheetTrigger asChild>
-                <button
-                  type="button"
-                  aria-label="Menu lainnya"
-                  className="flex min-h-14 flex-col items-center justify-center gap-1 px-1 py-1.5 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
-                >
-                  <span className="flex h-7 w-11 items-center justify-center rounded-full">
-                    <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
-                  </span>
-                  <span>Lainnya</span>
-                </button>
-              </SheetTrigger>
-              <SheetContent side="bottom" className="max-h-[82dvh] overflow-y-auto">
-                <SheetHeader>
-                  <SheetTitle>Menu {roleLabel}</SheetTitle>
-                  <SheetDescription>
-                    Navigasi tambahan untuk akunmu, termasuk workspace lain yang
-                    boleh diakses.
-                  </SheetDescription>
-                </SheetHeader>
-                <nav aria-label="Menu tambahan mobile" className="mt-2 flex flex-col gap-1">
-                  {mobileCrossOverflow.length > 0 ? (
-                    <div className="mb-2 flex flex-col gap-1.5 rounded-xl border border-primary/20 bg-secondary/45 p-2.5">
-                      <span className="inline-flex items-center gap-1.5 px-1 text-[11px] font-semibold text-primary">
-                        <ArrowLeftRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        <span>Ganti peran</span>
+                <MoreHorizontal className="size-[18px] shrink-0" aria-hidden="true" />
+                <span className={moreActive ? "min-w-0 truncate" : "sr-only"}>Lainnya</span>
+              </button>
+            </SheetTrigger>
+            <SheetContent side="bottom" className="max-h-[82dvh] overflow-y-auto rounded-t-3xl pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+              <SheetHeader>
+                <SheetTitle>Menu {roleLabel}</SheetTitle>
+                <SheetDescription>
+                  Navigasi tambahan untuk akunmu, termasuk workspace lain yang
+                  boleh diakses.
+                </SheetDescription>
+              </SheetHeader>
+              <nav aria-label="Menu tambahan mobile" className="mt-2 flex flex-col gap-1">
+                {mobileCrossOverflow.length > 0 ? (
+                  <div className="mb-2 flex flex-col gap-1.5 rounded-xl border border-primary/20 bg-secondary/45 p-2.5">
+                    <span className="inline-flex items-center gap-1.5 px-1 text-[11px] font-semibold text-primary">
+                      <ArrowLeftRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>Ganti peran</span>
+                    </span>
+                    <div
+                      aria-current="page"
+                      className="flex min-h-11 items-center justify-between gap-3 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground"
+                    >
+                      <span className="flex min-w-0 items-center gap-3">
+                        <NavIcon iconKey={roleIconKey(role)} className="h-4 w-4 shrink-0" />
+                        <span className="truncate">{roleLabel}</span>
                       </span>
-                      <div
-                        aria-current="page"
-                        className="flex min-h-11 items-center justify-between gap-3 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground"
-                      >
-                        <span className="flex min-w-0 items-center gap-3">
-                          <NavIcon iconKey={roleIconKey(role)} className="h-4 w-4 shrink-0" />
-                          <span className="truncate">{roleLabel}</span>
-                        </span>
-                        <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      </div>
-                      {mobileCrossOverflow.map((item) => (
-                        <Link
-                          key={item.href}
-                          href={item.href}
-                          onClick={() => setDrawerOpen(false)}
-                          className="flex min-h-11 items-center gap-3 rounded-lg bg-card px-3 text-sm font-medium text-foreground ring-1 ring-border/60 transition-[background-color,color] duration-150 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                        >
-                          <NavIcon iconKey={item.iconKey} className="h-4 w-4 shrink-0 text-muted-foreground" />
-                          <span className="truncate">{roleOptionLabel(item.href, item.label)}</span>
-                        </Link>
-                      ))}
+                      <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
                     </div>
-                  ) : null}
-
-                  {mobileNavOverflow.map((item) => {
-                    const active =
-                      pathname === item.href ||
-                      (item.href !== "/dashboard" &&
-                        item.href !== "/karya" &&
-                        pathname.startsWith(`${item.href}/`));
-                    return (
+                    {mobileCrossOverflow.map((item) => (
                       <Link
                         key={item.href}
                         href={item.href}
                         onClick={() => setDrawerOpen(false)}
-                        aria-current={active ? "page" : undefined}
-                        className={cn(
-                          "flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm transition-[background-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                          active
-                            ? "bg-primary font-semibold text-primary-foreground"
-                            : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
-                        )}
+                        className="flex min-h-11 items-center gap-3 rounded-lg bg-card px-3 text-sm font-medium text-foreground ring-1 ring-border/60 transition-[background-color,color] duration-150 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                       >
-                        <NavIcon iconKey={item.iconKey} />
-                        <span>{item.label}</span>
+                        <NavIcon iconKey={item.iconKey} className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        <span className="truncate">{roleOptionLabel(item.href, item.label)}</span>
                       </Link>
-                    );
-                  })}
-
-                  <div className="mt-2 flex flex-col gap-1 border-t border-border pt-3">
-                    <Link
-                      href="/bantuan"
-                      onClick={() => setDrawerOpen(false)}
-                      className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-[background-color,color] duration-150 hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                    >
-                      <NavIcon iconKey="heart" />
-                      <span>Bantuan Resmi</span>
-                    </Link>
-                    <div className="pt-2">
-                      <SessionControls pseudonym={pseudonym} signedIn={signedIn} loading={loading} compact />
-                    </div>
+                    ))}
                   </div>
-                </nav>
-              </SheetContent>
-            </Sheet>
-          ) : (
-            <Link
-              href="/bantuan"
-              className="flex min-h-14 flex-col items-center justify-center gap-1 px-1 py-1.5 text-[11px] font-medium text-muted-foreground hover:text-foreground"
-            >
-              <span className="flex h-7 w-11 items-center justify-center rounded-full">
-                <NavIcon iconKey="heart" className="h-4 w-4" />
-              </span>
-              <span>Bantuan</span>
-            </Link>
-          )}
-        </div>
-      </nav>
+                ) : null}
+
+                {mobileNavOverflow.map((item) => {
+                  const active = isWorkspaceNavActive(pathname, item.href);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setDrawerOpen(false)}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm transition-[background-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                        active
+                          ? "bg-primary font-semibold text-primary-foreground"
+                          : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
+                      )}
+                    >
+                      <NavIcon iconKey={item.iconKey} />
+                      <span>{item.label}</span>
+                    </Link>
+                  );
+                })}
+
+                <div className="mt-2 flex flex-col gap-1 border-t border-border pt-3">
+                  <Link
+                    href="/bantuan"
+                    onClick={() => setDrawerOpen(false)}
+                    className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-[background-color,color] duration-150 hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  >
+                    <NavIcon iconKey="heart" />
+                    <span>Bantuan Resmi</span>
+                  </Link>
+                  <div className="pt-2">
+                    <SessionControls pseudonym={pseudonym} signedIn={signedIn} loading={loading} compact />
+                  </div>
+                </div>
+              </nav>
+            </SheetContent>
+          </Sheet>
+        ) : (
+          <Link
+            href="/bantuan"
+            className={mobileNavItemClass}
+          >
+            <NavIcon iconKey="heart" className="size-[18px] shrink-0" />
+            <span className="sr-only">Bantuan</span>
+          </Link>
+        )}
+      </MobileWorkspaceNav>
     </div>
   );
 }

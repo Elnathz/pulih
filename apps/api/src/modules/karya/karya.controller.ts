@@ -31,14 +31,17 @@ import {
   KaryaAssignmentEnvelopeDto,
   KaryaAssignmentListEnvelopeDto,
   KaryaAssignmentsQueryDto,
+  KaryaEarningsEnvelopeDto,
   KaryaJobEnvelopeDto,
   KaryaJobListEnvelopeDto,
   KaryaJobsQueryDto,
+  KaryaLevelEnvelopeDto,
   OpenDisputeDto,
   ReviewSubmissionDto,
   SkillListEnvelopeDto,
   SignedDownloadEnvelopeDto,
   SubmitPaymentProofDto,
+  SetKaryaLevelVisibilityDto,
   UpsertUserSkillDto,
   UserSkillEnvelopeDto,
   UserSkillListEnvelopeDto,
@@ -73,6 +76,30 @@ function requireIdempotencyKey(value: string | undefined): string {
 @Controller('karya')
 export class KaryaController {
   constructor(private readonly karya: KaryaService) {}
+
+  @Get('level')
+  @Roles('USER')
+  @ApiOkResponse({ type: KaryaLevelEnvelopeDto })
+  async getLevel(@Req() request: KaryaRequest): Promise<KaryaLevelEnvelopeDto> {
+    return { data: await this.karya.getLevel(actorOf(request).profileId) };
+  }
+
+  @Put('level/visibility')
+  @Roles('USER')
+  @ApiOkResponse({ type: KaryaLevelEnvelopeDto })
+  async setLevelVisibility(
+    @Req() request: KaryaRequest,
+    @Body() body: SetKaryaLevelVisibilityDto,
+  ): Promise<KaryaLevelEnvelopeDto> {
+    return { data: await this.karya.setLevelVisibility(actorOf(request).profileId, body.showInCommunity) };
+  }
+
+  @Get('earnings')
+  @Roles('USER')
+  @ApiOkResponse({ type: KaryaEarningsEnvelopeDto })
+  async getEarnings(@Req() request: KaryaRequest): Promise<KaryaEarningsEnvelopeDto> {
+    return { data: await this.karya.getEarnings(actorOf(request).profileId) };
+  }
 
   @Get('skills')
   @Roles('USER', 'PARTNER', 'ADMIN')

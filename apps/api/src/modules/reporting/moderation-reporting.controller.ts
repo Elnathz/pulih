@@ -35,7 +35,7 @@ type ModerationReportRequest = Request & {
   requestId?: string;
 };
 
-function requireModerator(request: ModerationReportRequest): ReportingActor {
+function requireActor(request: ModerationReportRequest): ReportingActor {
   if (!request.identity?.profile || !request.requestId) {
     throw new ForbiddenException();
   }
@@ -55,7 +55,7 @@ function requireIdempotencyKey(value: string | undefined): string {
 
 @ApiTags('reporting-moderation')
 @ApiBearerAuth()
-@Roles('MODERATOR', 'ADMIN')
+@Roles('ADMIN')
 @Controller('moderation/gambling-reports')
 export class ModerationReportingController {
   constructor(private readonly reporting: ReportingService) {}
@@ -66,7 +66,7 @@ export class ModerationReportingController {
     @Query() query: ModerationReportsQueryDto,
     @Req() request: ModerationReportRequest,
   ): Promise<ModerationGamblingReportListEnvelopeDto> {
-    return this.reporting.listModerationReports(query, requireModerator(request));
+    return this.reporting.listModerationReports(query, requireActor(request));
   }
 
   @Post(':id/transition')
@@ -83,7 +83,7 @@ export class ModerationReportingController {
       data: await this.reporting.transitionReport(
         id,
         body,
-        requireModerator(request),
+        requireActor(request),
         requireIdempotencyKey(key),
       ),
     };

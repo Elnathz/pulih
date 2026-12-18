@@ -15,6 +15,7 @@ import { StorageService } from '../src/modules/karya/storage.service.js';
 
 const USER_A_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const USER_B_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+const ADMIN_ID = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 const MOD_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 
 const profilesByToken: Record<
@@ -54,6 +55,18 @@ const profilesByToken: Record<
       status: 'ACTIVE',
       adultConfirmed: true,
       roles: ['USER'],
+    },
+  },
+  'token-admin': {
+    authUserId: '44444444-4444-4444-8444-444444444444',
+    profile: {
+      id: ADMIN_ID,
+      username: 'admin_laporan',
+      timezone: 'Asia/Jakarta',
+      locale: 'id',
+      status: 'ACTIVE',
+      adultConfirmed: true,
+      roles: ['ADMIN'],
     },
   },
   'token-mod': {
@@ -363,7 +376,7 @@ describe('F08 Lapor Judol reporting endpoints (e2e)', () => {
     );
   });
 
-  it('supports authenticated upload-sign, report creation with evidence, owner isolation, sign-download, and moderator transitions', async () => {
+  it('supports authenticated upload-sign, report creation with evidence, owner isolation, sign-download, and admin transitions', async () => {
     const server = app.getHttpServer();
 
     const signRes = await request(server)
@@ -412,29 +425,52 @@ describe('F08 Lapor Judol reporting endpoints (e2e)', () => {
       .set('Authorization', 'Bearer token-user-b')
       .expect(404);
 
-    // Owner and moderator can sign evidence download
+    // The report owner can sign evidence download
     const dlRes = await request(server)
       .post(`/api/v1/reports/${reportId}/evidences/${evidenceId}/sign-download`)
       .set('Authorization', 'Bearer token-user-a')
       .expect(201);
     expect(dlRes.body.data.downloadUrl).toContain('signed-download');
 
-    // Regular user cannot access moderator queue
+    // Regular user and legacy moderator cannot access the moderation queue
     await request(server)
       .get('/api/v1/moderation/gambling-reports')
       .set('Authorization', 'Bearer token-user-a')
       .expect(403);
 
-    // Moderator queue lists report and transitions through state machine
-    const queueRes = await request(server)
+    await request(server)
       .get('/api/v1/moderation/gambling-reports')
       .set('Authorization', 'Bearer token-mod')
+      .expect(403);
+
+    await request(server)
+      .post(`/api/v1/reports/${reportId}/evidences/${evidenceId}/sign-download`)
+      .set('Authorization', 'Bearer token-mod')
+      .expect(404);
+
+    await request(server)
+      .get(`/api/v1/reports/${reportId}`)
+      .set('Authorization', 'Bearer token-mod')
+      .expect(404);
+    await request(server)
+      .get(`/api/v1/reports/${reportId}`)
+      .set('Authorization', 'Bearer token-admin')
+      .expect(200);
+    await request(server)
+      .post(`/api/v1/reports/${reportId}/evidences/${evidenceId}/sign-download`)
+      .set('Authorization', 'Bearer token-admin')
+      .expect(201);
+
+    // Admin queue lists report and transitions through state machine
+    const queueRes = await request(server)
+      .get('/api/v1/moderation/gambling-reports')
+      .set('Authorization', 'Bearer token-admin')
       .expect(200);
     expect(queueRes.body.data.some((r: { id: string }) => r.id === reportId)).toBe(true);
 
     await request(server)
       .post(`/api/v1/moderation/gambling-reports/${reportId}/transition`)
-      .set('Authorization', 'Bearer token-mod')
+      .set('Authorization', 'Bearer token-admin')
       .set('Idempotency-Key', '11111111-1111-4111-8111-111111111104')
       .send({
         revision: 1,
@@ -445,7 +481,7 @@ describe('F08 Lapor Judol reporting endpoints (e2e)', () => {
 
     await request(server)
       .post(`/api/v1/moderation/gambling-reports/${reportId}/transition`)
-      .set('Authorization', 'Bearer token-mod')
+      .set('Authorization', 'Bearer token-admin')
       .set('Idempotency-Key', '11111111-1111-4111-8111-111111111105')
       .send({
         revision: 2,
@@ -456,7 +492,7 @@ describe('F08 Lapor Judol reporting endpoints (e2e)', () => {
 
     const forwarded = await request(server)
       .post(`/api/v1/moderation/gambling-reports/${reportId}/transition`)
-      .set('Authorization', 'Bearer token-mod')
+      .set('Authorization', 'Bearer token-admin')
       .set('Idempotency-Key', '11111111-1111-4111-8111-111111111106')
       .send({
         revision: 3,

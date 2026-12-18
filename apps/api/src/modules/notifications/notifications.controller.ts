@@ -47,7 +47,7 @@ export class NotificationsController {
   constructor(private readonly notifications: NotificationsService) {}
 
   @Get()
-  @Roles('USER', 'PARTNER', 'PROFESSIONAL', 'MODERATOR', 'ADMIN')
+  @Roles('USER', 'PARTNER', 'PROFESSIONAL', 'ADMIN')
   @ApiOkResponse({ type: NotificationListEnvelopeDto })
   async list(
     @Query() query: ListNotificationsQueryDto,
@@ -58,7 +58,7 @@ export class NotificationsController {
 
   @Post('read-all')
   @HttpCode(200)
-  @Roles('USER', 'PARTNER', 'PROFESSIONAL', 'MODERATOR', 'ADMIN')
+  @Roles('USER', 'PARTNER', 'PROFESSIONAL', 'ADMIN')
   @ApiOkResponse({ type: NotificationReadAllEnvelopeDto })
   async markAllRead(
     @Req() request: NotificationRequest,
@@ -70,7 +70,7 @@ export class NotificationsController {
 
   @Post(':id/read')
   @HttpCode(200)
-  @Roles('USER', 'PARTNER', 'PROFESSIONAL', 'MODERATOR', 'ADMIN')
+  @Roles('USER', 'PARTNER', 'PROFESSIONAL', 'ADMIN')
   @ApiOkResponse({ type: NotificationEnvelopeDto })
   async markRead(
     @Param('id', ParseUUIDPipe) id: string,

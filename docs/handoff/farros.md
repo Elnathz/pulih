@@ -3,7 +3,12 @@
 Pemilik: Farros (Project Lead dan Backend Engineer). Branch kerja: `dev-eln`.
 Hanya Farros dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: 17 Des 2026 (Issue #139).
+Terakhir diperbarui: 18 Des 2026 (Issue #139).
+
+## Pembaruan 18 Des 2026: Pusat Moderasi di Panel Admin
+
+- Handoff ke Iqbal dan Satria. Akun dengan `ADMIN` membuka `/admin`, lalu **Pusat Moderasi** di `/admin/moderasi`. Bookmark `/moderation` tetap mengarah ke halaman tersebut setelah login. Untuk uji staging gunakan `uat.admin1@pulih-uat.example.com` setelah migrasi diterapkan.
+- Semua rute `/api/v1/moderation/*` tetap memakai path yang sama dan mensyaratkan `ADMIN`. Role lama dicabut tanpa promosi. Riwayat aktor, nama kolom historis, dan kode alasan moderasi tetap bisa dibaca.
 
 ## Pembaruan 17 Des 2026: Polish publik, workspace, dan data demo (#139)
 

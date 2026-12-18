@@ -14,6 +14,7 @@ import {
   TooManyRequestsException,
 } from '../../common/api-exception.filter.js';
 import { PrismaService } from '../database/prisma.service.js';
+import { resolveKaryaLevel } from '../karya/karya-level.js';
 import {
   communityRequestHash,
   decodeCommunityCursor,
@@ -55,6 +56,20 @@ export interface CommunityActor {
   requestId: string;
 }
 
+const communityAuthorSelect = {
+  username: true,
+  showKaryaLevel: true,
+  _count: { select: { dailyCheckins: { where: { user: { showKaryaLevel: true } } } } },
+} satisfies Prisma.ProfileSelect;
+
+type CommunityAuthor = Prisma.ProfileGetPayload<{ select: typeof communityAuthorSelect }>;
+
+function publicKaryaLevel(author: CommunityAuthor): { authorKaryaLevel?: number } {
+  if (!author.showKaryaLevel) return {};
+  const { level } = resolveKaryaLevel(author._count.dailyCheckins);
+  return level > 0 ? { authorKaryaLevel: level } : {};
+}
+
 interface PostQueryRow {
   id: string;
   authorId: string;
@@ -66,7 +81,7 @@ interface PostQueryRow {
   editedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
-  author: { username: string };
+  author: CommunityAuthor;
   circle?: { id: string; slug: string; title: string } | null;
   _count: { reactions: number };
   reactions: { userId: string }[];
@@ -83,7 +98,7 @@ interface CommentQueryRow {
   editedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
-  author: { username: string };
+  author: CommunityAuthor;
 }
 
 function toPostDto(
@@ -96,6 +111,7 @@ function toPostDto(
     id: row.id,
     authorId: row.authorId,
     authorUsername: row.author.username,
+    ...publicKaryaLevel(row.author),
     category: row.category,
     circle: row.circle
       ? { id: row.circle.id, slug: row.circle.slug, title: row.circle.title }
@@ -121,6 +137,7 @@ function toCommentDto(row: CommentQueryRow, viewerId: string): CommentItemDto {
     postId: row.postId,
     authorId: row.authorId,
     authorUsername: row.author.username,
+    ...publicKaryaLevel(row.author),
     parentId: row.parentId,
     body: row.body,
     status: row.status,
@@ -143,7 +160,7 @@ function postSelect(viewerId: string) {
     editedAt: true,
     createdAt: true,
     updatedAt: true,
-    author: { select: { username: true } },
+    author: { select: communityAuthorSelect },
     circle: { select: { id: true, slug: true, title: true } },
     _count: { select: { reactions: true } },
     reactions: { where: { userId: viewerId }, select: { userId: true } },
@@ -161,7 +178,7 @@ const commentSelect = {
   editedAt: true,
   createdAt: true,
   updatedAt: true,
-  author: { select: { username: true } },
+  author: { select: communityAuthorSelect },
 } satisfies Prisma.CommentSelect;
 
 @Injectable()
