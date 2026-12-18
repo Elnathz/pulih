@@ -238,7 +238,6 @@ export function AdminWorkspace() {
         value={tab}
         onValueChange={(next) => setTab(next as AdminTab)}
         idPrefix="admin"
-        className="grid grid-cols-4 border-b border-border/80 sm:flex sm:gap-2"
       >
         <div {...getTabPanelProps("admin", "partners", tab === "partners")}>
           {tab === "partners" ? <PartnerPanel userId={session.userId} /> : null}

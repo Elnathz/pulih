@@ -91,7 +91,6 @@ export function KeuanganWorkspace() {
         value={tab}
         onValueChange={(id) => setTab(id as FinanceTab)}
         idPrefix="keuangan"
-        className="grid grid-cols-4 border-b border-border/80 sm:flex sm:gap-2"
       >
         <div {...getTabPanelProps("keuangan", "catatan", tab === "catatan")}>
           <div className="flex flex-col gap-5">
