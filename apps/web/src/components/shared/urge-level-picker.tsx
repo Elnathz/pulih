@@ -72,7 +72,7 @@ export function UrgeLevelPicker({
         {hint}
       </p>
 
-      <div className="grid grid-cols-6 gap-1 rounded-xl bg-background p-1.5 ring-1 ring-border/65 sm:grid-cols-11">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-1 rounded-xl bg-background p-1.5 ring-1 ring-border/65">
         {LEVELS.map((level) => {
           const selected = value === level;
           const isHigh = level >= highThreshold;
@@ -81,7 +81,7 @@ export function UrgeLevelPicker({
               key={level}
               type="button"
               className={cn(
-                "tabular-nums-idr flex min-h-10 items-center justify-center rounded-lg text-sm font-semibold transition-[background-color,color,transform,box-shadow] duration-150 active:scale-[0.95] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                "tabular-nums-idr flex min-h-11 min-w-11 items-center justify-center rounded-lg text-sm font-semibold transition-[background-color,color,transform,box-shadow] duration-150 active:scale-[0.95] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                 selected
                   ? isHigh
                     ? "bg-warm-cta text-warm-cta-foreground shadow-[0_6px_14px_-6px_rgba(142,74,31,0.55)]"

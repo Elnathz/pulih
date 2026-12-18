@@ -82,10 +82,6 @@ export function RecoveryCalendar({
   const canGoNext = monthKey < currentMonthKey;
 
   const showBreakdown = Boolean(summary && summary.totalCheckins > 0);
-  const cleanRatio =
-    summary && summary.totalCheckins > 0
-      ? Math.round((summary.confirmedNoDays / summary.totalCheckins) * 100)
-      : null;
 
   return (
     <section
@@ -133,14 +129,9 @@ export function RecoveryCalendar({
           <div
             className={cn(
               INTERACTIVE_MINI_CARD,
-              "relative flex flex-col justify-between gap-2.5 p-4",
+              "flex flex-col justify-between gap-2.5 p-4",
             )}
           >
-            {cleanRatio !== null && cleanRatio >= 50 ? (
-              <span className="tabular-nums-idr absolute -top-2.5 right-3 rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold tracking-wide text-primary-foreground shadow-[0_4px_10px_-4px_rgba(24,71,53,0.45)]">
-                {cleanRatio}% bebas judi
-              </span>
-            ) : null}
             <div className="flex items-center gap-2.5">
               <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-[0_6px_14px_-6px_rgba(24,71,53,0.45)]">
                 <Check className="h-4 w-4 stroke-[3]" aria-hidden="true" />
@@ -153,7 +144,7 @@ export function RecoveryCalendar({
               </span>
             </div>
             <p className="text-xs font-medium text-muted-foreground">
-              Bebas judi tercatat
+              Bebas judi dari {summary.totalCheckins} check-in tercatat
             </p>
           </div>
 
