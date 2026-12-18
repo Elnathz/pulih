@@ -17,8 +17,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="id" className={`${plusJakartaSans.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col bg-background text-foreground">
+    <html lang="id" className={`${plusJakartaSans.variable} antialiased`}>
+      <body className="flex min-h-screen flex-col bg-background text-foreground">
         <QueryProvider>{children}</QueryProvider>
       </body>
     </html>

@@ -183,6 +183,40 @@ export class StorageService {
     }
   }
 
+  async storeKaryaImage(
+    objectKey: string,
+    bytes: Buffer,
+    mime: string,
+  ): Promise<void> {
+    try {
+      const { client, bucket } = this.getBucketClient();
+      const { error } = await client.storage
+        .from(bucket)
+        .upload(objectKey, bytes, {
+          contentType: mime,
+          upsert: false,
+          cacheControl: '0',
+        });
+      if (error) throw new ServiceUnavailableException();
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      throw new ServiceUnavailableException();
+    }
+  }
+
+  async removePrivateObject(objectKey: string): Promise<void> {
+    try {
+      const { client, bucket } = this.getBucketClient();
+      const { error } = await client.storage.from(bucket).remove([objectKey]);
+      if (error && !isObjectNotFoundError(error)) {
+        throw new ServiceUnavailableException();
+      }
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      throw new ServiceUnavailableException();
+    }
+  }
+
   async assertObjectValid(
     objectKey: string,
     options: ObjectValidationOptions,

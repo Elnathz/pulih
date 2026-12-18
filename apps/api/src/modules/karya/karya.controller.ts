@@ -2,12 +2,14 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Delete,
   ForbiddenException,
   Get,
   Headers,
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
   Query,
   Req,
 } from '@nestjs/common';
@@ -24,17 +26,25 @@ import { Roles } from '../auth/auth.decorators.js';
 import type { RequestIdentity } from '../auth/auth.service.js';
 import {
   CreateSubmissionDto,
+  DeleteUserSkillEnvelopeDto,
   JobDisputeEnvelopeDto,
   KaryaAssignmentEnvelopeDto,
   KaryaAssignmentListEnvelopeDto,
   KaryaAssignmentsQueryDto,
+  KaryaEarningsEnvelopeDto,
   KaryaJobEnvelopeDto,
   KaryaJobListEnvelopeDto,
   KaryaJobsQueryDto,
+  KaryaLevelEnvelopeDto,
   OpenDisputeDto,
   ReviewSubmissionDto,
   SkillListEnvelopeDto,
+  SignedDownloadEnvelopeDto,
   SubmitPaymentProofDto,
+  SetKaryaLevelVisibilityDto,
+  UpsertUserSkillDto,
+  UserSkillEnvelopeDto,
+  UserSkillListEnvelopeDto,
 } from './karya.dto.js';
 import { KaryaService, type KaryaActor } from './karya.service.js';
 
@@ -67,6 +77,30 @@ function requireIdempotencyKey(value: string | undefined): string {
 export class KaryaController {
   constructor(private readonly karya: KaryaService) {}
 
+  @Get('level')
+  @Roles('USER')
+  @ApiOkResponse({ type: KaryaLevelEnvelopeDto })
+  async getLevel(@Req() request: KaryaRequest): Promise<KaryaLevelEnvelopeDto> {
+    return { data: await this.karya.getLevel(actorOf(request).profileId) };
+  }
+
+  @Put('level/visibility')
+  @Roles('USER')
+  @ApiOkResponse({ type: KaryaLevelEnvelopeDto })
+  async setLevelVisibility(
+    @Req() request: KaryaRequest,
+    @Body() body: SetKaryaLevelVisibilityDto,
+  ): Promise<KaryaLevelEnvelopeDto> {
+    return { data: await this.karya.setLevelVisibility(actorOf(request).profileId, body.showInCommunity) };
+  }
+
+  @Get('earnings')
+  @Roles('USER')
+  @ApiOkResponse({ type: KaryaEarningsEnvelopeDto })
+  async getEarnings(@Req() request: KaryaRequest): Promise<KaryaEarningsEnvelopeDto> {
+    return { data: await this.karya.getEarnings(actorOf(request).profileId) };
+  }
+
   @Get('skills')
   @Roles('USER', 'PARTNER', 'ADMIN')
   @ApiOkResponse({ type: SkillListEnvelopeDto })
@@ -74,13 +108,58 @@ export class KaryaController {
     return { data: await this.karya.listSkills() };
   }
 
+  @Get('my-skills')
+  @Roles('USER')
+  @ApiOkResponse({ type: UserSkillListEnvelopeDto })
+  async listMySkills(
+    @Req() request: KaryaRequest,
+  ): Promise<UserSkillListEnvelopeDto> {
+    return { data: await this.karya.listMySkills(actorOf(request)) };
+  }
+
+  @Put('my-skills/:skillCode')
+  @Roles('USER')
+  @ApiOkResponse({ type: UserSkillEnvelopeDto })
+  async upsertMySkill(
+    @Param('skillCode') skillCode: string,
+    @Body() body: UpsertUserSkillDto,
+    @Req() request: KaryaRequest,
+  ): Promise<UserSkillEnvelopeDto> {
+    return {
+      data: await this.karya.upsertMySkill(skillCode, body, actorOf(request)),
+    };
+  }
+
+  @Delete('my-skills/:skillCode')
+  @Roles('USER')
+  @ApiOkResponse({ type: DeleteUserSkillEnvelopeDto })
+  async deleteMySkill(
+    @Param('skillCode') skillCode: string,
+    @Req() request: KaryaRequest,
+  ): Promise<DeleteUserSkillEnvelopeDto> {
+    return {
+      data: await this.karya.deleteMySkill(skillCode, actorOf(request)),
+    };
+  }
+
   @Get('jobs')
   @Roles('USER')
   @ApiOkResponse({ type: KaryaJobListEnvelopeDto })
   listOpenJobs(
     @Query() query: KaryaJobsQueryDto,
+    @Req() request: KaryaRequest,
   ): Promise<KaryaJobListEnvelopeDto> {
-    return this.karya.listOpenJobs(query);
+    return this.karya.listOpenJobs(query, actorOf(request).profileId);
+  }
+
+  @Get('jobs/:id/cover')
+  @Roles('USER', 'PARTNER', 'ADMIN')
+  @ApiOkResponse({ type: SignedDownloadEnvelopeDto })
+  async getJobCover(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() request: KaryaRequest,
+  ): Promise<SignedDownloadEnvelopeDto> {
+    return { data: await this.karya.signJobCover(id, actorOf(request)) };
   }
 
   @Get('jobs/:id')
@@ -88,8 +167,9 @@ export class KaryaController {
   @ApiOkResponse({ type: KaryaJobEnvelopeDto })
   async getOpenJob(
     @Param('id', ParseUUIDPipe) id: string,
+    @Req() request: KaryaRequest,
   ): Promise<KaryaJobEnvelopeDto> {
-    return { data: await this.karya.getOpenJob(id) };
+    return { data: await this.karya.getOpenJob(id, actorOf(request).profileId) };
   }
 
   @Post('jobs/:id/claim')

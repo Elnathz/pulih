@@ -9,6 +9,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Query,
   Req,
 } from '@nestjs/common';
@@ -47,9 +48,13 @@ import {
   GoalAllocationActionEnvelopeDto,
   ImportKaryaPaymentDto,
   ImportKaryaPaymentEnvelopeDto,
+  PaydayOverviewEnvelopeDto,
+  PaydayQueryDto,
   RecordDebtPaymentDto,
   RecordGoalAllocationDto,
+  TogglePaydayItemDto,
   UpdateFinancialGoalDto,
+  UpsertPaydayPlanDto,
   VoidFinanceRecordDto,
   VoidTransactionDto,
   VoidTransactionEnvelopeDto,
@@ -371,6 +376,63 @@ export class FinanceController {
       data: await this.finance.voidGoalAllocation(
         id,
         allocationId,
+        actorOf(request),
+        input,
+        requireIdempotencyKey(key),
+      ),
+    };
+  }
+
+  @Get('payday')
+  @ApiOkResponse({ type: PaydayOverviewEnvelopeDto })
+  async getPayday(
+    @Req() request: FinanceRequest,
+    @Query() query: PaydayQueryDto,
+  ): Promise<PaydayOverviewEnvelopeDto> {
+    return {
+      data: await this.finance.getPayday(actorOf(request), query),
+    };
+  }
+
+  @Put('payday')
+  @ApiHeader({
+    name: 'Idempotency-Key',
+    required: true,
+    schema: { type: 'string', format: 'uuid' },
+  })
+  @ApiOkResponse({ type: PaydayOverviewEnvelopeDto })
+  async upsertPaydayPlan(
+    @Req() request: FinanceRequest,
+    @Headers('idempotency-key') key: string | undefined,
+    @Body() input: UpsertPaydayPlanDto,
+  ): Promise<PaydayOverviewEnvelopeDto> {
+    return {
+      data: await this.finance.upsertPaydayPlan(
+        actorOf(request),
+        input,
+        requireIdempotencyKey(key),
+      ),
+    };
+  }
+
+  @Put('payday/cycles/:cycleMonth/items/:itemId')
+  @ApiHeader({
+    name: 'Idempotency-Key',
+    required: true,
+    schema: { type: 'string', format: 'uuid' },
+  })
+  @ApiOkResponse({ type: PaydayOverviewEnvelopeDto })
+  async togglePaydayItem(
+    @Param('cycleMonth') cycleMonth: string,
+    @Param('itemId', ParseUUIDPipe) itemId: string,
+    @Req() request: FinanceRequest,
+    @Headers('idempotency-key') key: string | undefined,
+    @Body() input: TogglePaydayItemDto,
+  ): Promise<PaydayOverviewEnvelopeDto> {
+    return {
+      data: await this.finance.togglePaydayItem(
+        cycleMonth,
+        itemId,
         actorOf(request),
         input,
         requireIdempotencyKey(key),

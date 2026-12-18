@@ -1,5 +1,5 @@
-import { ModerationWorkspace } from "@/features/moderation/moderation-workspace";
+import { redirect } from "next/navigation";
 
 export default function ModerationPage() {
-  return <ModerationWorkspace />;
+  redirect("/admin/moderasi");
 }

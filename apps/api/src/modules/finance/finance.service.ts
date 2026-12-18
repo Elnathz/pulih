@@ -22,10 +22,19 @@ import { civilDate, dateLabel, localToday } from '../recovery/recovery-date.js';
 import {
   decryptDebtCreditorAlias,
   decryptFinanceNote,
+  decryptPaydayNote,
   encryptDebtCreditorAlias,
   encryptFinanceNote,
+  encryptPaydayNote,
   financeRequestHash,
 } from './finance-crypto.js';
+import {
+  computePaydayProgress,
+  computePaydayWindow,
+  MAX_PAYDAY_ITEMS,
+  PAYDAY_DISCLAIMER,
+  resolveCycleMonth,
+} from './payday-rules.js';
 import {
   assertOccurredOnAllowed,
   buildDefaultKaryaImportNote,
@@ -65,9 +74,14 @@ import type {
   GoalAllocationItemDto,
   ImportKaryaPaymentDto,
   ImportKaryaPaymentResultDto,
+  PaydayOverviewDto,
+  PaydayPlanItemDto,
+  PaydayQueryDto,
   RecordDebtPaymentDto,
   RecordGoalAllocationDto,
+  TogglePaydayItemDto,
   UpdateFinancialGoalDto,
+  UpsertPaydayPlanDto,
   VoidFinanceRecordDto,
   VoidTransactionDto,
   VoidTransactionResultDto,
@@ -1967,6 +1981,397 @@ export class FinanceService {
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
     };
+  }
+
+  private async buildPaydayOverview(
+    reader: Pick<Prisma.TransactionClient, 'paydayPlan'>,
+    actor: FinanceActor,
+    cycleMonth: string,
+    today: Date,
+  ): Promise<PaydayOverviewDto> {
+    const todayText = dateLabel(today);
+    const plan = await reader.paydayPlan.findUnique({
+      where: { userId: actor.profileId },
+      include: {
+        items: {
+          orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
+          include: {
+            completions: {
+              where: { cycleMonth },
+              select: { completedAt: true },
+            },
+          },
+        },
+      },
+    });
+
+    if (!plan) {
+      return {
+        hasPlan: false,
+        cycleMonth,
+        localToday: todayText,
+        paydayDay: null,
+        effectivePaydayDate: null,
+        isPaydayWindow: false,
+        reminderOptIn: false,
+        note: null,
+        items: [],
+        completedCount: 0,
+        totalActiveCount: 0,
+        completedTargetIdr: '0',
+        totalTargetIdr: '0',
+        disclaimer: PAYDAY_DISCLAIMER,
+        updatedAt: null,
+      };
+    }
+
+    const windowInfo = computePaydayWindow(cycleMonth, plan.paydayDay, today);
+    const note =
+      plan.noteCiphertext !== null
+        ? decryptPaydayNote(plan.noteCiphertext, actor.profileId, plan.id)
+        : null;
+
+    const visibleItems: PaydayPlanItemDto[] = [];
+    const progressInputs: Array<{
+      active: boolean;
+      targetIdr: bigint;
+      checked: boolean;
+    }> = [];
+
+    for (const item of plan.items) {
+      const completion = item.completions[0] ?? null;
+      const checked = completion !== null;
+      if (!item.active && !checked) continue;
+      progressInputs.push({
+        active: item.active,
+        targetIdr: item.targetIdr,
+        checked,
+      });
+      visibleItems.push({
+        id: item.id,
+        label: item.label,
+        targetIdr: item.targetIdr.toString(),
+        sortOrder: item.sortOrder,
+        active: item.active,
+        checked,
+        completedAt: completion ? completion.completedAt.toISOString() : null,
+      });
+    }
+
+    const progress = computePaydayProgress(progressInputs);
+    return {
+      hasPlan: true,
+      cycleMonth,
+      localToday: todayText,
+      paydayDay: plan.paydayDay,
+      effectivePaydayDate: windowInfo.effectivePaydayDate,
+      isPaydayWindow: windowInfo.isPaydayWindow,
+      reminderOptIn: plan.reminderOptIn,
+      note,
+      items: visibleItems,
+      completedCount: progress.completedCount,
+      totalActiveCount: progress.totalActiveCount,
+      completedTargetIdr: progress.completedTargetIdr,
+      totalTargetIdr: progress.totalTargetIdr,
+      disclaimer: PAYDAY_DISCLAIMER,
+      updatedAt: plan.updatedAt.toISOString(),
+    };
+  }
+
+  async getPayday(
+    actor: FinanceActor,
+    query: PaydayQueryDto,
+  ): Promise<PaydayOverviewDto> {
+    const today = localToday(actor.timezone, new Date());
+    const cycleMonth = resolveCycleMonth(query.cycleMonth, today);
+    return this.withDatabase(() =>
+      this.buildPaydayOverview(
+        this.prisma.getClient(),
+        actor,
+        cycleMonth,
+        today,
+      ),
+    );
+  }
+
+  async upsertPaydayPlan(
+    actor: FinanceActor,
+    input: UpsertPaydayPlanDto,
+    key: string,
+  ): Promise<PaydayOverviewDto> {
+    if (
+      !Number.isInteger(input.paydayDay) ||
+      input.paydayDay < 1 ||
+      input.paydayDay > 31
+    ) {
+      throw new UnprocessableEntityException();
+    }
+    if (
+      !Array.isArray(input.items) ||
+      input.items.length < 1 ||
+      input.items.length > MAX_PAYDAY_ITEMS
+    ) {
+      throw new UnprocessableEntityException();
+    }
+
+    const cleanedNote =
+      input.note !== undefined && input.note.trim().length > 0
+        ? sanitizeFinanceText(input.note, 500)
+        : null;
+
+    const seenIds = new Set<string>();
+    const normalizedItems = input.items.map((item, index) => {
+      if (item.id !== undefined) {
+        if (seenIds.has(item.id)) {
+          throw new UnprocessableEntityException();
+        }
+        seenIds.add(item.id);
+      }
+      const label = sanitizeFinanceText(item.label, 80);
+      if (label.length < 2) {
+        throw new UnprocessableEntityException();
+      }
+      const targetIdr = parsePositiveIdr(item.targetIdr);
+      return {
+        id: item.id,
+        label,
+        targetIdr,
+        sortOrder: index,
+      };
+    });
+
+    const operation = 'finance_payday_upsert';
+    const requestHash = financeRequestHash([
+      operation,
+      input.paydayDay,
+      input.reminderOptIn,
+      cleanedNote,
+      normalizedItems.map((item) => [
+        item.id ?? null,
+        item.label,
+        item.targetIdr.toString(),
+        item.sortOrder,
+      ]),
+    ]);
+
+    return this.withDatabase(() =>
+      this.prisma.getClient().$transaction(async (tx) => {
+        const now = new Date();
+        const today = localToday(actor.timezone, now);
+        const cycleMonth = resolveCycleMonth(undefined, today);
+
+        const replay = await this.findIdempotentReplay(
+          tx,
+          actor.profileId,
+          key,
+          operation,
+          requestHash,
+          now,
+        );
+        if (replay) {
+          return this.buildPaydayOverview(tx, actor, cycleMonth, today);
+        }
+
+        const existingPlan = await tx.paydayPlan.findUnique({
+          where: { userId: actor.profileId },
+          include: { items: { select: { id: true } } },
+        });
+        const existingItemIds = new Set(
+          (existingPlan?.items ?? []).map((row) => row.id),
+        );
+        for (const item of normalizedItems) {
+          if (item.id !== undefined && !existingItemIds.has(item.id)) {
+            throw new NotFoundException();
+          }
+        }
+
+        const planId = existingPlan ? existingPlan.id : randomUUID();
+        const noteCiphertext =
+          cleanedNote !== null
+            ? encryptPaydayNote(cleanedNote, actor.profileId, planId)
+            : null;
+
+        if (existingPlan) {
+          await tx.paydayPlan.update({
+            where: { id: planId },
+            data: {
+              paydayDay: input.paydayDay,
+              reminderOptIn: input.reminderOptIn,
+              noteCiphertext,
+            },
+          });
+        } else {
+          await tx.paydayPlan.create({
+            data: {
+              id: planId,
+              userId: actor.profileId,
+              paydayDay: input.paydayDay,
+              reminderOptIn: input.reminderOptIn,
+              noteCiphertext,
+            },
+          });
+        }
+
+        const keptIds: string[] = [];
+        for (const item of normalizedItems) {
+          if (item.id !== undefined) {
+            keptIds.push(item.id);
+            await tx.paydayPlanItem.update({
+              where: { id: item.id },
+              data: {
+                label: item.label,
+                targetIdr: item.targetIdr,
+                sortOrder: item.sortOrder,
+                active: true,
+              },
+            });
+          } else {
+            const newId = randomUUID();
+            keptIds.push(newId);
+            await tx.paydayPlanItem.create({
+              data: {
+                id: newId,
+                planId,
+                label: item.label,
+                targetIdr: item.targetIdr,
+                sortOrder: item.sortOrder,
+                active: true,
+              },
+            });
+          }
+        }
+
+        if (existingPlan) {
+          await tx.paydayPlanItem.updateMany({
+            where: {
+              planId,
+              active: true,
+              id: { notIn: keptIds },
+            },
+            data: { active: false },
+          });
+        }
+
+        await tx.idempotencyKey.create({
+          data: {
+            userId: actor.profileId,
+            key,
+            operation,
+            requestHash,
+            resourceId: planId,
+            resultStatus: 200,
+            expiresAt: new Date(now.getTime() + idempotencyLifetime),
+          },
+        });
+
+        await tx.auditLog.create({
+          data: {
+            actorId: actor.profileId,
+            action: 'FINANCE_PAYDAY_PLAN_SAVED',
+            entityType: 'payday_plan',
+            entityId: planId,
+            requestId: actor.requestId,
+            metadata: {
+              paydayDay: input.paydayDay,
+              activeItemCount: normalizedItems.length,
+              reminderOptIn: input.reminderOptIn,
+            },
+            occurredAt: now,
+          },
+        });
+
+        return this.buildPaydayOverview(tx, actor, cycleMonth, today);
+      }),
+    );
+  }
+
+  async togglePaydayItem(
+    rawCycleMonth: string,
+    itemId: string,
+    actor: FinanceActor,
+    input: TogglePaydayItemDto,
+    key: string,
+  ): Promise<PaydayOverviewDto> {
+    const now = new Date();
+    const today = localToday(actor.timezone, now);
+    const cycleMonth = resolveCycleMonth(rawCycleMonth, today);
+
+    const operation = 'finance_payday_toggle';
+    const requestHash = financeRequestHash([
+      operation,
+      cycleMonth,
+      itemId,
+      input.checked,
+    ]);
+
+    return this.withDatabase(() =>
+      this.prisma.getClient().$transaction(async (tx) => {
+        const replay = await this.findIdempotentReplay(
+          tx,
+          actor.profileId,
+          key,
+          operation,
+          requestHash,
+          now,
+        );
+        if (replay) {
+          return this.buildPaydayOverview(tx, actor, cycleMonth, today);
+        }
+
+        const item = await tx.paydayPlanItem.findUnique({
+          where: { id: itemId },
+          include: { plan: { select: { id: true, userId: true } } },
+        });
+        if (!item || item.plan.userId !== actor.profileId) {
+          throw new NotFoundException();
+        }
+
+        if (input.checked) {
+          if (!item.active) {
+            throw new ConflictException();
+          }
+          const existing = await tx.paydayCheckCompletion.findUnique({
+            where: {
+              itemId_cycleMonth: { itemId, cycleMonth },
+            },
+            select: { id: true },
+          });
+          if (!existing) {
+            await tx.paydayCheckCompletion.create({
+              data: {
+                id: randomUUID(),
+                userId: actor.profileId,
+                itemId,
+                cycleMonth,
+                completedAt: now,
+              },
+            });
+          }
+        } else {
+          await tx.paydayCheckCompletion.deleteMany({
+            where: {
+              itemId,
+              userId: actor.profileId,
+              cycleMonth,
+            },
+          });
+        }
+
+        await tx.idempotencyKey.create({
+          data: {
+            userId: actor.profileId,
+            key,
+            operation,
+            requestHash,
+            resourceId: itemId,
+            resultStatus: 200,
+            expiresAt: new Date(now.getTime() + idempotencyLifetime),
+          },
+        });
+
+        return this.buildPaydayOverview(tx, actor, cycleMonth, today);
+      }),
+    );
   }
 
   private async findIdempotentReplay(

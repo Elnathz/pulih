@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { FileText, Plus } from "lucide-react";
+import Link from "next/link";
+import { ExternalLink, FileText, Plus } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
@@ -16,6 +17,8 @@ import {
 import { FieldMessage } from "@/components/ui/field-message";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { ArticleBody } from "@/features/education/article-body";
+import { ArticleCover } from "@/features/education/article-card";
 import { formatDateTimeId } from "@/lib/format";
 import {
   adminErrorMessage,
@@ -30,6 +33,7 @@ import { ArticleForm, type ArticleFormValues } from "./article-form";
 import {
   ARTICLE_REASON_MAX_LENGTH,
   ARTICLE_STATUS_OPTIONS,
+  ARTICLE_TITLE_MAX_LENGTH,
   articleEditable,
   articleKindLabel,
   articlePublishable,
@@ -56,6 +60,9 @@ export function ArticlePanel({ userId }: ArticlePanelProps) {
   const [status, setStatus] = React.useState("");
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const [creating, setCreating] = React.useState(false);
+  const [draftSeed, setDraftSeed] = React.useState<
+    Partial<ArticleFormValues> | undefined
+  >();
   const [notice, setNotice] = React.useState<string | null>(null);
 
   const articles = useEditorialArticles(userId, status);
@@ -69,30 +76,52 @@ export function ArticlePanel({ userId }: ArticlePanelProps) {
 
   return (
     <section className="flex flex-col gap-4" aria-label="Editorial artikel">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-lg font-semibold text-foreground">Artikel</h2>
-          <p className="text-sm text-muted-foreground">
-            Tulis, tinjau, terbitkan, dan arsipkan artikel edukasi. Artikel baru
-            berstatus draf sampai diajukan dan disetujui.
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-0.5">
+          <h2 className="font-display text-base font-bold text-foreground sm:text-lg">
+            Artikel edukasi
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            Tulis, tinjau, terbitkan, dan arsipkan artikel edukasi Pulih.
           </p>
         </div>
-        <Button
-          type="button"
-          className="min-h-11 gap-2"
-          onClick={() => {
-            createArticle.reset();
-            setCreating(true);
-          }}
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          Tulis artikel
-        </Button>
+
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+          <div className="flex w-full flex-col gap-1 sm:w-48">
+            <label htmlFor="article-status" className="text-xs font-medium text-muted-foreground">
+              Status
+            </label>
+            <Select
+              id="article-status"
+              value={status}
+              onChange={(event) => setStatus(event.target.value)}
+            >
+              {ARTICLE_STATUS_OPTIONS.map((option) => (
+                <option key={option.value || "all"} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </Select>
+          </div>
+
+          <Button
+            type="button"
+            className="min-h-11 w-full gap-2 rounded-xl font-semibold shadow-[var(--control-shadow)] sm:w-auto"
+            onClick={() => {
+              createArticle.reset();
+              setDraftSeed(undefined);
+              setCreating(true);
+            }}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Tulis artikel
+          </Button>
+        </div>
       </div>
 
       {notice ? (
         <div
-          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-secondary p-4 text-sm text-secondary-foreground"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/25 bg-secondary px-4 py-3 text-sm text-secondary-foreground"
           role="status"
         >
           <span>{notice}</span>
@@ -100,30 +129,13 @@ export function ArticlePanel({ userId }: ArticlePanelProps) {
             type="button"
             variant="ghost"
             size="sm"
-            className="min-h-11"
+            className="min-h-10"
             onClick={() => setNotice(null)}
           >
             Tutup
           </Button>
         </div>
       ) : null}
-
-      <div className="flex flex-col gap-1.5 sm:max-w-xs">
-        <label htmlFor="article-status" className="text-sm font-medium text-foreground">
-          Status
-        </label>
-        <Select
-          id="article-status"
-          value={status}
-          onChange={(event) => setStatus(event.target.value)}
-        >
-          {ARTICLE_STATUS_OPTIONS.map((option) => (
-            <option key={option.value || "all"} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </Select>
-      </div>
 
       {articles.isLoading ? (
         <LoadingState label="Memuat artikel..." rows={2} />
@@ -143,34 +155,61 @@ export function ArticlePanel({ userId }: ArticlePanelProps) {
         <ul className="flex list-none flex-col gap-3">
           {items.map((article) => (
             <li key={article.id}>
-              <article className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-medium text-foreground">
-                    {article.title}
-                  </span>
-                  <Badge variant="outline">{articleStatusLabel(article.status)}</Badge>
-                  <Badge variant="secondary">{articleKindLabel(article.kind)}</Badge>
-                  <span className="ml-auto text-xs text-muted-foreground">
-                    {formatDateTimeId(article.updatedAt)}
-                  </span>
+              <article className="group grid min-w-0 gap-4 rounded-2xl border border-border/65 bg-card p-4 shadow-[0_12px_26px_-14px_rgba(24,71,53,0.14)] transition-[border-color,box-shadow] duration-200 hover:border-primary/40 hover:shadow-[var(--card-shadow)] sm:p-5 lg:grid-cols-[8.5rem_minmax(0,1fr)]">
+                <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl border border-border/60 sm:aspect-[21/9] lg:aspect-auto lg:min-h-28">
+                  <ArticleCover
+                    slug={article.slug}
+                    sizes="(min-width: 1024px) 136px, 100vw"
+                    className="h-full w-full"
+                  />
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  {excerpt(article.summary)}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {article.category.name} · revisi {article.revision} · slug{" "}
-                  <span className="font-mono">{article.slug}</span>
-                </p>
-                <div className="border-t border-border pt-3">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    className="min-h-11"
-                    onClick={() => setSelectedId(article.id)}
-                  >
-                    Buka artikel
-                  </Button>
+                <div className="flex min-w-0 flex-col gap-2.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-display text-base font-bold text-foreground">
+                      {article.title}
+                    </span>
+                    <Badge variant="outline" className="rounded-full text-[11px]">
+                      {articleStatusLabel(article.status)}
+                    </Badge>
+                    <Badge variant="secondary" className="rounded-full text-[11px]">
+                      {articleKindLabel(article.kind)}
+                    </Badge>
+                    <span className="ml-auto text-xs text-muted-foreground">
+                      {formatDateTimeId(article.updatedAt)}
+                    </span>
+                  </div>
+                  <p className="text-sm leading-relaxed text-muted-foreground">
+                    {excerpt(article.summary)}
+                  </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/65 pt-3">
+                    <span className="text-xs text-muted-foreground">
+                      {article.category.name} · revisi {article.revision}
+                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {article.status === "PUBLISHED" ? (
+                        <Button
+                          asChild
+                          size="sm"
+                          variant="ghost"
+                          className="min-h-10 gap-1.5 rounded-xl text-primary"
+                        >
+                          <Link href={`/edukasi/${article.slug}`} target="_blank">
+                            <span>Lihat publik</span>
+                            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                          </Link>
+                        </Button>
+                      ) : null}
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="min-h-10 rounded-xl"
+                        onClick={() => setSelectedId(article.id)}
+                      >
+                        Buka artikel
+                      </Button>
+                    </div>
+                  </div>
                 </div>
               </article>
             </li>
@@ -191,9 +230,10 @@ export function ArticlePanel({ userId }: ArticlePanelProps) {
       ) : null}
 
       <CreateArticleDialog
-        key={`create-${creating ? "open" : "closed"}`}
+        key={`create-${creating ? "open" : "closed"}-${draftSeed?.slug ?? "blank"}`}
         open={creating}
         categories={categories.data ?? []}
+        initial={draftSeed}
         onClose={() => setCreating(false)}
         submitting={createArticle.isPending}
         errorMessage={
@@ -203,6 +243,7 @@ export function ArticlePanel({ userId }: ArticlePanelProps) {
           createArticle.mutate(values, {
             onSuccess: () => {
               setCreating(false);
+              setDraftSeed(undefined);
               setNotice("Artikel dibuat sebagai draf.");
             },
           });
@@ -216,6 +257,17 @@ export function ArticlePanel({ userId }: ArticlePanelProps) {
         categories={categories.data ?? []}
         onClose={() => setSelectedId(null)}
         onNotice={(message) => setNotice(message)}
+        onDuplicateDraft={(values) => {
+          createArticle.reset();
+          setSelectedId(null);
+          setDraftSeed({
+            ...values,
+            slug: duplicateSlug(values.slug),
+            title: `${values.title} (salinan)`.slice(0, ARTICLE_TITLE_MAX_LENGTH),
+          });
+          setCreating(true);
+          setNotice("Draf salinan disiapkan. Tinjau lalu simpan sebagai draf baru.");
+        }}
       />
     </section>
   );
@@ -224,6 +276,7 @@ export function ArticlePanel({ userId }: ArticlePanelProps) {
 interface CreateArticleDialogProps {
   open: boolean;
   categories: readonly ArticleCategory[];
+  initial?: Partial<ArticleFormValues>;
   onClose: () => void;
   submitting: boolean;
   errorMessage: string | null;
@@ -233,6 +286,7 @@ interface CreateArticleDialogProps {
 function CreateArticleDialog({
   open,
   categories,
+  initial,
   onClose,
   submitting,
   errorMessage,
@@ -247,13 +301,18 @@ function CreateArticleDialog({
     >
       <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
         <div className="flex flex-col gap-1">
-          <DialogTitle>Tulis artikel baru</DialogTitle>
+          <DialogTitle>
+            {initial ? "Draf salinan artikel" : "Tulis artikel baru"}
+          </DialogTitle>
           <DialogDescription>
-            Artikel disimpan sebagai draf. Ajukan tinjauan setelah sumber lengkap.
+            {initial
+              ? "Isi disalin dari artikel tayang. Sesuaikan perubahan, lalu simpan sebagai draf baru."
+              : "Artikel disimpan sebagai draf. Ajukan tinjauan setelah sumber lengkap."}
           </DialogDescription>
         </div>
         <ArticleForm
           categories={categories}
+          initial={initial}
           submitLabel="Simpan draf"
           submitting={submitting}
           errorMessage={errorMessage}
@@ -271,6 +330,7 @@ interface ArticleDetailDialogProps {
   categories: readonly ArticleCategory[];
   onClose: () => void;
   onNotice: (message: string) => void;
+  onDuplicateDraft: (values: ArticleFormValues) => void;
 }
 
 function ArticleDetailDialog({
@@ -279,6 +339,7 @@ function ArticleDetailDialog({
   categories,
   onClose,
   onNotice,
+  onDuplicateDraft,
 }: ArticleDetailDialogProps) {
   const detail = useEditorialArticle(userId, articleId);
   const update = useUpdateArticle(userId);
@@ -340,6 +401,7 @@ function ArticleDetailDialog({
                 update.reset();
                 setEditing(true);
               }}
+              onDuplicateDraft={() => onDuplicateDraft(toFormValues(detail.data))}
               onTransition={(input) => {
                 transition.mutate(
                   { articleId: detail.data.id, transition: input },
@@ -356,6 +418,12 @@ function ArticleDetailDialog({
       </DialogContent>
     </Dialog>
   );
+}
+
+function duplicateSlug(slug: string): string {
+  const suffix = "-salinan";
+  const base = slug.slice(0, 64 - suffix.length).replace(/-+$/, "");
+  return `${base}${suffix}`;
 }
 
 function toFormValues(article: EditorialArticleDetail): ArticleFormValues {
@@ -376,6 +444,7 @@ interface ArticleDetailBodyProps {
   submitting: boolean;
   errorMessage: string | null;
   onEdit: () => void;
+  onDuplicateDraft: () => void;
   onTransition: (
     input:
       | { action: "submit-review"; revision: number }
@@ -395,6 +464,7 @@ function ArticleDetailBody({
   submitting,
   errorMessage,
   onEdit,
+  onDuplicateDraft,
   onTransition,
 }: ArticleDetailBodyProps) {
   const [reviewDecision, setReviewDecision] =
@@ -410,34 +480,76 @@ function ArticleDetailBody({
   const publishable = articlePublishable(article);
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="outline">{articleStatusLabel(article.status)}</Badge>
-        <Badge variant="secondary">{articleKindLabel(article.kind)}</Badge>
-        <span className="text-xs text-muted-foreground">
-          {article.category.name} · revisi {article.revision}
-        </span>
+    <div className="flex flex-col gap-5">
+      <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl border border-border/65 bg-secondary">
+        <ArticleCover
+          slug={article.slug}
+          sizes="(min-width: 768px) 620px, 100vw"
+          className="h-full w-full"
+        />
       </div>
 
-      <div className="flex flex-col gap-1">
-        <h3 className="text-base font-semibold text-foreground">{article.title}</h3>
-        <p className="text-sm text-muted-foreground">{article.summary}</p>
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="outline" className="rounded-full text-[11px]">
+            {articleStatusLabel(article.status)}
+          </Badge>
+          <Badge variant="secondary" className="rounded-full text-[11px]">
+            {articleKindLabel(article.kind)}
+          </Badge>
+          <span className="text-xs text-muted-foreground">
+            {article.category.name} · revisi {article.revision}
+          </span>
+          {article.status === "PUBLISHED" ? (
+            <Link
+              href={`/edukasi/${article.slug}`}
+              target="_blank"
+              className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-primary underline underline-offset-4 hover:text-primary/80"
+            >
+              <span>Lihat halaman publik</span>
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          ) : null}
+        </div>
+
+        <h3 className="font-display text-xl font-bold leading-snug tracking-tight text-foreground sm:text-2xl">
+          {article.title}
+        </h3>
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          {article.summary}
+        </p>
       </div>
 
-      <p className="whitespace-pre-wrap rounded-md border border-border bg-muted p-3 text-sm text-foreground">
-        {article.body}
-      </p>
+      <div className="rounded-xl border border-border/65 bg-background/75 p-4 text-sm leading-relaxed text-foreground sm:p-5">
+        <ArticleBody body={article.body} />
+      </div>
 
-      <div className="flex flex-col gap-1 text-xs text-muted-foreground">
+      <div className="flex flex-col gap-2 rounded-xl border border-border/60 bg-muted/35 p-3.5 text-xs text-muted-foreground">
         <span>Slug: {article.slug}</span>
-        <span>
-          Sumber:{" "}
-          {article.sources.length === 0
-            ? "belum ada"
-            : article.sources
-                .map((source) => `${source.publisher} (${source.title})`)
-                .join("; ")}
-        </span>
+        {article.sources.length === 0 ? (
+          <span>Sumber: belum ada</span>
+        ) : (
+          <div className="flex flex-col gap-1">
+            <span className="font-semibold text-foreground">Sumber rujukan</span>
+            <ul className="flex list-none flex-col gap-1">
+              {article.sources.map((source) => (
+                <li key={`${source.publisher}-${source.title}`}>
+                  <a
+                    href={source.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
+                  >
+                    <span>
+                      {source.publisher} ({source.title})
+                    </span>
+                    <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {article.requiresClinicalReview ? (
           <span className="text-destructive">
             Artikel ini ditandai butuh tinjauan klinis. Penerbitan diblokir sampai
@@ -577,6 +689,23 @@ function ArticleDetailBody({
 
       {article.status === "PUBLISHED" ? (
         <div className="flex flex-col gap-2 border-t border-border pt-3">
+          <p className="text-sm text-muted-foreground">
+            Artikel tayang dikunci agar isi publik selalu cocok dengan revisi
+            yang lolos tinjauan dua admin. Untuk perubahan substansi, buat draf
+            pengganti, tinjau ulang oleh admin berbeda, lalu arsipkan versi ini.
+          </p>
+          <div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="min-h-11"
+              disabled={submitting}
+              onClick={onDuplicateDraft}
+            >
+              Buat draf salinan
+            </Button>
+          </div>
           <label htmlFor="article-archive-reason" className="text-sm font-medium text-foreground">
             Alasan arsip
           </label>

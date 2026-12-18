@@ -16,6 +16,8 @@ export class ApiClientError extends Error {
   readonly code: string;
   readonly requestId: string;
   readonly fields?: ApiFieldError[];
+  /** Seconds from the `Retry-After` header on a 429, when the server sends one. */
+  readonly retryAfterSeconds?: number;
 
   constructor(params: {
     status: number;
@@ -23,6 +25,7 @@ export class ApiClientError extends Error {
     message: string;
     requestId: string;
     fields?: ApiFieldError[];
+    retryAfterSeconds?: number;
   }) {
     super(params.message);
     this.name = "ApiClientError";
@@ -30,6 +33,7 @@ export class ApiClientError extends Error {
     this.code = params.code;
     this.requestId = params.requestId;
     this.fields = params.fields;
+    this.retryAfterSeconds = params.retryAfterSeconds;
   }
 }
 
@@ -38,11 +42,25 @@ export interface ApiRequestOptions {
   body?: unknown;
   accessToken?: string;
   idempotencyKey?: string;
+  /** Extra headers for endpoints that take one, e.g. `X-Report-Token`. */
+  headers?: Record<string, string>;
   isPublic?: boolean;
   /** Set false on public routes with optional auth so expired cookies do not redirect out of urgent support. */
   redirectOnUnauthorized?: boolean;
   signal?: AbortSignal;
   fetchImpl?: typeof fetch;
+}
+
+/** 
+ * Seconds from the `Retry-After` header, or undefined when absent or not a
+ * positive number. CORS must expose the header for this to be readable in a
+ * browser; the API sets `exposedHeaders: ['Retry-After']`.
+ */
+function retryAfterSeconds(response: Response): number | undefined {
+  const raw = response.headers.get("Retry-After");
+  if (!raw) return undefined;
+  const seconds = Number(raw);
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : undefined;
 }
 
 function isApiErrorBody(value: unknown): value is ApiError {
@@ -72,6 +90,7 @@ export async function apiRequest<T>(
     body,
     accessToken,
     idempotencyKey,
+    headers: extraHeaders,
     isPublic = false,
     redirectOnUnauthorized = !isPublic,
     signal,
@@ -84,7 +103,8 @@ export async function apiRequest<T>(
   const headers = new Headers();
   headers.set("Accept", "application/json");
 
-  if (body !== undefined) {
+  const isMultipart = body instanceof FormData;
+  if (body !== undefined && !isMultipart) {
     headers.set("Content-Type", "application/json");
   }
   if (accessToken) {
@@ -93,13 +113,16 @@ export async function apiRequest<T>(
   if (idempotencyKey) {
     headers.set("Idempotency-Key", idempotencyKey);
   }
+  for (const [name, value] of Object.entries(extraHeaders ?? {})) {
+    headers.set(name, value);
+  }
 
   let response: Response;
   try {
     response = await fetchImpl(url, {
       method,
       headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: isMultipart ? body : body !== undefined ? JSON.stringify(body) : undefined,
       cache: isPublic ? "default" : "no-store",
       signal,
     });
@@ -137,6 +160,7 @@ export async function apiRequest<T>(
         message: parsed.error.message,
         requestId: parsed.error.requestId,
         fields: parsed.error.fields,
+        retryAfterSeconds: retryAfterSeconds(response),
       });
     }
     throw new ApiClientError({
@@ -144,6 +168,7 @@ export async function apiRequest<T>(
       code: "HTTP_ERROR",
       message: "Permintaan gagal diproses.",
       requestId: "unknown",
+      retryAfterSeconds: retryAfterSeconds(response),
     });
   }
 

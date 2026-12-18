@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 export interface TabItem {
   id: string;
   label: string;
+  count?: string;
 }
 
 interface TabsProps {
@@ -69,7 +70,7 @@ export function Tabs({
         role="tablist"
         onKeyDown={onKeyDown}
         className={cn(
-          "flex gap-1 overflow-x-auto border-b border-border",
+          "flex flex-wrap gap-1.5 rounded-xl bg-muted/65 p-1.5 sm:flex-nowrap sm:gap-1 sm:rounded-none sm:border-b sm:border-border sm:bg-transparent sm:p-0",
           className,
         )}
       >
@@ -84,18 +85,32 @@ export function Tabs({
               type="button"
               role="tab"
               id={`${idPrefix}-tab-${item.id}`}
+              aria-label={item.count === undefined ? undefined : `${item.label} ${item.count}`}
               aria-selected={selected}
               aria-controls={`${idPrefix}-panel-${item.id}`}
               tabIndex={selected ? 0 : -1}
               onClick={() => onValueChange(item.id)}
               className={cn(
-                "min-h-11 shrink-0 rounded-t-md px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                "inline-flex min-h-11 grow items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-center text-xs font-semibold leading-tight transition-[background-color,color,box-shadow,border-color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:grow-0 sm:shrink-0 sm:gap-2 sm:rounded-none sm:rounded-t-md sm:px-3.5 sm:text-sm sm:font-medium",
                 selected
-                  ? "border-b-2 border-primary text-foreground"
-                  : "text-muted-foreground hover:text-foreground",
+                  ? "bg-primary text-primary-foreground shadow-[var(--control-shadow)] sm:border-b-2 sm:border-primary sm:bg-transparent sm:text-foreground sm:shadow-none"
+                  : "bg-card/85 text-muted-foreground hover:bg-card hover:text-foreground sm:bg-transparent sm:hover:bg-transparent",
               )}
             >
               {item.label}
+              {item.count !== undefined && (
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "min-w-6 rounded-full px-1.5 py-0.5 text-center text-xs font-semibold tabular-nums",
+                    selected
+                      ? "bg-primary-foreground/20 text-primary-foreground sm:bg-secondary sm:text-secondary-foreground"
+                      : "bg-muted text-muted-foreground",
+                  )}
+                >
+                  {item.count}
+                </span>
+              )}
             </button>
           );
         })}

@@ -3,9 +3,27 @@
 Pemilik: Satria (UI/UX Designer dan DevOps). Branch kerja: `dev-satria`.
 Hanya Satria dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: 8 Des 2026
+Terakhir diperbarui: 10 Des 2026
 
 ## Status terakhir
+
+- **Desain & Handoff Halaman 404, Galat 5xx, dan Respons Tak Terduga 3xx (Issue #117) serta Sinkronisasi Runbook `D-039` (Issue #123) (10 Des 2026):**
+  - Selesai membangun ulang 16 frame terpadu di Figma `PULIH-TECHOMFEST` halaman **`Error page Design`** (`node-id=473-2`), memadukan maskot vektor orisinal Pulih (`?` untuk 404, `!` untuk 5xx, tanpa angka status mentah) dengan `PublicHeader`, `PublicFooter` hijau `#184735`, dan `AppShell` asli (User & Admin pasca PR #110/#118 tanpa `Rencana`) pada ukuran 1440px, 768px, dan 360px, terverifikasi visual dan WCAG AA.
+  - Dokumen handoff `docs/design/error-and-not-found-states.md` diperbarui dengan seluruh 16 tautan frame `Error page Design` (`473:2`), peta keputusan 8 kondisi, kamus copy Bahasa Indonesia tenang, aturan filter sentinel `requestId`, spesifikasi aksesibilitas, pemetaan komponen, fixture sintetis, dan daftar berkas implementasi untuk `@norelac` (termasuk `messaging-api.ts` PR #120 dan `notifications-api.ts` PR #116).
+  - Review PR #118 (pensiunkan `/recovery`), PR #119 (`D-039` F13 Socket.IO + outbox), dan PR #120 (`F13` FE Messaging) seluruhnya `APPROVED` dan sudah merged ke `develop`.
+  - Runbook `docs/release/wbs-7-7-production-runbook.md` diperbarui sesuai tahap persiapan Issue #123: target rilis gabungan `21 migrasi / 58 tabel` (`58/58` parity bila `D-039` ikut, tanpa mengubah angka historis `15 migrasi / 41 tabel`), dokumentasi `D-039` WSS/Caddy/outbox/fallback REST/rollback, konfirmasi baca-saja `REPORT_HMAC_KEY_PRESENT=yes`, perpanjangan otomatis VPS DEPA via dompet, dan status repo publik untuk GitHub Actions. Aset grafis lokal video demo (title card 1080p, end card 1080p, thumbnail 720p) sudah siap di luar repo.
+- **Pra-Produksi Video Demo (`WBS 7.4`), Pembaruan Runbook Rilis Gabungan (`WBS 7.7`), & Catatan Desain P1 (`WBS 5.6` / `5.13`) (10 Des 2026):**
+  - `docs/release/wbs-7-4-video-demo-pack.md` dan `docs/release/wbs-7-4-subtitles-id.srt` selesai disusun (storyboard 8 segmen / 180 detik selaras `Rulebook-WebApp.md` Sub-Tema 3 Digital Wellbeing + SDG 3/8, naskah voiceover Bahasa Indonesia, checklist pra-rekam OBS 1080p tanpa data pribadi/kredensial, slot modular untuk fitur P1 yang lolos gerbang 14 Des, dan checklist tautan Google Drive viewer). Perekaman, editing, dan unggah dieksekusi 15–16 Desember dari `https://mulaipulih.my.id`.
+  - `docs/release/wbs-7-7-production-runbook.md` diperbarui dengan log rilis ke-2 (`8de4409`, Caddy hardening PR #87, `WBS 7.3` `39/39` & `WBS 7.6` lulus), daftar periksa rilis gabungan 14 Desember (`41 -> 57` tabel `pulih_private` termasuk `WBS 5.5` Notifikasi PR #113, cek keberadaan `REPORT_HMAC_KEY` di `/opt/pulih/api.env` untuk `F08`, peringatan rotasi `KEY_VERSION`, dan prosedur tambah slot Sandbox `F06` hingga 31 Jan 2027 via `POST /api/v1/professional/slots`).
+  - `docs/design/p1-design-and-gate-notes.md` selesai dibuat untuk mencatat Gate G04 (`WBS 5.6`: Mode Sandbox Terlabel `demoOnly: true` & dominasi `Healing119`) serta rekap + kriteria desain seluruh modul P1 (`WBS 5.13`: `D-035`..`D-038`), selaras dengan konfirmasi jadwal review *async* 12–13 Desember di Issue #107 (`#issuecomment-7560725457`).
+- **Issue #70, #100, #101 & Review PR Sprint 4/5 (9–10 Des 2026):**
+  - PR #104 (7 cover editorial WebP `1376x768`, total `~572 KB`, bebas EXIF/XMP/wajah/uang tunai + `docs/design/ASSETS.md`) sudah `APPROVED` Farros & Iqbal lalu merged (`c7acdaa`); integrasi ke `article-card.tsx` + smoke E2E `/karya` (PR #112) juga sudah `APPROVED` dan merged (`3d8ded4`).
+  - Review PR #105 (`D-036` FE `user_skills`), PR #106 (`D-037` BE `F07`), PR #108 (`graphify`), PR #109 (`#100` sidebar sticky), PR #110 (`#101` navigasi lintas workspace & draf salinan artikel `PUBLISHED`), dan PR #111 (`D-038` BE `F06` Sandbox + `F13` REST-first) selesai `APPROVED` dan seluruhnya sudah merged ke `develop`.
+- **Produksi pasca-cutover (`8de4409`), hardening Caddy, & koordinasi `D-035`/`D-036` (9 Des 2026):**
+  - PR #85 (`9e3c344`) dan PR #87 (`0a17810`) merged; rilis `main` `8de4409` terdeploy ke VPS DEPA (`/opt/pulih`) dengan header keamanan Caddy aktif (`X-Frame-Options: DENY`, `Permissions-Policy`, `-X-Powered-By`, `-Server`), `VPS_HEALTH_OK` (RAM `28%`, disk `34%`), dan terverifikasi `39/39` E2E produksi oleh Iqbal (`WBS 7.3` & `7.6` selesai).
+  - Review PR #94 (`F08` BE), PR #95 (`F08` FE), PR #97 (`D-036` BE), PR #98 (`F08` polish tanda terima), PR #99 (TDD/graphify), dan PR #102 (`D-036` FE Paket 1) selesai `APPROVED` dan seluruhnya sudah merged ke `develop`.
+  - Issue baru dibuka dari pengujian langsung: Issue #100 (*sticky* sidebar desktop `AppShell`) dan Issue #101 (akses navigasi `/admin` dari `/dashboard` & alur edit artikel `PUBLISHED`).
+  - Spreadsheet WBS: `6.3` (`6.3.1`) dan `7.2` (`7.2.1`) sudah `Selesai` (`15/17` P0 Satria selesai; tersisa `WBS 7.4` video demo dan finalisasi `WBS 7.7`).
 
 - WBS 7.2 (`Production deploy + DNS SSL WSS smoke`) & WBS 7.7 (`Runbook, monitoring, saldo dan uptime final`):
   - **Cutover produksi `https://mulaipulih.my.id` & `https://api.mulaipulih.my.id` LIVE pada 8 Desember 2026** dari `main` `2f1a3ae` (`API_IMAGE` `@sha256:f859b6fa...`, `WEB_IMAGE` `@sha256:049d3e0c...`) terhubung ke `pulih-production` Singapura (`eblintpbhbzmifkswgxd`, `aws-1-ap-southeast-1.pooler.supabase.com:6543`).
@@ -58,18 +76,20 @@ Terakhir diperbarui: 8 Des 2026
 
 ## Langkah berikutnya
 
-1. Menunggu review PR #85 (`uselibpqcompat` + bukti `WBS 7.2`) dan smoke test frontend produksi `WBS 7.3` bersama Iqbal.
-2. Menyiapkan 3 ilustrasi SVG lokal orisinal artikel edukasi (`Issue #70`, non-blocking sebelum 14 Des) dan merapikan konfirmasi akhir di `docs/design/ASSETS.md`.
-3. Menyusun storyboard final, merekam, mengedit, dan mengekspor video demo lomba (`WBS 7.4`) dari lingkungan produksi `https://mulaipulih.my.id`.
-4. Menjalankan 2 sesi penguji eksternal sintetis (`Tester-04` & `Tester-05`) untuk menutup penuh `WBS 6.3.1`, serta memperpanjang VPS DEPA sebelum 20 Desember 2026 (jatuh tempo 27 Des 2026) untuk finalisasi `WBS 7.7`.
+1. Menunggu review dan persetujuan `@Elnathz` dan `@norelac` atas PR handoff Issue #117 (`docs/design/error-and-not-found-states.md` + Figma `473:2`) dan pembaruan persiapan runbook Issue #123 (`docs/release/wbs-7-7-production-runbook.md`).
+2. Menjalankan QA visual P1 di staging (`https://dev.mulaipulih.my.id`) untuk Issue #122 (terhubung ke `#96` dan `#107`) pada 360/768/1440px dengan data sintetis: `F07`, `F08`, `D-036`, `/notifikasi`, `F13`, dan `F06` setelah PR FE Iqbal masuk.
+3. Setelah gerbang QA (`#121`, `#122`, `#96`, `#107`) lulus dan Farros menyetujui *go/no-go* di Issue #123 (14 Des): verifikasi staging WSS `D-039`, deploy digest immutable final pasca migrasi produksi Farros (`21 migrasi / 58 tabel`), jalankan 1x `backup-and-restore-drill.sh` final (`58/58` tabel), dan tutup `WBS 7.7` bersama Farros.
+4. Merekam layar, merekam voiceover, menyunting, memasang `wbs-7-4-subtitles-id.srt`, mengekspor MP4 1080p, dan mengunggah video demo lomba (`WBS 7.4`) ke Google Drive (akses viewer) pada 15–16 Desember dari `https://mulaipulih.my.id`.
 
 ## Blocker
 
-- Tidak ada blocker teknis P0 terbuka. Produksi `https://mulaipulih.my.id`, 7 artikel edukasi, 2 tugas Karya Sandbox, dan Google OAuth produksi (`D-034`) sudah aktif.
+- Tidak ada blocker teknis P0 terbuka. Produksi `https://mulaipulih.my.id`, header keamanan Caddy, 7 artikel edukasi, 2 tugas Karya Sandbox, Google OAuth produksi (`D-034`), smoke `WBS 7.3` (`39/39`), dan walkthrough `WBS 7.6` sudah aktif dan lulus.
 
 ## Butuh dari anggota lain
 
-- Farros:
-  1. Review perbaikan `uselibpqcompat` pada `infra/scripts/backup-and-restore-drill.sh` dan bukti lengkap `WBS 7.2` di PR #85.
 - Iqbal:
-  1. Eksekusi smoke test frontend produksi (`WBS 7.3`) dan walkthrough Incognito (`WBS 7.6`) di `https://mulaipulih.my.id`.
+  1. Ping di PR saat UI `F07`, `F13`, dan `F06` siap direview *async* (12–13 Desember) beserta tangkapan layar 360/768/1440 data sintetis.
+  2. Tinjau kesesuaian alur layar pada `docs/release/wbs-7-4-video-demo-pack.md` bila ada penyesuaian rute/label.
+- Farros:
+  1. Review dan persetujuan desain + dokumen handoff Issue #117 (`docs/design/error-and-not-found-states.md`).
+  2. Tambah slot Sandbox `F06` hingga 31 Januari 2027 via `POST /api/v1/professional/slots` bila `F06` ikut naik ke `main`, serta konfirmasi akhir *handover* 2 maintainer `WBS 7.7`.

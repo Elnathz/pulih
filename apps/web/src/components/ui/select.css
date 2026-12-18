@@ -1,0 +1,72 @@
+@supports (appearance: base-select) and selector(::picker(select)) {
+  .pulih-select:not([multiple]):is(:not([size]), [size="1"]) {
+    appearance: base-select;
+    align-items: center;
+    gap: 0.5rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    &::picker(select) {
+      appearance: base-select;
+      max-inline-size: calc(100dvi - 1rem);
+      max-block-size: min(18rem, calc(100dvb - 1rem));
+      overflow: auto;
+      overscroll-behavior: contain;
+      margin-block: 0.25rem;
+      padding: 0.25rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--popover);
+      color: var(--popover-foreground);
+      box-shadow: var(--control-shadow);
+    }
+
+    &::picker-icon {
+      margin-inline-start: auto;
+      flex-shrink: 0;
+      color: var(--muted-foreground);
+    }
+
+    & option {
+      align-items: center;
+      gap: 0.5rem;
+      min-block-size: 2.75rem;
+      padding: 0.5rem 0.75rem;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: inherit;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    & option:enabled {
+      cursor: pointer;
+    }
+
+    & option:enabled:where(:hover, :focus) {
+      background: var(--accent);
+      color: var(--accent-foreground);
+    }
+
+    & option:focus-visible {
+      outline: 2px solid var(--ring);
+      outline-offset: -2px;
+    }
+
+    & option:checked {
+      background: var(--secondary);
+      color: var(--secondary-foreground);
+    }
+
+    & option::checkmark {
+      order: 1;
+      margin-inline-start: auto;
+    }
+
+    & option:disabled {
+      color: var(--muted-foreground);
+      cursor: not-allowed;
+    }
+  }
+}

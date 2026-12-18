@@ -42,22 +42,23 @@ export function GoogleAuthButton({ next }: { next?: string | null }) {
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3.5">
       <div className="flex items-center gap-3">
-        <span aria-hidden className="h-px flex-1 bg-border" />
+        <span aria-hidden className="h-px flex-1 bg-border/80" />
         <span className="text-xs text-muted-foreground">atau</span>
-        <span aria-hidden className="h-px flex-1 bg-border" />
+        <span aria-hidden className="h-px flex-1 bg-border/80" />
       </div>
       <Button
         type="button"
         variant="outline"
         onClick={handleClick}
         disabled={isPending}
+        className="rounded-xl bg-background/80"
       >
         <GoogleMark className="size-[18px]" />
         {isPending ? "Mengalihkan ke Google…" : "Lanjutkan dengan Google"}
       </Button>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-center text-xs leading-relaxed text-muted-foreground">
         Nama asli dan foto profil Google tidak dipakai untuk profil Pulih.
         Username tetap kamu pilih sendiri di langkah berikutnya.
       </p>

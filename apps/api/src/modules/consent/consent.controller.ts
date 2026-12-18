@@ -22,7 +22,7 @@ export class ConsentController {
   constructor(private readonly consent: ConsentService) {}
 
   @Get('consent-versions')
-  @Roles('USER', 'PARTNER', 'PROFESSIONAL', 'MODERATOR', 'ADMIN')
+  @Roles('USER', 'PARTNER', 'PROFESSIONAL', 'ADMIN')
   @ApiOkResponse({ type: ConsentDocumentsEnvelopeDto })
   @ApiServiceUnavailableResponse({
     description: 'Required consent documents are unavailable.',
@@ -33,14 +33,14 @@ export class ConsentController {
   }
 
   @Get('optional-consent-versions')
-  @Roles('USER', 'PARTNER', 'PROFESSIONAL', 'MODERATOR', 'ADMIN')
+  @Roles('USER', 'PARTNER', 'PROFESSIONAL', 'ADMIN')
   @ApiOkResponse({ type: OptionalConsentVersionsEnvelopeDto })
   optionalVersions(): OptionalConsentVersionsEnvelopeDto {
     return { data: listOptionalConsentVersions(process.env.CONSENT_CURRENT_VERSIONS) };
   }
 
   @Get('consents')
-  @Roles('USER', 'PARTNER', 'PROFESSIONAL', 'MODERATOR', 'ADMIN')
+  @Roles('USER', 'PARTNER', 'PROFESSIONAL', 'ADMIN')
   @ApiOkResponse({ type: ConsentListEnvelopeDto })
   async list(@Req() request: Request & { identity?: RequestIdentity }): Promise<ConsentListEnvelopeDto> {
     if (!request.identity?.profile) throw new ForbiddenException();
@@ -49,7 +49,7 @@ export class ConsentController {
 
   @Post('consents')
   @HttpCode(200)
-  @Roles('USER', 'PARTNER', 'PROFESSIONAL', 'MODERATOR', 'ADMIN')
+  @Roles('USER', 'PARTNER', 'PROFESSIONAL', 'ADMIN')
   @ApiBody({ type: RecordConsentDto })
   @ApiHeader({ name: 'Idempotency-Key', required: true, schema: { type: 'string', format: 'uuid' } })
   @ApiOkResponse({ type: ConsentEnvelopeDto })

@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { UserProfile } from "@pulih/contracts";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { FormField, describedBy } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -63,13 +64,17 @@ export function ProfileForm({ userId }: { userId?: string | null }) {
     formState: { errors, isSubmitting },
   } = useForm<ProfileInput>({
     resolver: zodResolver(profileSchema),
-    defaultValues: { pseudonym: "", timezone: "Asia/Jakarta" },
+    defaultValues: { pseudonym: "", timezone: "Asia/Jakarta", hideStreak: false },
   });
 
   // The form mirrors the server profile; it never invents values.
   React.useEffect(() => {
     if (!profile.data) return;
-    reset({ pseudonym: profile.data.username, timezone: profile.data.timezone });
+    reset({
+      pseudonym: profile.data.username,
+      timezone: profile.data.timezone,
+      hideStreak: Boolean(profile.data.hideStreak),
+    });
   }, [profile.data, reset]);
 
   // Show the active zone even when it is outside the curated list, otherwise the
@@ -85,18 +90,34 @@ export function ProfileForm({ userId }: { userId?: string | null }) {
   const mutation = useMutation({
     mutationFn: async (values: ProfileInput) => {
       const accessToken = await getAccessToken();
+      const body: {
+        username: string;
+        timezone: string;
+        hideStreak?: boolean;
+      } = {
+        username: values.pseudonym,
+        timezone: values.timezone,
+      };
+      const nextHideStreak = Boolean(values.hideStreak);
+      if (nextHideStreak !== Boolean(profile.data?.hideStreak)) {
+        body.hideStreak = nextHideStreak;
+      }
       const response = await apiRequest<UserProfile>("/me", {
         method: "PATCH",
         accessToken: accessToken ?? undefined,
-        // PATCH /me accepts username and timezone only (D-016): role is not editable.
-        body: { username: values.pseudonym, timezone: values.timezone },
+        // PATCH /me accepts username, timezone, and hideStreak only (D-016, D-036).
+        body,
       });
       return response.data;
     },
     onSuccess: async (data) => {
       setSaved(true);
-      queryClient.setQueryData(queryKeys.me(userId ?? "anonymous"), data);
-      await queryClient.invalidateQueries({ queryKey: queryKeys.me(userId ?? "anonymous") });
+      const id = userId ?? "anonymous";
+      queryClient.setQueryData(queryKeys.me(id), data);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.me(id) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.dashboard(id) }),
+      ]);
     },
   });
 
@@ -170,6 +191,26 @@ export function ProfileForm({ userId }: { userId?: string | null }) {
           ))}
         </Select>
       </FormField>
+
+      <label
+        htmlFor="hide-streak"
+        className="flex items-start gap-3 rounded-lg border border-border bg-muted/30 p-3.5 text-sm"
+      >
+        <Checkbox
+          id="hide-streak"
+          disabled={profileUnavailable}
+          {...register("hideStreak")}
+        />
+        <span className="flex flex-col gap-1">
+          <span className="font-medium text-foreground">
+            Sembunyikan angka streak
+          </span>
+          <span className="text-xs leading-relaxed text-muted-foreground">
+            Angka hari beruntun tidak ditampilkan di Dashboard dan Nyala.
+            Catatan check-in dan milestone tetap tersimpan di akunmu.
+          </span>
+        </span>
+      </label>
 
       {profile.isError ? (
         <AuthErrorNotice message={authErrorMessage(profile.error)} />

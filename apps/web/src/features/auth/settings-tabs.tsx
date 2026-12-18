@@ -57,8 +57,8 @@ export function SettingsTabs() {
             <AlertTitle>Ekspor dan hapus akun</AlertTitle>
             <AlertDescription>
               Kamu berhak mengunduh data milikmu dan meminta penghapusan akun.
-              Keduanya aktif setelah endpoint ekspor dan hapus tersedia di
-              backend.
+              Fitur unduh data dan penghapusan akun sedang disiapkan dan akan
+              segera tersedia.
             </AlertDescription>
           </Alert>
           <div className="flex flex-col gap-2 sm:flex-row">

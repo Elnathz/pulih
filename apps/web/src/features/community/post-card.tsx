@@ -108,7 +108,15 @@ export function PostCard({
         <span className="text-sm font-medium text-foreground">
           {post.authorUsername}
         </span>
+        {post.authorKaryaLevel && (
+          <span className="border-l border-border pl-2 text-xs font-medium text-primary">
+            Karya tingkat {post.authorKaryaLevel}
+          </span>
+        )}
         <Badge variant="outline">{categoryLabel(post.category)}</Badge>
+        {post.circle ? (
+          <Badge variant="secondary">Lingkar {post.circle.title}</Badge>
+        ) : null}
         <time
           dateTime={post.createdAt}
           className="text-xs text-muted-foreground"

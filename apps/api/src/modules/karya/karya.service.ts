@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   HttpException,
@@ -20,13 +21,15 @@ import type {
   PartnerStatus,
 } from '../../generated/prisma/enums.js';
 import {
+  KaryaLevelRequiredException,
   SlotUnavailableException,
   TooManyRequestsException,
 } from '../../common/api-exception.filter.js';
 import { PrismaService } from '../database/prisma.service.js';
+import { emitNeutralNotification } from '../notifications/notifications-rules.js';
+import { mayClaimKaryaJob, resolveKaryaLevel } from './karya-level.js';
 import {
   ALLOWED_PAYMENT_PROOF_MIMES,
-  ALLOWED_SUBMISSION_MIMES,
   assertDeliverableRequirements,
   assertFundingPublishInvariant,
   buildPrivateObjectKey,
@@ -42,14 +45,21 @@ import {
   sanitizeKaryaText,
   sanitizePlainText,
   sanitizeUploadFileName,
+  submissionAllowedMimes,
   UPLOAD_SIGN_RATE_LIMIT_MAX,
   UPLOAD_SIGN_RATE_LIMIT_WINDOW_MS,
   validatePaymentProofObjectKey,
   validateSubmissionFiles,
   validateUploadRequest,
 } from './karya-rules.js';
+import {
+  computeJobSkillMatch,
+  MAX_SELF_DECLARED_SKILL_LEVEL,
+  resolveVerifiedWorkLevel,
+} from './karya-skills-rules.js';
 import type {
   AdminDisputeItemDto,
+  AssignmentStage,
   AdminDisputeListEnvelopeDto,
   AdminDisputesQueryDto,
   AdminJobDecisionDto,
@@ -60,34 +70,65 @@ import type {
   ClosePartnerJobDto,
   CreatePartnerJobDto,
   CreateSubmissionDto,
+  DeleteUserSkillResultDto,
   JobDisputeItemDto,
   KaryaAssignmentItemDto,
   KaryaAssignmentListEnvelopeDto,
   KaryaAssignmentsQueryDto,
+  KaryaEarningsDto,
+  KaryaLevelDto,
   KaryaJobItemDto,
   KaryaJobListEnvelopeDto,
   KaryaJobsQueryDto,
-  KaryaPageQueryDto,
+  KaryaImageKind,
   OpenDisputeDto,
+  PartnerDashboardSummaryDto,
   PartnerListEnvelopeDto,
+  PartnerJobsQueryDto,
   PartnerProfileDto,
   ResolveDisputeDto,
   ReviewSubmissionDto,
   SignDownloadDto,
   SignedDownloadDto,
   SignedUploadDto,
+  SaveKaryaSkillDto,
+  SaveSkillCategoryDto,
+  SkillCatalogDto,
   SignUploadDto,
+  UploadKaryaImageDto,
   SkillItemDto,
   SkillRequirementInputDto,
   SubmitPaymentProofDto,
   UpdatePartnerJobDto,
+  UpsertUserSkillDto,
+  UserSkillItemDto,
 } from './karya.dto.js';
+
+const assignmentStageStatuses: Record<AssignmentStage, JobAssignmentStatus[]> = {
+  ACTIVE: ['ASSIGNED', 'IN_PROGRESS', 'REVISION_REQUESTED', 'APPROVED', 'AWAITING_PAYMENT', 'PROOF_SUBMITTED', 'DISPUTED'],
+  REVIEW: ['SUBMITTED', 'UNDER_REVIEW'],
+  COMPLETE: ['PAID', 'CANCELLED', 'EXPIRED'],
+};
 import {
   MAX_SIGNED_DOWNLOAD_TTL_SECONDS,
   StorageService,
 } from './storage.service.js';
 
+import { buildKaryaImageKey, karyaImageMatchesMime, KARYA_IMAGE_MIMES, MAX_KARYA_IMAGE_BYTES, validateKaryaImageKey, validateKaryaImageUpload } from './karya-image.js';
+
 const idempotencyLifetime = 86_400_000;
+const karyaLevelProfileSelect = {
+  showKaryaLevel: true,
+  _count: { select: { dailyCheckins: true, jobAssignments: { where: { status: 'PAID' } } } },
+} satisfies Prisma.ProfileSelect;
+
+function toKaryaLevelDto(profile: Prisma.ProfileGetPayload<{ select: typeof karyaLevelProfileSelect }>): KaryaLevelDto {
+  return {
+    ...resolveKaryaLevel(profile._count.dailyCheckins),
+    completedAssignments: profile._count.jobAssignments,
+    showInCommunity: profile.showKaryaLevel,
+  };
+}
 
 export interface KaryaActor {
   profileId: string;
@@ -96,6 +137,7 @@ export interface KaryaActor {
 }
 
 interface PartnerRow {
+  logoObjectKey?: string | null;
   id: string;
   ownerId: string;
   displayName: string;
@@ -111,6 +153,7 @@ interface PartnerRow {
 }
 
 interface JobRow {
+  coverObjectKey?: string | null;
   id: string;
   partnerId: string;
   title: string;
@@ -135,6 +178,7 @@ interface JobRow {
   updatedAt: Date;
   partner: {
     id: string;
+    ownerId: string;
     displayName: string;
     demoOnly: boolean;
     status: PartnerStatus;
@@ -155,6 +199,7 @@ interface LockedPartnerRow {
 
 interface LockedJobRow {
   id: string;
+  cover_object_key?: string | null;
   partner_id: string;
   partner_owner_id: string;
   partner_status: PartnerStatus;
@@ -163,7 +208,9 @@ interface LockedJobRow {
   funding_status: JobFundingStatus;
   demo_only: boolean;
   deadline_at: Date;
+  claimed_count: number;
   revision: number;
+  reviewed_at?: Date | null;
 }
 
 interface ClaimedJobRow {
@@ -559,6 +606,7 @@ const jobInclude = {
   partner: {
     select: {
       id: true,
+      ownerId: true,
       displayName: true,
       demoOnly: true,
       status: true,
@@ -577,6 +625,7 @@ function toPartnerDto(row: PartnerRow): PartnerProfileDto {
     id: row.id,
     ownerId: row.ownerId,
     ownerUsername: row.owner.username,
+    ...(row.logoObjectKey ? { hasLogo: true } : {}),
     displayName: row.displayName,
     description: row.description,
     demoOnly: row.demoOnly,
@@ -588,19 +637,33 @@ function toPartnerDto(row: PartnerRow): PartnerProfileDto {
   };
 }
 
-function toJobDto(row: JobRow, now: Date, includeReviewFeedback: boolean): KaryaJobItemDto {
+function toJobDto(
+  row: JobRow,
+  now: Date,
+  includeReviewFeedback: boolean,
+  userSkillLevels?: ReadonlyMap<string, number>,
+  viewerId?: string,
+): KaryaJobItemDto {
+  const ownedByViewer = viewerId !== undefined && row.partner.ownerId === viewerId;
   const remainingSlots = Math.max(0, row.quota - row.claimedCount);
   const isClaimable =
+    !ownedByViewer &&
     row.status === 'OPEN' &&
     row.partner.status === 'VERIFIED' &&
     (row.fundingStatus === 'CONFIRMED' ||
       row.fundingStatus === 'SANDBOX_FUNDED') &&
     row.deadlineAt.getTime() > now.getTime() &&
     remainingSlots > 0;
+  const skills = row.skillRequirements.map((req) => ({
+    skillCode: req.skill.code,
+    skillName: req.skill.name,
+    minLevel: req.minLevel,
+  }));
 
   return {
     id: row.id,
     partnerId: row.partnerId,
+    ...(row.coverObjectKey ? { hasCover: true } : {}),
     partner: {
       id: row.partner.id,
       displayName: row.partner.displayName,
@@ -628,17 +691,17 @@ function toJobDto(row: JobRow, now: Date, includeReviewFeedback: boolean): Karya
     status: row.status,
     demoOnly: row.demoOnly,
     isClaimable,
+    ...(ownedByViewer ? { ownedByViewer: true } : {}),
     nonEscrowNotice: row.demoOnly
       ? `${KARYA_SANDBOX_NOTICE} ${KARYA_NON_ESCROW_NOTICE}`
       : KARYA_NON_ESCROW_NOTICE,
     revision: row.revision,
     reviewReasonCode: includeReviewFeedback ? row.reviewReasonCode : null,
     reviewNote: includeReviewFeedback ? row.reviewNote : null,
-    skills: row.skillRequirements.map((req) => ({
-      skillCode: req.skill.code,
-      skillName: req.skill.name,
-      minLevel: req.minLevel,
-    })),
+    skills,
+    ...(userSkillLevels !== undefined
+      ? { skillMatch: computeJobSkillMatch(skills, userSkillLevels) }
+      : {}),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -669,14 +732,231 @@ export class KaryaService {
       const rows = await this.database.getClient().skill.findMany({
         where: { active: true },
         orderBy: [{ name: 'asc' }],
-        select: { id: true, code: true, name: true },
+        select: { id: true, code: true, name: true, category: { select: { name: true } } },
       });
-      return rows;
+      return rows.map(({ category, ...skill }) => ({ ...skill, ...(category ? { category: category.name } : {}) }));
     });
   }
 
-  async listOpenJobs(query: KaryaJobsQueryDto): Promise<KaryaJobListEnvelopeDto> {
-    const cursor = query.cursor ? decodeKaryaCursor(query.cursor) : null;
+  async getSkillCatalog(): Promise<SkillCatalogDto> {
+    return this.withDatabase(async () => {
+      const client = this.database.getClient();
+      const [categories, skills] = await client.$transaction([
+        client.skillCategory.findMany({ select: { code: true, name: true }, orderBy: { name: 'asc' } }),
+        client.skill.findMany({ include: { category: true }, orderBy: { name: 'asc' } }),
+      ]);
+      return {
+        categories,
+        skills: skills.map(({ id, code, name, active, category }) => ({
+          id, code, name, active, categoryCode: category?.code ?? null,
+          ...(category ? { category: category.name } : {}),
+        })),
+      };
+    });
+  }
+
+  async saveSkillCategory(code: string, input: SaveSkillCategoryDto, actor: KaryaActor): Promise<void> {
+    if (!/^[A-Z][A-Z0-9_]{1,47}$/.test(code)) throw new BadRequestException();
+    const name = sanitizePlainText(input.name, 2, 100);
+    await this.withDatabase(() => this.database.getClient().$transaction(async (tx) => {
+      const category = await tx.skillCategory.upsert({ where: { code }, create: { code, name }, update: { name } });
+      await tx.auditLog.create({ data: {
+        actorId: actor.profileId, action: 'KARYA_SKILL_CATEGORY_SAVED', entityType: 'skill_category',
+        entityId: category.id, requestId: actor.requestId, metadata: { code }, occurredAt: new Date(),
+      } });
+    }));
+  }
+
+  async saveSkill(code: string, input: SaveKaryaSkillDto, actor: KaryaActor): Promise<void> {
+    if (!/^[A-Z][A-Z0-9_]{1,47}$/.test(code)) throw new BadRequestException();
+    const name = sanitizePlainText(input.name, 2, 100);
+    await this.withDatabase(() => this.database.getClient().$transaction(async (tx) => {
+      const category = await tx.skillCategory.findUnique({ where: { code: input.categoryCode }, select: { id: true } });
+      if (!category) throw new NotFoundException();
+      const changes = { name, active: input.active, categoryId: category.id };
+      const skill = await tx.skill.upsert({ where: { code }, create: { code, ...changes }, update: changes });
+      await tx.auditLog.create({ data: {
+        actorId: actor.profileId, action: 'KARYA_SKILL_SAVED', entityType: 'skill',
+        entityId: skill.id, requestId: actor.requestId, metadata: { code, active: input.active, categoryCode: input.categoryCode }, occurredAt: new Date(),
+      } });
+    }));
+  }
+
+  async getLevel(userId: string): Promise<KaryaLevelDto> {
+    return this.withDatabase(async () => {
+      const profile = await this.database.getClient().profile.findUnique({
+        where: { id: userId },
+        select: karyaLevelProfileSelect,
+      });
+      if (!profile) throw new NotFoundException();
+      return toKaryaLevelDto(profile);
+    });
+  }
+
+  async setLevelVisibility(userId: string, showInCommunity: boolean): Promise<KaryaLevelDto> {
+    return this.withDatabase(async () => {
+      const profile = await this.database.getClient().profile.update({
+        where: { id: userId },
+        data: { showKaryaLevel: showInCommunity },
+        select: karyaLevelProfileSelect,
+      });
+      return toKaryaLevelDto(profile);
+    });
+  }
+
+  async getEarnings(userId: string): Promise<KaryaEarningsDto> {
+    const { _sum } = await this.withDatabase(() => this.database.getClient().jobPayment.aggregate({
+      where: {
+        receiverId: userId,
+        status: 'CONFIRMED',
+        confirmedAt: { not: null },
+        assignment: { workerId: userId, demoOnlySnapshot: false, fundingStatusSnapshot: 'CONFIRMED' },
+      },
+      _sum: { amountIdr: true },
+    }));
+    return { confirmedIncomeIdr: (_sum.amountIdr ?? 0n).toString() };
+  }
+
+  async listMySkills(actor: KaryaActor): Promise<UserSkillItemDto[]> {
+    return this.withDatabase(async () => {
+      const rows = await this.database.getClient().userSkill.findMany({
+        where: { userId: actor.profileId },
+        include: {
+          skill: { select: { id: true, code: true, name: true } },
+        },
+        orderBy: [{ skill: { code: 'asc' } }],
+      });
+      return rows.map((row) => ({
+        skillId: row.skill.id,
+        skillCode: row.skill.code,
+        skillName: row.skill.name,
+        level: row.level,
+        source: row.source,
+        verifiedAt: row.verifiedAt ? row.verifiedAt.toISOString() : null,
+        updatedAt: row.updatedAt.toISOString(),
+      }));
+    });
+  }
+
+  async upsertMySkill(
+    rawSkillCode: string,
+    input: UpsertUserSkillDto,
+    actor: KaryaActor,
+  ): Promise<UserSkillItemDto> {
+    const skillCode = rawSkillCode.trim().toUpperCase();
+    if (!skillCode || skillCode.length > 48) {
+      throw new NotFoundException();
+    }
+    if (
+      !Number.isInteger(input.level) ||
+      input.level < 1 ||
+      input.level > MAX_SELF_DECLARED_SKILL_LEVEL
+    ) {
+      throw new UnprocessableEntityException();
+    }
+    return this.withDatabase(() =>
+      this.database.getClient().$transaction(async (tx) => {
+        const skill = await tx.skill.findUnique({
+          where: { code: skillCode },
+          select: { id: true, code: true, name: true, active: true },
+        });
+        if (!skill || !skill.active) {
+          throw new NotFoundException();
+        }
+        const existing = await tx.userSkill.findUnique({
+          where: {
+            userId_skillId: { userId: actor.profileId, skillId: skill.id },
+          },
+        });
+        if (existing && existing.source !== 'SELF_DECLARED') {
+          throw new ConflictException();
+        }
+        const saved = await tx.userSkill.upsert({
+          where: {
+            userId_skillId: { userId: actor.profileId, skillId: skill.id },
+          },
+          create: {
+            userId: actor.profileId,
+            skillId: skill.id,
+            level: input.level,
+            source: 'SELF_DECLARED',
+            verifiedAt: null,
+          },
+          update: {
+            level: input.level,
+            source: 'SELF_DECLARED',
+            verifiedAt: null,
+          },
+        });
+        return {
+          skillId: skill.id,
+          skillCode: skill.code,
+          skillName: skill.name,
+          level: saved.level,
+          source: saved.source,
+          verifiedAt: saved.verifiedAt ? saved.verifiedAt.toISOString() : null,
+          updatedAt: saved.updatedAt.toISOString(),
+        };
+      }),
+    );
+  }
+
+  async deleteMySkill(
+    rawSkillCode: string,
+    actor: KaryaActor,
+  ): Promise<DeleteUserSkillResultDto> {
+    const skillCode = rawSkillCode.trim().toUpperCase();
+    if (!skillCode || skillCode.length > 48) {
+      throw new NotFoundException();
+    }
+    return this.withDatabase(() =>
+      this.database.getClient().$transaction(async (tx) => {
+        const skill = await tx.skill.findUnique({
+          where: { code: skillCode },
+          select: { id: true, code: true },
+        });
+        if (!skill) {
+          throw new NotFoundException();
+        }
+        const existing = await tx.userSkill.findUnique({
+          where: {
+            userId_skillId: { userId: actor.profileId, skillId: skill.id },
+          },
+        });
+        if (!existing) {
+          throw new NotFoundException();
+        }
+        if (existing.source !== 'SELF_DECLARED') {
+          throw new ConflictException();
+        }
+        await tx.userSkill.delete({
+          where: {
+            userId_skillId: { userId: actor.profileId, skillId: skill.id },
+          },
+        });
+        return { deleted: true, skillCode: skill.code };
+      }),
+    );
+  }
+
+  async listOpenJobs(
+    query: KaryaJobsQueryDto,
+    userId?: string,
+  ): Promise<KaryaJobListEnvelopeDto> {
+    const sort = query.sort;
+    const cursor = query.cursor && !sort ? decodeKaryaCursor(query.cursor) : null;
+    const sortedCursor = query.cursor && sort ? query.cursor.split(':') : null;
+    if (sortedCursor && (sortedCursor.length !== 2 || sortedCursor[0] !== sort || !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(sortedCursor[1]))) {
+      throw new BadRequestException();
+    }
+    const orders: Record<NonNullable<typeof sort>, Prisma.JobOrderByWithRelationInput[]> = {
+      NEWEST: [{ createdAt: 'desc' }, { id: 'desc' }],
+      OLDEST: [{ createdAt: 'asc' }, { id: 'asc' }],
+      PRICE_ASC: [{ demoOnly: 'asc' }, { rewardIdr: 'asc' }, { id: 'asc' }],
+      PRICE_DESC: [{ demoOnly: 'asc' }, { rewardIdr: 'desc' }, { id: 'asc' }],
+      DURATION_ASC: [{ estimatedMinutes: 'asc' }, { id: 'asc' }],
+      DURATION_DESC: [{ estimatedMinutes: 'desc' }, { id: 'asc' }],
+    };
     return this.withDatabase(async () => {
       const now = new Date();
       const trimmedQ = query.q?.trim();
@@ -718,19 +998,21 @@ export class KaryaService {
       const rows = await this.database.getClient().job.findMany({
         where,
         include: jobInclude,
-        orderBy: [{ deadlineAt: 'asc' }, { id: 'asc' }],
+        orderBy: sort ? orders[sort] : [{ deadlineAt: 'asc' }, { id: 'asc' }],
+        ...(sortedCursor ? { cursor: { id: sortedCursor[1] }, skip: 1 } : {}),
         take: query.limit + 1,
       });
 
+      const userSkillLevels = await this.loadUserSkillLevelMap(userId);
       const hasMore = rows.length > query.limit;
       const page = hasMore ? rows.slice(0, query.limit) : rows;
       const last = page[page.length - 1];
       return {
-        data: page.map((row) => toJobDto(row, now, false)),
+        data: page.map((row) => toJobDto(row, now, false, userSkillLevels, userId)),
         ...(hasMore && last
           ? {
               meta: {
-                nextCursor: encodeKaryaCursor({
+                nextCursor: sort ? `${sort}:${last.id}` : encodeKaryaCursor({
                   ts: last.deadlineAt,
                   id: last.id,
                 }),
@@ -741,7 +1023,7 @@ export class KaryaService {
     });
   }
 
-  async getOpenJob(jobId: string): Promise<KaryaJobItemDto> {
+  async getOpenJob(jobId: string, userId?: string): Promise<KaryaJobItemDto> {
     return this.withDatabase(async () => {
       const now = new Date();
       const row = await this.database.getClient().job.findUnique({
@@ -756,7 +1038,181 @@ export class KaryaService {
       ) {
         throw new NotFoundException();
       }
-      return toJobDto(row, now, false);
+      const userSkillLevels = await this.loadUserSkillLevelMap(userId);
+      return toJobDto(row, now, false, userSkillLevels, userId);
+    });
+  }
+
+  private async loadUserSkillLevelMap(
+    userId?: string,
+  ): Promise<ReadonlyMap<string, number> | undefined> {
+    if (!userId) return undefined;
+    const client = this.database.getClient();
+    if (!client.userSkill) return new Map();
+    const rows = await client.userSkill.findMany({
+      where: { userId },
+      select: {
+        level: true,
+        skill: { select: { code: true } },
+      },
+    });
+    const levels = new Map<string, number>();
+    for (const row of rows) {
+      levels.set(row.skill.code, row.level);
+    }
+    return levels;
+  }
+
+  private async promoteSkillsFromPaidJob(
+    tx: Prisma.TransactionClient,
+    jobId: string,
+    workerId: string,
+    now: Date,
+  ): Promise<void> {
+    if (!tx.jobSkillRequirement || !tx.userSkill) return;
+    const requirements = await tx.jobSkillRequirement.findMany({
+      where: { jobId },
+      select: { skillId: true, minLevel: true },
+    });
+    for (const req of requirements) {
+      const existing = await tx.userSkill.findUnique({
+        where: {
+          userId_skillId: { userId: workerId, skillId: req.skillId },
+        },
+        select: { level: true, source: true, verifiedAt: true },
+      });
+      const resolved = resolveVerifiedWorkLevel(existing, req.minLevel, now);
+      await tx.userSkill.upsert({
+        where: {
+          userId_skillId: { userId: workerId, skillId: req.skillId },
+        },
+        create: {
+          userId: workerId,
+          skillId: req.skillId,
+          level: resolved.level,
+          source: resolved.source,
+          verifiedAt: resolved.verifiedAt,
+        },
+        update: {
+          level: resolved.level,
+          source: resolved.source,
+          verifiedAt: resolved.verifiedAt,
+        },
+      });
+    }
+  }
+
+  async uploadKaryaImage(
+    input: UploadKaryaImageDto,
+    file: { buffer: Buffer; mimetype: string } | undefined,
+    actor: KaryaActor,
+  ): Promise<{ objectKey: string }> {
+    if (!file) throw new UnprocessableEntityException();
+    const { buffer, mimetype } = file;
+    const sizeBytes = buffer.byteLength;
+    const extension = validateKaryaImageUpload(mimetype, sizeBytes);
+    if (!karyaImageMatchesMime(buffer, mimetype)) throw new UnprocessableEntityException();
+
+    return this.withDatabase(async () => {
+      const client = this.database.getClient();
+      const audit = await client.auditLog.count({
+        where: {
+          actorId: actor.profileId,
+          action: 'KARYA_IMAGE_UPLOADED',
+          occurredAt: { gte: new Date(Date.now() - UPLOAD_SIGN_RATE_LIMIT_WINDOW_MS) },
+        },
+      });
+      if (audit >= UPLOAD_SIGN_RATE_LIMIT_MAX) throw new TooManyRequestsException();
+      if (input.kind === 'JOB_COVER') {
+        const partner = await client.partner.findUnique({
+          where: { ownerId: actor.profileId },
+          select: { status: true },
+        });
+        if (!actor.roles.includes('PARTNER') || partner?.status !== 'VERIFIED') {
+          throw new ForbiddenException();
+        }
+      }
+
+      const objectKey = buildKaryaImageKey(actor.profileId, input.kind, extension);
+      await this.storage.storeKaryaImage(objectKey, buffer, mimetype);
+      await client.auditLog.create({
+        data: {
+          actorId: actor.profileId,
+          action: 'KARYA_IMAGE_UPLOADED',
+          entityType: 'profile',
+          entityId: actor.profileId,
+          requestId: actor.requestId,
+          metadata: { kind: input.kind, sizeBytes },
+          occurredAt: new Date(),
+        },
+      });
+      return { objectKey };
+    });
+  }
+
+  async signPartnerLogo(ownerId: string): Promise<SignedDownloadDto> {
+    const partner = await this.withDatabase(() => this.database.getClient().partner.findUnique({
+      where: { ownerId },
+      select: { logoObjectKey: true },
+    }));
+    if (!partner?.logoObjectKey) throw new NotFoundException();
+    return this.storage.createSignedDownloadUrl(partner.logoObjectKey);
+  }
+
+  async updatePartnerLogo(logoObjectKey: string, actor: KaryaActor): Promise<PartnerProfileDto> {
+    await this.assertKaryaImage(logoObjectKey, 'PARTNER_LOGO', actor.profileId);
+    return this.withDatabase(async () => {
+      const client = this.database.getClient();
+      const existing = await client.partner.findUnique({ where: { ownerId: actor.profileId } });
+      if (!existing) throw new NotFoundException();
+      const row = await client.$transaction(async (tx) => {
+        const updated = await tx.partner.update({
+          where: { ownerId: actor.profileId },
+          data: { logoObjectKey },
+          include: { owner: { select: { username: true } } },
+        });
+        await tx.auditLog.create({
+          data: {
+            actorId: actor.profileId,
+            action: 'PARTNER_LOGO_UPDATED',
+            entityType: 'partner',
+            entityId: updated.id,
+            requestId: actor.requestId,
+            metadata: {},
+            occurredAt: new Date(),
+          },
+        });
+        return updated;
+      });
+      return toPartnerDto(row);
+    });
+  }
+
+  async signJobCover(jobId: string, actor: KaryaActor): Promise<SignedDownloadDto> {
+    const job = await this.withDatabase(() => this.database.getClient().job.findUnique({
+      where: { id: jobId },
+      select: {
+        coverObjectKey: true,
+        status: true,
+        fundingStatus: true,
+        partner: { select: { ownerId: true, status: true } },
+      },
+    }));
+    if (!job?.coverObjectKey) throw new NotFoundException();
+    const isOwner = actor.roles.includes('PARTNER') && job.partner.ownerId === actor.profileId;
+    const isPublic = job.status === 'OPEN' && job.partner.status === 'VERIFIED' && job.fundingStatus !== 'UNFUNDED';
+    if (!isOwner && !actor.roles.includes('ADMIN') && !(isPublic && actor.roles.includes('USER'))) {
+      throw new NotFoundException();
+    }
+    return this.storage.createSignedDownloadUrl(job.coverObjectKey);
+  }
+
+  private async assertKaryaImage(key: string, kind: KaryaImageKind, ownerId: string): Promise<void> {
+    const mime = validateKaryaImageKey(key, ownerId, kind);
+    await this.storage.assertObjectValid(key, {
+      maxBytes: MAX_KARYA_IMAGE_BYTES,
+      allowedMimes: KARYA_IMAGE_MIMES,
+      expectedMime: mime,
     });
   }
 
@@ -779,11 +1235,14 @@ export class KaryaService {
     const displayName = sanitizeKaryaText(input.displayName, 2, 120);
     const description = sanitizeKaryaText(input.description, 10, 1000);
     const demoOnly = input.demoOnly ?? true;
+    const logoObjectKey = input.logoObjectKey ?? undefined;
+    if (logoObjectKey) await this.assertKaryaImage(logoObjectKey, 'PARTNER_LOGO', actor.profileId);
     const operation = 'karya_partner_apply';
     const requestHash = karyaRequestHash(operation, {
       displayName,
       description,
       demoOnly,
+      ...(logoObjectKey ? { logoObjectKey } : {}),
     });
 
     return this.withDatabase(() =>
@@ -818,6 +1277,7 @@ export class KaryaService {
             ownerId: actor.profileId,
             displayName,
             description,
+            ...(logoObjectKey ? { logoObjectKey } : {}),
             demoOnly,
             status: 'PENDING',
           },
@@ -853,9 +1313,45 @@ export class KaryaService {
     );
   }
 
+  async getPartnerSummary(ownerId: string): Promise<PartnerDashboardSummaryDto> {
+    return this.withDatabase(() =>
+      this.database.getClient().$transaction(
+        async (tx) => {
+          const partner = await tx.partner.findUnique({
+            where: { ownerId },
+            select: { id: true },
+          });
+          if (!partner) throw new NotFoundException();
+
+          const partnerId = partner.id;
+          const [totalJobs, openJobs, inProgressAssignments, incomingAssignments] =
+            await Promise.all([
+              tx.job.count({ where: { partnerId } }),
+              tx.job.count({ where: { partnerId, status: 'OPEN' } }),
+              tx.jobAssignment.count({
+                where: {
+                  job: { partnerId },
+                  status: { in: ['ASSIGNED', 'IN_PROGRESS', 'REVISION_REQUESTED'] },
+                },
+              }),
+              tx.jobAssignment.count({
+                where: {
+                  job: { partnerId },
+                  status: { in: ['SUBMITTED', 'UNDER_REVIEW'] },
+                },
+              }),
+            ]);
+
+          return { totalJobs, openJobs, inProgressAssignments, incomingAssignments };
+        },
+        { isolationLevel: 'RepeatableRead' },
+      ),
+    );
+  }
+
   async listPartnerJobs(
     ownerId: string,
-    query: KaryaPageQueryDto,
+    query: PartnerJobsQueryDto,
   ): Promise<KaryaJobListEnvelopeDto> {
     const cursor = query.cursor ? decodeKaryaCursor(query.cursor) : null;
     return this.withDatabase(async () => {
@@ -870,6 +1366,7 @@ export class KaryaService {
       const rows = await client.job.findMany({
         where: {
           partnerId: partner.id,
+          ...(query.status ? { status: query.status } : {}),
           ...(cursor
             ? {
                 OR: [
@@ -938,6 +1435,8 @@ export class KaryaService {
     const revisionLimit = input.revisionLimit ?? 2;
     const skillInputs = input.skillRequirements ?? [];
 
+    const coverObjectKey = input.coverObjectKey ?? undefined;
+    if (coverObjectKey) await this.assertKaryaImage(coverObjectKey, 'JOB_COVER', actor.profileId);
     const operation = 'karya_job_create';
     const requestHash = karyaRequestHash(operation, {
       title,
@@ -953,6 +1452,7 @@ export class KaryaService {
       paymentCommitment,
       demoOnly: input.demoOnly ?? true,
       skillInputs,
+      ...(coverObjectKey ? { coverObjectKey } : {}),
     });
 
     return this.withDatabase(() =>
@@ -1003,6 +1503,7 @@ export class KaryaService {
             revisionLimit,
             paymentCommitment,
             fundingStatus: 'UNFUNDED',
+            ...(coverObjectKey ? { coverObjectKey } : {}),
             status: 'DRAFT',
             demoOnly: effectiveDemoOnly,
             ...(resolvedSkills.length > 0
@@ -1061,10 +1562,15 @@ export class KaryaService {
     const patch: Prisma.JobUpdateInput = {
       revision: { increment: 1 },
     };
+    if (input.coverObjectKey) {
+      await this.assertKaryaImage(input.coverObjectKey, 'JOB_COVER', actor.profileId);
+      patch.coverObjectKey = input.coverObjectKey;
+    }
     if (input.title !== undefined) {
       patch.title = sanitizeKaryaText(input.title, 5, 160);
     }
     if (input.description !== undefined) {
+      if (typeof input.description !== 'string') throw new UnprocessableEntityException();
       patch.description = sanitizeKaryaText(input.description, 10, 2000);
     }
     if (input.instructions !== undefined) {
@@ -1105,8 +1611,24 @@ export class KaryaService {
         if (locked.partner_status !== 'VERIFIED') {
           throw new ForbiddenException();
         }
-        if (locked.status !== 'DRAFT' || locked.revision !== input.revision) {
+        const extendsExpiredReview = locked.status === 'REVIEW'
+          && locked.deadline_at <= now
+          && patch.deadlineAt !== undefined
+          && Object.keys(patch).length === 2
+          && input.skillRequirements === undefined;
+        const returnsToDraft = locked.status === 'OPEN' || extendsExpiredReview;
+        if ((!returnsToDraft && locked.status !== 'DRAFT') || locked.revision !== input.revision) {
           throw new ConflictException();
+        }
+
+        if (returnsToDraft) {
+          patch.status = 'DRAFT';
+          patch.fundingStatus = 'UNFUNDED';
+          patch.reviewReasonCode = null;
+          patch.reviewNote = null;
+        }
+        if (input.quota !== undefined && input.quota < locked.claimed_count) {
+          throw new UnprocessableEntityException();
         }
 
         if (input.skillRequirements !== undefined) {
@@ -1131,6 +1653,19 @@ export class KaryaService {
           data: patch,
           include: jobInclude,
         });
+        if (returnsToDraft) {
+          await tx.auditLog.create({
+            data: {
+              actorId: actor.profileId,
+              action: 'KARYA_JOB_RETURNED_TO_DRAFT',
+              entityType: 'job',
+              entityId: jobId,
+              requestId: actor.requestId,
+              metadata: { oldStatus: locked.status, newStatus: 'DRAFT', revision: updated.revision },
+              occurredAt: now,
+            },
+          });
+        }
         return toJobDto(updated, now, true);
       }),
     );
@@ -1529,6 +2064,7 @@ export class KaryaService {
       fundingStatus: input.fundingStatus ?? null,
       reasonCode: input.reasonCode,
       note,
+      ...(input.revision !== undefined ? { revision: input.revision } : {}),
     });
 
     return this.withDatabase(() =>
@@ -1564,11 +2100,17 @@ export class KaryaService {
         let nextFunding: JobFundingStatus = locked.funding_status;
 
         if (input.decision === 'APPROVE') {
+          if ((locked.cover_object_key || locked.reviewed_at || input.revision !== undefined) && input.revision !== locked.revision) {
+            throw new ConflictException();
+          }
           if (locked.partner_status !== 'VERIFIED') {
             throw new UnprocessableEntityException();
           }
           if (locked.deadline_at.getTime() <= now.getTime()) {
             throw new UnprocessableEntityException();
+          }
+          if (locked.cover_object_key) {
+            await this.assertKaryaImage(locked.cover_object_key, "JOB_COVER", locked.partner_owner_id);
           }
           const targetFunding = input.fundingStatus ?? locked.funding_status;
           assertFundingPublishInvariant(
@@ -1716,6 +2258,11 @@ export class KaryaService {
           throw new SlotUnavailableException();
         }
 
+        const checkinDays = await tx.dailyCheckin.count({ where: { userId: actor.profileId } });
+        if (!mayClaimKaryaJob(checkinDays, claimed.reward_idr, claimed.demo_only)) {
+          throw new KaryaLevelRequiredException();
+        }
+
         const assignmentId = randomUUID();
         const created = await tx.jobAssignment.create({
           data: {
@@ -1816,6 +2363,7 @@ export class KaryaService {
           ...scopeWhere,
           ...(query.jobId ? { jobId: query.jobId } : {}),
           ...(query.status ? { status: query.status } : {}),
+          ...(query.stage ? { AND: [{ status: { in: assignmentStageStatuses[query.stage] } }] } : {}),
           ...(cursor
             ? {
                 OR: [
@@ -2031,13 +2579,16 @@ export class KaryaService {
           assertDeliverableRequirements(
             pre.deliverableTypeSnapshot,
             textBody,
-            files.length,
+            files,
+          );
+          const allowedMimes = submissionAllowedMimes(
+            pre.deliverableTypeSnapshot,
           );
           const verifiedFiles = await Promise.all(
             files.map((file) =>
               this.storage.assertObjectValid(file.objectKey, {
                 maxBytes: MAX_SUBMISSION_FILE_BYTES,
-                allowedMimes: ALLOWED_SUBMISSION_MIMES,
+                allowedMimes,
                 expectedMime: file.mime,
               }),
             ),
@@ -2090,7 +2641,7 @@ export class KaryaService {
         assertDeliverableRequirements(
           locked.deliverable_type_snapshot,
           textBody,
-          files.length,
+          files,
         );
 
         const latest = await tx.jobSubmission.findFirst({
@@ -2407,6 +2958,13 @@ export class KaryaService {
             },
             occurredAt: now,
           },
+        });
+
+        await emitNeutralNotification(tx, {
+          recipientId: locked.worker_id,
+          type: 'KARYA_SUBMISSION_REVIEWED',
+          entityId: locked.id,
+          now,
         });
 
         return toAssignmentDto(refreshed, true);
@@ -2731,13 +3289,6 @@ export class KaryaService {
     input: SignUploadDto,
     actor: KaryaActor,
   ): Promise<SignedUploadDto> {
-    const { mime, maxBytes } = validateUploadRequest(
-      input.purpose,
-      input.mime,
-      input.sizeBytes,
-    );
-    const safeName = sanitizeUploadFileName(input.fileName, mime);
-
     return this.withDatabase(async () => {
       const client = this.database.getClient();
       const now = new Date();
@@ -2798,6 +3349,13 @@ export class KaryaService {
         }
       }
 
+      const { mime, maxBytes } = validateUploadRequest(
+        input.purpose,
+        input.mime,
+        input.sizeBytes,
+        assignment.deliverableTypeSnapshot,
+      );
+      const safeName = sanitizeUploadFileName(input.fileName, mime);
       const objectKey = buildPrivateObjectKey(
         input.purpose,
         input.assignmentId,
@@ -3073,6 +3631,13 @@ export class KaryaService {
           },
         });
 
+        await emitNeutralNotification(tx, {
+          recipientId: locked.worker_id,
+          type: 'KARYA_PAYMENT_CLAIMED',
+          entityId: assignmentId,
+          now,
+        });
+
         return toAssignmentDto(updated, true);
       });
     });
@@ -3143,6 +3708,13 @@ export class KaryaService {
           include: assignmentDetailInclude,
         });
 
+        await this.promoteSkillsFromPaidJob(
+          tx,
+          locked.job_id,
+          actor.profileId,
+          now,
+        );
+
         await tx.idempotencyKey.create({
           data: {
             userId: actor.profileId,
@@ -3171,6 +3743,13 @@ export class KaryaService {
             },
             occurredAt: now,
           },
+        });
+
+        await emitNeutralNotification(tx, {
+          recipientId: locked.partner_owner_id,
+          type: 'KARYA_PAYMENT_CONFIRMED',
+          entityId: assignmentId,
+          now,
         });
 
         return toAssignmentDto(updated, true);
@@ -3269,6 +3848,7 @@ export class KaryaService {
     const rows = await tx.$queryRaw<LockedJobRow[]>`
       SELECT
         j.id,
+        j.cover_object_key,
         j.partner_id,
         p.owner_id AS partner_owner_id,
         p.status AS partner_status,
@@ -3277,7 +3857,9 @@ export class KaryaService {
         j.funding_status,
         j.demo_only,
         j.deadline_at,
-        j.revision
+        j.claimed_count,
+        j.revision,
+        j.reviewed_at
       FROM pulih_private.jobs j
       INNER JOIN pulih_private.partners p ON p.id = j.partner_id
       WHERE j.id = ${jobId}::uuid

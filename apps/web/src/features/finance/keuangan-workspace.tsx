@@ -4,6 +4,7 @@ import * as React from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
+import { PageHeader } from "@/components/shared/page-header";
 import { getTabPanelProps, Tabs } from "@/components/ui/tabs";
 import { useSession } from "@/features/auth/use-session";
 import {
@@ -17,6 +18,7 @@ import { DebtPanel } from "./debt-panel";
 import { FinanceSummaryPanel } from "./finance-summary-panel";
 import { GoalPanel } from "./goal-panel";
 import { KaryaImportPanel } from "./karya-import-panel";
+import { PaydayPanel } from "./payday-panel";
 import { TransactionPanel } from "./transaction-panel";
 
 const TAB_ITEMS = FINANCE_TABS.map((tab) => ({ id: tab.id, label: tab.label }));
@@ -53,16 +55,12 @@ export function KeuanganWorkspace() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-          Keuangan · Buku Catatan Privat
-        </h2>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          Catat pemasukan dan pengeluaranmu sendiri, pantau sisa pokok utang,
-          dan atur tujuan dana. Ini buku catatan manual, bukan saldo bank atau
-          dompet digital.
-        </p>
+    <div className="flex flex-col gap-5 sm:gap-6">
+      <div className="dash-card-enter">
+        <PageHeader
+          title="Keuangan · Buku Catatan Privat"
+          description="Catat pemasukan dan pengeluaranmu sendiri, pantau cicilan utang, dan atur tujuan dana."
+        />
       </div>
 
       <FinanceSummaryPanel
@@ -75,11 +73,11 @@ export function KeuanganWorkspace() {
 
       {notice ? (
         <Alert role="status" aria-live="polite">
-          <AlertDescription className="flex items-start justify-between gap-3">
+          <AlertDescription className="flex items-center justify-between gap-3">
             <span>{notice}</span>
             <button
               type="button"
-              className="shrink-0 text-xs font-medium text-muted-foreground underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-2 text-xs font-medium text-muted-foreground underline underline-offset-2 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-h-9"
               onClick={() => setNotice(null)}
             >
               Tutup
@@ -95,7 +93,7 @@ export function KeuanganWorkspace() {
         idPrefix="keuangan"
       >
         <div {...getTabPanelProps("keuangan", "catatan", tab === "catatan")}>
-          <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-5">
             <TransactionPanel
               userId={session.userId}
               localToday={localToday}
@@ -121,6 +119,13 @@ export function KeuanganWorkspace() {
             userId={session.userId}
             localToday={localToday}
             onNotice={setNotice}
+          />
+        </div>
+        <div {...getTabPanelProps("keuangan", "gajian", tab === "gajian")}>
+          <PaydayPanel
+            userId={session.userId}
+            onNotice={setNotice}
+            enabled={enabled && tab === "gajian"}
           />
         </div>
       </Tabs>

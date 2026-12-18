@@ -66,6 +66,15 @@ describe("OnboardingFlow (D-025)", () => {
   });
 
   it("handles 409 PROFILE_SETUP_REQUIRED -> POST /me/bootstrap -> GET /me/consent-versions -> POST /me/consents", async () => {
+    setSupabaseDouble(
+      makeAuthDouble({
+        getUser: vi.fn().mockResolvedValue({
+          data: {
+            user: { id: "u1", user_metadata: { username: "langit_biru" } },
+          },
+        }),
+      }),
+    );
     let profileCreated = false;
     const activeConsents: unknown[] = [];
     const postConsentHeaders: string[] = [];
@@ -120,13 +129,8 @@ describe("OnboardingFlow (D-025)", () => {
 
     renderWithQueryClient(<OnboardingFlow />);
 
-    const nameInput = await screen.findByLabelText("Username");
-    fireEvent.change(nameInput, { target: { value: "langit_biru" } });
-    fireEvent.click(screen.getByLabelText(/Saya berusia 18 tahun/));
-    fireEvent.click(
-      screen.getByRole("button", { name: "Simpan profil dan lanjutkan" }),
-    );
-
+    // Auto-bootstrap already ran from the sign-up metadata, so step 1 is
+    // skipped without any user interaction.
     const links = await screen.findAllByRole("link", { name: "Baca dokumen" });
     expect(links.map((el) => el.getAttribute("href"))).toEqual([
       "https://example.test/terms/v1",
@@ -144,6 +148,201 @@ describe("OnboardingFlow (D-025)", () => {
     });
     expect(postConsentHeaders).toHaveLength(2);
     expect(postConsentHeaders[0]).not.toBe(postConsentHeaders[1]);
+  });
+
+  it("auto-bootstraps from sign-up metadata and skips step 1", async () => {
+    setSupabaseDouble(
+      makeAuthDouble({
+        getUser: vi.fn().mockResolvedValue({
+          data: {
+            user: { id: "u1", user_metadata: { username: "langit_biru" } },
+          },
+        }),
+      }),
+    );
+    let profileCreated = false;
+    const bootstrapBodies: unknown[] = [];
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = init?.method ?? "GET";
+
+      if (url.endsWith("/me") && method === "GET") {
+        if (!profileCreated) {
+          return apiError(409, "PROFILE_SETUP_REQUIRED", "Lengkapi profil.");
+        }
+        return jsonResponse({ data: PROFILE }, 200);
+      }
+
+      if (url.endsWith("/me/bootstrap") && method === "POST") {
+        bootstrapBodies.push(JSON.parse(String(init?.body)));
+        profileCreated = true;
+        return jsonResponse({ data: PROFILE }, 200);
+      }
+
+      if (url.endsWith("/me/consent-versions") && method === "GET") {
+        return jsonResponse({ data: DOCS }, 200);
+      }
+
+      if (url.endsWith("/me/consents") && method === "GET") {
+        return jsonResponse({ data: [] }, 200);
+      }
+
+      return apiError(404, "NOT_FOUND");
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderWithQueryClient(<OnboardingFlow />);
+
+    // Step 1 never renders: the metadata already answered it.
+    const links = await screen.findAllByRole("link", { name: "Baca dokumen" });
+    expect(links).toHaveLength(2);
+    expect(screen.queryByLabelText("Username")).toBeNull();
+    expect(bootstrapBodies).toEqual([
+      {
+        username: "langit_biru",
+        timezone: expect.any(String),
+        adultConsent: true,
+      },
+    ]);
+  });
+
+  it("falls back to step 1 with the server username error when auto-bootstrap conflicts", async () => {
+    setSupabaseDouble(
+      makeAuthDouble({
+        getUser: vi.fn().mockResolvedValue({
+          data: {
+            user: { id: "u1", user_metadata: { username: "langit_biru" } },
+          },
+        }),
+      }),
+    );
+    let bootstrapCalls = 0;
+    let profileCreated = false;
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = init?.method ?? "GET";
+
+      if (url.endsWith("/me") && method === "GET") {
+        if (!profileCreated) {
+          return apiError(409, "PROFILE_SETUP_REQUIRED", "Lengkapi profil.");
+        }
+        return jsonResponse({ data: PROFILE }, 200);
+      }
+
+      if (url.endsWith("/me/bootstrap") && method === "POST") {
+        bootstrapCalls += 1;
+        if (bootstrapCalls === 1) {
+          return jsonResponse(
+            {
+              error: {
+                code: "USERNAME_TAKEN",
+                message: "Username sudah dipakai.",
+                requestId: "req-409",
+                fields: [{ field: "username", message: "Username sudah dipakai." }],
+              },
+            },
+            409,
+          );
+        }
+        profileCreated = true;
+        return jsonResponse({ data: PROFILE }, 200);
+      }
+
+      if (url.endsWith("/me/consent-versions") && method === "GET") {
+        return jsonResponse({ data: DOCS }, 200);
+      }
+
+      if (url.endsWith("/me/consents") && method === "GET") {
+        return jsonResponse({ data: [] }, 200);
+      }
+
+      return apiError(404, "NOT_FOUND");
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderWithQueryClient(<OnboardingFlow />);
+
+    const nameInput = (await screen.findByLabelText(
+      "Username",
+    )) as HTMLInputElement;
+    expect(nameInput.value).toBe("langit_biru");
+    expect(await screen.findByText("Username sudah dipakai.")).toBeTruthy();
+    // Exactly one automatic attempt, then the human takes over.
+    expect(bootstrapCalls).toBe(1);
+
+    fireEvent.change(nameInput, { target: { value: "langit_biru2" } });
+    fireEvent.click(screen.getByLabelText(/Saya berusia 18 tahun/));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Simpan profil dan lanjutkan" }),
+    );
+
+    const links = await screen.findAllByRole("link", { name: "Baca dokumen" });
+    expect(links).toHaveLength(2);
+  });
+
+  it("keeps step 1 for accounts without a sign-up username (Google OAuth)", async () => {
+    setSupabaseDouble(
+      makeAuthDouble({
+        getUser: vi.fn().mockResolvedValue({
+          data: { user: { id: "u1", user_metadata: {} } },
+        }),
+      }),
+    );
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/me")) {
+        return apiError(409, "PROFILE_SETUP_REQUIRED", "Lengkapi profil.");
+      }
+      return apiError(404, "NOT_FOUND");
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderWithQueryClient(<OnboardingFlow />);
+
+    const nameInput = (await screen.findByLabelText(
+      "Username",
+    )) as HTMLInputElement;
+    expect(nameInput.value).toBe("");
+    const bootstrapCalls = fetchMock.mock.calls.filter((call) =>
+      String(call[0]).endsWith("/me/bootstrap"),
+    );
+    expect(bootstrapCalls).toHaveLength(0);
+  });
+
+  it("does not retry auto-bootstrap in a loop after a failure", async () => {
+    setSupabaseDouble(
+      makeAuthDouble({
+        getUser: vi.fn().mockResolvedValue({
+          data: {
+            user: { id: "u1", user_metadata: { username: "langit_biru" } },
+          },
+        }),
+      }),
+    );
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = init?.method ?? "GET";
+      if (url.endsWith("/me/bootstrap") && method === "POST") {
+        return apiError(503, "SERVICE_UNAVAILABLE");
+      }
+      if (url.endsWith("/me") && method === "GET") {
+        return apiError(409, "PROFILE_SETUP_REQUIRED", "Lengkapi profil.");
+      }
+      return apiError(404, "NOT_FOUND");
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderWithQueryClient(<OnboardingFlow />);
+
+    await screen.findByLabelText("Username");
+    await waitFor(() => {
+      const bootstrapCalls = fetchMock.mock.calls.filter((call) =>
+        String(call[0]).endsWith("/me/bootstrap"),
+      );
+      expect(bootstrapCalls).toHaveLength(1);
+    });
   });
 
   it("blocks access and does not navigate to /dashboard when GET /me/consent-versions returns 503", async () => {

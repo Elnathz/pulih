@@ -7,6 +7,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { apiRequest, ApiClientError } from "@/lib/api/client";
+import { safeErrorMessage } from "@/lib/api/error-copy";
 import { useIdempotencyKeys } from "@/lib/api/idempotency";
 import { queryKeys } from "@/lib/api/query-keys";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -15,16 +16,19 @@ import type {
   KaryaAssignmentStatus,
   KaryaDispute,
 } from "./constants";
+import { invalidateSkillConsumers } from "./karya-api";
 
 type AssignmentListBody = KaryaAssignment[];
 
 export const ASSIGNMENT_PAGE_SIZE = 20;
 
 export type AssignmentRoleView = "WORKER" | "PARTNER";
+export type AssignmentStage = "ACTIVE" | "REVIEW" | "COMPLETE";
 
 export interface AssignmentFilters {
   roleView: AssignmentRoleView;
   status?: KaryaAssignmentStatus;
+  stage?: AssignmentStage;
   jobId?: string;
 }
 
@@ -52,7 +56,7 @@ function shouldRetryQuery(failureCount: number, error: unknown): boolean {
 }
 
 export function assignmentFilterKey(filters: AssignmentFilters): string {
-  return `${filters.roleView}:${filters.status ?? "all"}:${filters.jobId ?? "all"}`;
+  return `${filters.roleView}:${filters.status ?? "all"}:${filters.jobId ?? "all"}${filters.stage ? `:${filters.stage}` : ""}`;
 }
 
 function invalidateAssignments(
@@ -95,6 +99,7 @@ export function useKaryaAssignments(
         limit: String(ASSIGNMENT_PAGE_SIZE),
       });
       if (filters.status) params.set("status", filters.status);
+      if (filters.stage) params.set("stage", filters.stage);
       if (filters.jobId) params.set("jobId", filters.jobId);
       if (pageParam) params.set("cursor", pageParam);
 
@@ -221,6 +226,10 @@ export function useConfirmPayment(userId: string | null) {
     onSuccess: async (_data, assignmentId) => {
       keys.reset();
       await invalidateAssignments(queryClient, userId, assignmentId);
+      // A confirmed payment can promote skills to VERIFIED_WORK, so the skill
+      // panel and every job match summary must be refetched (`D-036`).
+      await invalidateSkillConsumers(queryClient, userId);
+      await queryClient.invalidateQueries({ queryKey: ["user", userId, "karya", "earnings"] });
     },
   });
 }
@@ -228,6 +237,12 @@ export function useConfirmPayment(userId: string | null) {
 /** Copy for a rejected assignment action, mapped from the API error envelope. */
 export function assignmentErrorMessage(error: unknown): string {
   if (error instanceof ApiClientError) {
+    if (
+      error.code === "NETWORK_UNAVAILABLE" ||
+      error.code === "INVALID_RESPONSE"
+    ) {
+      return safeErrorMessage(error);
+    }
     if (error.status === 403) {
       return "Aksi ini bukan untuk akunmu pada pekerjaan tersebut.";
     }
@@ -246,8 +261,7 @@ export function assignmentErrorMessage(error: unknown): string {
     if (error.status === 503) {
       return "Layanan Karya atau penyimpanan berkas sedang tidak tersedia. Coba lagi sebentar.";
     }
-    return error.message;
+    return safeErrorMessage(error);
   }
-  if (error instanceof Error) return error.message;
-  return "Terjadi kendala saat menghubungi server.";
+  return safeErrorMessage(error);
 }

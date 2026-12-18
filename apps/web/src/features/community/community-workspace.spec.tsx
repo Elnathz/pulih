@@ -217,4 +217,133 @@ describe("CommunityWorkspace", () => {
     expect(report?.key).toMatch(/^[0-9a-f-]{36}$/i);
     expect(await screen.findByText(/Laporan terkirim/i)).toBeTruthy();
   });
+
+  it("joins a Recovery Circle and posts inside its thread with circleId", async () => {
+    stubAuthenticatedUser();
+    let joined = false;
+    const calls: Array<{ method: string; url: string; body?: unknown }> = [];
+    const circle = {
+      id: "22222222-2222-4222-8222-222222222222",
+      slug: "pemulihan",
+      title: "Pemulihan",
+      description: "Thread untuk proses pemulihan sehari-hari.",
+      rules: "Saling mendukung, tanpa tautan atau kontak pribadi.",
+      memberCount: 3,
+      joined: false,
+    };
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        const method = init?.method ?? "GET";
+        if (url.includes("/community/status")) {
+          return jsonResponse({ data: OPEN_STATUS });
+        }
+        if (url.includes("/community/circles/") && url.includes("/join")) {
+          joined = method === "POST";
+          calls.push({ method, url });
+          return jsonResponse({ data: { ...circle, joined, memberCount: joined ? 4 : 3 } });
+        }
+        if (url.includes("/community/circles")) {
+          return jsonResponse({
+            data: [{ ...circle, joined, memberCount: joined ? 4 : 3 }],
+          });
+        }
+        if (url.includes("/community/posts") && method === "POST") {
+          calls.push({ method, url, body: JSON.parse(String(init?.body)) });
+          return jsonResponse({
+            data: makePost({ status: "PENDING", isOwner: true }),
+          });
+        }
+        if (url.includes("/community/posts/mine")) {
+          return jsonResponse({ data: [] });
+        }
+        if (url.includes("/community/posts")) {
+          return jsonResponse({ data: [] });
+        }
+        throw new Error(`Unexpected request: ${url}`);
+      }),
+    );
+
+    renderWithQueryClient(<CommunityWorkspace />);
+
+    fireEvent.click(await screen.findByRole("tab", { name: "Lingkar" }));
+
+    expect(await screen.findByText("Pemulihan")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Gabung lingkaran/i }));
+
+    await waitFor(() =>
+      expect(
+        calls.some(
+          (call) =>
+            call.method === "POST" && call.url.includes("/community/circles/"),
+        ),
+      ).toBe(true),
+    );
+
+    fireEvent.click(await screen.findByRole("button", { name: /Buka thread/i }));
+
+    const textarea = await screen.findByLabelText("Isi kiriman");
+    fireEvent.change(textarea, { target: { value: "Cerita di lingkaran" } });
+    fireEvent.click(screen.getByRole("button", { name: /Kirim untuk ditinjau/i }));
+
+    await waitFor(() =>
+      expect(calls.some((call) => call.method === "POST" && call.url.includes("/community/posts"))).toBe(true),
+    );
+    const created = calls.find(
+      (call) => call.method === "POST" && call.url.includes("/community/posts"),
+    );
+    expect(created?.body).toEqual({
+      category: "JOURNEY",
+      body: "Cerita di lingkaran",
+      circleId: circle.id,
+    });
+  });
+
+  it("keeps the thread closed until the user joins the circle", async () => {
+    stubAuthenticatedUser();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/community/status")) {
+          return jsonResponse({ data: OPEN_STATUS });
+        }
+        if (url.includes("/community/circles")) {
+          return jsonResponse({
+            data: [
+              {
+                id: "22222222-2222-4222-8222-222222222222",
+                slug: "keluarga",
+                title: "Keluarga",
+                description: "Thread untuk keluarga yang mendampingi.",
+                rules: "Jaga privasi anggota lain.",
+                memberCount: 1,
+                joined: false,
+              },
+            ],
+          });
+        }
+        if (url.includes("/community/posts")) {
+          return jsonResponse({ data: [] });
+        }
+        throw new Error(`Unexpected request: ${url}`);
+      }),
+    );
+
+    renderWithQueryClient(<CommunityWorkspace />);
+
+    fireEvent.click(await screen.findByRole("tab", { name: "Lingkar" }));
+    expect(
+      await screen.findByRole("button", { name: /Gabung lingkaran/i }),
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /Buka thread/i }));
+    expect(await screen.findByText(/Thread Keluarga/i)).toBeTruthy();
+    expect(screen.queryByLabelText("Isi kiriman")).toBeNull();
+    expect(
+      screen.getByText(/dulu untuk ikut menulis di dalamnya/i),
+    ).toBeTruthy();
+  });
 });

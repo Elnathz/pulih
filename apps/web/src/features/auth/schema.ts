@@ -137,6 +137,7 @@ export type NewPasswordInput = z.infer<typeof newPasswordSchema>;
 export const profileSchema = z.object({
   pseudonym,
   timezone,
+  hideStreak: z.boolean().optional(),
 });
 export type ProfileInput = z.infer<typeof profileSchema>;
 

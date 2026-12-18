@@ -65,7 +65,7 @@ describe("/keuangan protected route", () => {
 
     expect(
       await screen.findByRole("heading", {
-        level: 2,
+        level: 1,
         name: /Keuangan · Buku Catatan Privat/i,
       }),
     ).toBeTruthy();

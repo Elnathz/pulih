@@ -102,6 +102,17 @@ describe.skipIf(process.env.KARYA_CONCURRENCY_TEST !== '1')(
             });
           }
 
+          await tx.dailyCheckin.createMany({
+            data: [worker1Id, worker2Id].flatMap((userId) =>
+              [3, 7, 10].map((daysAgo) => ({
+                userId,
+                localDate: new Date(Date.now() - daysAgo * 86_400_000),
+                timezoneAtEntry: 'Asia/Jakarta',
+                gamblingStatus: 'SKIP' as const,
+              })),
+            ),
+          });
+
           await tx.partner.create({
             data: {
               id: partnerId,
@@ -184,6 +195,7 @@ describe.skipIf(process.env.KARYA_CONCURRENCY_TEST !== '1')(
           for (const pid of [worker1Id, worker2Id, partnerProfileId]) {
             await tx.idempotencyKey.deleteMany({ where: { userId: pid } });
             await tx.auditLog.deleteMany({ where: { actorId: pid } });
+            await tx.dailyCheckin.deleteMany({ where: { userId: pid } });
             await tx.userRole.deleteMany({ where: { userId: pid } });
             await tx.profile.deleteMany({ where: { id: pid } });
           }

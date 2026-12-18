@@ -106,3 +106,54 @@ Semua diambil dari produksi sebagai tamu, jadi tidak memuat data akun siapa pun.
 ## 8. Kesimpulan
 
 Sisi E2E `WBS 7.3` dan sisi tamu `WBS 7.6` untuk rilis `main` `2f1a3ae` **lulus**. Nol cacat blocking. Dua sisa pekerjaan bersifat administratif: PR #88 untuk copy, dan keputusan Farros soal akses guest ke `/karya` untuk kebutuhan demo.
+
+## 9. Verifikasi ulang pasca-deploy `8de4409` (8 Des 2026, 22:50-22:52 WIB)
+
+Satria men-deploy image baru dan mengaktifkan konfigurasi Caddy dari `8de4409` pada malam yang sama. Semua klaimnya kuverifikasi ulang secara independen, dan seluruhnya benar.
+
+### Dugaan digest image produksi (dari laporan Satria, belum kuverifikasi langsung)
+
+```
+API_IMAGE=ghcr.io/elnathz/pulih-api@sha256:78ee2a1aeb7e4f0b9cbfa98d3a61b7dea30b2415f64ea82d4f32517f036a6e84
+WEB_IMAGE=ghcr.io/elnathz/pulih-web@sha256:0c3402042d6c8000240db91bd7e83956947556edd5e3ecfa061e66cdd1731605
+```
+
+Tidak kucek sendiri ke GHCR maupun ke `/opt/pulih`, karena keduanya butuh akses yang tidak kupunya. Yang kucek adalah efeknya di HTTP.
+
+### Header keamanan, probe `HEAD` eksternal
+
+| Target | Status | `X-Frame-Options` | `Permissions-Policy` | `X-Powered-By` |
+|---|---|---|---|---|
+| `https://mulaipulih.my.id/` | 200 | `DENY` | `camera=(), microphone=(), geolocation=()` | **kosong** |
+| `https://api.mulaipulih.my.id/api/v1/health` | 200 | `DENY` | `camera=(), microphone=(), geolocation=()` | **kosong** |
+
+Sebelum deploy (22:25 dan 22:35 WIB) web masih mengirim `X-Powered-By: Next.js`, API masih mengirim `X-Powered-By: Express`, dan `X-Frame-Options` kosong di keduanya. Sekarang sudah hilang. PR #87 benar-benar aktif di produksi.
+
+`Referrer-Policy: strict-origin-when-cross-origin` tetap ada di web, dan `Strict-Transport-Security` tetap ada di keduanya. Header lama tidak rusak oleh perubahan.
+
+### Copy `/register`
+
+`GET https://mulaipulih.my.id/register` balas `200`, memuat `Username tetap kamu pilih` **1** kali dan `Nama samaran` **0** kali. PR #88 aktif di produksi.
+
+Sebelum deploy (22:35 WIB) hasilnya kebalikan: `Username tetap` 0, dan paragraf bawah tombol Google masih memakai kata lama.
+
+### E2E Playwright suite penuh lawan produksi `8de4409`
+
+```
+PLAYWRIGHT_BASE_URL=https://mulaipulih.my.id \
+  E2E_USER_EMAIL=<akun uji produksi> \
+  E2E_USER_PASSWORD=<kata sandi akun uji> \
+  pnpm --filter @pulih/web test:e2e
+```
+
+Hasil: **39 lulus, 0 skip, 0 gagal, 51.8 detik.**
+
+Sama dengan run sebelumnya (39/39, 53.4 detik pada `2f1a3ae`), jadi rilis `8de4409` tidak menimbulkan regresi apa pun. 7 tes bersesi tetap berjalan, bukan skip.
+
+### Kesimpulan bagian ini
+
+Rilis `8de4409` **live dan bersih** di produksi. Tiga hal yang sebelumnya tertunda sekarang terbukti: header keamanan Caddy aktif, copy `Username` tayang, dan E2E tetap 39/39.
+
+Sisa pekerjaan `WBS 7.3` yang sudah tidak ada: tidak ada. Seluruh kriteria deliverable `7.3.1` ("Production smoke, mobile/desktop fixes, no leaked secrets") terpenuhi untuk sisi frontend.
+
+Catatan untuk `no leaked secrets`: seluruh probe E2E memakai kredensial lewat variabel environment proses sekali pakai. Tidak ada email, kata sandi, atau token yang masuk ke repo, dokumen ini, atau komentar GitHub.

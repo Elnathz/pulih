@@ -8,7 +8,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ConsentPurpose, ConsentRecord, UserProfile } from "@pulih/contracts";
 import { LoadingState } from "@/components/shared/loading-state";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FieldMessage } from "@/components/ui/field-message";
@@ -17,7 +16,10 @@ import { Input } from "@/components/ui/input";
 import { apiRequest, ApiClientError } from "@/lib/api/client";
 import { clearPrivateQueryCache, queryKeys } from "@/lib/api/query-keys";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
-import { resolveContinueTarget } from "@/lib/supabase/redirect";
+import {
+  resolveContinueTarget,
+  resolveDefaultHomeForRoles,
+} from "@/lib/supabase/redirect";
 import { ApiErrorNotice, type AuthApiErrorCode } from "./api-error-notice";
 import { AuthErrorNotice } from "./auth-error-notice";
 import { authErrorMessage, isProfileSetupRequiredError } from "./auth-errors";
@@ -110,9 +112,17 @@ function OnboardingSignOutButton() {
 function BootstrapProfileStep({
   userId,
   suggestedPseudonym,
+  autoBootstrap,
 }: {
   userId: string;
   suggestedPseudonym: string | null;
+  /**
+   * True only when `/register` already collected both the username and the 18+
+   * confirmation, so the step submits itself instead of asking the same two
+   * questions again. False on the Google OAuth path, where `user_metadata` has
+   * neither value.
+   */
+  autoBootstrap: boolean;
 }) {
   const queryClient = useQueryClient();
   const [apiError, setApiError] = React.useState<{
@@ -156,6 +166,57 @@ function BootstrapProfileStep({
     },
   });
 
+  // Runs once at most: a taken username or a flaky request must hand over to
+  // the human in the form below, never loop. The ref guard is what makes the
+  // effect idempotent, since a new `mutation` object re-runs it mid-flight.
+  const attempted = React.useRef(false);
+  const [autoRunning, setAutoRunning] = React.useState(autoBootstrap);
+
+  const attemptAutoBootstrap = React.useCallback(async () => {
+    try {
+      await mutation.mutateAsync({
+        pseudonym: suggestedPseudonym ?? "",
+        timezone: detectedTimezone,
+        adultConsent: true,
+      });
+    } catch (error) {
+      if (error instanceof ApiClientError) {
+        const applied = applyFieldErrors(
+          setError,
+          error.fields,
+          BOOTSTRAP_FIELDS,
+          { username: "pseudonym" },
+        );
+        if ([409, 422, 429, 503].includes(error.status)) {
+          if (error.status === 409) {
+            await queryClient.invalidateQueries({ queryKey: queryKeys.me(userId) });
+          }
+          if (applied === 0) {
+            setApiError({
+              status: error.status as AuthApiErrorCode,
+              requestId: error.requestId,
+            });
+          }
+        }
+      }
+    } finally {
+      setAutoRunning(false);
+    }
+  }, [
+    mutation,
+    setError,
+    suggestedPseudonym,
+    detectedTimezone,
+    queryClient,
+    userId,
+  ]);
+
+  React.useEffect(() => {
+    if (!autoBootstrap || attempted.current) return;
+    attempted.current = true;
+    void attemptAutoBootstrap();
+  }, [autoBootstrap, attemptAutoBootstrap]);
+
   const onSubmit = handleSubmit(async (values) => {
     setApiError(null);
     setFormError(null);
@@ -190,12 +251,17 @@ function BootstrapProfileStep({
     }
   });
 
+  if (autoRunning) {
+    // Avoid a flash of the form the user would only see for one round trip.
+    return <LoadingState label="Menyiapkan profil…" />;
+  }
+
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
-        <Badge variant="outline" className="w-fit">
+        <p className="text-xs font-semibold text-primary">
           Langkah 1 dari 2 · Profil akun
-        </Badge>
+        </p>
         <p className="text-sm text-muted-foreground">
           Tentukan username dan zona waktumu untuk mulai memakai ruang pemulihan.
         </p>
@@ -398,36 +464,41 @@ function RequiredConsentsStep({
   return (
     <form onSubmit={(e) => void handleSubmit(e)} noValidate className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
-        <Badge variant="outline" className="w-fit">
+        <p className="text-xs font-semibold text-primary">
           Langkah 2 dari 2 · Ketentuan dan Privasi
-        </Badge>
+        </p>
         <p className="text-sm text-muted-foreground">
-          Buka dan baca dokumen resmi di bawah sebelum menyetujui pemakaian akun.
+          Baca dokumen berikut lalu centang persetujuan untuk mulai menggunakan akunmu.
         </p>
       </div>
 
-      <ul className="flex flex-col divide-y divide-border rounded-md border border-border px-4">
+      <ul className="flex flex-col gap-2.5">
         {documents.map((doc) => {
           const meta = CONSENT_PURPOSES.find(
             (item) => item.purpose === doc.purpose,
           );
           const alreadyActive =
             activeVersions.get(doc.purpose)?.version === doc.version;
+          const isChecked = alreadyActive || Boolean(checked[doc.purpose]);
           const inputId = `onboarding-consent-${doc.purpose}`;
           return (
-            <li key={doc.purpose} className="flex flex-col gap-2 py-3.5">
+            <li
+              key={doc.purpose}
+              className={`flex flex-col gap-2.5 rounded-xl border p-3.5 transition-colors ${
+                isChecked
+                  ? "border-primary/35 bg-secondary/40"
+                  : "border-border/75 bg-background/60"
+              }`}
+            >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-medium text-foreground">
-                    {meta?.label ?? doc.purpose}
-                  </span>
-                  <Badge variant="outline">v{doc.version}</Badge>
-                </div>
+                <span className="text-sm font-semibold text-foreground">
+                  {meta?.label ?? doc.purpose}
+                </span>
                 <a
                   href={doc.documentUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="rounded-sm text-xs font-medium underline underline-offset-4 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  className="rounded-sm text-xs font-semibold text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   Baca dokumen
                 </a>
@@ -435,21 +506,30 @@ function RequiredConsentsStep({
 
               <label
                 htmlFor={inputId}
-                className="flex items-start gap-3 text-sm text-foreground"
+                className="flex cursor-pointer items-start gap-3 text-sm text-foreground"
               >
                 <Checkbox
                   id={inputId}
-                  checked={alreadyActive ? true : Boolean(checked[doc.purpose])}
+                  checked={isChecked}
                   disabled={alreadyActive || submitting}
                   onChange={(event) => {
                     const value = event.target.checked;
                     setChecked((prev) => ({ ...prev, [doc.purpose]: value }));
                   }}
                 />
-                <span>
-                  {alreadyActive
-                    ? `Sudah disetujui (versi ${doc.version}).`
-                    : `Saya telah membaca dan menyetujui ${meta?.label ?? doc.purpose} versi ${doc.version}.`}
+                <span className="leading-snug">
+                  {alreadyActive ? (
+                    <>
+                      Sudah disetujui
+                      <span className="sr-only"> (versi {doc.version})</span>.
+                    </>
+                  ) : (
+                    <>
+                      Saya telah membaca dan menyetujui{" "}
+                      {meta?.label ?? doc.purpose}
+                      <span className="sr-only"> versi {doc.version}</span>.
+                    </>
+                  )}
                 </span>
               </label>
             </li>
@@ -467,7 +547,11 @@ function RequiredConsentsStep({
       ) : null}
       {genericError ? <AuthErrorNotice message={genericError} /> : null}
 
-      <Button type="submit" disabled={submitting}>
+      <Button
+        type="submit"
+        className="min-h-11 rounded-xl font-semibold shadow-[var(--control-shadow)]"
+        disabled={submitting}
+      >
         {submitting ? "Menyimpan persetujuan…" : "Simpan persetujuan & lanjutkan"}
       </Button>
     </form>
@@ -486,12 +570,13 @@ export function OnboardingFlow() {
     profileReady,
   );
 
+  const defaultHome = resolveDefaultHomeForRoles(profile.data?.roles);
   const rawContinue = resolveContinueTarget(
     searchParams.get("lanjut"),
-    "/dashboard",
+    defaultHome,
   );
   const continueTarget = rawContinue.startsWith("/onboarding")
-    ? "/dashboard"
+    ? defaultHome
     : rawContinue;
 
   const missingDocs = React.useMemo(() => {
@@ -530,11 +615,14 @@ export function OnboardingFlow() {
   }
 
   if (isProfileSetupRequiredError(profile.error)) {
+    // Guard `session.username`: only accounts that came through /register have
+    // it, so Google OAuth still gets the form to pick its own username.
     return (
       <div className="flex flex-col gap-4">
         <BootstrapProfileStep
           userId={session.userId}
           suggestedPseudonym={session.username}
+          autoBootstrap={Boolean(session.username)}
         />
         <OnboardingSignOutButton />
       </div>

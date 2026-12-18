@@ -1,15 +1,18 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { components } from "@pulih/contracts";
 import { apiRequest, ApiClientError } from "@/lib/api/client";
+import { safeErrorMessage } from "@/lib/api/error-copy";
 import { useIdempotencyKeys } from "@/lib/api/idempotency";
 import { queryKeys } from "@/lib/api/query-keys";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { uploadKaryaImage } from "../karya-image";
 import type {
   CreatePartnerJobInput,
   KaryaAssignment,
   KaryaJob,
+  KaryaJobStatus,
   KaryaReasonCode,
   KaryaReviewDecision,
   PartnerProfile,
@@ -17,6 +20,28 @@ import type {
 } from "../constants";
 
 type ApplyPartnerInput = components["schemas"]["ApplyPartnerProfileDto"];
+
+interface PartnerJobPageCursor {
+  cursor: string;
+  filterOnClient: boolean;
+}
+
+type PartnerSummary = components["schemas"]["PartnerDashboardSummaryDto"];
+
+export function usePartnerSummary(userId: string | null) {
+  return useQuery({
+    queryKey: ["user", userId, "partner", "summary"],
+    enabled: Boolean(userId),
+    retry: shouldRetryQuery,
+    queryFn: async ({ signal }) => {
+      const { data } = await apiRequest<PartnerSummary>("/partner/summary", {
+        accessToken: await accessToken(),
+        signal,
+      });
+      return data;
+    },
+  });
+}
 
 async function accessToken(): Promise<string | undefined> {
   const supabase = getSupabaseBrowserClient();
@@ -72,7 +97,8 @@ export function useApplyPartner(userId: string | null) {
   const queryClient = useQueryClient();
   const keys = useIdempotencyKeys();
   return useMutation({
-    mutationFn: async (payload: ApplyPartnerInput) => {
+    mutationFn: async ({ logo, ...input }: ApplyPartnerInput & { logo?: File }) => {
+      const payload = logo ? { ...input, logoObjectKey: await uploadKaryaImage(logo, "PARTNER_LOGO", userId) } : input;
       const response = await apiRequest<PartnerProfile>("/partner/profile", {
         method: "POST",
         body: payload,
@@ -88,17 +114,42 @@ export function useApplyPartner(userId: string | null) {
   });
 }
 
-export function usePartnerJobs(userId: string | null, enabled = true) {
-  return useQuery({
-    queryKey: queryKeys.partnerJobs(userId ?? "anonymous"),
+export function usePartnerJobs(
+  userId: string | null,
+  enabled = true,
+  status?: KaryaJobStatus,
+) {
+  return useInfiniteQuery({
+    queryKey: [...queryKeys.partnerJobs(userId ?? "anonymous"), status ?? "all"],
     enabled: Boolean(userId) && enabled,
     retry: shouldRetryQuery,
-    queryFn: async () => {
-      const response = await apiRequest<KaryaJob[]>("/partner/jobs", {
-        accessToken: await accessToken(),
-      });
-      return response.data;
+    initialPageParam: undefined as PartnerJobPageCursor | undefined,
+    queryFn: async ({ pageParam, signal }) => {
+      let cursor = pageParam?.cursor;
+      let filterOnClient = pageParam?.filterOnClient ?? false;
+      const token = await accessToken();
+      // The previous API accepts cursor but rejects status as an unknown field.
+      for (;;) {
+        const filters = new URLSearchParams();
+        if (cursor) filters.set("cursor", cursor);
+        if (status && !filterOnClient) filters.set("status", status);
+        const path = filters.size ? `/partner/jobs?${filters}` : "/partner/jobs";
+        try {
+          const { data, meta } = await apiRequest<KaryaJob[]>(path, { accessToken: token, signal });
+          const items = filterOnClient ? data.filter((job) => job.status === status) : data;
+          const nextCursor = meta?.nextCursor;
+          if (items.length || !nextCursor || !filterOnClient || nextCursor === cursor) {
+            return { items, nextCursor: nextCursor === cursor ? undefined : nextCursor, filterOnClient };
+          }
+          cursor = nextCursor;
+        } catch (error) {
+          if (!status || filterOnClient || !(error instanceof ApiClientError) || error.status !== 400 ||
+              !error.fields?.some(({ field }) => field === "_form")) throw error;
+          filterOnClient = true;
+        }
+      }
     },
+    getNextPageParam: (last) => last.nextCursor ? { cursor: last.nextCursor, filterOnClient: last.filterOnClient } : undefined,
   });
 }
 
@@ -106,7 +157,8 @@ export function useCreatePartnerJob(userId: string | null) {
   const queryClient = useQueryClient();
   const keys = useIdempotencyKeys();
   return useMutation({
-    mutationFn: async (payload: CreatePartnerJobInput) => {
+    mutationFn: async ({ cover, ...input }: CreatePartnerJobInput & { cover?: File }) => {
+      const payload = cover ? { ...input, coverObjectKey: await uploadKaryaImage(cover, "JOB_COVER", userId) } : input;
       const response = await apiRequest<KaryaJob>("/partner/jobs", {
         method: "POST",
         body: payload,
@@ -126,7 +178,8 @@ export function useCreatePartnerJob(userId: string | null) {
 export function useUpdatePartnerJob(userId: string | null, jobId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (payload: UpdatePartnerJobInput) => {
+    mutationFn: async ({ cover, ...input }: UpdatePartnerJobInput & { cover?: File }) => {
+      const payload = cover ? { ...input, coverObjectKey: await uploadKaryaImage(cover, "JOB_COVER", userId) } : input;
       const response = await apiRequest<KaryaJob>(
         `/partner/jobs/${encodeURIComponent(jobId)}`,
         {
@@ -138,6 +191,7 @@ export function useUpdatePartnerJob(userId: string | null, jobId: string) {
       return response.data;
     },
     onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["user", userId, "karya-image"] });
       await invalidatePartner(queryClient, userId);
     },
   });
@@ -282,6 +336,12 @@ export function useSubmitPaymentProof(userId: string | null) {
 /** Copy for a rejected partner action, mapped from the API error envelope. */
 export function partnerErrorMessage(error: unknown): string {
   if (error instanceof ApiClientError) {
+    if (
+      error.code === "NETWORK_UNAVAILABLE" ||
+      error.code === "INVALID_RESPONSE"
+    ) {
+      return safeErrorMessage(error);
+    }
     if (error.status === 403) {
       return "Akunmu belum terverifikasi sebagai mitra, jadi aksi ini belum bisa dilakukan.";
     }
@@ -297,8 +357,26 @@ export function partnerErrorMessage(error: unknown): string {
     if (error.status === 503) {
       return "Layanan Karya sedang tidak tersedia. Coba lagi sebentar.";
     }
-    return error.message;
+    return safeErrorMessage(error);
   }
-  if (error instanceof Error) return error.message;
-  return "Terjadi kendala saat menghubungi server.";
+  return safeErrorMessage(error);
+}
+
+export function useUpdatePartnerLogo(userId: string | null) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const logoObjectKey = await uploadKaryaImage(file, "PARTNER_LOGO", userId);
+      const response = await apiRequest<PartnerProfile>("/partner/profile/logo", {
+        method: "PATCH",
+        body: { logoObjectKey },
+        accessToken: await accessToken(),
+      });
+      return response.data;
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["user", userId, "karya-image", "/partner/profile/logo"] });
+      await invalidatePartner(queryClient, userId);
+    },
+  });
 }

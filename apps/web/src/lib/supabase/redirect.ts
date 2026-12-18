@@ -18,3 +18,17 @@ export function resolveContinueTarget(
   }
   return value;
 }
+
+/**
+ * Picks the primary landing workspace from trusted backend roles returned by
+ * `GET /me`. Never reads client-controlled metadata (`AGENTS 7.3`).
+ */
+export function resolveDefaultHomeForRoles(
+  roles: readonly string[] | null | undefined,
+): string {
+  const normalized = new Set((roles ?? []).map((role) => role.toUpperCase()));
+  if (normalized.has("ADMIN")) return "/admin";
+  if (normalized.has("PROFESSIONAL")) return "/professional";
+  if (normalized.has("PARTNER")) return "/partner";
+  return "/dashboard";
+}

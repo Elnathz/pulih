@@ -166,13 +166,13 @@ Pulih bukan terapi, bukan diagnosis, bukan dompet, bukan escrow, bukan produk ju
 | F11 | Jeda | P0 | intervention | `/jeda` | intervention_templates, intervention_sessions |
 | F12 | Progressive Benefits | P1 | recovery, karya | di dashboard dan Karya | milestones, user_skills |
 | F13 | Messaging | P1 | messaging | di workspace Karya dan konsultasi | conversations, messages |
-| F14 | Moderation Center | P0 | moderation | `/moderation`, `/admin` | content_reports, moderation_actions, sanctions |
+| F14 | Pusat Moderasi di Panel Admin | P0 | moderation | `/admin/moderasi` | content_reports, moderation_actions, sanctions |
 
 Nama route dan modul di tabel adalah baseline dari TDD. Jika kode yang ada berbeda, ikuti kode dan TDD yang sudah disepakati, dan laporkan selisihnya.
 
 ### 2.2 Peran pengguna
 
-Guest, User, Partner, Professional, Moderator, Admin. Izin per peran ada di TDD bagian 3.1. Role dan kepemilikan resource diperiksa di backend, bukan di frontend.
+Guest, User, Partner, Professional, Admin. Pusat Moderasi hanya untuk `ADMIN` (D-041). Izin per peran ada di TDD bagian 3.1. Role dan kepemilikan resource diperiksa di backend, bukan di frontend.
 
 ## 3. Sumber kebenaran dan urutan dokumen
 
@@ -427,7 +427,7 @@ Komunitas:
 
 Pesan dan konsultasi:
 - Chat Karya terikat pada assignment. Koordinasi konsultasi terikat pada appointment yang terkonfirmasi. Tidak ada chat klinis langsung sebelum ada persetujuan dan kebijakan.
-- Profesional terverifikasi. Tidak ada ketersediaan palsu dan tidak ada klaim 24 jam. Moderator tidak punya akses menyeluruh ke konsultasi privat.
+- Profesional terverifikasi. Tidak ada ketersediaan palsu dan tidak ada klaim 24 jam. Panel Admin tidak memberi akses menyeluruh ke konsultasi privat.
 
 Pelaporan:
 - Target laporan tidak bisa diklik, bukti privat, status eksternal hanya dengan konfirmasi nyata, tidak ada klaim situs terblokir otomatis, dan tidak ada imbalan untuk mencari tautan.

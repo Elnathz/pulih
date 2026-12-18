@@ -321,6 +321,8 @@ Catatan:
 
 ### 6.4 Checklist rilis CI/CD
 
+Sebelum merilis hasil video Karya, tambahkan `video/mp4` ke daftar MIME yang diizinkan pada bucket Karya yang ditetapkan oleh `STORAGE_PRIVATE_BUCKET` di Supabase staging. Pastikan bucket privat dengan batas 10 MiB. Uji unggah dan unduh video sintetis lewat alur Karya di staging sebelum menerapkan konfigurasi yang sama di produksi.
+
 1. CI PR hijau (termasuk smoke image Linux untuk API dan web). Farros menyetujui skema dan keamanan, Iqbal frontend, Satria operasional.
 2. Build image API (`release-api.yml`) dan image web (`release-web.yml`, terikat ke environment `staging` untuk `develop` atau `production` untuk `main`) di GitHub Actions Linux lalu push ke GHCR dengan SHA dan digest yang immutable. Beri `packages: write` hanya pada workflow build. Token deploy di VPS hanya `read:packages` untuk pull.
 3. Backup sebelum migrasi. Jalankan Prisma `migrate deploy` dengan kredensial migrasi khusus lewat skrip atau container yang disetujui. Jangan memakai `db push` atau reset di produksi. Pastikan migrasi kompatibel dengan API lama.

@@ -14,6 +14,7 @@ import {
   TooManyRequestsException,
 } from '../../common/api-exception.filter.js';
 import { PrismaService } from '../database/prisma.service.js';
+import { resolveKaryaLevel } from '../karya/karya-level.js';
 import {
   communityRequestHash,
   decodeCommunityCursor,
@@ -25,6 +26,7 @@ import type {
   BlockItemDto,
   BlockStateDto,
   BookmarkStateDto,
+  CircleItemDto,
   CommentItemDto,
   CommentListEnvelopeDto,
   CommunityFeedQueryDto,
@@ -54,9 +56,24 @@ export interface CommunityActor {
   requestId: string;
 }
 
+const communityAuthorSelect = {
+  username: true,
+  showKaryaLevel: true,
+  _count: { select: { dailyCheckins: { where: { user: { showKaryaLevel: true } } } } },
+} satisfies Prisma.ProfileSelect;
+
+type CommunityAuthor = Prisma.ProfileGetPayload<{ select: typeof communityAuthorSelect }>;
+
+function publicKaryaLevel(author: CommunityAuthor): { authorKaryaLevel?: number } {
+  if (!author.showKaryaLevel) return {};
+  const { level } = resolveKaryaLevel(author._count.dailyCheckins);
+  return level > 0 ? { authorKaryaLevel: level } : {};
+}
+
 interface PostQueryRow {
   id: string;
   authorId: string;
+  circleId?: string | null;
   category: PostItemDto['category'];
   body: string;
   status: PostItemDto['status'];
@@ -64,7 +81,8 @@ interface PostQueryRow {
   editedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
-  author: { username: string };
+  author: CommunityAuthor;
+  circle?: { id: string; slug: string; title: string } | null;
   _count: { reactions: number };
   reactions: { userId: string }[];
   bookmarks: { userId: string }[];
@@ -80,7 +98,7 @@ interface CommentQueryRow {
   editedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
-  author: { username: string };
+  author: CommunityAuthor;
 }
 
 function toPostDto(
@@ -93,7 +111,11 @@ function toPostDto(
     id: row.id,
     authorId: row.authorId,
     authorUsername: row.author.username,
+    ...publicKaryaLevel(row.author),
     category: row.category,
+    circle: row.circle
+      ? { id: row.circle.id, slug: row.circle.slug, title: row.circle.title }
+      : null,
     body: row.body,
     status: row.status,
     revision: row.revision,
@@ -115,6 +137,7 @@ function toCommentDto(row: CommentQueryRow, viewerId: string): CommentItemDto {
     postId: row.postId,
     authorId: row.authorId,
     authorUsername: row.author.username,
+    ...publicKaryaLevel(row.author),
     parentId: row.parentId,
     body: row.body,
     status: row.status,
@@ -129,6 +152,7 @@ function postSelect(viewerId: string) {
   return {
     id: true,
     authorId: true,
+    circleId: true,
     category: true,
     body: true,
     status: true,
@@ -136,7 +160,8 @@ function postSelect(viewerId: string) {
     editedAt: true,
     createdAt: true,
     updatedAt: true,
-    author: { select: { username: true } },
+    author: { select: communityAuthorSelect },
+    circle: { select: { id: true, slug: true, title: true } },
     _count: { select: { reactions: true } },
     reactions: { where: { userId: viewerId }, select: { userId: true } },
     bookmarks: { where: { userId: viewerId }, select: { userId: true } },
@@ -153,7 +178,7 @@ const commentSelect = {
   editedAt: true,
   createdAt: true,
   updatedAt: true,
-  author: { select: { username: true } },
+  author: { select: communityAuthorSelect },
 } satisfies Prisma.CommentSelect;
 
 @Injectable()
@@ -189,6 +214,83 @@ export class CommunityService {
     });
   }
 
+  async listCircles(userId: string): Promise<CircleItemDto[]> {
+    return this.withDatabase(async () => {
+      const rows = await this.database.getClient().circle.findMany({
+        where: { active: true },
+        select: {
+          id: true,
+          slug: true,
+          title: true,
+          description: true,
+          rules: true,
+          _count: { select: { members: true } },
+          members: { where: { userId }, select: { userId: true } },
+        },
+        orderBy: [{ slug: 'asc' }],
+      });
+      return rows.map((row) => ({
+        id: row.id,
+        slug: row.slug,
+        title: row.title,
+        description: row.description,
+        rules: row.rules,
+        memberCount: row._count.members,
+        joined: row.members.length > 0,
+      }));
+    });
+  }
+
+  async setCircleMembership(
+    circleId: string,
+    join: boolean,
+    actor: CommunityActor,
+  ): Promise<CircleItemDto> {
+    return this.withDatabase(() =>
+      this.database.getClient().$transaction(async (tx) => {
+        const circle = await tx.circle.findUnique({
+          where: { id: circleId },
+          select: {
+            id: true,
+            slug: true,
+            title: true,
+            description: true,
+            rules: true,
+            active: true,
+          },
+        });
+        if (!circle || !circle.active) {
+          throw new NotFoundException();
+        }
+        if (join) {
+          await tx.circleMember.upsert({
+            where: {
+              circleId_userId: { circleId: circle.id, userId: actor.profileId },
+            },
+            create: { circleId: circle.id, userId: actor.profileId },
+            update: {},
+          });
+        } else {
+          await tx.circleMember.deleteMany({
+            where: { circleId: circle.id, userId: actor.profileId },
+          });
+        }
+        const memberCount = await tx.circleMember.count({
+          where: { circleId: circle.id },
+        });
+        return {
+          id: circle.id,
+          slug: circle.slug,
+          title: circle.title,
+          description: circle.description,
+          rules: circle.rules,
+          memberCount,
+          joined: join,
+        };
+      }),
+    );
+  }
+
   async listFeed(
     userId: string,
     query: CommunityFeedQueryDto,
@@ -196,10 +298,24 @@ export class CommunityService {
     const cursor = query.cursor ? decodeCommunityCursor(query.cursor) : null;
     return this.withDatabase(async () => {
       const client = this.database.getClient();
+      if (query.circleId) {
+        const circle = await client.circle.findUnique({
+          where: { id: query.circleId },
+          select: { id: true, active: true },
+        });
+        if (!circle || !circle.active) {
+          throw new NotFoundException();
+        }
+      }
       const blockedIds = await this.blockedUserIds(client, userId);
 
       const where: Prisma.PostWhereInput = {
         status: 'APPROVED',
+        ...(query.circleId
+          ? { circleId: query.circleId }
+          : !query.bookmarkedOnly
+            ? { circleId: null }
+            : {}),
         ...(query.category ? { category: query.category } : {}),
         ...(query.bookmarkedOnly ? { bookmarks: { some: { userId } } } : {}),
         ...(blockedIds.length > 0 ? { authorId: { notIn: blockedIds } } : {}),
@@ -355,10 +471,12 @@ export class CommunityService {
     key: string,
   ): Promise<PostItemDto> {
     const body = sanitizeCommunityText(input.body, 1000);
+    const circleId = input.circleId ?? null;
     const operation = 'community.post.create';
     const hash = communityRequestHash(operation, {
       userId: actor.profileId,
       category: input.category,
+      circleId,
       body,
     });
     const ledgerWhere = { userId: actor.profileId, operation, key };
@@ -385,6 +503,25 @@ export class CommunityService {
           return toPostDto(existing, actor.profileId, 0);
         }
 
+        if (circleId) {
+          const circle = await tx.circle.findUnique({
+            where: { id: circleId },
+            select: { id: true, active: true },
+          });
+          if (!circle || !circle.active) {
+            throw new NotFoundException();
+          }
+          const membership = await tx.circleMember.findUnique({
+            where: {
+              circleId_userId: { circleId: circle.id, userId: actor.profileId },
+            },
+            select: { userId: true },
+          });
+          if (!membership) {
+            throw new ForbiddenException();
+          }
+        }
+
         const recentCount = await tx.post.count({
           where: {
             authorId: actor.profileId,
@@ -399,6 +536,7 @@ export class CommunityService {
           data: {
             id: randomUUID(),
             authorId: actor.profileId,
+            circleId,
             category: input.category,
             body,
             status: 'PENDING',
@@ -424,7 +562,11 @@ export class CommunityService {
             action: 'community_post_created',
             entityType: 'post',
             entityId: created.id,
-            metadata: { category: created.category, status: created.status },
+            metadata: {
+              category: created.category,
+              circleId: created.circleId,
+              status: created.status,
+            },
           },
         });
         return toPostDto(created, actor.profileId, 0);

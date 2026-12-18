@@ -17,6 +17,7 @@ import { FieldMessage } from "@/components/ui/field-message";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { formatDateTimeId, formatIdr } from "@/lib/format";
+import { partnerOrganizationName } from "@/features/karya/constants";
 import { adminErrorMessage, useAdminDisputes, useResolveDispute } from "./admin-api";
 import {
   DISPUTE_RESOLUTION_MAX_LENGTH,
@@ -49,17 +50,37 @@ export function DisputePanel({ userId }: { userId: string | null }) {
 
   return (
     <section className="flex flex-col gap-4" aria-label="Sengketa pekerjaan">
-      <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold text-foreground">Sengketa</h2>
-        <p className="text-sm text-muted-foreground">
-          Sengketa membuka status penugasan yang sedang bermasalah. Selesaikan
-          dengan alasan tertulis; keputusan tercatat di audit log.
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-0.5">
+          <h2 className="font-display text-base font-bold text-foreground sm:text-lg">
+            Sengketa penugasan
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            Selesaikan sengketa dengan alasan tertulis. Keputusan tercatat di audit log.
+          </p>
+        </div>
+
+        <div className="flex w-full flex-col gap-1 sm:w-52">
+          <label htmlFor="dispute-status" className="text-xs font-medium text-muted-foreground">
+            Status
+          </label>
+          <Select
+            id="dispute-status"
+            value={status}
+            onChange={(event) => setStatus(event.target.value)}
+          >
+            {DISPUTE_STATUS_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </Select>
+        </div>
       </div>
 
       {notice ? (
         <div
-          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-secondary p-4 text-sm text-secondary-foreground"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/25 bg-secondary px-4 py-3 text-sm text-secondary-foreground"
           role="status"
         >
           <span>{notice}</span>
@@ -67,30 +88,13 @@ export function DisputePanel({ userId }: { userId: string | null }) {
             type="button"
             variant="ghost"
             size="sm"
-            className="min-h-11"
+            className="min-h-10"
             onClick={() => setNotice(null)}
           >
             Tutup
           </Button>
         </div>
       ) : null}
-
-      <div className="flex flex-col gap-1.5 sm:max-w-xs">
-        <label htmlFor="dispute-status" className="text-sm font-medium text-foreground">
-          Status
-        </label>
-        <Select
-          id="dispute-status"
-          value={status}
-          onChange={(event) => setStatus(event.target.value)}
-        >
-          {DISPUTE_STATUS_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </Select>
-      </div>
 
       {disputes.isLoading ? (
         <LoadingState label="Memuat sengketa..." rows={2} />
@@ -110,24 +114,32 @@ export function DisputePanel({ userId }: { userId: string | null }) {
         <ul className="flex list-none flex-col gap-3">
           {items.map((dispute) => (
             <li key={dispute.id}>
-              <article className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4">
+              <article className="flex flex-col gap-2.5 rounded-2xl border border-border/65 bg-card p-4 shadow-[0_12px_26px_-14px_rgba(24,71,53,0.14)] sm:p-5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-medium text-foreground">
+                  <span className="font-display text-base font-bold text-foreground">
                     {dispute.jobTitle}
                   </span>
-                  <Badge variant="outline">{disputeStatusLabel(dispute.status)}</Badge>
-                  <Badge variant="secondary">
+                  <Badge variant="outline" className="rounded-full text-[11px]">
+                    {disputeStatusLabel(dispute.status)}
+                  </Badge>
+                  <Badge variant="secondary" className="tabular-nums-idr rounded-full text-[11px]">
                     {formatIdr(dispute.rewardSnapshot)}
                   </Badge>
                   {dispute.demoOnlySnapshot ? (
-                    <Badge variant="secondary">Demo</Badge>
+                    <Badge variant="secondary" className="rounded-full text-[11px]">
+                      Tanpa pembayaran nyata
+                    </Badge>
                   ) : null}
                   <span className="ml-auto text-xs text-muted-foreground">
                     {formatDateTimeId(dispute.createdAt)}
                   </span>
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  Pekerja {dispute.workerUsername} · mitra {dispute.partnerDisplayName}
+                  Pekerja {dispute.workerUsername} · mitra{" "}
+                  {partnerOrganizationName({
+                    displayName: dispute.partnerDisplayName,
+                    demoOnly: dispute.demoOnlySnapshot,
+                  })}
                 </p>
                 <p className="text-sm text-foreground">{dispute.reason}</p>
                 <p className="text-xs text-muted-foreground">

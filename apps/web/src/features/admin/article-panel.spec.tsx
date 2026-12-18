@@ -159,4 +159,55 @@ describe("ArticlePanel", () => {
     });
     expect(await screen.findByText(/Status artikel diperbarui/i)).toBeTruthy();
   });
+
+  it("locks a published article and seeds a copy draft instead of editing it", async () => {
+    const published = {
+      ...DETAIL,
+      status: "PUBLISHED",
+      publishedAt: "2026-12-02T04:00:00.000Z",
+    } as unknown as EditorialArticleDetail;
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        const method = init?.method ?? "GET";
+        if (url.includes("/education/categories")) {
+          return jsonResponse({ data: [CATEGORY] });
+        }
+        if (url.includes(`/admin/articles/${SUMMARY.id}`)) {
+          return jsonResponse({ data: published });
+        }
+        if (url.includes("/admin/articles")) {
+          return jsonResponse({ data: [SUMMARY] });
+        }
+        throw new Error(`Unexpected request: ${method} ${url}`);
+      }),
+    );
+
+    renderWithQueryClient(<ArticlePanel userId="admin-1" />);
+
+    fireEvent.click(await screen.findByRole("button", { name: /Buka artikel/i }));
+    const detail = await screen.findByRole("dialog");
+
+    expect(
+      await within(detail).findByText(/Artikel tayang dikunci agar isi publik/i),
+    ).toBeTruthy();
+    expect(within(detail).queryByRole("button", { name: /^Sunting$/i })).toBeNull();
+
+    fireEvent.click(
+      within(detail).getByRole("button", { name: /Buat draf salinan/i }),
+    );
+
+    const create = await screen.findByRole("dialog");
+    expect((within(create).getByLabelText(/^Slug$/i) as HTMLInputElement).value).toBe(
+      "mengenal-jeda-salinan",
+    );
+    expect((within(create).getByLabelText(/^Judul$/i) as HTMLInputElement).value).toBe(
+      "Mengenal Jeda (salinan)",
+    );
+    expect(
+      (within(create).getByLabelText(/^Isi artikel$/i) as HTMLTextAreaElement).value,
+    ).toBe("Isi artikel yang tenang.");
+  });
 });

@@ -1,19 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BookOpen } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
+import { Reveal } from "@/components/shared/reveal";
+import { SectionLabel } from "@/components/shared/section-label";
 import { UnavailableState } from "@/components/shared/unavailable-state";
 import { Button } from "@/components/ui/button";
 import { ArticleCard } from "@/features/education/article-card";
 import { ArticleSearch } from "@/features/education/article-search";
-import { CalculatorPanel } from "@/features/education/calculator-panel";
 import { getArticleCategories, getArticles } from "@/lib/api/education";
 
 export const metadata: Metadata = {
-  title: "Artikel & Edukasi — Pulih",
+  title: "Artikel & Edukasi · Pulih",
   description:
-    "Panduan praktis tentang judi online, pemulihan, dan keuangan, plus kalkulator estimasi pengeluaran yang berjalan lokal.",
+    "Panduan praktis untuk memahami judi online, memulai pemulihan, dan menata keuangan.",
 };
 
 interface EdukasiPageProps {
@@ -37,14 +37,12 @@ export default async function EdukasiPage({ searchParams }: EdukasiPageProps) {
     ]);
   } catch {
     return (
-      <div className="flex flex-col gap-12">
+      <div className="flex flex-col gap-7 sm:gap-12">
         <PageHeading />
         <ErrorState
           title="Artikel belum bisa dimuat"
-          description="Layanan edukasi sedang tidak tersedia. Kalkulator di bawah tetap bisa dipakai."
+          description="Layanan edukasi sedang tidak tersedia. Coba buka halaman ini lagi nanti."
         />
-        <CalculatorPanel />
-        <AnonymousScreeningBanner />
       </div>
     );
   }
@@ -56,14 +54,16 @@ export default async function EdukasiPage({ searchParams }: EdukasiPageProps) {
   const [featuredArticle, ...restArticles] = page.articles;
 
   return (
-    <div className="flex flex-col gap-12">
+    <div className="flex flex-col gap-7 sm:gap-12">
       <PageHeading />
 
-      <ArticleSearch
-        categories={categories}
-        activeCategory={category}
-        activeSearch={activeSearch}
-      />
+      <Reveal>
+        <ArticleSearch
+          categories={categories}
+          activeCategory={category}
+          activeSearch={activeSearch}
+        />
+      </Reveal>
 
       {page.articles.length === 0 ? (
         filtered ? (
@@ -79,21 +79,22 @@ export default async function EdukasiPage({ searchParams }: EdukasiPageProps) {
         ) : (
           <UnavailableState
             title="Belum ada artikel terbit"
-            description="Artikel edukasi sedang disiapkan tim editorial. Kalkulator di bawah sudah bisa dipakai."
+            description="Artikel edukasi sedang disiapkan tim editorial."
             badgeLabel="Menunggu publikasi"
-            wbsRef="WBS 2.1 · F01"
           />
         )
       ) : (
         <>
-          <ArticleCard article={featuredArticle} featured />
+          <Reveal>
+            <ArticleCard article={featuredArticle} featured />
+          </Reveal>
 
           {restArticles.length > 0 ? (
-            <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {restArticles.map((article) => (
-                <li key={article.slug}>
+            <ul className="grid gap-3.5 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {restArticles.map((article, index) => (
+                <Reveal key={article.slug} as="li" delayMs={(index % 3) * 70}>
                   <ArticleCard article={article} />
-                </li>
+                </Reveal>
               ))}
             </ul>
           ) : null}
@@ -107,54 +108,21 @@ export default async function EdukasiPage({ searchParams }: EdukasiPageProps) {
           ) : null}
         </>
       )}
-
-      <div id="kalkulator">
-        <CalculatorPanel />
-      </div>
-
-      <AnonymousScreeningBanner />
     </div>
   );
 }
 
 function PageHeading() {
   return (
-    <section className="flex flex-col gap-5 border-b border-border pb-10">
-      <p className="inline-flex w-fit items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground">
-        <BookOpen className="size-3.5 text-primary" aria-hidden="true" />
-        Pustaka Edukasi
-      </p>
-      <h1 className="text-[2.5rem] font-bold leading-[1.05] tracking-[-0.02em] text-foreground sm:text-[3.5rem]">
+    <section className="hero-stagger-1 flex flex-col gap-3.5 border-b border-border pb-7 sm:gap-5 sm:pb-10">
+      <SectionLabel>Pustaka edukasi</SectionLabel>
+      <h1 className="font-display text-[1.75rem] font-bold leading-[1.12] tracking-[-0.025em] text-foreground sm:text-[3.25rem] sm:leading-[1.05] lg:text-[3.5rem]">
         Bacaan tenang untuk memahami kebiasaan dan pemulihan
       </h1>
-      <p className="max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+      <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-lg">
         Panduan praktis untuk memahami dorongan, menata ulang keuangan, dan
         membangun ritme harian tanpa menghakimi. Semua bisa dibaca tanpa akun.
       </p>
-    </section>
-  );
-}
-
-function AnonymousScreeningBanner() {
-  return (
-    <section className="flex flex-col gap-6 rounded-lg border border-border p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
-      <div className="flex max-w-xl flex-col gap-1.5">
-        <p className="text-lg font-semibold text-foreground">
-          Ingin melihat gambaran lebih jelas tanpa perlu masuk akun?
-        </p>
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          Gunakan alat bantu privat kami langsung di perangkatmu. Seluruh
-          perhitungan dan jawaban refleksi tidak dikirim ke server.
-        </p>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <Button asChild variant="outline" className="min-h-11 px-5">
-          <Link href="#kalkulator">Coba kalkulator dana</Link>
-        </Button>
-        <Button asChild className="min-h-11 px-5">
-          <Link href="/skrining">Mulai skrining anonim</Link>
-        </Button>
-      </div>
     </section>
   );
 }

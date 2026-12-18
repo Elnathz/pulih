@@ -51,7 +51,6 @@ const reportStatuses = new Set<string>(['OPEN', 'RESOLVED', 'DISMISSED']);
 
 export interface ModerationActor {
   profileId: string;
-  roles: string[];
   requestId: string;
 }
 
@@ -161,6 +160,7 @@ export class ModerationService {
             createdAt: true,
             updatedAt: true,
             author: { select: { username: true } },
+            circle: { select: { id: true, slug: true, title: true } },
           },
           orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
           take: query.limit + 1,
@@ -175,6 +175,9 @@ export class ModerationService {
             postId: row.id,
             status: row.status,
             category: row.category,
+            circle: row.circle
+              ? { id: row.circle.id, slug: row.circle.slug, title: row.circle.title }
+              : null,
             body: row.body,
             revision: row.revision,
             authorId: row.authorId,
@@ -736,22 +739,9 @@ export class ModerationService {
 
         const targetProfile = await tx.profile.findUnique({
           where: { id: input.userId },
-          select: {
-            id: true,
-            username: true,
-            status: true,
-            roles: { select: { role: { select: { code: true } } } },
-          },
+          select: { id: true },
         });
         if (!targetProfile) throw new NotFoundException();
-
-        const targetIsAdmin = targetProfile.roles.some(
-          (entry) => entry.role.code === 'ADMIN',
-        );
-        const actorIsAdmin = actor.roles.includes('ADMIN');
-        if (targetIsAdmin && !actorIsAdmin) {
-          throw new ForbiddenException();
-        }
 
         const sanctionId = randomUUID();
         const endsAt =

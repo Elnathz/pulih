@@ -52,6 +52,7 @@ const BASE_DASHBOARD: DashboardData = {
     ],
     todayStatus: null,
     recentRelapseDate: "2026-12-01",
+    hideStreak: false,
   },
   triggerPattern: {
     sufficientData: false,
@@ -191,8 +192,8 @@ describe("DashboardWorkspace", () => {
 
     expect(
       await screen.findByRole("heading", {
-        level: 2,
-        name: "Ringkasan Pemulihan",
+        level: 1,
+        name: /Selamat (pagi|siang|sore|malam|datang)/i,
       }),
     ).toBeTruthy();
 
@@ -242,7 +243,7 @@ describe("DashboardWorkspace", () => {
     });
   });
 
-  it("shows onboarding link and retry button on 403 forbidden without technical role leakage", async () => {
+  it("renders neutral 403 state with onboarding link, no retry button, and no requestId", async () => {
     stubAuthenticatedUser();
     vi.stubGlobal(
       "fetch",
@@ -265,10 +266,180 @@ describe("DashboardWorkspace", () => {
     expect(
       await screen.findByText("Dashboard belum aktif untuk akun ini"),
     ).toBeTruthy();
+    expect(screen.getByRole("status")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByText(/`USER`/)).toBeNull();
+    expect(screen.queryByText(/Kode rujukan/)).toBeNull();
+    expect(screen.queryByText(/req-403/)).toBeNull();
     expect(
       screen.getByRole("link", { name: "Buka Persetujuan Akun" }),
     ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Coba lagi" })).toBeNull();
+  });
+
+  it("renders neutral 404 without retry/requestId and destructive 5xx with retry and server requestId", async () => {
+    stubAuthenticatedUser();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        jsonResponse(
+          {
+            error: {
+              code: "NOT_FOUND",
+              message: "Dashboard record not found",
+              requestId: "req-404",
+            },
+          },
+          404,
+        ),
+      ),
+    );
+
+    const { unmount } = renderWithQueryClient(<DashboardWorkspace />);
+
+    expect(
+      await screen.findByText("Catatan ini tidak tersedia"),
+    ).toBeTruthy();
+    expect(screen.getByRole("status")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Coba lagi" })).toBeNull();
+    expect(screen.queryByText(/Kode rujukan/)).toBeNull();
+    expect(screen.queryByText(/Dashboard record not found/)).toBeNull();
+    unmount();
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        jsonResponse(
+          {
+            error: {
+              code: "INTERNAL_ERROR",
+              message: "raw db pool timeout",
+              requestId: "req-503-dash",
+            },
+          },
+          503,
+        ),
+      ),
+    );
+
+    renderWithQueryClient(<DashboardWorkspace />);
+
+    expect(
+      await screen.findByText("Bagian ini belum bisa dimuat"),
+    ).toBeTruthy();
+    expect(screen.getByRole("alert")).toBeTruthy();
+    expect(screen.getByText(/Kode rujukan: req-503-dash/)).toBeTruthy();
+    expect(screen.queryByText(/raw db pool timeout/)).toBeNull();
     expect(screen.getByRole("button", { name: "Coba lagi" })).toBeTruthy();
+  });
+
+  it("hides raw streak numbers calmly when hideStreak is true while keeping milestones", async () => {
+    stubAuthenticatedUser();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        jsonResponse({
+          data: {
+            ...BASE_DASHBOARD,
+            recovery: {
+              ...BASE_DASHBOARD.recovery,
+              hideStreak: true,
+            },
+          },
+        }),
+      ),
+    );
+
+    renderWithQueryClient(<DashboardWorkspace />);
+
+    expect(
+      await screen.findByText(/Angka streak disembunyikan/i),
+    ).toBeTruthy();
+    expect(screen.queryByText("5 hari")).toBeNull();
+    expect(screen.queryByText("4 hari")).toBeNull();
+    expect(screen.getByText(/Total check-in: 9/i)).toBeTruthy();
+    expect(screen.getByText(/Milestone: 1/i)).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: /Atur di Pengaturan/i }).getAttribute("href"),
+    ).toBe("/pengaturan");
+  });
+
+  it("hydrates live Finance, Karya, and Consultation data even when /dashboard reports placeholder flags", async () => {
+    stubAuthenticatedUser();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/finance/summary")) {
+          return jsonResponse({
+            data: {
+              from: "2026-12-01",
+              to: "2026-12-03",
+              totalIncomeIdr: "750000",
+              totalExpenseIdr: "200000",
+              netCashflowIdr: "550000",
+              gamblingExpenseIdr: "0",
+              isDeficit: false,
+              byCategory: [],
+            },
+          });
+        }
+        if (url.includes("/finance/debts")) {
+          return jsonResponse({
+            data: [
+              {
+                id: "debt-1",
+                remainingPrincipalIdr: "1250000",
+              },
+            ],
+          });
+        }
+        if (url.includes("/finance/goals")) {
+          return jsonResponse({
+            data: [
+              {
+                id: "goal-1",
+                allocatedIdr: "500000",
+              },
+            ],
+          });
+        }
+        if (url.includes("/karya/jobs")) {
+          return jsonResponse({
+            data: [
+              {
+                id: "job-1",
+                title: "Audit Dokumen Harian",
+                rewardIdr: "180000",
+                remainingSlots: 2,
+                quota: 4,
+                deadlineAt: "2026-12-20T00:00:00.000Z",
+                partner: {
+                  id: "partner-1",
+                  displayName: "Mitra Nusantara",
+                  demoOnly: false,
+                  status: "VERIFIED",
+                  verifiedAt: null,
+                },
+              },
+            ],
+          });
+        }
+        if (url.includes("/appointments")) {
+          return jsonResponse({ data: [] });
+        }
+        return jsonResponse({ data: BASE_DASHBOARD });
+      }),
+    );
+
+    renderWithQueryClient(<DashboardWorkspace />);
+
+    expect(await screen.findByText("Rp 750.000")).toBeTruthy();
+    expect(screen.getByText("Rp 1.250.000")).toBeTruthy();
+    expect(screen.getByText("Rp 500.000")).toBeTruthy();
+    expect(screen.getByText("Audit Dokumen Harian")).toBeTruthy();
+    expect(screen.getByText("Rp 180.000")).toBeTruthy();
+    expect(screen.getByText("Lihat jadwal")).toBeTruthy();
+    expect(screen.queryByText("Belum tersedia")).toBeNull();
   });
 });

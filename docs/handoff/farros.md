@@ -3,7 +3,152 @@
 Pemilik: Farros (Project Lead dan Backend Engineer). Branch kerja: `dev-eln`.
 Hanya Farros dan agennya yang menulis berkas ini. Aturan ada di AGENTS.md bagian 12.
 
-Terakhir diperbarui: 8 Des 2026 (sore).
+Terakhir diperbarui: 18 Des 2026 (Issue #139).
+
+## Pembaruan 18 Des 2026: Pusat Moderasi di Panel Admin
+
+- Handoff ke Iqbal dan Satria. Akun dengan `ADMIN` membuka `/admin`, lalu **Pusat Moderasi** di `/admin/moderasi`. Bookmark `/moderation` tetap mengarah ke halaman tersebut setelah login. Untuk uji staging gunakan `uat.admin1@pulih-uat.example.com` setelah migrasi diterapkan.
+- Semua rute `/api/v1/moderation/*` tetap memakai path yang sama dan mensyaratkan `ADMIN`. Role lama dicabut tanpa promosi. Riwayat aktor, nama kolom historis, dan kode alasan moderasi tetap bisa dibaca.
+
+## Pembaruan 17 Des 2026: Polish publik, workspace, dan data demo (#139)
+
+- P0 mencakup tata baca detail artikel, kalkulator publik mandiri, pembuka napas dan panduan Jeda, serta ringkasan Privasi dan Ketentuan. Aset Lottie dari PR #141 diputar sekali saat penyimpanan sesi Jeda berhasil. Rough Notation menandai judul dokumen lengkap dengan versi statis untuk reduced motion.
+- P1 menyeragamkan header Mitra, Profesional, Moderator, dan Admin. Keterangan sandbox ditempatkan di bawah workspace Profesional seperti pada Konsultasi.
+- Seeder `db:seed:dev-demo` membatasi target ke Supabase development dan menambah data sintetis untuk skenario demo. Seeder awal sudah berjalan di staging. Perluasan diuji terisolasi dengan 21 migrasi dan simulasi Auth. Fitur tulis Ruang Cerita mengikuti keputusan moderasi yang berlaku di staging.
+- Handoff ke Iqbal dan Satria: saat mengintegrasikan PR #141, pertahankan rute `/kalkulator`, daftar Artikel tanpa panel tambahan, dan latihan napas interaktif di `/jeda`. Periksa hasil gabungan sebelum UI freeze.
+
+## Pembaruan 10 Des 2026 (Sore): F06 Expiry & State Machine Concurrency + Verifikasi Rilis (#107, #96, #117, #121)
+
+- **F06 Booking Konsultasi (`apps/api/src/modules/consultation/consultation.service.ts`, #107)**:
+  - Menemukan 3 celah konkurensi/expiry sebelum lazy sweep: `confirmAppointment` bisa meng-confirm `REQUESTED` yang sudah melewati `expiresAt` atau membalap `sweepExpiredHolds`; `rescheduleAppointment` memanggil `sweepExpiredHolds` setelah mengecek `oldRow.status` sehingga state basi `oldRow` bisa menimpa `EXPIRED` menjadi `CANCELLED` dan melepas slot lagi; `cancelAppointment` tanpa row lock berisiko double release saat concurrent dengan `rescheduleAppointment`.
+  - Perbaikan: menambahkan `lockAppointment` (`SELECT ... FOR UPDATE`) di `confirmAppointment`, `cancelAppointment`, `rescheduleAppointment`, dan `completeAppointment`; menerapkan helper `isHoldExpired` + `expireHoldInTx` (`EXPIRED`, lepas slot ke `OPEN`/`CLOSED`, dan conversation `READ_ONLY` di dalam `$transaction` sebelum melempar `ConflictException` `409`); deterministic ascending UUID lock order pada `rescheduleAppointment`; serta guard status slot `'HELD'|'BOOKED'` saat rilis dan sweep `conversation` menjadi `READ_ONLY` saat hold kedaluwarsa.
+  - Verifikasi: `test/consultation.concurrency.integration.spec.ts` (`CONSULTATION_CONCURRENCY_TEST=1`, 17 skenario pada PostgreSQL `pulih-development` + barrier `pg_backend_pid()`) dan `test/consultation.e2e-spec.ts` (4/4) lulus penuh.
+- **F13 Monotonic Read Receipt**: PR #130 sudah `MERGED` ke `develop` (`4efedf4`).
+- **D-036 (#96) & F08 (#121) & Issue #117**:
+  - Issue #117 disetujui di level produk berbasis dokumentasi (`docs/design/error-and-not-found-states.md`), menunggu QA visual & implementasi.
+  - Issue #121 (Network A 5x 201 -> ke-6 429 `Retry-After: 3594` + spoofing `X-Forwarded-For` tetap 429, record sintetis dibersihkan) tercatat **partial**, menunggu probe Network B dari `@Jo9looo`.
+  - Issue #96 D-036 (`hideStreak`, F05 Payday Checklist, `user_skills` & `skillMatch` + promosi `VERIFIED_WORK` pasca-`PAID`) terverifikasi lulus lewat E2E dan integration test PostgreSQL `test/d036.database.integration.spec.ts`.
+
+## Pembaruan 10 Des 2026 (Sore): Monotonic Read Receipt Backend F13 (Issue #107)
+
+- Perbaikan konsistensi read receipt pada `MessagingService` (`apps/api/src/modules/messaging/messaging.service.ts`) dan helper urutan kronologis (`apps/api/src/modules/messaging/messaging-rules.ts`):
+  - Menambahkan `isMessagePositionAfter(candidate, anchor)` yang membandingkan posisi `(createdAt, id)` secara deterministik (tie-breaker UUID untuk milidetik identik), selaras dengan ordering timeline pesan dan `countUnread`.
+  - `markRead` sekarang berjalan di dalam `$transaction`, mengunci baris `pulih_private.conversation_members` memakai `SELECT ... FOR UPDATE`, memastikan target pesan berada di conversation yang sama dan `removedAt IS NULL`, lalu memajukan `last_read_message_id` hanya bila target lebih baru (atau anchor lama null/terhapus).
+  - `sendMessage` memakai helper `advanceMemberReadAnchor` (`FOR UPDATE`) yang sama saat memperbarui `last_read_message_id` pengirim, mencegah race condition antara tab `sendMessage` vs `markRead`.
+  - Event Socket.IO `message:read` hanya dipancarkan bila anchor benar-benar maju (`advanced === true`); permintaan stale atau berulang bersifat idempoten dan mengembalikan `lastReadMessageId` aktual dari DB.
+- Verifikasi & bukti tes:
+  - Unit `messaging-rules.spec.ts` (5/5), E2E REST `messaging.e2e-spec.ts` (1/1) & Socket `messaging-socket.e2e-spec.ts` (7/7), serta integration test konkurensi PostgreSQL nyata `test/messaging.concurrency.integration.spec.ts` (`MESSAGING_CONCURRENCY_TEST=1` pada `pulih-development`, 10 skenario regresi + barrier 2 sesi `pg_backend_pid()`, fixture dibersihkan di `finally`) lulus penuh.
+
+## Pembaruan 10 Des 2026 (Sore): Unblock Staging QA F13 Messaging (Issue #107)
+
+- PR #119 (`3196915`, `WBS 5.4` Socket.IO + transactional outbox) dan PR #120 (`3f3dcfe`, UI F13 REST-first) sudah merged ke `develop` dan terdeploy di staging (`API`: `3196915a1528ab3c21e36bcf2445c85532b777cb`, `Web`: `85abe3fe443fcb1617929d5ec0a377b73031b32d`, terverifikasi menunjuk `pulih-development` `lbxwayciquyjskufsyjv`).
+- Fixture Karya Mode Sandbox Terlabel untuk membuka blocker smoke testing F13 Iqbal disiapkan lewat endpoint resmi staging API (`https://api-dev.mulaipulih.my.id/api/v1`) tanpa perubahan source code dan tanpa menyentuh `pulih-production`:
+  - Mitra: `Mitra Sandbox UAT` (`57bf2182-095a-41c5-8c02-ddc3cbaf2ee4`, `uat_partner`).
+  - Job: `e09a6bca-c841-4646-b527-e41edfb70251` (`[QA F13] Ringkas Panduan Literasi Keuangan Rumah Tangga (Sandbox)`, `OPEN`, `SANDBOX_FUNDED`, `demoOnly: true`, kuota `3`, tersisa `2`, tenggat `2026-12-17T16:59:00.000Z`, disetujui `uat_admin1`).
+  - Assignment: `4ce1758f-bd90-4ca2-9f68-1f834e090b46` (`ASSIGNED`, pekerja `e2e_wbs62`, URL `https://dev.mulaipulih.my.id/karya/saya/4ce1758f-bd90-4ca2-9f68-1f834e090b46`).
+  - Conversation: `3da28390-0874-4632-a25f-dbccb5410aa9` (`OPEN`, `canWrite: true`, `2` anggota: `e2e_wbs62` & `uat_partner`).
+- Verifikasi staging lulus: akses `/karya/assignments` + detail untuk `USER` & `PARTNER`, idempotensi `POST /conversations/for-assignment/:id`, komunikasi sintetis dua arah + replay `clientMessageId` + `POST /read` (`unreadCount=0`), verifikasi DB (`all_encrypted_v1=true`, `outbox_published=2/2`, `notif_neutral=true`, `6/6` audit log bebas plaintext), isolasi `404` penuh untuk partner lain (`e2e_karya`, setelah consent privasi `2026-12-07-v2` diperbarui lewat `POST /me/consents`) dan user asing (`uat_user2`), `POST /conversations` `404`, serta rerun idempoten tanpa duplikasi.
+- Handoff lengkap ke `@norelac` dan `@Jo9looo` sudah dikirim di Issue #107: `https://github.com/Elnathz/pulih/issues/107#issuecomment-7579035654`.
+- Langkah berikutnya: pastikan Iqbal & Satria memegang kredensial `uat_partner` lewat kanal privat tim, biarkan fixture aktif sampai smoke QA F13 + QA visual selesai, lalu tutup job lewat `POST /api/v1/partner/jobs/e09a6bca-c841-4646-b527-e41edfb70251/close` (`PARTNER_CLOSED`). Perbaikan monotonic read receipt backend tetap dikerjakan terpisah di `dev-eln`.
+
+## Pembaruan 10 Des 2026 (Siang): F13 Messaging Realtime Socket.IO (WBS 5.4, D-039)
+
+- `D-039` mengubah klausul "murni REST-first tanpa Socket.IO" pada `D-038` butir (2). Kontrak REST F13 tidak berubah; socket hanya menambah kanal petunjuk realtime. Track: `WBS 5.4`, `TDD 5.5`, `TDD 6.2`, `T13`.
+- Yang dibangun (masih belum di-commit, belum di-push):
+  - Migrasi aditif `20261210090000_wbs54_messaging_outbox` (57 -> 58 tabel): enum `MessagingOutboxEvent`, tabel `pulih_private.messaging_outbox` (identifier saja: `conversation_id`, `message_id`, `event_type`, `attempts`, `published_at`), unique `(message_id, event_type)`, partial index `WHERE published_at IS NULL`, `REVOKE ALL` + `GRANT SELECT, INSERT, UPDATE` ke `pulih_runtime`. Nol env baru.
+  - `sendMessage` sekarang menulis pesan, baris outbox, notifikasi netral, `lastReadMessageId`, dan audit dalam satu transaksi. Setelah commit, service memanggil `MessagingGateway.publishPending(conversationId)` dan kegagalan drain tidak mengubah respons 201.
+  - `markRead` mengirim `message:read` setelah update commit; kegagalan socket tidak menggagalkan permintaan.
+  - `MessagingGateway` (`apps/api/src/modules/messaging/messaging.gateway.ts`): handshake dari `handshake.auth.token` lewat `AuthService.authenticateSocket`, origin browser wajib cocok `CORS_ORIGINS`, role `USER`/`PARTNER`/`PROFESSIONAL`, consent lengkap, maks 10 koneksi aktif per pengguna (slot direservasi di middleware supaya dua handshake paralel tidak overshoot), 20 join/menit/socket, putus saat `exp`, room `conversation:{id}`, ack `NOT_FOUND` generik untuk "tidak ada" dan "bukan anggota".
+  - Gateway ditandai `@Public()` karena `AuthGuard` global memakai `switchToHttp()` dan tidak bisa membaca request di konteks socket; autentikasi socket ada di middleware sendiri, dan join memeriksa keanggotaan.
+  - Kontrak tipe di `packages/contracts/src/socket.ts` (nama event, kode ack, payload `message:new` dan `message:read`).
+- Perintah yang dijalankan dan hasil sebenarnya (10 Des 2026, Windows lokal):
+  - `pnpm --filter @pulih/api lint` exit 0.
+  - `pnpm --filter @pulih/api typecheck` exit 0.
+  - `pnpm --filter @pulih/api build` exit 0.
+  - `pnpm --filter @pulih/api test` 36 file lulus, 9 skipped; 220 tes lulus, 30 skipped.
+  - `pnpm exec vitest run --config ./vitest.config.e2e.ts` 26 file, 95 tes lulus.
+  - Suite socket dijalankan 3 kali berturut-turut, 7/7 lulus tiap kali.
+  - `prisma migrate diff --from-empty --to-schema prisma/schema.prisma` dipakai untuk memastikan nama unique index dan tipe kolom outbox sama dengan schema.
+- Belum teruji:
+  - Migrasi belum dijalankan ke database mana pun. Belum ada `db:migrate` ke Supabase dev/staging dari sesi ini, jadi belum ada bukti constraint asli, grant, dan partial index di PostgreSQL.
+  - Belum ada smoke socket di staging atau produksi, dan belum ada klien web yang memakai kanal ini.
+  - Multi-instance API belum didukung (adapter in-memory). Kalau instance ditambah, room dan drain outbox harus lewat adapter bersama dulu.
+  - Jalur pencabutan keanggotaan saat runtime belum ada di produk. `evictConversation` sudah tersedia tapi belum dipanggil siapa pun.
+- Urutan rilis: `db:migrate` dulu (aditif, aman untuk API versi lama), baru deploy image API. Production butuh `CORS_ORIGINS` yang benar-benar memuat origin web karena nilai yang sama sekarang menjadi gerbang handshake socket; bila kosong, semua origin browser ditolak (default deny).
+- Butuh dari anggota lain:
+  - Iqbal: panel chat F13 belum ada di `apps/web`. Pakai `MESSAGING_SOCKET_EVENTS` dari `@pulih/contracts`, koneksi `io(baseUrl, { path: '/socket.io', auth: { token } })`, `conversation:join` sebelum menampilkan room, dedupe `message:new` berdasarkan `id` (at-least-once), turunkan `isMine` dari `senderId`, refetch riwayat lewat REST saat connect/reconnect, dan tetap sediakan fallback polling bila handshake gagal (`UNAUTHORIZED`, `TOO_MANY_CONNECTIONS`). Jangan kirim data kesehatan atau isi pesan ke analytics.
+  - Satria: tidak ada env baru. Cek `CORS_ORIGINS` di staging dan produksi memuat origin web sebelum rilis API ini.
+- Blocker: PR belum dibuka dan belum ada commit karena menunggu instruksi Farros.
+
+## Pembaruan 10 Des 2026: Backend WBS 5.5 Notifications & D-038 (F06 Booking Konsultasi + F13 Messaging)
+
+- PR #111 (`D-038` backend `F06` + `F13`) sudah `APPROVED` oleh Satria & Iqbal, lulus CI, dan di-merge ke `develop` (`09054a5`), bersama PR #104, PR #110, dan PR #112.
+- Tindak lanjut `WBS 5.5` (menutup celah menu `/notifikasi` di sidebar agar tidak menjadi `ModuleShellPage` kosong saat penjurian):
+  - Migrasi aditif `20261209183000_wbs55_notifications` menambahkan enum `NotificationType` dan 1 tabel `pulih_private.notifications` (56 -> 57 tabel, indeks `(recipient_id, created_at DESC, id DESC)` + partial index belum terbaca `WHERE read_at IS NULL`, `CHECK` `action_href LIKE '/%'`, hak `SELECT, INSERT, UPDATE` tanpa `DELETE` untuk `pulih_runtime`, nol env baru VPS).
+  - Kontrak baru di `@pulih/contracts` dan `TDD 6.2` (`no-store`, 100% aditif non-breaking terhadap `apps/web`):
+    - `GET /api/v1/notifications?limit=20&cursor=...&unreadOnly=true` (`@Roles('USER','PARTNER','PROFESSIONAL','MODERATOR','ADMIN')`): daftar notifikasi privat berteks netral tanpa isi sensitif, urutan `(createdAt DESC, id DESC)`, `meta: { unreadCount, hasMore, nextCursor? }`.
+    - `POST /api/v1/notifications/:id/read`: idempoten menandai satu notifikasi milik sendiri (`404` bila asing).
+    - `POST /api/v1/notifications/read-all`: idempoten menandai seluruh notifikasi belum terbaca milik sendiri sekaligus.
+  - Trigger netral transaksional (`emitNeutralNotification`) sudah terpasang pada seluruh 9 jenis notifikasi di `MessagingService.sendMessage` (`MESSAGE_RECEIVED`), `ConsultationService` (`CONSULTATION_REQUESTED`, `CONSULTATION_CONFIRMED`, `CONSULTATION_CANCELLED`, `CONSULTATION_COMPLETED`), `KaryaService` (`KARYA_SUBMISSION_REVIEWED`, `KARYA_PAYMENT_CLAIMED`, `KARYA_PAYMENT_CONFIRMED`), dan `ReportingService.transitionReport` (`REPORT_STATUS_UPDATED`) tanpa pernah menyalin isi pesan, nominal sensitif, maupun catatan privat.
+  - Iqbal: `/notifikasi` kini bisa langsung mengambil `GET /api/v1/notifications`, tombol tandai baca via `POST /api/v1/notifications/:id/read` dan `POST /api/v1/notifications/read-all`, serta tautan internal dari `actionHref`.
+- Keputusan Project Lead `D-038` (Issue #107, mencabut pembekuan P1 tersisa dengan batas keras rilis tetap 14 Desember 2026 pukul 23.59 WIB dan nol variabel env baru di VPS):
+  - Migrasi aditif tunggal `20261209173000_d038_consultation_and_messaging` menambahkan 7 enum dan 6 tabel di `pulih_private` (`professionals`, `availability_slots`, `appointments`, `conversations`, `conversation_members`, `messages`, membawa skema dari 50 -> 56 tabel) dengan partial unique index anti-double-booking (`appointments_active_slot_uidx`), partial unique index percakapan unik per assignment/appointment (`conversations_assignment_id_uidx`, `conversations_appointment_id_uidx`), seed awal 2 profesional Sandbox sintetis + 4 slot uji masa depan (`demo_only = true`), serta hak akses least-privilege `pulih_runtime` tanpa `DELETE` pada seluruh 6 tabel (`security-database.integration.spec.ts` diperbarui).
+  - Kontrak baru di `@pulih/contracts` dan `TDD 6.2` (`no-store`, 100% aditif dan non-breaking terhadap `apps/web` eksisting):
+    - `F06 Booking Konsultasi` (`WBS 5.7`, Mode Sandbox Terlabel `demoOnly: true`, tanpa proses pembayaran, tanpa klaim terapi/diagnosis medis):
+      - `GET /api/v1/professionals`, `GET /api/v1/professionals/:id/slots` (`@Roles('USER', 'PROFESSIONAL', 'ADMIN')`).
+      - `POST /api/v1/professional/slots` (`@Roles('PROFESSIONAL', 'ADMIN')`, durasi 15-180 menit, anti-bentrok slot, diaudit; `ADMIN` dapat mengisi ulang slot Sandbox `user_id IS NULL` lewat `professionalId` termasuk untuk jadwal penjurian hingga 31 Januari 2027 tanpa SQL manual).
+      - `POST /api/v1/appointments`, `GET /api/v1/appointments` (`USER`/`PROFESSIONAL`/`ADMIN` untuk antrean Sandbox), `POST /api/v1/appointments/:id/confirm`, `POST /api/v1/appointments/:id/cancel`, `POST /api/v1/appointments/:id/reschedule`, `POST /api/v1/appointments/:id/complete` (`Idempotency-Key` UUID wajib pada mutasi, lazy sweep atomik `REQUESTED` lewat `expiresAt -> EXPIRED` dan pelepas slot `HELD -> OPEN/CLOSED`, `FOR UPDATE` pada slot, catatan topik pra-sesi dibagikan ke pemesan & profesional/reviewer Sandbox serta terenkripsi AES-256-GCM terikat `(userId, appointmentId)`, reschedule atomik melepas slot lama dan menautkan `supersedesId`).
+    - `F13 Messaging` (`WBS 5.4`, REST-first tanpa Socket.IO `wss://` demi stabilitas VPS DEPA, nol DM antar-pengguna, ketat untuk konteks assignment Karya `JOB` dan janji konsultasi `CONSULTATION`):
+      - `POST /api/v1/conversations/for-assignment/:assignmentId` (`@Roles('USER', 'PARTNER')`, idempotent, hanya pekerja/mitra pemilik, `404` untuk pihak asing).
+      - `GET /api/v1/conversations`, `GET /api/v1/conversations/:id/messages` (muatan awal tanpa `cursor`/`before` mengembalikan `limit` pesan terbaru urutan kronologis + `meta: { hasMore, prevCursor?, nextCursor? }`, `before` untuk riwayat lebih lama, `cursor` untuk polling pesan baru), `POST /api/v1/conversations/:id/messages` (idempoten lewat `clientMessageId` UUID, isi pesan teks biasa non-HTML `<`/`>` terenkripsi AES-256-GCM terikat `(conversationId, messageId)`, rate limit 20 pesan/menit per pengguna per percakapan -> `429` + `Retry-After`, otomatis `READ_ONLY` / `409` bila assignment `PAID`/`CANCELLED`/`EXPIRED` atau janji konsultasi selesai/batal), dan `POST /api/v1/conversations/:id/read`.
+  - Catatan operasional rilis produksi (`WBS 7.7`): setelah cutover produksi, jalankan penambahan slot Sandbox hingga 31 Januari 2027 memakai akun `admin1@mulaipulih.my.id` ke `POST /api/v1/professional/slots` dengan `professionalId` masing-masing profil Sandbox; dan jangan ubah `APP_ENCRYPTION_KEY`/`KEY_VERSION` tanpa migrasi ulang ciphertext karena v1 memakai satu kunci aktif tanpa multi-key keyring.
+  - Iqbal: semua endpoint sudah tersedia lewat `@pulih/contracts`. Untuk F06 di `/konsultasi`, wajib tampilkan badge Sandbox dan notice non-klinis dari field `sandboxNotice` & `nonClinicalNotice` serta jangan menghapus direktori bantuan resmi Healing119. Untuk F13 di workspace Karya/Konsultasi, gunakan REST polling berkala (tanpa WebSocket) dan kirim `clientMessageId` UUID unik per tombol kirim untuk proteksi double-submit.
+  - Satria (DevOps): nol env baru di VPS (`APP_ENCRYPTION_KEY` & `KEY_VERSION` sudah terpasang); migrasi `db:migrate` ke `pulih-development` dijalankan Farros lebih dulu, lalu 1x rilis gabungan + backup drill (`56/56` tabel) ke `main` sebelum 14 Des 23.59 WIB.
+
+## Pembaruan 9 Des 2026 (Larut Malam): Backend D-037 (F07 Recovery Circles), PR #97-#102 Merged
+
+- PR #97 (`D-036` backend, `b9d99bc`), PR #98 (`F08` polish, `b3b0005`), PR #99 (`TDD.md` + `graphify`, `ef6eb21`), dan PR #102 (`D-036` FE Paket 1 `hide_streak` + `Payday Checklist`, `a0aa0dc`) seluruhnya sudah merged dan live di staging.
+- Keputusan konsensus bulat `D-037` (Issue #103, disepakati Farros, Iqbal, dan Satria): membuka khusus **`F07 Recovery Circles`** (`PRD FR-07.1`, `TDD 4 / 5.4 / 6.2 / T07`) dengan batas keras tetap **14 Desember 2026 pukul 23.59 WIB** dan nol variabel env baru di VPS (`F06` booking & `F13` Messaging WSS tetap dibekukan).
+- Implementasi backend `F07 Recovery Circles` di `dev-eln`:
+  - Migrasi aditif `20261209163000_d037_recovery_circles` menambah `pulih_private.circles` (tanpa `DELETE` runtime, 4 circle dasar: `pemulihan`, `keluarga`, `keuangan`, `produktivitas`), `pulih_private.circle_members` (toggle `SELECT/INSERT/DELETE`), dan kolom opsional `posts.circle_id` (48 -> 50 tabel, `security-database.integration.spec.ts` diperbarui).
+  - Kontrak baru di `@pulih/contracts` dan `TDD 6.2` (`no-store`, non-breaking terhadap `apps/web` eksisting):
+    - `GET /api/v1/community/circles` (`@Roles('USER')`): daftar circle aktif dengan `memberCount` dan `joined`.
+    - `POST /api/v1/community/circles/:id/join` & `DELETE /api/v1/community/circles/:id/join`: join/leave idempotent (`404` bila circle tidak ditemukan/nonaktif).
+    - `GET /api/v1/community/posts?circleId=<uuid>`: filter post `APPROVED` per circle (tanpa `circleId` dan tanpa `bookmarkedOnly`, tetap menampilkan feed umum `circle_id IS NULL`; `bookmarkedOnly=true` tetap menampilkan semua bookmark milik sendiri).
+    - `POST /api/v1/community/posts`: opsional `circleId` (wajib anggota circle aktif -> `403` jika belum join, `404` jika circle tidak ditemukan/nonaktif; tetap `PENDING`, tunduk pada kill switch `community_write_enabled`, filter NFKC/URL/kontak/promo, dan antrean `/moderation`).
+    - `PostItemDto` dan `ModerationQueueItemDto` menyertakan opsional `circle?: { id, slug, title } | null`.
+  - Iqbal: UI dipasang sebagai sub-tampilan/tab di `/cerita` lebih dulu setelah Paket 2 `D-036` (`user_skills`), Issue #100/#101, dan integrasi aset Issue #70 tuntas; kontrak bersifat non-breaking terhadap semua test fixture web eksisting.
+  - Satria (DevOps): nol env baru VPS, migrasi `pulih-development` dijalankan oleh Farros sebelum deploy staging, lalu 1x rilis gabungan + backup drill (`50/50` tabel) ke `main` sebelum 14 Des 23.59 WIB.
+
+## Pembaruan 9 Des 2026 (Malam): Backend D-036 (F05 Payday Checklist + WBS 5.1 hide_streak & user_skills), PR #94-#95 Merged
+
+- `F08 Lapor Judol` (`D-035`, Issue #91) tuntas di sisi backend (`PR #94`, `7b81682`) dan frontend (`PR #95`, `11e6602`, setelah perbaikan 3 temuan review pada `3e112ea`), keduanya sudah `APPROVED`, lulus CI, dan di-merge ke `develop` (staging).
+- Keputusan konsensus bulat `D-036` (Issue #96, disepakati Farros, Iqbal, dan Satria): membuka khusus **F05 Payday Checklist** (`PRD FR-05.3`) dan **WBS 5.1 / F12 ringan** (`hide_streak` `FR-12.1` / `D-028` + `user_skills` `FR-12.2`) dengan batas keras tetap **14 Desember 2026 pukul 23.59 WIB** dan nol variabel env baru di VPS. Modul P1 lain (`F06` booking, `F07` Circles, `F13` Messaging) tetap dibekukan.
+- Implementasi backend `D-036` di `dev-eln`:
+  - Migrasi aditif `20261209140000_d036_payday_and_progressive_benefits` menambah kolom `profiles.hide_streak BOOLEAN NOT NULL DEFAULT false`, enum `UserSkillSource`, dan 4 tabel di `pulih_private` (`user_skills`, `payday_plans`, `payday_plan_items`, `payday_check_completions`, 44 -> 48 tabel) dengan `CHECK` constraint lengkap, tanpa `DELETE` runtime pada `payday_plans`/`payday_plan_items` (`security-database.integration.spec.ts` diperbarui).
+  - Kontrak baru di `@pulih/contracts` dan `TDD 6.2` (`no-store`):
+    - `hide_streak`: `PATCH /api/v1/me` menerima opsional `hideStreak?: boolean`; `GET /api/v1/me` dan `GET /api/v1/dashboard` (`recovery.hideStreak`) mengembalikan `hideStreak: boolean` tanpa menghapus hitungan streak maupun milestone permanen di backend.
+    - `user_skills`: `GET /api/v1/karya/my-skills`, `PUT /api/v1/karya/my-skills/:skillCode` (`level` 1..2 `SELF_DECLARED`, tolak >2 `422`, tolak menimpa `VERIFIED_WORK`/`ADMIN_VERIFIED` `409`), `DELETE /api/v1/karya/my-skills/:skillCode` (tolak `VERIFIED_WORK`/`ADMIN_VERIFIED` `409`), promosi otomatis `VERIFIED_WORK` saat assignment Karya dikonfirmasi `PAID` (kekambuhan tidak pernah menurunkan level), serta `skillMatch: { matchedCount, totalRequired, eligible }` non-blocking di `GET /api/v1/karya/jobs` & `GET /api/v1/karya/jobs/:id`.
+    - `F05 Payday Checklist`: `GET /api/v1/finance/payday?cycleMonth=YYYY-MM` (default bulan lokal timezone profil, `isPaydayWindow` H-1 s.d. H+2 dengan clamping akhir bulan, `disclaimer` checklist manual non-transfer), `PUT /api/v1/finance/payday` (`Idempotency-Key`, `paydayDay` 1..31, `reminderOptIn`, `note?` AES-256-GCM, 1..15 item `label` + `targetIdr` string integer positif, soft-deactivate item lama via `active = false`), dan `PUT /api/v1/finance/payday/cycles/:cycleMonth/items/:itemId` (`Idempotency-Key`, `{ checked: boolean }`, tolak item asing `404`, tolak centang item nonaktif `409`).
+  - Iqbal: PR ini juga menyelaraskan 1 baris fixture mock `hideStreak: false` di `apps/web/src/features/dashboard/dashboard-workspace.spec.tsx` agar typecheck monorepo tetap hijau; mohon ikut direview. UI disepakati bertahap: `hide_streak` + `Payday Checklist` dulu, lalu `user_skills`.
+  - Satria (DevOps): nol env baru di VPS; migrasi `db:migrate` ke `pulih-development` dijalankan oleh Farros sebelum deploy staging, lalu rilis tunggal gabungan (`F08` + `D-036`) ke `main` sebelum 14 Des 23.59 WIB.
+
+## Pembaruan 9 Des 2026: Backend F08 Lapor Judol (`D-035`), PR #86-#93 Merged
+
+- Seluruh PR pasca-cutover P0 sudah `APPROVED`, lulus CI, dan di-merge: PR #86 (`4f490dd`), PR #87 (`0a17810`, header Caddy & guard monitor), PR #88 (`7e9db92`, copy `Username` + smoke `WBS 7.3`), PR rilis #89 (`8de4409` ke `main`, terdeploy di produksi dengan header Caddy aktif & `39/39` E2E lulus), PR #90 (`8510566`, verifikasi pasca-deploy & walkthrough README `WBS 7.6`), PR #92 (`eb97b95`, checklist WBS `7.1` 100% tercentang), dan PR #93 (`05fca65`, auto-bootstrap profil, menutup Issue #78).
+- Keputusan konsensus `D-035` (Issue #91, disepakati Farros, Iqbal, dan Satria): membuka khusus 1 modul P1 yaitu **F08 Lapor Judol** dengan batas keras **14 Desember 2026 pukul 23.59 WIB**.
+- Implementasi backend `F08 Lapor Judol` di `dev-eln` (`apps/api/src/modules/reporting/`):
+  - Migrasi aditif `20261209090000_reporting_lapor_judol` menambahkan 4 enum (`GamblingReportCategory`, `GamblingReportStatus`, `GamblingReportChannel`, `GamblingReportReasonCode`) dan 3 tabel di `pulih_private` (`gambling_reports`, `report_evidences`, `report_status_histories`, 41 -> 44 tabel) dengan constraint XOR user/guest, tanpa `DELETE` runtime, dan `report_evidences`/`report_status_histories` append-only (`security-database.integration.spec.ts` diperbarui).
+  - Kontrak baru di `@pulih/contracts` dan `TDD 6.2` (`no-store`, nol perubahan DTO Karya):
+    - `POST /api/v1/reports/upload-sign` (`@Roles('USER')`, `PDF`/`JPEG`/`PNG` maks 5 MiB, 20/10 menit -> `429` + `Retry-After`)
+    - `POST /api/v1/reports/:id/evidences/:evidenceId/sign-download` (`@Roles('USER', 'MODERATOR', 'ADMIN')`, pemilik atau moderator, TTL 300 dtk)
+    - `POST /api/v1/reports` (`@OptionalAuth()`, header `Idempotency-Key` UUID; Guest teks saja tanpa lampiran menerima `guestTrackingToken` 256-bit sekali saja bila `enableTracking !== false`; User opsional maks 3 bukti terverifikasi `Storage.info()`; rate limit Guest 5/jam/IP, User 10/jam/profil -> `429` + `Retry-After`)
+    - `GET /api/v1/reports/mine` (`@Roles('USER')`, cursor pagination maks 50)
+    - `GET /api/v1/reports/:id` (`@OptionalAuth()`: pemilik, Moderator/Admin, atau Guest via header `X-Report-Token`; brute force dibatasi `(IP + reportId)` 10/15 menit & IP 30/15 menit -> `429` + `Retry-After`; ID asing atau token salah sama-sama `404`)
+    - `GET /api/v1/moderation/gambling-reports` (`@Roles('MODERATOR', 'ADMIN')`, filter `status?`, menyertakan `duplicateCount` berbasis `HMAC-SHA256(REPORT_HMAC_KEY)` tanpa membuka pelapor lain, dan `isOwnReport`)
+    - `POST /api/v1/moderation/gambling-reports/:id/transition` (`@Roles('MODERATOR', 'ADMIN')`, header `Idempotency-Key`, optimistic lock `revision` `409`, anti-self-moderation `403`, wajib `forwardingChannel` + `officialReference` pada `FORWARDED`/`EXTERNAL_UPDATE`).
+  - Iqbal (UI `/lapor`, `/laporan-saya`, dan tab antrean laporan judol di `/moderation`): render `targetDisplay` dan `safeSummary` murni sebagai teks biasa non-klik (sudah di-defang server tanpa `http://`/`https://` aktif maupun HTML), tampilkan tombol salin ringkasan serta tautan resmi dari objek terpisah `officialChannel` (`https://aduankonten.id/` atau `https://cekrekening.id/`), kirim token pelacakan Guest lewat header `X-Report-Token` (jangan pernah di URL/query string), baca header `Retry-After` pada `429`, dan tampilkan tombol unduh bukti lewat `POST /reports/:id/evidences/:evidenceId/sign-download`.
+  - Satria (DevOps): setelah PR backend ini di-merge ke `develop`, tidak ada variabel env baru di VPS (`REPORT_HMAC_KEY` dan `APP_ENCRYPTION_KEY` sudah terpasang di staging & produksi); migrasi `db:migrate` ke `pulih-development` dijalankan oleh Farros sebelum deploy staging, lalu ke `pulih-production` saat rilis `main` sebelum 14 Des 23.59 WIB.
 
 ## Pembaruan 8 Des 2026 (Sore): Cutover Produksi WBS 7.2 LIVE, Konten Awal, Penutupan Issue #35, dan PR #85
 

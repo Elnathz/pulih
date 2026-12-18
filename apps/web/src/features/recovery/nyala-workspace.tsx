@@ -1,10 +1,10 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import { CalendarClock } from "lucide-react";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
+import { PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,8 +14,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { useProfile } from "@/features/auth/profile-form";
 import { useSession } from "@/features/auth/use-session";
 import { ApiClientError } from "@/lib/api/client";
+import { mapApiErrorToUiCopy } from "@/lib/api/error-copy";
 import { formatDateId } from "@/lib/format";
 import { CheckinForm } from "./checkin-form";
 import {
@@ -45,7 +47,7 @@ function ReadOnlyCheckinCard({
   onBackToToday: () => void;
 }) {
   return (
-    <Card>
+    <Card className="dash-card-enter rounded-2xl border-border/65 bg-card shadow-[0_14px_32px_-12px_rgba(24,71,53,0.16),0_4px_12px_-3px_rgba(24,71,53,0.07)]">
       <CardHeader className="gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="outline">
@@ -128,6 +130,7 @@ export function NyalaWorkspace() {
   const session = useSession();
   const enabled = session.status === "masuk" && Boolean(session.userId);
 
+  const profileQuery = useProfile(enabled ? session.userId : null);
   const summaryQuery = useRecoverySummary(session.userId, enabled);
   const localToday = summaryQuery.data?.localToday ?? null;
 
@@ -198,33 +201,38 @@ export function NyalaWorkspace() {
   }
 
   if (summaryQuery.isError || !summaryQuery.data || !localToday || !selectedDate || !activeMonthKey) {
+    const mapped = mapApiErrorToUiCopy(summaryQuery.error);
     const forbidden =
       summaryQuery.error instanceof ApiClientError &&
       summaryQuery.error.status === 403;
+    const secondaryAction = forbidden
+      ? { label: "Buka Persetujuan Akun", href: "/onboarding" }
+      : mapped.isAuthExpired
+        ? { label: "Masuk kembali", href: "/login?sesi=kedaluwarsa" }
+        : mapped.showJedaShortcut
+          ? { label: "Buka Jeda", href: "/jeda" }
+          : undefined;
     return (
       <div className="flex flex-col gap-4">
         <ErrorState
+          tone={mapped.variant}
+          eyebrow={mapped.eyebrow}
           title={
             forbidden
               ? "Check-in Nyala belum aktif untuk akun ini"
-              : "Gagal memuat ringkasan Nyala"
+              : mapped.title
           }
           description={
             forbidden
-              ? "Pastikan akun pemulihanmu sudah aktif dan persetujuan Ketentuan serta Privasi sudah diberikan."
-              : summaryQuery.error instanceof Error
-                ? summaryQuery.error.message
-                : "Terjadi kendala saat mengambil data Nyala dari server."
+              ? "Pastikan akun pemulihan Anda sudah aktif dan persetujuan Ketentuan serta Privasi sudah diberikan."
+              : mapped.description
           }
-          onRetry={() => void summaryQuery.refetch()}
+          requestId={mapped.requestId}
+          onRetry={
+            mapped.canRetry ? () => void summaryQuery.refetch() : undefined
+          }
+          secondaryAction={secondaryAction}
         />
-        {forbidden ? (
-          <div>
-            <Button asChild variant="outline" className="min-h-11">
-              <Link href="/onboarding">Buka Persetujuan Akun</Link>
-            </Button>
-          </div>
-        ) : null}
       </div>
     );
   }
@@ -248,34 +256,52 @@ export function NyalaWorkspace() {
     conflictNotice?.localDate === selectedDate ? conflictNotice.message : null;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-          Nyala · Check-in Harian
-        </h2>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          Pantau rutinitas check-in, pemicu harian, dan pencapaian kumulatifmu
-          berdasarkan laporan pribadi tanpa hukuman saat kekambuhan.
-        </p>
+    <div className="flex flex-col gap-5 sm:gap-6">
+      <div className="dash-card-enter">
+        <PageHeader
+          title="Nyala · Check-in Harian"
+          description="Catat rutinitas, pemicu harian, dan pencapaian kumulatifmu tanpa hukuman saat kekambuhan."
+        />
       </div>
 
-      <StreakSummary summary={summary} />
+      <StreakSummary
+        summary={summary}
+        hideStreak={Boolean(profileQuery.data?.hideStreak)}
+      />
 
-      <div className="grid min-w-0 gap-6 lg:grid-cols-12 lg:items-start">
-        <div className="flex min-w-0 flex-col gap-6 lg:col-span-7">
+      <div className="grid min-w-0 gap-5 sm:gap-6 lg:grid-cols-12 lg:items-start">
+        <div className="order-2 flex min-w-0 flex-col lg:order-none lg:col-span-7">
           {canEditSelected ? (
             editWindowQuery.isLoading ? (
               <LoadingState label="Memuat catatan 7 hari terakhir..." />
             ) : editWindowQuery.isError ? (
-              <ErrorState
-                title="Gagal memuat catatan 7 hari terakhir"
-                description={
-                  editWindowQuery.error instanceof Error
-                    ? editWindowQuery.error.message
-                    : "Terjadi kendala saat mengambil riwayat check-in terbaru."
-                }
-                onRetry={() => void editWindowQuery.refetch()}
-              />
+              (() => {
+                const editMapped = mapApiErrorToUiCopy(editWindowQuery.error);
+                return (
+                  <ErrorState
+                    tone={editMapped.variant}
+                    eyebrow={editMapped.eyebrow}
+                    title={editMapped.title}
+                    description={editMapped.description}
+                    requestId={editMapped.requestId}
+                    onRetry={
+                      editMapped.canRetry
+                        ? () => void editWindowQuery.refetch()
+                        : undefined
+                    }
+                    secondaryAction={
+                      editMapped.isAuthExpired
+                        ? {
+                            label: "Masuk kembali",
+                            href: "/login?sesi=kedaluwarsa",
+                          }
+                        : editMapped.showJedaShortcut
+                          ? { label: "Buka Jeda", href: "/jeda" }
+                          : undefined
+                    }
+                  />
+                );
+              })()
             ) : (
               <CheckinForm
                 key={`${selectedDate}:${selectedEntry?.revision ?? 0}`}
@@ -307,12 +333,13 @@ export function NyalaWorkspace() {
           )}
         </div>
 
-        <div className="flex min-w-0 flex-col gap-6 lg:col-span-5">
+        <div className="order-1 flex min-w-0 flex-col lg:order-none lg:sticky lg:top-20 lg:col-span-5">
           <RecoveryCalendar
             monthKey={activeMonthKey}
             localToday={localToday}
             selectedDate={selectedDate}
             entriesByDate={entriesByDate}
+            summary={summary}
             isLoading={monthCheckinsQuery.isLoading || editWindowQuery.isLoading}
             errorMessage={
               monthCheckinsQuery.isError
@@ -323,12 +350,13 @@ export function NyalaWorkspace() {
             onSelectDate={handleSelectDate}
             onChangeMonth={setMonthKeyOverride}
           />
-          <MilestonesPanel
-            milestones={summary.milestones}
-            totalCheckins={summary.totalCheckins}
-          />
         </div>
       </div>
+
+      <MilestonesPanel
+        milestones={summary.milestones}
+        totalCheckins={summary.totalCheckins}
+      />
     </div>
   );
 }

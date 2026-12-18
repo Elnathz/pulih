@@ -367,6 +367,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/community/circles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CommunityController_listCircles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/community/circles/{id}/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CommunityController_joinCircle"];
+        delete: operations["CommunityController_leaveCircle"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/community/posts": {
         parameters: {
             query?: never;
@@ -623,6 +655,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/karya/level": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["KaryaController_getLevel"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/karya/level/visibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["KaryaController_setLevelVisibility"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/karya/earnings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["KaryaController_getEarnings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/karya/skills": {
         parameters: {
             query?: never;
@@ -639,6 +719,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/karya/my-skills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["KaryaController_listMySkills"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/karya/my-skills/{skillCode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["KaryaController_upsertMySkill"];
+        post?: never;
+        delete: operations["KaryaController_deleteMySkill"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/karya/jobs": {
         parameters: {
             query?: never;
@@ -647,6 +759,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["KaryaController_listOpenJobs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/karya/jobs/{id}/cover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["KaryaController_getJobCover"];
         put?: never;
         post?: never;
         delete?: never;
@@ -815,6 +943,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/partner/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PartnerController_uploadImage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partner/profile/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PartnerController_getLogo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["PartnerController_updateLogo"];
+        trace?: never;
+    };
     "/api/v1/partner/profile": {
         parameters: {
             query?: never;
@@ -825,6 +985,22 @@ export interface paths {
         get: operations["PartnerController_getMyProfile"];
         put?: never;
         post: operations["PartnerController_applyProfile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partner/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PartnerController_getPartnerSummary"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -889,6 +1065,54 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["PartnerController_closeJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/karya/skill-catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdminKaryaController_getSkillCatalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/karya/skill-categories/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["AdminKaryaController_saveSkillCategory"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/karya/skills/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["AdminKaryaController_saveSkill"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1247,6 +1471,438 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/payday": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FinanceController_getPayday"];
+        put: operations["FinanceController_upsertPaydayPlan"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/payday/cycles/{cycleMonth}/items/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["FinanceController_togglePaydayItem"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/upload-sign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReportingController_signUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReportingController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReportingController_listMine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReportingController_getDetail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/{id}/evidences/{evidenceId}/sign-download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReportingController_signEvidenceDownload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/moderation/gambling-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ModerationReportingController_listQueue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/moderation/gambling-reports/{id}/transition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ModerationReportingController_transition"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/professionals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ConsultationController_listProfessionals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/professionals/{id}/slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ConsultationController_listProfessionalSlots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/professional/slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ConsultationController_createSlot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appointments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ConsultationController_listAppointments"];
+        put?: never;
+        post: operations["ConsultationController_createAppointment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appointments/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ConsultationController_confirmAppointment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appointments/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ConsultationController_cancelAppointment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appointments/{id}/reschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ConsultationController_rescheduleAppointment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appointments/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ConsultationController_completeAppointment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conversations/for-assignment/{assignmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MessagingController_openForAssignment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MessagingController_listConversations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conversations/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MessagingController_listMessages"];
+        put?: never;
+        post: operations["MessagingController_sendMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conversations/{id}/messages/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MessagingController_sendMessagePhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conversations/{id}/messages/{messageId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MessagingController_getMessage"];
+        put?: never;
+        post?: never;
+        delete: operations["MessagingController_retractMessage"];
+        options?: never;
+        head?: never;
+        patch: operations["MessagingController_editMessage"];
+        trace?: never;
+    };
+    "/api/v1/conversations/{id}/messages/{messageId}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MessagingController_getMessagePhoto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conversations/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MessagingController_markRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NotificationsController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["NotificationsController_markAllRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["NotificationsController_markRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1267,6 +1923,7 @@ export interface components {
             /** @enum {string} */
             status: "ACTIVE" | "SUSPENDED" | "DELETION_PENDING";
             adultConfirmed: boolean;
+            hideStreak: boolean;
             roles: string[];
         };
         ProfileEnvelopeDto: {
@@ -1286,6 +1943,8 @@ export interface components {
             username?: string;
             /** @example Asia/Jakarta */
             timezone?: string;
+            /** @description Sembunyikan angka streak di antarmuka tanpa menghapus hitungan otoritatif (D-036). */
+            hideStreak?: boolean;
         };
         ConsentDocumentDto: {
             /** @enum {string} */
@@ -1614,6 +2273,8 @@ export interface components {
             todayStatus: "NO" | "YES" | "SKIP" | null;
             /** Format: date */
             recentRelapseDate: string | null;
+            /** @description Preferensi menyembunyikan angka streak di UI tanpa menghapus hitungan backend (D-036). */
+            hideStreak: boolean;
         };
         TriggerCountDto: {
             /** @enum {string} */
@@ -1802,14 +2463,38 @@ export interface components {
         CommunityStatusEnvelopeDto: {
             data: components["schemas"]["CommunityStatusDto"];
         };
+        CircleItemDto: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            title: string;
+            description: string;
+            rules: string;
+            memberCount: number;
+            joined: boolean;
+        };
+        CircleListEnvelopeDto: {
+            data: components["schemas"]["CircleItemDto"][];
+        };
+        CircleEnvelopeDto: {
+            data: components["schemas"]["CircleItemDto"];
+        };
+        CircleSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            title: string;
+        };
         PostItemDto: {
             /** Format: uuid */
             id: string;
             /** Format: uuid */
             authorId: string;
             authorUsername: string;
+            authorKaryaLevel?: number;
             /** @enum {string} */
             category: "JOURNEY" | "SUPPORT" | "MILESTONE" | "PRODUCTIVITY";
+            circle?: components["schemas"]["CircleSummaryDto"] | null;
             body: string;
             /** @enum {string} */
             status: "PENDING" | "APPROVED" | "REJECTED" | "REMOVED";
@@ -1842,6 +2527,11 @@ export interface components {
             /** @enum {string} */
             category: "JOURNEY" | "SUPPORT" | "MILESTONE" | "PRODUCTIVITY";
             body: string;
+            /**
+             * Format: uuid
+             * @description Opsional ID Recovery Circle tempat kiriman dibuat (wajib sudah bergabung, D-037).
+             */
+            circleId?: string;
         };
         UpdatePostDto: {
             /** @enum {string} */
@@ -1857,6 +2547,7 @@ export interface components {
             /** Format: uuid */
             authorId: string;
             authorUsername: string;
+            authorKaryaLevel?: number;
             /** Format: uuid */
             parentId: string | null;
             body: string;
@@ -1939,6 +2630,12 @@ export interface components {
         ReportEnvelopeDto: {
             data: components["schemas"]["ReportResponseDto"];
         };
+        ModerationCircleSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            title: string;
+        };
         ModerationQueueItemDto: {
             /** @enum {string} */
             scope: "POST" | "COMMENT" | "REPORT";
@@ -1957,6 +2654,7 @@ export interface components {
             parentId?: Record<string, never> | null;
             /** @enum {string|null} */
             category?: "JOURNEY" | "SUPPORT" | "MILESTONE" | "PRODUCTIVITY" | null;
+            circle?: components["schemas"]["ModerationCircleSummaryDto"] | null;
             body?: string | null;
             revision?: number | null;
             /** Format: uuid */
@@ -2125,14 +2823,66 @@ export interface components {
             data: components["schemas"]["ModerationAuditItemDto"][];
             meta?: components["schemas"]["ModerationCursorMetaDto"];
         };
+        KaryaLevelDto: {
+            level: number;
+            checkinDays: number;
+            completedAssignments: number;
+            maximumRewardIdr: string | null;
+            nextLevelDays: number | null;
+            showInCommunity: boolean;
+        };
+        KaryaLevelEnvelopeDto: {
+            data: components["schemas"]["KaryaLevelDto"];
+        };
+        SetKaryaLevelVisibilityDto: {
+            showInCommunity: boolean;
+        };
+        KaryaEarningsDto: {
+            /** @example 350000 */
+            confirmedIncomeIdr: string;
+        };
+        KaryaEarningsEnvelopeDto: {
+            data: components["schemas"]["KaryaEarningsDto"];
+        };
         SkillItemDto: {
             /** Format: uuid */
             id: string;
             code: string;
             name: string;
+            category?: string;
         };
         SkillListEnvelopeDto: {
             data: components["schemas"]["SkillItemDto"][];
+        };
+        UserSkillItemDto: {
+            /** Format: uuid */
+            skillId: string;
+            skillCode: string;
+            skillName: string;
+            level: number;
+            /** @enum {string} */
+            source: "SELF_DECLARED" | "VERIFIED_WORK" | "ADMIN_VERIFIED";
+            /** Format: date-time */
+            verifiedAt: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        UserSkillListEnvelopeDto: {
+            data: components["schemas"]["UserSkillItemDto"][];
+        };
+        UpsertUserSkillDto: {
+            /** @description Level keterampilan (self-declared dibatasi 1..2; level lebih tinggi berasal dari pekerjaan terverifikasi). */
+            level: number;
+        };
+        UserSkillEnvelopeDto: {
+            data: components["schemas"]["UserSkillItemDto"];
+        };
+        DeleteUserSkillResultDto: {
+            deleted: boolean;
+            skillCode: string;
+        };
+        DeleteUserSkillEnvelopeDto: {
+            data: components["schemas"]["DeleteUserSkillResultDto"];
         };
         PartnerSummaryDto: {
             /** Format: uuid */
@@ -2149,7 +2899,13 @@ export interface components {
             skillName: string;
             minLevel: number;
         };
+        JobSkillMatchDto: {
+            matchedCount: number;
+            totalRequired: number;
+            eligible: boolean;
+        };
         KaryaJobItemDto: {
+            hasCover?: boolean;
             /** Format: uuid */
             id: string;
             /** Format: uuid */
@@ -2159,7 +2915,7 @@ export interface components {
             description: string;
             instructions: string;
             /** @enum {string} */
-            deliverableType: "TEXT" | "FILE" | "TEXT_AND_FILE";
+            deliverableType: "TEXT" | "FILE" | "TEXT_AND_FILE" | "VIDEO";
             acceptanceCriteria: string;
             estimatedMinutes: number;
             /** @example 20000 */
@@ -2178,11 +2934,13 @@ export interface components {
             status: "DRAFT" | "REVIEW" | "OPEN" | "CLOSED" | "CANCELLED";
             demoOnly: boolean;
             isClaimable: boolean;
+            ownedByViewer?: boolean;
             nonEscrowNotice: string;
             revision: number;
             reviewReasonCode: string | null;
             reviewNote: string | null;
             skills: components["schemas"]["JobSkillRequirementDto"][];
+            skillMatch?: components["schemas"]["JobSkillMatchDto"];
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -2194,6 +2952,14 @@ export interface components {
         KaryaJobListEnvelopeDto: {
             data: components["schemas"]["KaryaJobItemDto"][];
             meta?: components["schemas"]["KaryaCursorMetaDto"];
+        };
+        SignedDownloadDto: {
+            objectKey: string;
+            downloadUrl: string;
+            expiresInSeconds: number;
+        };
+        SignedDownloadEnvelopeDto: {
+            data: components["schemas"]["SignedDownloadDto"];
         };
         KaryaJobEnvelopeDto: {
             data: components["schemas"]["KaryaJobItemDto"];
@@ -2296,7 +3062,7 @@ export interface components {
             titleSnapshot: string;
             instructionsSnapshot: string;
             /** @enum {string} */
-            deliverableTypeSnapshot: "TEXT" | "FILE" | "TEXT_AND_FILE";
+            deliverableTypeSnapshot: "TEXT" | "FILE" | "TEXT_AND_FILE" | "VIDEO";
             criteriaSnapshot: string;
             /** @example 20000 */
             rewardSnapshot: string;
@@ -2361,6 +3127,15 @@ export interface components {
              */
             amountIdr: string;
         };
+        KaryaImageObjectDto: {
+            objectKey: string;
+        };
+        KaryaImageUploadEnvelopeDto: {
+            data: components["schemas"]["KaryaImageObjectDto"];
+        };
+        UpdatePartnerLogoDto: {
+            logoObjectKey: string;
+        };
         PartnerProfileDto: {
             /** Format: uuid */
             id: string;
@@ -2370,6 +3145,7 @@ export interface components {
             status: "PENDING" | "VERIFIED" | "SUSPENDED";
             /** Format: date-time */
             verifiedAt: string | null;
+            hasLogo?: boolean;
             /** Format: uuid */
             ownerId: string;
             ownerUsername: string;
@@ -2384,10 +3160,20 @@ export interface components {
             data: components["schemas"]["PartnerProfileDto"];
         };
         ApplyPartnerProfileDto: {
+            logoObjectKey?: string;
             displayName: string;
             description: string;
             /** @default true */
             demoOnly: boolean;
+        };
+        PartnerDashboardSummaryDto: {
+            totalJobs: number;
+            openJobs: number;
+            inProgressAssignments: number;
+            incomingAssignments: number;
+        };
+        PartnerDashboardSummaryEnvelopeDto: {
+            data: components["schemas"]["PartnerDashboardSummaryDto"];
         };
         SkillRequirementInputDto: {
             skillCode: string;
@@ -2395,11 +3181,12 @@ export interface components {
             minLevel: number;
         };
         CreatePartnerJobDto: {
+            coverObjectKey?: string;
             title: string;
             description: string;
             instructions: string;
             /** @enum {string} */
-            deliverableType: "TEXT" | "FILE" | "TEXT_AND_FILE";
+            deliverableType: "TEXT" | "FILE" | "TEXT_AND_FILE" | "VIDEO";
             acceptanceCriteria: string;
             estimatedMinutes: number;
             /**
@@ -2418,12 +3205,13 @@ export interface components {
             skillRequirements?: components["schemas"]["SkillRequirementInputDto"][];
         };
         UpdatePartnerJobDto: {
+            coverObjectKey?: string;
             revision: number;
             title?: string;
             description?: string;
             instructions?: string;
             /** @enum {string} */
-            deliverableType?: "TEXT" | "FILE" | "TEXT_AND_FILE";
+            deliverableType?: "TEXT" | "FILE" | "TEXT_AND_FILE" | "VIDEO";
             acceptanceCriteria?: string;
             estimatedMinutes?: number;
             /** @example 20000 */
@@ -2442,6 +3230,34 @@ export interface components {
              */
             reasonCode: "PARTNER_VERIFIED" | "PARTNER_SUSPENDED" | "FUNDING_VERIFIED" | "FUNDING_MISSING" | "TERMS_INCOMPLETE" | "DEADLINE_INVALID" | "POLICY_VIOLATION" | "PARTNER_CLOSED" | "OTHER";
         };
+        SkillCategoryDto: {
+            code: string;
+            name: string;
+        };
+        AdminKaryaSkillDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            category?: string;
+            categoryCode: string | null;
+            active: boolean;
+        };
+        SkillCatalogDto: {
+            categories: components["schemas"]["SkillCategoryDto"][];
+            skills: components["schemas"]["AdminKaryaSkillDto"][];
+        };
+        SkillCatalogEnvelopeDto: {
+            data: components["schemas"]["SkillCatalogDto"];
+        };
+        SaveSkillCategoryDto: {
+            name: string;
+        };
+        SaveKaryaSkillDto: {
+            name: string;
+            categoryCode: string;
+            active: boolean;
+        };
         PartnerListEnvelopeDto: {
             data: components["schemas"]["PartnerProfileDto"][];
             meta?: components["schemas"]["KaryaCursorMetaDto"];
@@ -2458,6 +3274,8 @@ export interface components {
         AdminJobDecisionDto: {
             /** @enum {string} */
             decision: "APPROVE" | "REQUEST_CHANGES" | "CANCEL";
+            /** @description The job revision inspected by the reviewer. */
+            revision?: number;
             /** @enum {string} */
             fundingStatus?: "UNFUNDED" | "SANDBOX_FUNDED" | "CONFIRMED";
             /**
@@ -2538,14 +3356,6 @@ export interface components {
             /** Format: uuid */
             assignmentId: string;
             objectKey: string;
-        };
-        SignedDownloadDto: {
-            objectKey: string;
-            downloadUrl: string;
-            expiresInSeconds: number;
-        };
-        SignedDownloadEnvelopeDto: {
-            data: components["schemas"]["SignedDownloadDto"];
         };
         FinanceCategoryItemDto: {
             /** Format: uuid */
@@ -2866,6 +3676,559 @@ export interface components {
         };
         GoalAllocationActionEnvelopeDto: {
             data: components["schemas"]["GoalAllocationActionResultDto"];
+        };
+        PaydayPlanItemDto: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+            /** @example 1500000 */
+            targetIdr: string;
+            sortOrder: number;
+            active: boolean;
+            checked: boolean;
+            /** Format: date-time */
+            completedAt?: string | null;
+        };
+        PaydayOverviewDto: {
+            hasPlan: boolean;
+            /** @example 2026-12 */
+            cycleMonth: string;
+            /**
+             * Format: date
+             * @example 2026-12-09
+             */
+            localToday: string;
+            paydayDay?: number | null;
+            /** Format: date */
+            effectivePaydayDate?: string | null;
+            isPaydayWindow: boolean;
+            reminderOptIn: boolean;
+            note?: string | null;
+            items: components["schemas"]["PaydayPlanItemDto"][];
+            completedCount: number;
+            totalActiveCount: number;
+            /** @example 1500000 */
+            completedTargetIdr: string;
+            /** @example 2000000 */
+            totalTargetIdr: string;
+            disclaimer: string;
+            /** Format: date-time */
+            updatedAt?: string | null;
+        };
+        PaydayOverviewEnvelopeDto: {
+            data: components["schemas"]["PaydayOverviewDto"];
+        };
+        PaydayPlanItemInputDto: {
+            /**
+             * Format: uuid
+             * @description ID item eksisting bila memperbarui item lama; kosongkan untuk membuat item baru.
+             */
+            id?: string;
+            /** @example Kebutuhan pokok rumah tangga */
+            label: string;
+            /** @example 1500000 */
+            targetIdr: string;
+        };
+        UpsertPaydayPlanDto: {
+            /** @example 25 */
+            paydayDay: number;
+            /** @example true */
+            reminderOptIn: boolean;
+            /** @description Catatan pribadi opsional (dienkripsi AES-256-GCM). Kirim kosong untuk menghapus catatan. */
+            note?: string;
+            items: components["schemas"]["PaydayPlanItemInputDto"][];
+        };
+        TogglePaydayItemDto: {
+            checked: boolean;
+        };
+        SignReportEvidenceUploadDto: {
+            fileName: string;
+            /** @enum {string} */
+            mime: "application/pdf" | "image/jpeg" | "image/png";
+            sizeBytes: number;
+        };
+        ReportSignedUploadDto: {
+            objectKey: string;
+            uploadUrl: string;
+            token: string;
+            expiresInSeconds: number;
+            maxBytes: number;
+        };
+        ReportSignedUploadEnvelopeDto: {
+            data: components["schemas"]["ReportSignedUploadDto"];
+        };
+        ReportEvidenceInputDto: {
+            objectKey: string;
+            /** @enum {string} */
+            mime: "application/pdf" | "image/jpeg" | "image/png";
+            sizeBytes: number;
+        };
+        CreateGamblingReportDto: {
+            /** @enum {string} */
+            category: "SITE_URL" | "SOCIAL_ACCOUNT" | "PROMO_CONTENT" | "BANK_OR_EWALLET_ACCOUNT";
+            /** @example Website */
+            platform: string;
+            /** @description Teks biasa target yang dilaporkan (tidak pernah di-fetch dan tidak menjadi hyperlink). */
+            target: string;
+            description?: string;
+            /** Format: date-time */
+            observedAt: string;
+            /**
+             * @description Khusus Guest: aktifkan untuk menerima token pelacakan sekali pakai.
+             * @default true
+             */
+            enableTracking: boolean;
+            /** @description Khusus pengguna login; ditolak (422) bila dikirim oleh Guest. */
+            evidences?: components["schemas"]["ReportEvidenceInputDto"][];
+        };
+        OfficialReportChannelDto: {
+            /** @enum {string} */
+            code: "ADUAN_KONTEN" | "CEK_REKENING";
+            name: string;
+            /** Format: uri */
+            url: string;
+            guidance: string;
+        };
+        ReportEvidenceItemDto: {
+            /** Format: uuid */
+            id: string;
+            mime: string;
+            sizeBytes: number;
+            /** Format: date-time */
+            uploadedAt: string;
+        };
+        ReportStatusHistoryItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string|null} */
+            fromStatus: "SUBMITTED" | "UNDER_REVIEW" | "NEEDS_INFO" | "READY_TO_REPORT" | "FORWARDED" | "EXTERNAL_UPDATE" | "REJECTED" | null;
+            /** @enum {string} */
+            toStatus: "SUBMITTED" | "UNDER_REVIEW" | "NEEDS_INFO" | "READY_TO_REPORT" | "FORWARDED" | "EXTERNAL_UPDATE" | "REJECTED";
+            /** @enum {string} */
+            reasonCode: "INCOMPLETE_DETAILS" | "NOT_GAMBLING_RELATED" | "DUPLICATE_MERGED" | "READY_FOR_OFFICIAL_CHANNEL" | "FORWARDED_WITH_REFERENCE" | "EXTERNAL_STATUS_RECEIVED" | "INVALID_OR_ABUSE" | "OTHER";
+            /** Format: date-time */
+            createdAt: string;
+        };
+        CreateGamblingReportResultDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            reporterType: "USER" | "GUEST";
+            trackingEnabled: boolean;
+            /** @enum {string} */
+            category: "SITE_URL" | "SOCIAL_ACCOUNT" | "PROMO_CONTENT" | "BANK_OR_EWALLET_ACCOUNT";
+            platform: string;
+            /** @description Target dalam format teks non-klik (defanged). */
+            targetDisplay: string;
+            description: string | null;
+            /** Format: date-time */
+            observedAt: string;
+            /** @enum {string} */
+            status: "SUBMITTED" | "UNDER_REVIEW" | "NEEDS_INFO" | "READY_TO_REPORT" | "FORWARDED" | "EXTERNAL_UPDATE" | "REJECTED";
+            revision: number;
+            /** @enum {string|null} */
+            forwardingChannel: "ADUAN_KONTEN" | "CEK_REKENING" | "SELF_REPORTED_OFFICIAL" | null;
+            officialReference: string | null;
+            /** @description Ringkasan teks biasa non-klik tanpa URL aktif untuk disalin ke kanal resmi. */
+            safeSummary: string;
+            officialChannel: components["schemas"]["OfficialReportChannelDto"];
+            nonRewardNotice: string;
+            evidences: components["schemas"]["ReportEvidenceItemDto"][];
+            statusHistories: components["schemas"]["ReportStatusHistoryItemDto"][];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @description Token pelacakan Guest 256-bit yang hanya dikembalikan satu kali saat pembuatan awal. */
+            guestTrackingToken: string | null;
+        };
+        CreateGamblingReportEnvelopeDto: {
+            data: components["schemas"]["CreateGamblingReportResultDto"];
+        };
+        GamblingReportSummaryItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            category: "SITE_URL" | "SOCIAL_ACCOUNT" | "PROMO_CONTENT" | "BANK_OR_EWALLET_ACCOUNT";
+            platform: string;
+            /** @description Target dalam format teks non-klik (defanged). */
+            targetDisplay: string;
+            /** @enum {string} */
+            status: "SUBMITTED" | "UNDER_REVIEW" | "NEEDS_INFO" | "READY_TO_REPORT" | "FORWARDED" | "EXTERNAL_UPDATE" | "REJECTED";
+            revision: number;
+            /** Format: date-time */
+            observedAt: string;
+            /** @enum {string|null} */
+            forwardingChannel: "ADUAN_KONTEN" | "CEK_REKENING" | "SELF_REPORTED_OFFICIAL" | null;
+            officialChannel: components["schemas"]["OfficialReportChannelDto"];
+            evidenceCount: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        ReportCursorMetaDto: {
+            nextCursor?: string;
+        };
+        GamblingReportSummaryListEnvelopeDto: {
+            data: components["schemas"]["GamblingReportSummaryItemDto"][];
+            meta?: components["schemas"]["ReportCursorMetaDto"];
+        };
+        GamblingReportDetailDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            reporterType: "USER" | "GUEST";
+            trackingEnabled: boolean;
+            /** @enum {string} */
+            category: "SITE_URL" | "SOCIAL_ACCOUNT" | "PROMO_CONTENT" | "BANK_OR_EWALLET_ACCOUNT";
+            platform: string;
+            /** @description Target dalam format teks non-klik (defanged). */
+            targetDisplay: string;
+            description: string | null;
+            /** Format: date-time */
+            observedAt: string;
+            /** @enum {string} */
+            status: "SUBMITTED" | "UNDER_REVIEW" | "NEEDS_INFO" | "READY_TO_REPORT" | "FORWARDED" | "EXTERNAL_UPDATE" | "REJECTED";
+            revision: number;
+            /** @enum {string|null} */
+            forwardingChannel: "ADUAN_KONTEN" | "CEK_REKENING" | "SELF_REPORTED_OFFICIAL" | null;
+            officialReference: string | null;
+            /** @description Ringkasan teks biasa non-klik tanpa URL aktif untuk disalin ke kanal resmi. */
+            safeSummary: string;
+            officialChannel: components["schemas"]["OfficialReportChannelDto"];
+            nonRewardNotice: string;
+            evidences: components["schemas"]["ReportEvidenceItemDto"][];
+            statusHistories: components["schemas"]["ReportStatusHistoryItemDto"][];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        GamblingReportDetailEnvelopeDto: {
+            data: components["schemas"]["GamblingReportDetailDto"];
+        };
+        ReportSignedDownloadDto: {
+            objectKey: string;
+            downloadUrl: string;
+            expiresInSeconds: number;
+        };
+        ReportSignedDownloadEnvelopeDto: {
+            data: components["schemas"]["ReportSignedDownloadDto"];
+        };
+        ModerationGamblingReportItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            reporterType: "USER" | "GUEST";
+            trackingEnabled: boolean;
+            /** @enum {string} */
+            category: "SITE_URL" | "SOCIAL_ACCOUNT" | "PROMO_CONTENT" | "BANK_OR_EWALLET_ACCOUNT";
+            platform: string;
+            /** @description Target dalam format teks non-klik (defanged). */
+            targetDisplay: string;
+            description: string | null;
+            /** Format: date-time */
+            observedAt: string;
+            /** @enum {string} */
+            status: "SUBMITTED" | "UNDER_REVIEW" | "NEEDS_INFO" | "READY_TO_REPORT" | "FORWARDED" | "EXTERNAL_UPDATE" | "REJECTED";
+            revision: number;
+            /** @enum {string|null} */
+            forwardingChannel: "ADUAN_KONTEN" | "CEK_REKENING" | "SELF_REPORTED_OFFICIAL" | null;
+            officialReference: string | null;
+            /** @description Ringkasan teks biasa non-klik tanpa URL aktif untuk disalin ke kanal resmi. */
+            safeSummary: string;
+            officialChannel: components["schemas"]["OfficialReportChannelDto"];
+            nonRewardNotice: string;
+            evidences: components["schemas"]["ReportEvidenceItemDto"][];
+            statusHistories: components["schemas"]["ReportStatusHistoryItemDto"][];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @description Jumlah laporan dengan target_hash yang sama (hanya untuk moderasi, tanpa membuka pelapor lain). */
+            duplicateCount: number;
+            /** @description True jika laporan ini dibuat oleh moderator yang sedang melihat antrean (tidak boleh memoderasi laporan sendiri). */
+            isOwnReport: boolean;
+        };
+        ModerationGamblingReportListEnvelopeDto: {
+            data: components["schemas"]["ModerationGamblingReportItemDto"][];
+            meta?: components["schemas"]["ReportCursorMetaDto"];
+        };
+        TransitionGamblingReportDto: {
+            revision: number;
+            /** @enum {string} */
+            toStatus: "SUBMITTED" | "UNDER_REVIEW" | "NEEDS_INFO" | "READY_TO_REPORT" | "FORWARDED" | "EXTERNAL_UPDATE" | "REJECTED";
+            /** @enum {string} */
+            reasonCode: "INCOMPLETE_DETAILS" | "NOT_GAMBLING_RELATED" | "DUPLICATE_MERGED" | "READY_FOR_OFFICIAL_CHANNEL" | "FORWARDED_WITH_REFERENCE" | "EXTERNAL_STATUS_RECEIVED" | "INVALID_OR_ABUSE" | "OTHER";
+            /** @enum {string} */
+            forwardingChannel?: "ADUAN_KONTEN" | "CEK_REKENING" | "SELF_REPORTED_OFFICIAL";
+            officialReference?: string;
+        };
+        ProfessionalItemDto: {
+            /** Format: uuid */
+            id: string;
+            displayName: string;
+            /** @enum {string} */
+            category: "PSYCHOLOGIST" | "COUNSELOR" | "FINANCIAL_ADVISOR";
+            specialties: string[];
+            serviceScope: string;
+            bio: string;
+            demoOnly: boolean;
+            /** Format: date-time */
+            verifiedAt: string | null;
+            openSlotCount: number;
+            sandboxNotice: string;
+            nonClinicalNotice: string;
+        };
+        ProfessionalListEnvelopeDto: {
+            data: components["schemas"]["ProfessionalItemDto"][];
+        };
+        AvailabilitySlotItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            professionalId: string;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            /** @enum {string} */
+            kind: "FREE_INTRO" | "PAID_EXTERNAL";
+            feeIdr: string | null;
+            /** @enum {string} */
+            status: "OPEN" | "HELD" | "BOOKED" | "CLOSED";
+            demoOnly: boolean;
+        };
+        AvailabilitySlotListEnvelopeDto: {
+            data: components["schemas"]["AvailabilitySlotItemDto"][];
+        };
+        CreateAvailabilitySlotDto: {
+            /**
+             * Format: uuid
+             * @description Wajib diisi saat ADMIN menambah slot untuk profil profesional Mode Sandbox (user_id null); diabaikan/harus cocok untuk peran PROFESSIONAL.
+             */
+            professionalId?: string;
+            /**
+             * Format: date-time
+             * @example 2026-12-12T03:00:00Z
+             */
+            startsAt: string;
+            /**
+             * Format: date-time
+             * @example 2026-12-12T03:30:00Z
+             */
+            endsAt: string;
+            /**
+             * @default FREE_INTRO
+             * @enum {string}
+             */
+            kind: "FREE_INTRO" | "PAID_EXTERNAL";
+            /**
+             * @description Tarif eksternal indikatif dalam IDR bulat (0/kosong untuk FREE_INTRO; Pulih tidak memproses pembayaran).
+             * @example 0
+             */
+            feeIdr?: string;
+        };
+        AvailabilitySlotEnvelopeDto: {
+            data: components["schemas"]["AvailabilitySlotItemDto"];
+        };
+        CreateAppointmentDto: {
+            /** Format: uuid */
+            slotId: string;
+            note?: string;
+        };
+        AppointmentProfessionalSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            displayName: string;
+            /** @enum {string} */
+            category: "PSYCHOLOGIST" | "COUNSELOR" | "FINANCIAL_ADVISOR";
+            demoOnly: boolean;
+        };
+        AppointmentItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            slotId: string;
+            /** Format: uuid */
+            userId: string;
+            /** @enum {string} */
+            status: "REQUESTED" | "CONFIRMED" | "COMPLETED" | "REJECTED" | "CANCELLED" | "NO_SHOW" | "EXPIRED";
+            demoOnly: boolean;
+            note: string | null;
+            cancelReason: string | null;
+            /** Format: uuid */
+            supersedesId: string | null;
+            professional: components["schemas"]["AppointmentProfessionalSummaryDto"];
+            slot: components["schemas"]["AvailabilitySlotItemDto"];
+            /** Format: uuid */
+            conversationId: string | null;
+            /** Format: date-time */
+            requestedAt: string;
+            /** Format: date-time */
+            confirmedAt: string | null;
+            /** Format: date-time */
+            cancelledAt: string | null;
+            /** Format: date-time */
+            completedAt: string | null;
+            /** Format: date-time */
+            expiresAt: string | null;
+            sandboxNotice: string;
+            nonClinicalNotice: string;
+        };
+        AppointmentEnvelopeDto: {
+            data: components["schemas"]["AppointmentItemDto"];
+        };
+        AppointmentListEnvelopeDto: {
+            data: components["schemas"]["AppointmentItemDto"][];
+        };
+        CancelAppointmentDto: {
+            reason?: string;
+        };
+        RescheduleAppointmentDto: {
+            /** Format: uuid */
+            newSlotId: string;
+            note?: string;
+        };
+        ConversationParticipantDto: {
+            /** Format: uuid */
+            userId: string;
+            username: string;
+            roleLabel: string;
+        };
+        ConversationReadAnchorDto: {
+            /** Format: uuid */
+            messageId: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ConversationItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "JOB" | "CONSULTATION";
+            /** Format: uuid */
+            assignmentId: string | null;
+            /** Format: uuid */
+            appointmentId: string | null;
+            contextTitle: string;
+            /** @enum {string} */
+            status: "OPEN" | "READ_ONLY" | "CLOSED";
+            canWrite: boolean;
+            unreadCount: number;
+            lastMessageAt: string | null;
+            participants: components["schemas"]["ConversationParticipantDto"][];
+            peerReadThrough?: components["schemas"]["ConversationReadAnchorDto"];
+            createdAt: string;
+            updatedAt: string;
+        };
+        ConversationEnvelopeDto: {
+            data: components["schemas"]["ConversationItemDto"];
+        };
+        ConversationListEnvelopeDto: {
+            data: components["schemas"]["ConversationItemDto"][];
+        };
+        MessagePhotoDto: {
+            /** @enum {string} */
+            mimeType: "image/jpeg" | "image/png";
+        };
+        MessageItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            conversationId: string;
+            /** Format: uuid */
+            senderId: string;
+            senderUsername: string;
+            /** Format: uuid */
+            clientMessageId: string;
+            text: string;
+            isMine: boolean;
+            createdAt: string;
+            /** Format: date-time */
+            editedAt?: string;
+            /** Format: date-time */
+            removedAt?: string;
+            photo?: components["schemas"]["MessagePhotoDto"];
+        };
+        MessageListMetaDto: {
+            hasMore: boolean;
+            nextCursor?: string;
+            prevCursor?: string;
+        };
+        MessageListEnvelopeDto: {
+            data: components["schemas"]["MessageItemDto"][];
+            meta: components["schemas"]["MessageListMetaDto"];
+        };
+        SendMessageDto: {
+            text: string;
+            /** Format: uuid */
+            clientMessageId: string;
+        };
+        MessageEnvelopeDto: {
+            data: components["schemas"]["MessageItemDto"];
+        };
+        MessagePhotoUrlDto: {
+            /** Format: uri */
+            url: string;
+            expiresIn: number;
+        };
+        MessagePhotoUrlEnvelopeDto: {
+            data: components["schemas"]["MessagePhotoUrlDto"];
+        };
+        EditMessageDto: {
+            text: string;
+        };
+        MarkConversationReadDto: {
+            /** Format: uuid */
+            lastReadMessageId: string;
+        };
+        ReadReceiptDto: {
+            /** Format: uuid */
+            conversationId: string;
+            /** Format: uuid */
+            lastReadMessageId: string;
+            markedAt: string;
+        };
+        ReadReceiptEnvelopeDto: {
+            data: components["schemas"]["ReadReceiptDto"];
+        };
+        NotificationItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "MESSAGE_RECEIVED" | "CONSULTATION_REQUESTED" | "CONSULTATION_CONFIRMED" | "CONSULTATION_CANCELLED" | "CONSULTATION_COMPLETED" | "KARYA_SUBMISSION_REVIEWED" | "KARYA_PAYMENT_CLAIMED" | "KARYA_PAYMENT_CONFIRMED" | "REPORT_STATUS_UPDATED";
+            entityType: string;
+            /** Format: uuid */
+            entityId: string | null;
+            title: string;
+            body: string;
+            actionHref: string | null;
+            /** Format: date-time */
+            readAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        NotificationListMetaDto: {
+            unreadCount: number;
+            hasMore: boolean;
+            nextCursor?: string;
+        };
+        NotificationListEnvelopeDto: {
+            data: components["schemas"]["NotificationItemDto"][];
+            meta: components["schemas"]["NotificationListMetaDto"];
+        };
+        NotificationReadAllDto: {
+            markedCount: number;
+            /** Format: date-time */
+            markedAt: string;
+        };
+        NotificationReadAllEnvelopeDto: {
+            data: components["schemas"]["NotificationReadAllDto"];
+        };
+        NotificationEnvelopeDto: {
+            data: components["schemas"]["NotificationItemDto"];
         };
     };
     responses: never;
@@ -3511,6 +4874,67 @@ export interface operations {
             };
         };
     };
+    CommunityController_listCircles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CircleListEnvelopeDto"];
+                };
+            };
+        };
+    };
+    CommunityController_joinCircle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CircleEnvelopeDto"];
+                };
+            };
+        };
+    };
+    CommunityController_leaveCircle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CircleEnvelopeDto"];
+                };
+            };
+        };
+    };
     CommunityController_listPosts: {
         parameters: {
             query?: {
@@ -3518,6 +4942,8 @@ export interface operations {
                 cursor?: string;
                 category?: "JOURNEY" | "SUPPORT" | "MILESTONE" | "PRODUCTIVITY";
                 bookmarkedOnly?: boolean;
+                /** @description Filter thread Recovery Circle aktif (D-037). Kosongkan untuk feed umum Ruang Cerita. */
+                circleId?: string;
             };
             header?: never;
             path?: never;
@@ -4096,6 +5522,67 @@ export interface operations {
             };
         };
     };
+    KaryaController_getLevel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KaryaLevelEnvelopeDto"];
+                };
+            };
+        };
+    };
+    KaryaController_setLevelVisibility: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetKaryaLevelVisibilityDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KaryaLevelEnvelopeDto"];
+                };
+            };
+        };
+    };
+    KaryaController_getEarnings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KaryaEarningsEnvelopeDto"];
+                };
+            };
+        };
+    };
     KaryaController_listSkills: {
         parameters: {
             query?: never;
@@ -4115,11 +5602,77 @@ export interface operations {
             };
         };
     };
+    KaryaController_listMySkills: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserSkillListEnvelopeDto"];
+                };
+            };
+        };
+    };
+    KaryaController_upsertMySkill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                skillCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertUserSkillDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserSkillEnvelopeDto"];
+                };
+            };
+        };
+    };
+    KaryaController_deleteMySkill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                skillCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeleteUserSkillEnvelopeDto"];
+                };
+            };
+        };
+    };
     KaryaController_listOpenJobs: {
         parameters: {
             query?: {
                 limit?: number;
                 cursor?: string;
+                sort?: "NEWEST" | "OLDEST" | "PRICE_ASC" | "PRICE_DESC" | "DURATION_ASC" | "DURATION_DESC";
                 q?: string;
                 skillCode?: string;
                 demoOnly?: boolean;
@@ -4136,6 +5689,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KaryaJobListEnvelopeDto"];
+                };
+            };
+        };
+    };
+    KaryaController_getJobCover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignedDownloadEnvelopeDto"];
                 };
             };
         };
@@ -4193,6 +5767,7 @@ export interface operations {
                 roleView?: "WORKER" | "PARTNER";
                 jobId?: string;
                 status?: "ASSIGNED" | "IN_PROGRESS" | "SUBMITTED" | "UNDER_REVIEW" | "REVISION_REQUESTED" | "APPROVED" | "AWAITING_PAYMENT" | "PROOF_SUBMITTED" | "PAID" | "DISPUTED" | "EXPIRED" | "CANCELLED";
+                stage?: "ACTIVE" | "REVIEW" | "COMPLETE";
             };
             header?: never;
             path?: never;
@@ -4391,6 +5966,76 @@ export interface operations {
             };
         };
     };
+    PartnerController_uploadImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** @enum {string} */
+                    kind: "PARTNER_LOGO" | "JOB_COVER";
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KaryaImageUploadEnvelopeDto"];
+                };
+            };
+        };
+    };
+    PartnerController_getLogo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignedDownloadEnvelopeDto"];
+                };
+            };
+        };
+    };
+    PartnerController_updateLogo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePartnerLogoDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerProfileEnvelopeDto"];
+                };
+            };
+        };
+    };
     PartnerController_getMyProfile: {
         parameters: {
             query?: never;
@@ -4436,11 +6081,31 @@ export interface operations {
             };
         };
     };
+    PartnerController_getPartnerSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerDashboardSummaryEnvelopeDto"];
+                };
+            };
+        };
+    };
     PartnerController_listPartnerJobs: {
         parameters: {
             query?: {
                 limit?: number;
                 cursor?: string;
+                status?: "DRAFT" | "REVIEW" | "OPEN" | "CLOSED" | "CANCELLED";
             };
             header?: never;
             path?: never;
@@ -4578,6 +6243,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KaryaJobEnvelopeDto"];
+                };
+            };
+        };
+    };
+    AdminKaryaController_getSkillCatalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillCatalogEnvelopeDto"];
+                };
+            };
+        };
+    };
+    AdminKaryaController_saveSkillCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveSkillCategoryDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillCatalogEnvelopeDto"];
+                };
+            };
+        };
+    };
+    AdminKaryaController_saveSkill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveKaryaSkillDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillCatalogEnvelopeDto"];
                 };
             };
         };
@@ -5199,6 +6933,759 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GoalAllocationActionEnvelopeDto"];
+                };
+            };
+        };
+    };
+    FinanceController_getPayday: {
+        parameters: {
+            query?: {
+                /** @description Siklus bulanan format YYYY-MM (default bulan lokal timezone profil). */
+                cycleMonth?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaydayOverviewEnvelopeDto"];
+                };
+            };
+        };
+    };
+    FinanceController_upsertPaydayPlan: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertPaydayPlanDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaydayOverviewEnvelopeDto"];
+                };
+            };
+        };
+    };
+    FinanceController_togglePaydayItem: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                cycleMonth: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TogglePaydayItemDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaydayOverviewEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ReportingController_signUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignReportEvidenceUploadDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportSignedUploadEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ReportingController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID v4 */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateGamblingReportDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateGamblingReportEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ReportingController_listMine: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GamblingReportSummaryListEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ReportingController_getDetail: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Token pelacakan yang ditampilkan sekali saat laporan tamu dibuat. Wajib jika tanpa token Bearer. */
+                "X-Report-Token"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GamblingReportDetailEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ReportingController_signEvidenceDownload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                evidenceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportSignedDownloadEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ModerationReportingController_listQueue: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+                status?: "SUBMITTED" | "UNDER_REVIEW" | "NEEDS_INFO" | "READY_TO_REPORT" | "FORWARDED" | "EXTERNAL_UPDATE" | "REJECTED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModerationGamblingReportListEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ModerationReportingController_transition: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID v4 */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransitionGamblingReportDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GamblingReportDetailEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ConsultationController_listProfessionals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfessionalListEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ConsultationController_listProfessionalSlots: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvailabilitySlotListEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ConsultationController_createSlot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAvailabilitySlotDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvailabilitySlotEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ConsultationController_listAppointments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentListEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ConsultationController_createAppointment: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAppointmentDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ConsultationController_confirmAppointment: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ConsultationController_cancelAppointment: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelAppointmentDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ConsultationController_rescheduleAppointment: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RescheduleAppointmentDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentEnvelopeDto"];
+                };
+            };
+        };
+    };
+    ConsultationController_completeAppointment: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentEnvelopeDto"];
+                };
+            };
+        };
+    };
+    MessagingController_openForAssignment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assignmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationEnvelopeDto"];
+                };
+            };
+        };
+    };
+    MessagingController_listConversations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationListEnvelopeDto"];
+                };
+            };
+        };
+    };
+    MessagingController_listMessages: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description Cursor maju untuk polling pesan lebih baru daripada cursor. Tidak boleh dipakai bersamaan dengan before. */
+                cursor?: string;
+                /** @description Cursor mundur untuk memuat riwayat pesan lebih lama sebelum cursor. Tanpa cursor/before, endpoint mengembalikan pesan terbaru. */
+                before?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageListEnvelopeDto"];
+                };
+            };
+        };
+    };
+    MessagingController_sendMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendMessageDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageEnvelopeDto"];
+                };
+            };
+        };
+    };
+    MessagingController_sendMessagePhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: uuid */
+                    clientMessageId: string;
+                    text?: string;
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageEnvelopeDto"];
+                };
+            };
+        };
+    };
+    MessagingController_getMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                messageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageEnvelopeDto"];
+                };
+            };
+        };
+    };
+    MessagingController_retractMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                messageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageEnvelopeDto"];
+                };
+            };
+        };
+    };
+    MessagingController_editMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                messageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditMessageDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageEnvelopeDto"];
+                };
+            };
+        };
+    };
+    MessagingController_getMessagePhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                messageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessagePhotoUrlEnvelopeDto"];
+                };
+            };
+        };
+    };
+    MessagingController_markRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkConversationReadDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadReceiptEnvelopeDto"];
+                };
+            };
+        };
+    };
+    NotificationsController_list: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+                unreadOnly?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationListEnvelopeDto"];
+                };
+            };
+        };
+    };
+    NotificationsController_markAllRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationReadAllEnvelopeDto"];
+                };
+            };
+        };
+    };
+    NotificationsController_markRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationEnvelopeDto"];
                 };
             };
         };

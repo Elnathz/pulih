@@ -53,7 +53,7 @@ export const JOB_STATUS_LABELS: Readonly<Record<string, string>> = {
 
 export const FUNDING_STATUS_LABELS: Readonly<Record<string, string>> = {
   UNFUNDED: "Belum ada pendanaan",
-  SANDBOX_FUNDED: "Pendanaan sandbox",
+  SANDBOX_FUNDED: "Tanpa pembayaran nyata",
   CONFIRMED: "Pendanaan terkonfirmasi",
 };
 
@@ -187,7 +187,7 @@ export const FUNDING_OPTIONS: ReadonlyArray<{
   value: JobFundingStatus;
   label: string;
 }> = [
-  { value: "SANDBOX_FUNDED", label: "Pendanaan sandbox" },
+  { value: "SANDBOX_FUNDED", label: "Tanpa pembayaran nyata" },
   { value: "CONFIRMED", label: "Pendanaan terkonfirmasi" },
 ];
 

@@ -55,7 +55,7 @@ export class AuthRuntime {
     }
   }
 
-  async verify(token: string): Promise<{ authUserId: string }> {
+  async verify(token: string): Promise<{ authUserId: string; expiresAt: Date }> {
     this.initialize();
     return this.jwt!.verify(token);
   }

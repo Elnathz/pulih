@@ -61,4 +61,11 @@ describe("Tabs", () => {
     const visible = screen.getByText("Panel satu");
     expect(visible.getAttribute("aria-labelledby")).toBe("t-tab-satu");
   });
+
+  it("wraps tabs cleanly on mobile without horizontal overflow scrollbars", () => {
+    render(<Harness />);
+    const list = screen.getByRole("tablist");
+    expect(list.className).toContain("flex-wrap");
+    expect(list.className).not.toContain("overflow-x-auto");
+  });
 });

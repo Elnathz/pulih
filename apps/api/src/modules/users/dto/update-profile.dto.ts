@@ -1,6 +1,6 @@
 import type { UpdateProfileRequest } from '@pulih/contracts';
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, IsTimeZone, Matches, MaxLength, ValidateIf } from 'class-validator';
+import { IsBoolean, IsString, IsTimeZone, Matches, MaxLength, ValidateIf } from 'class-validator';
 
 export class UpdateProfileDto implements UpdateProfileRequest {
   @ApiPropertyOptional({ maxLength: 32 })
@@ -15,4 +15,11 @@ export class UpdateProfileDto implements UpdateProfileRequest {
   @IsString()
   @IsTimeZone()
   timezone?: string;
+
+  @ApiPropertyOptional({
+    description: 'Sembunyikan angka streak di antarmuka tanpa menghapus hitungan otoritatif (D-036).',
+  })
+  @ValidateIf((_object, value: unknown) => value !== undefined)
+  @IsBoolean()
+  hideStreak?: boolean;
 }

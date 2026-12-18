@@ -113,7 +113,11 @@ function CreateDebtDialog({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <Button type="button" className="min-h-11 w-fit" onClick={() => setOpen(true)}>
+      <Button
+        type="button"
+        className="min-h-11 w-full rounded-xl font-semibold shadow-[var(--control-shadow)] sm:w-fit"
+        onClick={() => setOpen(true)}
+      >
         <Plus className="h-4 w-4" aria-hidden="true" />
         Catat utang
       </Button>
@@ -509,19 +513,20 @@ function ProjectionCalculator({
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-lg border border-border bg-muted/30 p-4">
-      <div className="flex items-center gap-2">
-        <Calculator className="h-4 w-4 text-primary" aria-hidden="true" />
-        <h4 className="text-sm font-medium text-foreground">
-          Kalkulator rencana pelunasan
-        </h4>
+    <div className="flex flex-col gap-3.5 rounded-xl bg-background/80 p-4 ring-1 ring-border/60">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <Calculator className="h-4 w-4 text-primary" aria-hidden="true" />
+          <h4 className="text-sm font-semibold text-foreground">
+            Simulasi pelunasan
+          </h4>
+        </div>
+        <span className="text-[11px] text-muted-foreground">
+          Estimasi dan aktual dipisah
+        </span>
       </div>
-      <p className="text-xs text-muted-foreground">
-        Isi angka bulanan yang realistis. Estimasi dan aktual dipisah, dan
-        kekurangan anggaran ditampilkan apa adanya.
-      </p>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {field("monthlyAllocationIdr", "Alokasi per bulan (Rp)", "750000")}
         {field("monthlyIncomeIdr", "Pendapatan bulanan (Rp)", "5000000")}
         {field("essentialsIdr", "Kebutuhan pokok (Rp)", "2500000")}
@@ -533,7 +538,7 @@ function ProjectionCalculator({
         <Button
           type="button"
           variant="outline"
-          className="min-h-11"
+          className="min-h-11 w-full rounded-xl sm:w-auto"
           onClick={applyInputs}
         >
           Hitung proyeksi
@@ -623,16 +628,26 @@ function DebtCard({
   const [error, setError] = React.useState<string | null>(null);
 
   const activePayments = debt.payments.filter((payment) => !payment.voidedAt);
+  const initial = BigInt(debt.initialAmountIdr);
+  const outstanding = BigInt(debt.outstandingIdr);
+  const paidAmount = initial > outstanding ? initial - outstanding : BigInt(0);
+  const paidPercent =
+    initial > BigInt(0)
+      ? Math.min(100, Number((paidAmount * BigInt(100)) / initial))
+      : 0;
 
   return (
-    <li className="flex flex-col gap-4 px-4 py-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <li className="flex flex-col gap-4 rounded-2xl border border-border/65 bg-card p-4 shadow-[0_14px_32px_-12px_rgba(24,71,53,0.14),0_4px_12px_-3px_rgba(24,71,53,0.06)] sm:p-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-semibold text-foreground">
+            <span className="font-display text-base font-bold text-foreground">
               {debt.creditorAlias}
             </span>
-            <Badge variant={debt.status === "PAID" ? "secondary" : "outline"}>
+            <Badge
+              variant={debt.status === "PAID" ? "secondary" : "outline"}
+              className="rounded-full text-[11px]"
+            >
               {DEBT_STATUS_LABELS[debt.status]}
             </Badge>
           </div>
@@ -642,22 +657,41 @@ function DebtCard({
             {debt.interestBps ? ` · bunga ${debt.interestBps / 100}%` : ""}
           </span>
         </div>
-        <div className="flex flex-col items-end gap-1">
+        <div className="flex items-baseline justify-between gap-2 sm:flex-col sm:items-end sm:gap-0.5">
           <span className="text-xs text-muted-foreground">Sisa pokok</span>
-          <span className="tabular-nums-idr text-lg font-semibold text-foreground">
+          <span className="font-display tabular-nums-idr text-xl font-extrabold text-foreground">
             {formatIdr(debt.outstandingIdr)}
           </span>
         </div>
       </div>
 
+      <div className="flex flex-col gap-1.5">
+        <div
+          aria-hidden="true"
+          className="h-2 w-full overflow-hidden rounded-full bg-muted"
+        >
+          <div
+            className="h-full rounded-full bg-primary transition-[width] duration-300"
+            style={{ width: `${paidPercent}%` }}
+          />
+        </div>
+        <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+          <span>Terbayar {paidPercent}%</span>
+          <span className="tabular-nums-idr">
+            {formatIdr(paidAmount.toString())} dari{" "}
+            {formatIdr(debt.initialAmountIdr)}
+          </span>
+        </div>
+      </div>
+
       {activePayments.length > 0 ? (
-        <ul className="flex list-none flex-col gap-2 rounded-md border border-border bg-muted/30 p-3">
+        <ul className="flex list-none flex-col divide-y divide-border/60 rounded-xl bg-background/75 px-3.5 py-1 ring-1 ring-border/55">
           {activePayments.map((payment) => (
             <li
               key={payment.id}
-              className="flex flex-wrap items-center justify-between gap-2 text-xs"
+              className="flex flex-wrap items-center justify-between gap-2 py-2 text-xs"
             >
-              <span className="text-muted-foreground">
+              <span className="tabular-nums-idr text-muted-foreground">
                 {formatDateId(payment.paidOn)} · pokok{" "}
                 {formatIdr(payment.principalIdr)}
                 {payment.interestIdr !== "0"
@@ -671,7 +705,7 @@ function DebtCard({
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="min-h-11"
+                className="min-h-9 rounded-lg px-2.5 text-xs text-muted-foreground hover:text-destructive"
                 onClick={() => setVoidingPayment(payment)}
               >
                 Batalkan
@@ -693,7 +727,7 @@ function DebtCard({
             <Button
               type="button"
               variant="outline"
-              className="min-h-11"
+              className="min-h-11 w-full rounded-xl sm:w-auto"
               onClick={() => setPaying(true)}
             >
               <Wallet className="h-4 w-4" aria-hidden="true" />
@@ -779,7 +813,7 @@ export function DebtPanel({ userId, localToday, onNotice }: DebtPanelProps) {
           description="Catat utang per alias kreditur agar sisa pokok dan rencana pelunasan bisa dipantau tanpa menambah pinjaman baru."
         />
       ) : (
-        <ul className="flex list-none flex-col divide-y divide-border rounded-lg border border-border">
+        <ul className="flex list-none flex-col gap-4">
           {debts.map((debt) => (
             <DebtCard
               key={debt.id}

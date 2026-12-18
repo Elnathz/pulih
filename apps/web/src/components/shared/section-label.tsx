@@ -2,9 +2,8 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * Small structural label above a section heading (Figma public frames).
- * Kept quiet: muted, one step smaller than body, sentence case is uppercased by
- * CSS only for the catalog labels that really are a sequence.
+ * Quiet structural label above a section heading.
+ * Sentence-case and untracked so labels stay calm and editorial.
  */
 export function SectionLabel({
   children,
@@ -16,7 +15,7 @@ export function SectionLabel({
   return (
     <p
       className={cn(
-        "text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-muted-foreground",
+        "text-xs font-semibold text-warm-cta",
         className,
       )}
     >

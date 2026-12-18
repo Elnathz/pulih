@@ -1,8 +1,15 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
-import { Check } from "lucide-react";
+import { Check, ChevronRight, Wind } from "lucide-react";
 import { HelpCta } from "@/components/shared/help-cta";
+import { Reveal } from "@/components/shared/reveal";
+import {
+  ParallaxImageFrame,
+  ScrollExpandStage,
+} from "@/components/shared/scroll-scrub";
 import { SectionLabel } from "@/components/shared/section-label";
+import { VantaFogCanvas } from "@/components/shared/vanta-fog-canvas";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -12,10 +19,22 @@ export const metadata: Metadata = {
     "Mengenal alat bantu pemulihan Pulih: Jeda, Nyala, Keuangan privat, Karya, Kenali Diri, serta batas peran non-klinis.",
 };
 
-const PREVIEW_ROWS = [
-  { label: "Jeda", value: "Latihan napas terpandu" },
-  { label: "Nyala", value: "Catatan hari ini terisi" },
-  { label: "Keuangan", value: "Pencatatan manual" },
+const HERO_OVERVIEW = [
+  {
+    index: "01",
+    title: "Jeda cepat tanpa akun",
+    detail: "Atur napas atau langsung cari langkah saat dorongan berjudi muncul.",
+  },
+  {
+    index: "02",
+    title: "Nyala tanpa hukuman reset",
+    detail: "Catat rutinitas jujur; hari berat tidak menghapus riwayatmu.",
+  },
+  {
+    index: "03",
+    title: "Keuangan privat & Karya sah",
+    detail: "Pisahkan pokok utang secara manual dan akses peluang kerja nyata.",
+  },
 ] as const;
 
 const NYALA_DAYS = [
@@ -28,23 +47,14 @@ const NYALA_DAYS = [
   { day: "Sen", date: "01", state: "today" },
 ] as const;
 
-const SECONDARY_FEATURES = [
-  {
-    index: "04",
-    label: "Karya",
-    title: "Pekerjaan nyata berbasis keahlian",
-    description:
-      "Kerjakan tugas dari mitra terverifikasi sesuai kemampuanmu. Pembayaran dilakukan langsung oleh mitra tanpa saldo dompet atau potongan tersembunyi.",
-    href: "/karya",
-    cta: "Lihat ruang Karya",
-  },
+const SUPPORT_TOOLS = [
   {
     index: "05",
     label: "Kalkulator & refleksi",
     title: "Hitung dampak dana & refleksi kondisi diri",
     description:
       "Simulasi perhitungan dana yang bisa dialihkan dan refleksi diri anonim yang berjalan sepenuhnya di perangkatmu, tanpa jawaban dikirim ke server.",
-    href: "/edukasi#kalkulator",
+    href: "/kalkulator",
     cta: "Coba kalkulator",
   },
   {
@@ -58,43 +68,40 @@ const SECONDARY_FEATURES = [
   },
 ] as const;
 
-const BOUNDARIES = [
-  {
-    title: "Bukan Layanan Medis",
-    description:
-      "Pulih adalah alat bantu pendampingan mandiri, bukan pengganti dokter, psikolog, diagnosis, maupun terapi klinis.",
-  },
-  {
-    title: "Bukan Dompet Digital atau Escrow",
-    description:
-      "Pulih tidak menyimpan dana, tidak menerima deposit, dan tidak memungut biaya pendaftaran kerja. Pembayaran terjadi langsung antara mitra dan pekerja.",
-  },
-  {
-    title: "Bukan Alat Pengawasan",
-    description:
-      "Tidak ada pelacakan aktivitas pihak ketiga, tidak ada pemblokiran paksa, dan tidak ada hukuman bila terjadi kekambuhan.",
-  },
+const BOUNDARY_NOTES = [
+  "Bukan Layanan Medis",
+  "Bukan Dompet Digital atau Escrow",
+  "Bukan Alat Pengawasan",
 ] as const;
 
-const CARD_LINK_CLASS =
-  "inline-flex min-h-11 items-center text-sm font-medium text-primary underline decoration-primary/30 decoration-1 underline-offset-4 transition-colors hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
-
-const CATALOG_LABEL_CLASS =
-  "text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-muted-foreground";
+const INLINE_LINK_CLASS =
+  "inline-flex min-h-11 w-fit items-center gap-1.5 text-sm font-medium text-primary underline decoration-primary/30 decoration-1 underline-offset-4 transition-colors hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 function NyalaWeekPreview() {
   return (
-    <div className="rounded-lg bg-muted/60 p-4">
-      <ul className="grid grid-cols-7 gap-1">
+    <div className="rounded-2xl border border-border/80 bg-card p-4 shadow-[var(--card-shadow)] sm:p-6">
+      <div className="mb-4 flex items-center justify-between gap-3 text-xs text-muted-foreground">
+        <span className="font-medium text-foreground">Ritme 7 hari terakhir</span>
+        <span className="rounded-full bg-secondary px-2.5 py-0.5 font-medium text-primary">
+          Laporan sendiri
+        </span>
+      </div>
+      <ul className="grid grid-cols-7 gap-1 sm:gap-1.5">
         {NYALA_DAYS.map((item) => (
-          <li key={item.date} className="flex flex-col items-center gap-2">
+          <li
+            key={item.date}
+            className="flex flex-col items-center gap-2 rounded-xl bg-muted/60 py-2.5"
+          >
             <span
               className={cn(
-                "text-[0.6875rem] font-medium",
+                "flex flex-col items-center text-[11px] font-medium leading-tight",
                 item.state === "today" ? "text-warm-cta" : "text-muted-foreground",
               )}
             >
-              {item.day} {item.date}
+              <span>{item.day}</span>
+              <span className="tabular-nums-idr text-[10px] opacity-80">
+                {item.date}
+              </span>
             </span>
             <span
               className={cn(
@@ -119,7 +126,7 @@ function NyalaWeekPreview() {
         ))}
       </ul>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
-        <span>Sen 01: Provisional</span>
+        <span>Sen 01: Belum diisi</span>
         <span>Hari berat tetap dihitung sebagai proses</span>
       </div>
     </div>
@@ -128,12 +135,12 @@ function NyalaWeekPreview() {
 
 export default function FiturPage() {
   return (
-    <div className="flex flex-col gap-16 sm:gap-24">
-      <section className="grid items-start gap-12 lg:grid-cols-12">
-        <div className="flex flex-col gap-8 lg:col-span-7">
-          <div className="flex flex-col gap-5">
-            <SectionLabel>Fitur &amp; alat pemulihan</SectionLabel>
-            <h1 className="text-[2.5rem] font-bold leading-[1.05] tracking-[-0.02em] text-foreground sm:text-[3.5rem]">
+    <div className="flex flex-col gap-11 sm:gap-20">
+      <section className="grid items-end gap-8 border-b border-border pb-8 sm:gap-10 sm:pb-12 lg:grid-cols-12 lg:gap-12">
+        <div className="hero-stagger-1 flex flex-col gap-5 sm:gap-6 lg:col-span-7">
+          <div className="flex flex-col gap-3.5 sm:gap-5">
+            <SectionLabel>Fitur dan alat pemulihan</SectionLabel>
+            <h1 className="font-display text-[1.75rem] font-bold leading-[1.12] tracking-[-0.025em] text-foreground sm:text-[3.25rem] sm:leading-[1.05] lg:text-[3.5rem]">
               Ruang kerja tenang untuk menata ulang kendali diri.
             </h1>
             <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
@@ -142,183 +149,267 @@ export default function FiturPage() {
               dan kembali produktif.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <Button asChild className="min-h-11 px-6">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+            <Button asChild className="min-h-11 w-full rounded-xl px-6 sm:w-auto">
               <a href="#ekosistem">Jelajahi ekosistem</a>
             </Button>
-            <Button asChild variant="outline" className="min-h-11 px-6">
-              <a href="#batas-aman">Baca batas aman</a>
+            <Button
+              asChild
+              variant="outline"
+              className="min-h-11 w-full rounded-xl px-6 sm:w-auto"
+            >
+              <Link href="/bantuan">Buka Bantuan Resmi</Link>
             </Button>
           </div>
         </div>
 
-        <div className="flex flex-col gap-3 lg:col-span-5">
-          <div className="rounded-xl border border-border bg-muted/40 p-6">
-            <p className="text-sm font-medium text-foreground">
-              Pratinjau langkah harian
-            </p>
-            <ul className="mt-4 flex flex-col border-t border-border">
-              {PREVIEW_ROWS.map((row) => (
-                <li
-                  key={row.label}
-                  className="flex items-center justify-between gap-4 border-b border-border py-3"
-                >
-                  <span className="text-sm font-medium text-foreground">
-                    {row.label}
-                  </span>
-                  <span className="text-sm text-muted-foreground">{row.value}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <p className="text-sm text-muted-foreground">
-            Contoh isi catatan, bukan data nyata. Catatan pribadi tersimpan di
-            akunmu, bukan di halaman ini.
-          </p>
-        </div>
+        <ol className="hero-stagger-2 flex flex-col divide-y divide-border border-t border-border pt-2 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+          {HERO_OVERVIEW.map((item) => (
+            <li
+              key={item.title}
+              className="flex items-start gap-4 py-4 first:pt-0 last:pb-0"
+            >
+              <span className="tabular-nums-idr pt-0.5 text-xs font-semibold text-warm-cta">
+                {item.index}
+              </span>
+              <div className="flex flex-col gap-0.5">
+                <span className="text-sm font-semibold text-foreground">
+                  {item.title}
+                </span>
+                <span className="text-sm leading-relaxed text-muted-foreground">
+                  {item.detail}
+                </span>
+              </div>
+            </li>
+          ))}
+        </ol>
       </section>
 
-      <section
-        aria-labelledby="jeda"
-        className="grid items-center gap-10 rounded-xl bg-primary p-6 text-primary-foreground [--ring:var(--primary-foreground)] sm:p-10 lg:grid-cols-12"
-      >
-        <div className="flex flex-col gap-5 lg:col-span-6">
-          <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-primary-foreground/60">
-            01 / Saat dorongan muncul
-          </p>
-          <h2
-            id="jeda"
-            className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl"
+      <section>
+        <ScrollExpandStage>
+          <div
+            aria-labelledby="jeda"
+            className="relative grid items-stretch gap-6 overflow-hidden rounded-2xl bg-primary p-5 text-primary-foreground shadow-[var(--card-elevated-shadow)] ring-1 ring-primary-foreground/10 [--ring:var(--primary-foreground)] sm:gap-10 sm:p-10 lg:grid-cols-12"
           >
-            Jeda
-          </h2>
-          <p className="max-w-md text-sm leading-relaxed text-primary-foreground/85 sm:text-base">
-            Panduan napas dan pengalihan fokus untuk memberi jarak antara
-            dorongan dan keputusan. Bisa dipakai tanpa login, bahkan saat terasa
-            sulit.
-          </p>
-          <div>
-            <HelpCta label="Coba Jeda" className="min-h-11 px-5" />
-          </div>
-        </div>
+            <VantaFogCanvas intensity={0.8} />
+            <div className="relative flex flex-col justify-between gap-8 lg:col-span-6 lg:py-1">
+            <div className="flex flex-col gap-5">
+              <div className="flex items-center gap-2.5">
+                <span className="flex size-8 items-center justify-center rounded-lg bg-primary-foreground/15">
+                  <Wind className="size-4" aria-hidden="true" />
+                </span>
+                <p className="text-xs font-semibold text-primary-foreground/75">
+                  Saat dorongan muncul
+                </p>
+              </div>
+              <h2
+                id="jeda"
+                className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl"
+              >
+                Jeda
+              </h2>
+              <p className="max-w-md text-sm leading-relaxed text-primary-foreground/85 sm:text-base">
+                Atur napas sebentar, lalu pilih yang memicu doronganmu untuk
+                melihat langkah yang bisa dicoba. Kamu bisa mulai tanpa akun.
+              </p>
+              <div>
+                <HelpCta label="Coba Jeda" className="min-h-11 w-full rounded-xl px-5 sm:w-auto" />
+              </div>
+            </div>
 
-        <div className="flex flex-col gap-4 rounded-lg border border-primary-foreground/20 p-6 lg:col-span-6">
-          <div className="flex items-center justify-between gap-3 text-xs text-primary-foreground/70">
-            <span>Panduan langkah kecil</span>
-            <span>Sesi 1 dari 3</span>
+            <ul className="flex flex-col gap-2.5 border-t border-primary-foreground/15 pt-5 text-sm text-primary-foreground/85">
+              <li className="flex items-center gap-2.5">
+                <Check className="size-4 shrink-0 text-primary-foreground/75" aria-hidden="true" />
+                <span>Terbuka tanpa login dan tetap berjalan saat luring</span>
+              </li>
+              <li className="flex items-center gap-2.5">
+                <Check className="size-4 shrink-0 text-primary-foreground/75" aria-hidden="true" />
+                <span>Latihan napas boleh dilewati kapan saja</span>
+              </li>
+              <li className="flex items-center gap-2.5">
+                <Check className="size-4 shrink-0 text-primary-foreground/75" aria-hidden="true" />
+                <span>Riwayat sesi hanya disimpan bila kamu menyetujuinya</span>
+              </li>
+            </ul>
           </div>
 
-          <div className="relative flex items-center justify-center py-4">
-            <span
-              aria-hidden="true"
-              className="breath-ring absolute size-24 rounded-full border border-primary-foreground/35"
-            />
-            <span
-              aria-hidden="true"
-              className="flex size-14 items-center justify-center rounded-full bg-primary-foreground/10"
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5 fill-primary-foreground/80">
-                <rect x="7" y="5" width="3.5" height="14" rx="1.5" />
-                <rect x="13.5" y="5" width="3.5" height="14" rx="1.5" />
-              </svg>
-            </span>
+          <div className="relative isolate grid min-h-52 content-center justify-items-center gap-2 overflow-hidden rounded-xl border border-primary-foreground/20 px-5 py-8 text-center lg:col-span-6">
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 grid place-items-center">
+              <div className="grid size-52 place-items-center rounded-full bg-primary-foreground/8 sm:size-64">
+                <div className="grid size-40 place-items-center rounded-full bg-primary-foreground/8 sm:size-48">
+                  <div className="size-28 rounded-full bg-primary-foreground/8 sm:size-32" />
+                </div>
+              </div>
+            </div>
+            <p className="text-2xl font-semibold tracking-tight">Atur napas dulu</p>
+            <p className="text-sm text-primary-foreground/85">Cuplikan latihan napas di Jeda</p>
           </div>
-
-          <div className="flex flex-col items-center gap-1.5 text-center">
-            <p className="text-base font-medium">Tarik napas, lalu hembuskan perlahan.</p>
-            <p className="max-w-xs text-sm text-primary-foreground/70">
-              Ikuti ritme yang nyaman. Tidak ada skor atau timer yang memaksa.
-            </p>
           </div>
-        </div>
+        </ScrollExpandStage>
       </section>
 
       <section
         id="ekosistem"
         aria-label="Alat inti"
-        className="grid gap-6 md:grid-cols-2"
+        className="flex flex-col gap-10 scroll-mt-24 sm:gap-16"
       >
-        <div className="flex flex-col gap-6 rounded-xl border border-border bg-card p-6 sm:p-8">
-          <div className="flex flex-col gap-3">
-            <p className={CATALOG_LABEL_CLASS}>02 / Nyala · Catatan harian</p>
-            <h2 className="text-2xl font-bold leading-tight tracking-tight text-foreground">
+        <Reveal className="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
+          <div className="flex flex-col gap-4 lg:col-span-5">
+            <p className="tabular-nums-idr text-xs font-semibold text-warm-cta">
+              02 / Nyala
+            </p>
+            <h2 className="text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl">
               Catat kondisi harian tanpa takut mengulang dari nol
             </h2>
-            <p className="text-sm leading-relaxed text-muted-foreground">
+            <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
               Tulis suasana hati dan pemicu secara jujur. Hari yang berat tidak
               akan menghapus catatan kemajuanmu sebelumnya.
             </p>
+            <Link href="/check-in" className={INLINE_LINK_CLASS}>
+              <span>Lihat Nyala</span>
+              <ChevronRight className="size-4" aria-hidden="true" />
+            </Link>
           </div>
 
-          <NyalaWeekPreview />
+          <div className="lg:col-span-7">
+            <NyalaWeekPreview />
+          </div>
+        </Reveal>
 
-          <Link href="/check-in" className={CARD_LINK_CLASS}>
-            Lihat Nyala
-            <span aria-hidden="true" className="ml-1.5">
-              →
-            </span>
-          </Link>
-        </div>
-
-        <div
-          id="keuangan"
-          className="flex flex-col gap-6 rounded-xl border border-border bg-card p-6 sm:p-8"
+        <Reveal
+          className="grid items-center gap-6 border-t border-border pt-10 sm:gap-8 sm:pt-16 lg:grid-cols-12 lg:gap-12"
         >
-          <div className="flex flex-col gap-3">
-            <p className={CATALOG_LABEL_CLASS}>03 / Keuangan privat</p>
-            <h2 className="text-2xl font-bold leading-tight tracking-tight text-foreground">
+          <div
+            id="keuangan"
+            className="flex flex-col gap-4 scroll-mt-24 lg:order-2 lg:col-span-5"
+          >
+            <p className="tabular-nums-idr text-xs font-semibold text-warm-cta">
+              03 / Keuangan privat
+            </p>
+            <h2 className="text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl">
               Catat keluar-masuk dana secara mandiri
             </h2>
-            <p className="text-sm leading-relaxed text-muted-foreground">
+            <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
               Pisahkan cicilan pokok utang dari bunga dan pantau dana darurat.
               Semua dicatat manual per akun tanpa menghubungkan rekening bank.
             </p>
+            <Link href="/keuangan" className={INLINE_LINK_CLASS}>
+              <span>Lihat Keuangan</span>
+              <ChevronRight className="size-4" aria-hidden="true" />
+            </Link>
           </div>
 
-          <div className="rounded-lg bg-muted/60 p-4">
-            <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
-              <span>Ringkasan bulan ini</span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1">
-                <span aria-hidden="true" className="size-1.5 rounded-full bg-primary/50" />
-                Contoh · Catatan manual
-              </span>
+          <div className="lg:order-1 lg:col-span-7">
+            <div className="rounded-2xl border border-border/80 bg-card p-5 shadow-[var(--card-shadow)] sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                <span className="font-medium text-foreground">
+                  Ringkasan bulan ini
+                </span>
+                <span className="rounded-full bg-secondary px-2.5 py-0.5 font-medium text-primary">
+                  Contoh catatan manual
+                </span>
+              </div>
+              <dl className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="flex flex-col gap-1 rounded-xl bg-muted/60 p-4">
+                  <dt className="text-xs text-muted-foreground">
+                    Sisa pokok utang
+                  </dt>
+                  <dd className="tabular-nums-idr text-xl font-bold text-foreground">
+                    Rp 4.250.000
+                  </dd>
+                  <dd className="text-xs text-muted-foreground">
+                    Bunga dicatat terpisah
+                  </dd>
+                </div>
+                <div className="flex flex-col gap-1 rounded-xl bg-muted/60 p-4">
+                  <dt className="text-xs text-muted-foreground">
+                    Dana darurat
+                  </dt>
+                  <dd className="tabular-nums-idr text-xl font-bold text-foreground">
+                    Rp 1.350.000
+                  </dd>
+                  <dd className="text-xs text-muted-foreground">
+                    45% dari target
+                  </dd>
+                </div>
+              </dl>
+              <p className="mt-4 border-t border-border pt-3 text-xs text-muted-foreground">
+                Angka contoh untuk ilustrasi, bukan data akunmu.
+              </p>
             </div>
-            <dl className="mt-3 grid grid-cols-2 gap-2">
-              <div className="flex flex-col gap-0.5 rounded-md bg-card p-3">
-                <dt className="text-xs text-muted-foreground">Sisa pokok utang</dt>
-                <dd className="tabular-nums-idr whitespace-nowrap text-sm font-semibold text-foreground sm:text-base">
-                  Rp 4.250.000
-                </dd>
-                <dd className="text-[0.6875rem] text-muted-foreground">
-                  Bunga dicatat terpisah
-                </dd>
-              </div>
-              <div className="flex flex-col gap-0.5 rounded-md bg-card p-3">
-                <dt className="text-xs text-muted-foreground">Dana darurat</dt>
-                <dd className="tabular-nums-idr whitespace-nowrap text-sm font-semibold text-foreground sm:text-base">
-                  Rp 1.350.000
-                </dd>
-                <dd className="text-[0.6875rem] text-muted-foreground">
-                  45% dari target
-                </dd>
-              </div>
-            </dl>
-            <p className="mt-3 text-[0.6875rem] text-muted-foreground">
-              Angka contoh untuk ilustrasi, bukan data akunmu.
+          </div>
+        </Reveal>
+
+        <Reveal className="grid items-center gap-6 border-t border-border pt-10 sm:gap-8 sm:pt-16 lg:grid-cols-12 lg:gap-12">
+          <div className="flex flex-col gap-4 lg:col-span-5">
+            <p className="tabular-nums-idr text-xs font-semibold text-warm-cta">
+              04 / Karya
             </p>
+            <h2 className="text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl">
+              Pekerjaan nyata berbasis keahlian, tanpa deposit
+            </h2>
+            <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
+              Kerjakan tugas dari mitra terverifikasi sesuai kemampuanmu.
+              Kelayakan dinilai dari hasil kerja nyata, bukan angka streak, dan
+              pembayaran dilakukan langsung oleh mitra tanpa saldo dompet.
+            </p>
+            <Link href="/karya" className={INLINE_LINK_CLASS}>
+              <span>Lihat ruang Karya</span>
+              <ChevronRight className="size-4" aria-hidden="true" />
+            </Link>
           </div>
 
-          <Link href="/keuangan" className={CARD_LINK_CLASS}>
-            Lihat Keuangan
-            <span aria-hidden="true" className="ml-1.5">
-              →
-            </span>
-          </Link>
-        </div>
+          <div className="lg:col-span-7">
+            <div className="flex flex-col overflow-hidden rounded-2xl border border-border/80 bg-card shadow-[var(--card-shadow)] sm:flex-row">
+              <ParallaxImageFrame
+                travel={18}
+                className="aspect-[16/9] w-full shrink-0 bg-secondary sm:aspect-auto sm:w-48 md:w-52"
+              >
+                <Image
+                  src="/illustrations/karya-cover-text.jpg"
+                  alt="Ilustrasi pengerjaan tugas penulisan katalog produk UMKM di Karya."
+                  fill
+                  sizes="(min-width: 768px) 208px, (min-width: 640px) 192px, 100vw"
+                  className="object-cover"
+                />
+              </ParallaxImageFrame>
+              <div className="flex min-w-0 flex-1 flex-col justify-between gap-4 p-5">
+                <div className="flex flex-col gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-semibold text-primary">
+                      Non-escrow
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      Contoh tugas Karya
+                    </span>
+                  </div>
+                  <p className="text-base font-semibold text-foreground sm:text-lg">
+                    Rapikan Katalog Produk UMKM
+                  </p>
+                  <p className="text-sm leading-relaxed text-muted-foreground">
+                    Standarkan deskripsi produk dan kategori dalam dokumen teks
+                    dengan kriteria terima yang jelas.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3.5 text-xs">
+                  <span className="text-muted-foreground">
+                    Pembayaran langsung dari mitra
+                  </span>
+                  <span className="tabular-nums-idr text-base font-bold text-foreground">
+                    Rp 150.000
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </Reveal>
       </section>
 
-      <section aria-labelledby="dukungan-lanjutan" className="flex flex-col gap-8">
-        <div className="flex flex-col gap-3 border-t border-border pt-10">
+      <section
+        aria-labelledby="dukungan-lanjutan"
+        className="flex flex-col gap-6 border-t border-border pt-10 sm:gap-8 sm:pt-14"
+      >
+        <Reveal className="flex flex-col gap-3">
           <SectionLabel>Dukungan lanjutan</SectionLabel>
           <h2
             id="dukungan-lanjutan"
@@ -326,65 +417,49 @@ export default function FiturPage() {
           >
             Alat bantu lain yang bisa kamu pakai sesuai kebutuhan
           </h2>
-        </div>
+        </Reveal>
 
-        <div className="grid gap-6 md:grid-cols-3">
-          {SECONDARY_FEATURES.map((item) => (
-            <div
+        <div className="grid gap-8 md:grid-cols-2 md:gap-12">
+          {SUPPORT_TOOLS.map((item, index) => (
+            <Reveal
               key={item.title}
-              className="flex flex-col justify-between gap-6 rounded-xl border border-border bg-card p-6"
+              delayMs={index * 90}
+              className="flex flex-col justify-between gap-5 rounded-2xl border border-border/80 bg-card p-6 shadow-[var(--card-shadow)] transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-[var(--card-shadow-hover)]"
             >
               <div className="flex flex-col gap-3">
-                <p className={CATALOG_LABEL_CLASS}>
+                <p className="tabular-nums-idr text-xs font-semibold text-warm-cta">
                   {item.index} / {item.label}
                 </p>
-                <h3 className="text-lg font-bold leading-snug tracking-tight text-foreground">
+                <h3 className="text-lg font-bold leading-snug tracking-tight text-foreground sm:text-xl">
                   {item.title}
                 </h3>
                 <p className="text-sm leading-relaxed text-muted-foreground">
                   {item.description}
                 </p>
               </div>
-              <Link href={item.href} className={CARD_LINK_CLASS}>
-                {item.cta}
+              <Link href={item.href} className={INLINE_LINK_CLASS}>
+                <span>{item.cta}</span>
+                <ChevronRight className="size-4" aria-hidden="true" />
               </Link>
-            </div>
+            </Reveal>
           ))}
         </div>
       </section>
 
-      <section
+      <footer
         id="batas-aman"
-        aria-labelledby="batas-peran"
-        className="flex flex-col gap-10 border-t border-border pt-10"
+        aria-label="Batas peran Pulih"
+        className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-border pt-6 text-xs text-muted-foreground"
       >
-        <div className="flex flex-col gap-3">
-          <SectionLabel>Batas peran Pulih</SectionLabel>
-          <h2
-            id="batas-peran"
-            className="max-w-2xl text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl"
-          >
-            Apa yang secara sadar tidak kami lakukan
-          </h2>
-          <p className="max-w-2xl text-sm text-muted-foreground">
-            Agar kamu tahu pasti sejauh mana Pulih mendampingi, dan kapan harus
-            menghubungi profesional.
-          </p>
-        </div>
-
-        <div className="grid gap-8 md:grid-cols-3 md:gap-10">
-          {BOUNDARIES.map((item) => (
-            <div key={item.title} className="flex flex-col gap-2 border-t border-border pt-6">
-              <h3 className="text-base font-semibold text-foreground">
-                {item.title}
-              </h3>
-              <p className="text-sm leading-relaxed text-muted-foreground">
-                {item.description}
-              </p>
-            </div>
+        <p className="font-medium text-foreground/80">
+          Ruang pendamping mandiri non-klinis:
+        </p>
+        <ul className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
+          {BOUNDARY_NOTES.map((item) => (
+            <li key={item}>{item}</li>
           ))}
-        </div>
-      </section>
+        </ul>
+      </footer>
     </div>
   );
 }

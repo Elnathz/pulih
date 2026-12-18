@@ -169,6 +169,7 @@ describe("JobPanel", () => {
       decision: "APPROVE",
       reasonCode: "FUNDING_VERIFIED",
       fundingStatus: "SANDBOX_FUNDED",
+      revision: JOB.revision,
     });
     expect(calls[0].key).toMatch(/^[0-9a-f-]{36}$/i);
     expect(await screen.findByText(/Pekerjaan disetujui/i)).toBeTruthy();

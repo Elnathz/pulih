@@ -190,6 +190,12 @@ export class ModerationCursorMetaDto {
   nextCursor?: string;
 }
 
+export class ModerationCircleSummaryDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() slug!: string;
+  @ApiProperty() title!: string;
+}
+
 export class ModerationQueueItemDto {
   @ApiProperty({ enum: moderationQueueScopes }) scope!: ModerationQueueScope;
   @ApiProperty({ format: 'uuid' }) id!: string;
@@ -201,6 +207,7 @@ export class ModerationQueueItemDto {
   @ApiPropertyOptional({ format: 'uuid', nullable: true }) commentId?: string | null;
   @ApiPropertyOptional({ format: 'uuid', nullable: true }) parentId?: string | null;
   @ApiPropertyOptional({ enum: PostCategory, nullable: true }) category?: PostCategory | null;
+  @ApiPropertyOptional({ type: ModerationCircleSummaryDto, nullable: true }) circle?: ModerationCircleSummaryDto | null;
   @ApiPropertyOptional({ type: String, nullable: true }) body?: string | null;
   @ApiPropertyOptional({ type: 'integer', nullable: true }) revision?: number | null;
   @ApiPropertyOptional({ format: 'uuid', nullable: true }) authorId?: string | null;

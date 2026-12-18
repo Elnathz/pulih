@@ -8,6 +8,8 @@ import {
   PAYMENT_PROOF_MIMES,
   SUBMISSION_MAX_BYTES,
   SUBMISSION_MIMES,
+  VIDEO_SUBMISSION_MIME,
+  type KaryaAssignment,
 } from "./constants";
 
 type SignedUpload = components["schemas"]["SignedUploadDto"];
@@ -42,10 +44,15 @@ function limitsFor(purpose: UploadPurpose) {
 export function uploadValidationError(
   purpose: UploadPurpose,
   file: File,
+  deliverableType?: KaryaAssignment["deliverableTypeSnapshot"],
 ): string | null {
   const { maxBytes, allowed, formatHint } = limitsFor(purpose);
   const mime = file.type.toLowerCase();
-  if (!allowed.includes(mime)) {
+  if (purpose === "KARYA_SUBMISSION" && deliverableType === "VIDEO") {
+    if (mime !== VIDEO_SUBMISSION_MIME || !/\.mp4$/i.test(file.name)) {
+      return "Pilih video dalam format MP4.";
+    }
+  } else if (!allowed.includes(mime)) {
     return `Jenis berkas tidak didukung. Pakai ${formatHint} sesuai jenis berkas.`;
   }
   if (file.size < 1) {
@@ -72,8 +79,9 @@ export async function signAndUpload(
   purpose: UploadPurpose,
   assignmentId: string,
   file: File,
+  deliverableType?: KaryaAssignment["deliverableTypeSnapshot"],
 ): Promise<UploadedFile> {
-  const invalid = uploadValidationError(purpose, file);
+  const invalid = uploadValidationError(purpose, file, deliverableType);
   if (invalid) throw new Error(invalid);
 
   const response = await apiRequest<SignedUpload>("/uploads/sign", {

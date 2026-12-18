@@ -2,7 +2,7 @@ import type { CanActivate, ExecutionContext } from '@nestjs/common';
 import { ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ProfileSetupRequiredException } from '../../common/api-exception.filter.js';
-import { ALLOW_CONSENT_SETUP, ALLOW_UNINITIALIZED, PUBLIC_ROUTE, REPORT_PROFILE_SETUP_REQUIRED, REQUIRED_ROLES } from './auth.decorators.js';
+import { ALLOW_CONSENT_SETUP, ALLOW_UNINITIALIZED, OPTIONAL_AUTH, PUBLIC_ROUTE, REPORT_PROFILE_SETUP_REQUIRED, REQUIRED_ROLES } from './auth.decorators.js';
 import { AuthService, type RequestIdentity } from './auth.service.js';
 
 @Injectable()
@@ -18,7 +18,12 @@ export class AuthGuard implements CanActivate {
       headers: { authorization?: string };
       identity?: RequestIdentity;
     }>();
-    const match = /^Bearer ([^\s]+)$/i.exec(request.headers.authorization ?? '');
+    const optionalAuth = this.reflector.getAllAndOverride<boolean>(OPTIONAL_AUTH, targets) ?? false;
+    const rawAuthorization = request.headers.authorization?.trim() ?? '';
+    if (optionalAuth && !rawAuthorization) {
+      return true;
+    }
+    const match = /^Bearer ([^\s]+)$/i.exec(rawAuthorization);
     if (!match) throw new UnauthorizedException();
     const token = match[1];
     const identity = await this.auth.authenticate(token);

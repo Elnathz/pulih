@@ -16,16 +16,19 @@ export type NavIconKey =
   | "stethoscope"
   | "bell"
   | "settings"
+  | "profile"
   | "shield-alert"
   | "shield-check";
 
 export interface NavItem {
   label: string;
+  workspaceLabel?: string;
   href: string;
   iconKey: NavIconKey;
   roles: readonly AppRole[];
   primaryMobile?: boolean;
   badge?: string;
+  section?: string;
 }
 
 export const PUBLIC_NAV_ITEMS: readonly NavItem[] = [
@@ -39,6 +42,12 @@ export const PUBLIC_NAV_ITEMS: readonly NavItem[] = [
     label: "Fitur",
     href: "/fitur",
     iconKey: "compass",
+    roles: ["guest"],
+  },
+  {
+    label: "Lapor Judol",
+    href: "/lapor",
+    iconKey: "shield-alert",
     roles: ["guest"],
   },
   {
@@ -62,6 +71,7 @@ export const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [
     iconKey: "dashboard",
     roles: ["user"],
     primaryMobile: true,
+    section: "Pemulihan",
   },
   {
     label: "Nyala",
@@ -69,18 +79,14 @@ export const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [
     iconKey: "flame",
     roles: ["user"],
     primaryMobile: true,
-  },
-  {
-    label: "Rencana",
-    href: "/recovery",
-    iconKey: "compass",
-    roles: ["user"],
+    section: "Pemulihan",
   },
   {
     label: "Ruang Cerita",
     href: "/cerita",
     iconKey: "message",
     roles: ["user"],
+    section: "Pemulihan",
   },
   {
     label: "Karya",
@@ -88,12 +94,14 @@ export const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [
     iconKey: "briefcase",
     roles: ["user"],
     primaryMobile: true,
+    section: "Ekonomi",
   },
   {
     label: "Tugas Saya",
     href: "/karya/saya",
     iconKey: "folder",
     roles: ["user"],
+    section: "Ekonomi",
   },
   {
     label: "Keuangan",
@@ -101,23 +109,55 @@ export const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [
     iconKey: "wallet",
     roles: ["user"],
     primaryMobile: true,
+    section: "Ekonomi",
   },
   {
     label: "Konsultasi",
     href: "/konsultasi",
     iconKey: "stethoscope",
     roles: ["user"],
+    section: "Dukungan",
+  },
+  {
+    label: "Laporan Saya",
+    href: "/laporan-saya",
+    iconKey: "clipboard",
+    roles: ["user"],
+    section: "Dukungan",
   },
   {
     label: "Notifikasi",
     href: "/notifikasi",
     iconKey: "bell",
     roles: ["user"],
+    section: "Dukungan",
   },
   {
-    label: "Workspace Mitra",
+    label: "Dashboard",
+    workspaceLabel: "Workspace Mitra",
     href: "/partner",
+    iconKey: "home",
+    roles: ["partner"],
+    primaryMobile: true,
+  },
+  {
+    label: "Pekerjaan",
+    href: "/partner/pekerjaan",
     iconKey: "briefcase",
+    roles: ["partner"],
+    primaryMobile: true,
+  },
+  {
+    label: "Hasil masuk",
+    href: "/partner/hasil-masuk",
+    iconKey: "clipboard",
+    roles: ["partner"],
+    primaryMobile: true,
+  },
+  {
+    label: "Chat",
+    href: "/partner/chat",
+    iconKey: "message",
     roles: ["partner"],
     primaryMobile: true,
   },
@@ -129,13 +169,6 @@ export const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [
     primaryMobile: true,
   },
   {
-    label: "Pusat Moderasi",
-    href: "/moderation",
-    iconKey: "shield-alert",
-    roles: ["moderator", "admin"],
-    primaryMobile: true,
-  },
-  {
     label: "Panel Admin",
     href: "/admin",
     iconKey: "shield-check",
@@ -143,10 +176,41 @@ export const WORKSPACE_NAV_ITEMS: readonly NavItem[] = [
     primaryMobile: true,
   },
   {
+    label: "Pusat Moderasi",
+    href: "/admin/moderasi",
+    iconKey: "shield-alert",
+    roles: ["admin"],
+    primaryMobile: true,
+  },
+  {
+    label: "Profil",
+    href: "/profil",
+    iconKey: "profile",
+    roles: ["user"],
+  },
+  {
     label: "Pengaturan",
     href: "/pengaturan",
     iconKey: "settings",
-    roles: ["user", "partner", "professional", "moderator", "admin"],
+    roles: ["user"],
+  },
+  {
+    label: "Pengaturan",
+    href: "/partner/pengaturan",
+    iconKey: "settings",
+    roles: ["partner"],
+  },
+  {
+    label: "Pengaturan",
+    href: "/professional/pengaturan",
+    iconKey: "settings",
+    roles: ["professional"],
+  },
+  {
+    label: "Pengaturan",
+    href: "/admin/pengaturan",
+    iconKey: "settings",
+    roles: ["admin"],
   },
 ];
 
@@ -156,6 +220,40 @@ export function getNavItemsForRole(role: AppRole): NavItem[] {
     return [...PUBLIC_NAV_ITEMS];
   }
   return WORKSPACE_NAV_ITEMS.filter((item) => item.roles.includes(role));
+}
+
+/**
+ * Workspace entry points a signed-in account may open from the shell it is
+ * currently in. An admin signs in as `USER` and lands in the user shell, so
+ * `/admin` must come from the real `profile.roles` instead of
+ * the static route role (Issue #101). This only decides what the menu shows;
+ * the API re-checks every role (AGENTS 0.5).
+ */
+const CROSS_WORKSPACE_HREFS: readonly string[] = [
+  "/dashboard",
+  "/partner",
+  "/professional",
+  "/admin",
+];
+
+const EXACT_WORKSPACE_HREFS = new Set(["/admin", "/dashboard", "/karya", "/partner", "/professional"]);
+
+export function isWorkspaceNavActive(pathname: string, href: string): boolean {
+  return pathname === href || (!EXACT_WORKSPACE_HREFS.has(href) && pathname.startsWith(`${href}/`));
+}
+
+export function getCrossWorkspaceNavItems(
+  backendRoles: readonly string[],
+  currentRole: AppRole,
+): NavItem[] {
+  if (currentRole === "guest") return [];
+  const owned = new Set(backendRoles.map((role) => role.toLowerCase()));
+  return WORKSPACE_NAV_ITEMS.filter(
+    (item) =>
+      CROSS_WORKSPACE_HREFS.includes(item.href) &&
+      !item.roles.includes(currentRole) &&
+      item.roles.some((role) => owned.has(role)),
+  ).map((item) => item.workspaceLabel ? { ...item, label: item.workspaceLabel } : item);
 }
 
 /** Return up to 4 primary items for mobile 360px bottom navigation (PRD 10.6). */
@@ -171,7 +269,6 @@ export function getRoleDisplayLabel(role: AppRole): string {
     user: "Pengguna",
     partner: "Mitra Karya",
     professional: "Profesional",
-    moderator: "Moderator",
     admin: "Admin",
   };
   return labels[role];

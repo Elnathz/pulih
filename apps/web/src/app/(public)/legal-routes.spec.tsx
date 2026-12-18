@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { PublicFooter } from "@/components/shell/public-footer";
 import {
@@ -17,13 +17,45 @@ afterEach(() => {
 });
 
 describe("Public legal pages (/ketentuan and /privasi)", () => {
-  it("renders Ketentuan Layanan v2026-11-30-v1 with key non-clinical and contact clauses", () => {
+  it.each([
+    ["ketentuan", KetentuanPage, TERMS_DOCUMENT],
+    ["privasi", PrivasiPage, PRIVACY_DOCUMENT],
+  ] as const)("keeps the %s summary separate from the complete document", (_route, Page, legalDocument) => {
+    render(<Page />);
+
+    expect(screen.getByText("Berlaku sejak 6 Desember 2026")).toBeTruthy();
+    expect(screen.queryByText(legalDocument.version, { exact: false })).toBeNull();
+    const fullDocument = screen.getByRole("link", { name: /^Baca (kebijakan|ketentuan) lengkap$/ });
+    const target = document.getElementById(fullDocument.getAttribute("href")!.slice(1));
+    expect(target?.tagName).toBe("H2");
+    expect(target?.closest("details")).toBeNull();
+
+    const summary = screen.getByText("Daftar isi", { selector: "summary" });
+    const details = summary.closest("details")!;
+    expect(details.open).toBe(false);
+    fireEvent.click(summary);
+    expect(details.open).toBe(true);
+
+    const contents = within(details).getByRole("navigation", { name: "Daftar isi" });
+    const links = within(contents).getAllByRole("link");
+
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(
+      legalDocument.sections.map((section) => `#${section.id}`),
+    );
+    for (const section of legalDocument.sections) {
+      const heading = screen.getByRole("heading", { level: 3, name: section.heading });
+      expect(heading.id).toBe(section.id);
+      expect(heading.tabIndex).toBe(-1);
+    }
+  });
+
+  it("keeps the original non-clinical and contact clauses in the full terms", () => {
     render(<KetentuanPage />);
 
     expect(
-      screen.getByRole("heading", { level: 1, name: "Ketentuan Layanan Pulih" }),
+      screen.getByRole("heading", { level: 1, name: "Ketentuan penggunaan" }),
     ).toBeTruthy();
-    expect(screen.getByText("Versi 2026-11-30-v1")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Siapa yang bisa pakai Pulih?" })).toBeTruthy();
     expect(
       screen.getByText(/bukan layanan medis, bukan alat diagnosis/i),
     ).toBeTruthy();
@@ -33,13 +65,13 @@ describe("Public legal pages (/ketentuan and /privasi)", () => {
     ).toBe("/privasi");
   });
 
-  it("renders Kebijakan Privasi v2026-12-07-v2 with sensitive data and no-E2EE disclosures", () => {
+  it("keeps the original sensitive data and encryption disclosures in the full policy", () => {
     render(<PrivasiPage />);
 
     expect(
-      screen.getByRole("heading", { level: 1, name: "Kebijakan Privasi Pulih" }),
+      screen.getByRole("heading", { level: 1, name: "Privasi dan keamanan" }),
     ).toBeTruthy();
-    expect(screen.getByText("Versi 2026-12-07-v2")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Bagaimana cara menghapus data?" })).toBeTruthy();
     expect(screen.getByText(/Undang-Undang Pelindungan Data Pribadi/)).toBeTruthy();
     expect(
       screen.getByText(/tidak mengklaim enkripsi ujung-ke-ujung/i),
@@ -81,6 +113,7 @@ describe("Public legal pages (/ketentuan and /privasi)", () => {
       expect(markdown).toContain(`# ${doc.title}`);
       expect(markdown).toContain(`Versi: \`${doc.version}\``);
       expect(markdown).toContain(`Status: ${doc.statusNote}`);
+      expect(doc.statusNote).toContain(doc.effectiveDate);
       expect(markdown).not.toContain("Draf untuk review tim");
       expect(markdown).not.toContain("Sebelum aktivasi, pengelola perlu");
       expect(doc.statusNote).not.toContain("Draf");

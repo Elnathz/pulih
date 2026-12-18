@@ -9,7 +9,6 @@ const roles = [
   ['USER', 'User'],
   ['PARTNER', 'Partner'],
   ['PROFESSIONAL', 'Professional'],
-  ['MODERATOR', 'Moderator'],
   ['ADMIN', 'Admin'],
 ];
 const client = new pg.Client({ connectionString: process.env.DIRECT_URL });

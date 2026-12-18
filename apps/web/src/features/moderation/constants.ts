@@ -245,7 +245,7 @@ export const AUDIT_ENTITY_TYPES: ReadonlyArray<{ value: string; label: string }>
   { value: "comment", label: "Komentar" },
   { value: "content_report", label: "Laporan" },
   { value: "sanction", label: "Sanksi" },
-  { value: "feature_flag", label: "Feature flag" },
+  { value: "feature_flag", label: "Izin tulis" },
 ];
 
 export const AUDIT_ACTION_LABELS: Readonly<Record<string, string>> = {

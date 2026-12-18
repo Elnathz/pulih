@@ -339,7 +339,7 @@ describe('WBS 6.1.1 cross-module security, RBAC, IDOR, and leak prevention (e2e)
     expect(JSON.stringify(badJwt.body)).not.toContain('tampered.jwt.token');
   });
 
-  it('enforces RBAC strictly across USER, PARTNER, and MODERATOR boundaries', async () => {
+  it('enforces RBAC strictly across USER, PARTNER, and retired MODERATOR boundaries', async () => {
     mode = 'USER';
     for (const path of [
       '/api/v1/moderation/queue',
@@ -368,6 +368,10 @@ describe('WBS 6.1.1 cross-module security, RBAC, IDOR, and leak prevention (e2e)
       .expect(403);
 
     mode = 'MODERATOR';
+    await request(app.getHttpServer())
+      .get('/api/v1/moderation/queue?scope=POST')
+      .set('Authorization', 'Bearer token')
+      .expect(403);
     await request(app.getHttpServer())
       .get('/api/v1/admin/partners')
       .set('Authorization', 'Bearer token')

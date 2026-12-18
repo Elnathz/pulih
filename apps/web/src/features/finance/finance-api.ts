@@ -9,6 +9,7 @@ import {
 } from "@tanstack/react-query";
 import type { components } from "@pulih/contracts";
 import { apiRequest, ApiClientError } from "@/lib/api/client";
+import { safeErrorMessage } from "@/lib/api/error-copy";
 import { useIdempotencyKeys } from "@/lib/api/idempotency";
 import { queryKeys } from "@/lib/api/query-keys";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -21,7 +22,10 @@ import {
   type FinanceTransaction,
   type FinancialGoal,
   type KaryaImportItem,
+  type PaydayOverview,
+  type TogglePaydayItemRequest,
   type TransactionDirection,
+  type UpsertPaydayPlanRequest,
 } from "./constants";
 
 type CreateTransactionDto = components["schemas"]["CreateTransactionDto"];
@@ -561,9 +565,91 @@ export function useImportKaryaPayment(userId: string | null) {
   });
 }
 
+export function usePaydayOverview(
+  userId: string | null,
+  cycleMonth?: string,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: queryKeys.financePayday(userId ?? "anonymous", cycleMonth),
+    enabled: Boolean(userId) && enabled,
+    retry: shouldRetryQuery,
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (cycleMonth) params.set("cycleMonth", cycleMonth);
+      const query = params.toString();
+      const response = await apiRequest<PaydayOverview>(
+        `/finance/payday${query ? `?${query}` : ""}`,
+        { accessToken: await accessToken() },
+      );
+      return response.data;
+    },
+  });
+}
+
+export function useUpsertPaydayPlan(userId: string | null) {
+  const queryClient = useQueryClient();
+  const keys = useIdempotencyKeys();
+  return useMutation({
+    mutationFn: async (input: UpsertPaydayPlanRequest) => {
+      const response = await apiRequest<PaydayOverview>("/finance/payday", {
+        method: "PUT",
+        body: input,
+        idempotencyKey: keys.keyFor(JSON.stringify(input)),
+        accessToken: await accessToken(),
+      });
+      return response.data;
+    },
+    onSuccess: async () => {
+      keys.reset();
+      await invalidateFinance(queryClient, userId);
+    },
+  });
+}
+
+export interface TogglePaydayItemVars {
+  cycleMonth: string;
+  itemId: string;
+  body: TogglePaydayItemRequest;
+}
+
+export function useTogglePaydayItem(userId: string | null) {
+  const queryClient = useQueryClient();
+  const keys = useIdempotencyKeys();
+  return useMutation({
+    mutationFn: async ({ cycleMonth, itemId, body }: TogglePaydayItemVars) => {
+      const response = await apiRequest<PaydayOverview>(
+        `/finance/payday/cycles/${encodeURIComponent(cycleMonth)}/items/${encodeURIComponent(itemId)}`,
+        {
+          method: "PUT",
+          body,
+          idempotencyKey: keys.keyFor(
+            JSON.stringify({ cycleMonth, itemId, body }),
+          ),
+          accessToken: await accessToken(),
+        },
+      );
+      return response.data;
+    },
+    onSuccess: async () => {
+      keys.reset();
+      if (!userId) return;
+      await queryClient.invalidateQueries({
+        queryKey: ["user", userId, "finance", "payday"],
+      });
+    },
+  });
+}
+
 /** Copy for a rejected finance read or write, mapped from the API envelope. */
 export function financeErrorMessage(error: unknown): string {
   if (error instanceof ApiClientError) {
+    if (
+      error.code === "NETWORK_UNAVAILABLE" ||
+      error.code === "INVALID_RESPONSE"
+    ) {
+      return safeErrorMessage(error);
+    }
     if (error.status === 403) {
       return "Fitur Keuangan belum aktif untuk akun ini. Pastikan profil aktif dan persetujuan dasar sudah selesai.";
     }
@@ -582,8 +668,7 @@ export function financeErrorMessage(error: unknown): string {
     if (error.status === 503) {
       return "Layanan Keuangan sedang tidak tersedia. Coba lagi sebentar.";
     }
-    return error.message;
+    return safeErrorMessage(error);
   }
-  if (error instanceof Error) return error.message;
-  return "Terjadi kendala saat menghubungi server.";
+  return safeErrorMessage(error);
 }

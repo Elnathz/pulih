@@ -40,10 +40,18 @@ export const queryKeys = {
     ["user", userId, "karya", "job", jobId] as const,
   karyaSkills: (userId: string) =>
     ["user", userId, "karya", "skills"] as const,
+  karyaMySkills: (userId: string) =>
+    ["user", userId, "karya", "my-skills"] as const,
   karyaAssignments: (userId: string, filterKey: string) =>
     ["user", userId, "karya", "assignments", filterKey] as const,
   karyaAssignment: (userId: string, assignmentId: string) =>
     ["user", userId, "karya", "assignment", assignmentId] as const,
+  assignmentConversation: (userId: string, assignmentId: string) =>
+    ["user", userId, "karya", "assignment", assignmentId, "conversation"] as const,
+  conversationList: (userId: string) =>
+    ["user", userId, "conversations", "list"] as const,
+  conversationMessages: (userId: string, conversationId: string) =>
+    ["user", userId, "conversations", conversationId, "messages"] as const,
   partnerProfile: (userId: string) =>
     ["user", userId, "partner", "profile"] as const,
   partnerJobs: (userId: string) =>
@@ -60,6 +68,8 @@ export const queryKeys = {
     ["user", userId, "finance", "debts", debtId, "projection", inputKey] as const,
   financeGoals: (userId: string, statusKey: string) =>
     ["user", userId, "finance", "goals", statusKey] as const,
+  financePayday: (userId: string, cycleMonth?: string) =>
+    ["user", userId, "finance", "payday", cycleMonth ?? "current"] as const,
   financeKaryaImports: (userId: string) =>
     ["user", userId, "finance", "karya-imports"] as const,
   communityStatus: (userId: string) =>
@@ -74,6 +84,8 @@ export const queryKeys = {
     ["user", userId, "community", "post", postId, "comments"] as const,
   communityBlocks: (userId: string) =>
     ["user", userId, "community", "blocks"] as const,
+  communityCircles: (userId: string) =>
+    ["user", userId, "community", "circles"] as const,
   moderationQueue: (userId: string, scope: string, statusKey: string) =>
     ["user", userId, "moderation", "queue", scope, statusKey] as const,
   moderationSanctions: (userId: string, activeOnly: boolean) =>
@@ -82,6 +94,19 @@ export const queryKeys = {
     ["user", userId, "moderation", "write-flag"] as const,
   moderationAudit: (userId: string, entityType: string) =>
     ["user", userId, "moderation", "audit", entityType] as const,
+  myReports: (userId: string) =>
+    ["user", userId, "reports", "mine"] as const,
+  notificationsScope: (userId: string) =>
+    ["user", userId, "notifications"] as const,
+  notifications: (userId: string, unreadOnly = false) =>
+    [
+      "user",
+      userId,
+      "notifications",
+      unreadOnly ? "unread" : "all",
+    ] as const,
+  moderationReportQueue: (userId: string, statusKey: string) =>
+    ["user", userId, "moderation", "gambling-reports", statusKey] as const,
   adminPartners: (userId: string, statusKey: string) =>
     ["user", userId, "admin", "partners", statusKey] as const,
   adminJobs: (userId: string, statusKey: string) =>
@@ -92,6 +117,12 @@ export const queryKeys = {
     ["user", userId, "admin", "articles", statusKey] as const,
   adminArticle: (userId: string, articleId: string) =>
     ["user", userId, "admin", "articles", articleId] as const,
+  consultationProfessionals: (userId: string) =>
+    ["user", userId, "consultation", "professionals"] as const,
+  professionalSlots: (userId: string, professionalId: string) =>
+    ["user", userId, "consultation", "professionals", professionalId, "slots"] as const,
+  consultationAppointments: (userId: string) =>
+    ["user", userId, "consultation", "appointments"] as const,
 } as const;
 
 /** Clear all user-scoped queries when ending a session. */

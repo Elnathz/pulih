@@ -33,6 +33,7 @@ export class DashboardController {
         profile.id,
         profile.timezone,
         query.windowDays,
+        Boolean(profile.hideStreak),
       ),
     };
   }

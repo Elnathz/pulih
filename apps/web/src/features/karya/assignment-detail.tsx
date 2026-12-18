@@ -27,6 +27,7 @@ import {
   formatDeadline,
   formatIdr,
   latestSubmission,
+  partnerOrganizationName,
   paymentStatusLabel,
   type KaryaAssignment,
 } from "./constants";
@@ -243,10 +244,11 @@ export function AssignmentDetail({ assignmentId }: AssignmentDetailProps) {
           <Badge variant="secondary">
             {assignmentStatusLabel(assignment.status)}
           </Badge>
-          <Badge variant="outline">{assignment.fundingLabel}</Badge>
-          {assignment.demoOnlySnapshot ? (
-            <Badge variant="outline">Sandbox demo</Badge>
-          ) : null}
+          <Badge variant="outline">
+            {assignment.demoOnlySnapshot
+              ? "Nominal tidak dibayarkan"
+              : assignment.fundingLabel}
+          </Badge>
         </div>
         <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
           {assignment.titleSnapshot}
@@ -254,9 +256,15 @@ export function AssignmentDetail({ assignmentId }: AssignmentDetailProps) {
         <p className="text-sm text-muted-foreground">
           Mitra{" "}
           <span className="font-medium text-foreground">
-            {assignment.partner.displayName}
+            {partnerOrganizationName({
+              displayName: assignment.partner.displayName,
+              demoOnly: assignment.demoOnlySnapshot,
+            })}
           </span>
         </p>
+        <Button asChild variant="outline" className="w-fit">
+          <Link id="diskusi" className="scroll-mt-24" href={`/karya/saya/${assignment.id}/diskusi`}>Diskusi dengan mitra</Link>
+        </Button>
       </header>
 
       <ActionNotice message={notice} />
@@ -321,7 +329,9 @@ export function AssignmentDetail({ assignmentId }: AssignmentDetailProps) {
           aria-hidden="true"
         />
         <p className="text-sm text-muted-foreground">
-          {assignment.nonEscrowNotice}
+          {assignment.demoOnlySnapshot
+            ? "Nominal ini tidak dibayarkan. Tidak ada dana yang dititipkan di Pulih."
+            : assignment.nonEscrowNotice}
         </p>
       </div>
 

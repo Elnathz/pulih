@@ -152,14 +152,13 @@ describe.skipIf(process.env.WBS17_DATABASE_TEST !== '1')('database foundation', 
     }
   });
 
-  it('exposes the five seeded roles to the runtime connection', async () => {
+  it('exposes the four active seeded roles to the runtime connection', async () => {
     const sql = `
       SELECT id, code FROM pulih_private.roles
-      WHERE code IN ('USER', 'PARTNER', 'PROFESSIONAL', 'MODERATOR', 'ADMIN')
       ORDER BY code`;
     const migrationRoles = await client.query<{ id: string; code: string }>(sql);
     expect(migrationRoles.rows.map((row) => row.code))
-      .toEqual(['ADMIN', 'MODERATOR', 'PARTNER', 'PROFESSIONAL', 'USER']);
+      .toEqual(['ADMIN', 'PARTNER', 'PROFESSIONAL', 'USER']);
     const runtime = new Client({ connectionString: process.env.DATABASE_URL });
     await runtime.connect();
     try {

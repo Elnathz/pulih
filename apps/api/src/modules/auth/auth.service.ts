@@ -16,6 +16,7 @@ interface AuthenticatedProfileRow {
   locale: string;
   status: UserProfile['status'];
   adult_confirmed_at: Date | null;
+  hide_streak: boolean;
   roles: string[];
   has_terms_consent: boolean;
   has_privacy_consent: boolean;
@@ -30,6 +31,21 @@ export class AuthService {
 
   async authenticate(token: string): Promise<RequestIdentity> {
     const { authUserId } = await this.runtime.verify(token);
+    return this.loadIdentity(authUserId);
+  }
+
+  /**
+   * Socket handshake path. Same verification and profile lookup as REST, plus
+   * the token expiry so the gateway can disconnect the socket when it lapses.
+   */
+  async authenticateSocket(
+    token: string,
+  ): Promise<{ identity: RequestIdentity; expiresAt: Date }> {
+    const { authUserId, expiresAt } = await this.runtime.verify(token);
+    return { identity: await this.loadIdentity(authUserId), expiresAt };
+  }
+
+  private async loadIdentity(authUserId: string): Promise<RequestIdentity> {
     if (!UUID_PATTERN.test(authUserId)) {
       return { authUserId, profile: null, hasRequiredConsents: false };
     }
@@ -42,12 +58,13 @@ export class AuthService {
           p.locale,
           p.status::text AS status,
           p.adult_confirmed_at,
+          p.hide_streak,
           COALESCE(
             ARRAY(
               SELECT r.code
               FROM pulih_private.user_roles ur
               JOIN pulih_private.roles r ON r.id = ur.role_id
-              WHERE ur.user_id = p.id
+              WHERE ur.user_id = p.id AND r.code <> 'MODERATOR'
               ORDER BY r.code ASC
             ),
             ARRAY[]::text[]
@@ -77,6 +94,7 @@ export class AuthService {
               locale: profile.locale,
               status: profile.status,
               adultConfirmed: profile.adult_confirmed_at !== null,
+              hideStreak: Boolean(profile.hide_streak),
               roles: Array.isArray(profile.roles) ? profile.roles : [],
             }
           : null,
