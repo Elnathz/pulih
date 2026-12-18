@@ -120,6 +120,9 @@ describe('Karya atomic claim and assignment workspace HTTP boundaries (WBS 4.2 /
       }
       return Promise.resolve([]);
     }),
+    dailyCheckin: {
+      count: vi.fn().mockResolvedValue(3),
+    },
     idempotencyKey: {
       deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
       findUnique: vi.fn().mockImplementation(({ where }: { where: { userId_operation_key: { userId: string; key: string; operation: string } } }) => {

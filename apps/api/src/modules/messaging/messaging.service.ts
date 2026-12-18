@@ -6,6 +6,7 @@ import {
   Injectable,
   NotFoundException,
   ServiceUnavailableException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import type { Prisma } from '../../generated/prisma/client.js';
 import type {
@@ -16,9 +17,13 @@ import type {
 } from '../../generated/prisma/enums.js';
 import { TooManyRequestsException } from '../../common/api-exception.filter.js';
 import { PrismaService } from '../database/prisma.service.js';
+import { karyaImageMatchesMime } from '../karya/karya-image.js';
+import { StorageService } from '../karya/storage.service.js';
 import { emitNeutralNotification } from '../notifications/notifications-rules.js';
 import { MessagingGateway } from './messaging.gateway.js';
 import {
+  MAX_MESSAGE_PHOTO_BYTES,
+  MESSAGE_PHOTO_URL_TTL_SECONDS,
   MESSAGE_RATE_LIMIT_MAX,
   MESSAGE_RATE_LIMIT_WINDOW_MS,
   decodeMessageCursor,
@@ -28,18 +33,22 @@ import {
   encodeMessageCursor,
   encryptMessageBody,
   isMessagePositionAfter,
+  messagePhotoMetadata,
   sanitizeMessageText,
   type MessagePosition,
 } from './messaging-rules.js';
 import type {
   ConversationItemDto,
   ConversationParticipantDto,
+  EditMessageDto,
   ListMessagesQueryDto,
   MarkConversationReadDto,
   MessageItemDto,
   MessageListEnvelopeDto,
+  MessagePhotoUrlDto,
   ReadReceiptDto,
   SendMessageDto,
+  SendMessagePhotoDto,
 } from './messaging.dto.js';
 
 export interface MessagingActor {
@@ -173,27 +182,35 @@ function resolveParticipantRoleLabel(
   return 'Peserta';
 }
 
-function toMessageDto(
-  row: {
-    id: string;
-    conversationId: string;
-    senderId: string;
-    clientMessageId: string;
-    bodyCiphertext: string;
-    createdAt: Date;
-    sender: { username: string };
-  },
-  viewerId: string,
-): MessageItemDto {
+const messageSelect = {
+  id: true,
+  conversationId: true,
+  senderId: true,
+  clientMessageId: true,
+  bodyCiphertext: true,
+  createdAt: true,
+  editedAt: true,
+  removedAt: true,
+  photoMimeType: true,
+  sender: { select: { username: true } },
+} satisfies Prisma.MessageSelect;
+
+type MessageRow = Prisma.MessageGetPayload<{ select: typeof messageSelect }>;
+
+function toMessageDto(row: MessageRow, viewerId: string): MessageItemDto {
+  const photo = !row.removedAt && messagePhotoMetadata(row.photoMimeType);
   return {
     id: row.id,
     conversationId: row.conversationId,
     senderId: row.senderId,
     senderUsername: row.sender.username,
     clientMessageId: row.clientMessageId,
-    text: decryptMessageBody(row.bodyCiphertext, row.conversationId, row.id),
+    text: row.removedAt ? '' : decryptMessageBody(row.bodyCiphertext, row.conversationId, row.id),
     isMine: row.senderId === viewerId,
     createdAt: row.createdAt.toISOString(),
+    ...(row.removedAt ? { removedAt: row.removedAt.toISOString() } : {}),
+    ...(row.editedAt && !row.removedAt ? { editedAt: row.editedAt.toISOString() } : {}),
+    ...(photo ? { photo } : {}),
   };
 }
 
@@ -202,6 +219,7 @@ export class MessagingService {
   constructor(
     private readonly database: PrismaService,
     private readonly messagingSocket: MessagingGateway,
+    private readonly storage: StorageService,
   ) {}
 
   private async countUnread(
@@ -223,7 +241,6 @@ export class MessagingService {
       where: {
         id: lastReadMessageId,
         conversationId,
-        removedAt: null,
       },
       select: { id: true, createdAt: true },
     });
@@ -252,6 +269,7 @@ export class MessagingService {
   private async toConversationDto(
     row: ConversationRow,
     viewerId: string,
+    includePeerRead = false,
   ): Promise<ConversationItemDto> {
     const effectiveStatus = resolveEffectiveStatus(row);
     const selfMember = row.members.find((item) => item.userId === viewerId);
@@ -267,6 +285,11 @@ export class MessagingService {
         roleLabel: resolveParticipantRoleLabel(row, member.userId),
       }),
     );
+    const peerAnchorId = includePeerRead && row.members.find(({ userId }) => userId !== viewerId)?.lastReadMessageId;
+    const peerAnchor = peerAnchorId ? await this.database.getClient().message.findFirst({
+      where: { id: peerAnchorId, conversationId: row.id },
+      select: { id: true, createdAt: true },
+    }) : null;
     return {
       id: row.id,
       kind: row.kind,
@@ -278,6 +301,7 @@ export class MessagingService {
       unreadCount,
       lastMessageAt: row.messages[0]?.createdAt.toISOString() ?? null,
       participants,
+      ...(peerAnchor ? { peerReadThrough: { messageId: peerAnchor.id, createdAt: peerAnchor.createdAt.toISOString() } } : {}),
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
     };
@@ -369,7 +393,7 @@ export class MessagingService {
       if (!loaded) {
         throw new NotFoundException();
       }
-      return this.toConversationDto(loaded, actor.profileId);
+      return this.toConversationDto(loaded, actor.profileId, true);
     });
   }
 
@@ -427,7 +451,6 @@ export class MessagingService {
         const rows = await client.message.findMany({
           where: {
             conversationId,
-            removedAt: null,
             OR: [
               { createdAt: { gt: afterCursor.createdAt } },
               { createdAt: afterCursor.createdAt, id: { gt: afterCursor.id } },
@@ -435,15 +458,7 @@ export class MessagingService {
           },
           orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
           take: limit + 1,
-          select: {
-            id: true,
-            conversationId: true,
-            senderId: true,
-            clientMessageId: true,
-            bodyCiphertext: true,
-            createdAt: true,
-            sender: { select: { username: true } },
-          },
+          select: messageSelect,
         });
         const hasMore = rows.length > limit;
         const page = hasMore ? rows.slice(0, limit) : rows;
@@ -462,7 +477,6 @@ export class MessagingService {
       const rows = await client.message.findMany({
         where: {
           conversationId,
-          removedAt: null,
           ...(beforeCursor
             ? {
                 OR: [
@@ -477,15 +491,7 @@ export class MessagingService {
         },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         take: limit + 1,
-        select: {
-          id: true,
-          conversationId: true,
-          senderId: true,
-          clientMessageId: true,
-          bodyCiphertext: true,
-          createdAt: true,
-          sender: { select: { username: true } },
-        },
+        select: messageSelect,
       });
       const hasMore = rows.length > limit;
       const pageDesc = hasMore ? rows.slice(0, limit) : rows;
@@ -507,38 +513,163 @@ export class MessagingService {
     });
   }
 
-  async sendMessage(
+  private async findVisibleMessage(
     conversationId: string,
-    input: SendMessageDto,
+    messageId: string,
+    actor: MessagingActor,
+  ) {
+    const row = await this.database.getClient().message.findFirst({
+      where: {
+        id: messageId,
+        conversationId,
+        conversation: { members: { some: { userId: actor.profileId, revokedAt: null } } },
+      },
+      select: { ...messageSelect, photoObjectKey: true },
+    });
+    if (!row) throw new NotFoundException();
+    return row;
+  }
+
+  async getMessage(conversationId: string, messageId: string, actor: MessagingActor): Promise<MessageItemDto> {
+    return this.withDatabase(async () =>
+      toMessageDto(await this.findVisibleMessage(conversationId, messageId, actor), actor.profileId),
+    );
+  }
+
+  async getMessagePhoto(conversationId: string, messageId: string, actor: MessagingActor): Promise<MessagePhotoUrlDto> {
+    return this.withDatabase(async () => {
+      const row = await this.findVisibleMessage(conversationId, messageId, actor);
+      if (row.removedAt || !row.photoObjectKey) throw new NotFoundException();
+      const ticket = await this.storage.createSignedDownloadUrl(row.photoObjectKey, MESSAGE_PHOTO_URL_TTL_SECONDS);
+      return { url: ticket.downloadUrl, expiresIn: ticket.expiresInSeconds };
+    });
+  }
+
+  private async getConversationForWrite(tx: Prisma.TransactionClient, conversationId: string, actor: MessagingActor) {
+    const load = () => tx.conversation.findUnique({
+      where: { id: conversationId },
+      select: {
+        id: true,
+        kind: true,
+        assignmentId: true,
+        appointmentId: true,
+        status: true,
+        assignment: { select: { status: true, workerId: true } },
+        appointment: { select: { status: true } },
+        members: { where: { revokedAt: null }, select: { userId: true } },
+      },
+    });
+    const conversation = await load();
+    if (!conversation?.members.some(({ userId }) => userId === actor.profileId)) {
+      throw new NotFoundException();
+    }
+    if (typeof tx.$queryRaw !== 'function') return conversation;
+
+    // Lock the context first, matching consultation status transitions.
+    if (conversation.assignmentId) {
+      await tx.$queryRaw`SELECT id FROM pulih_private.job_assignments WHERE id = ${conversation.assignmentId}::uuid FOR SHARE`;
+    } else if (conversation.appointmentId) {
+      await tx.$queryRaw`SELECT id FROM pulih_private.appointments WHERE id = ${conversation.appointmentId}::uuid FOR SHARE`;
+    }
+    await tx.$queryRaw`SELECT id FROM pulih_private.conversations WHERE id = ${conversationId}::uuid FOR UPDATE`;
+    await this.lockActiveMembership(tx, conversationId, actor.profileId);
+    const locked = await load();
+    if (!locked) throw new NotFoundException();
+    return locked;
+  }
+
+  async changeMessage(
+    conversationId: string,
+    messageId: string,
+    actor: MessagingActor,
+    edit?: EditMessageDto,
+  ): Promise<MessageItemDto> {
+    const text = edit ? sanitizeMessageText(edit.text) : undefined;
+    const result = await this.withDatabase(() =>
+      this.database.getClient().$transaction(async (tx) => {
+        const conversation = await this.getConversationForWrite(tx, conversationId, actor);
+        const where = { id: messageId, conversationId, senderId: actor.profileId };
+        const select = { ...messageSelect, photoObjectKey: true };
+        const row = await tx.message.findFirst({ where, select });
+        if (!row) throw new NotFoundException();
+        if (resolveEffectiveStatus(conversation) !== 'OPEN') throw new ConflictException();
+        if (row.removedAt) {
+          if (edit) throw new ConflictException();
+          return { row, changed: false };
+        }
+        if (text !== undefined && text === decryptMessageBody(row.bodyCiphertext, conversationId, messageId)) {
+          return { row, changed: false };
+        }
+
+        const now = new Date();
+        const next = await tx.message.update({
+          where: { ...where, removedAt: null },
+          data: text === undefined
+            ? { removedAt: now, bodyCiphertext: '' }
+            : { editedAt: now, bodyCiphertext: encryptMessageBody(text, conversationId, messageId) },
+          select,
+        });
+        await tx.messagingOutbox.create({ data: { id: randomUUID(), conversationId, messageId, eventType: 'MESSAGE_CHANGED' } });
+        await tx.auditLog.create({ data: {
+          actorId: actor.profileId,
+          action: edit ? 'MESSAGING_MESSAGE_EDITED' : 'MESSAGING_MESSAGE_RETRACTED',
+          entityType: 'message',
+          entityId: messageId,
+          requestId: actor.requestId,
+          metadata: { conversationId, kind: conversation.kind },
+          occurredAt: now,
+        } });
+        return { row: next, changed: true };
+      }),
+    );
+    if (result.changed) {
+      await this.messagingSocket.publishPending(conversationId).catch(() => undefined);
+    }
+    const photoObjectKey = result.row.photoObjectKey;
+    if (result.row.removedAt && photoObjectKey) {
+      // Keep the key on the hidden tombstone so a retry can finish a failed removal.
+      await this.storage.removePrivateObject(photoObjectKey).then(() =>
+        this.database.getClient().message.updateMany({
+          where: { id: messageId, photoObjectKey, removedAt: { not: null } },
+          data: { photoObjectKey: null, photoMimeType: null },
+        }),
+      ).catch(() => undefined);
+    }
+    return toMessageDto(result.row, actor.profileId);
+  }
+
+  sendMessage(conversationId: string, input: SendMessageDto, actor: MessagingActor): Promise<MessageItemDto> {
+    return this.createMessage(conversationId, input, sanitizeMessageText(input.text), actor);
+  }
+
+  sendMessagePhoto(
+    conversationId: string,
+    input: SendMessagePhotoDto,
+    file: { buffer: Buffer; mimetype: string } | undefined,
     actor: MessagingActor,
   ): Promise<MessageItemDto> {
-    const sanitizedText = sanitizeMessageText(input.text);
+    if (!file || file.buffer.length > MAX_MESSAGE_PHOTO_BYTES || !karyaImageMatchesMime(file.buffer, file.mimetype)) {
+      throw new UnprocessableEntityException();
+    }
+    const text = input.text?.trim() ? sanitizeMessageText(input.text) : '';
+    return this.createMessage(conversationId, input, text, actor, file);
+  }
+
+  private async createMessage(
+    conversationId: string,
+    input: SendMessagePhotoDto,
+    sanitizedText: string,
+    actor: MessagingActor,
+    photo?: { buffer: Buffer; mimetype: string },
+  ): Promise<MessageItemDto> {
     const clientMessageId = input.clientMessageId.toLowerCase();
-    const now = new Date();
+    const messageId = randomUUID();
+    let uploadedKey: string | undefined;
 
     const result = await this.withDatabase(() =>
       this.database.getClient().$transaction(async (tx) => {
-        const conversation = await tx.conversation.findUnique({
-          where: { id: conversationId },
-          select: {
-            id: true,
-            kind: true,
-            assignmentId: true,
-            status: true,
-            assignment: { select: { status: true, workerId: true } },
-            appointment: { select: { status: true } },
-            members: {
-              where: { revokedAt: null },
-              select: { userId: true },
-            },
-          },
-        });
-        if (
-          !conversation ||
-          !conversation.members.some((m) => m.userId === actor.profileId)
-        ) {
-          throw new NotFoundException();
-        }
+        const conversation = await this.getConversationForWrite(tx, conversationId, actor);
+        if (photo && conversation.kind !== 'JOB') throw new NotFoundException();
 
         const existing = await tx.message.findUnique({
           where: {
@@ -548,32 +679,18 @@ export class MessagingService {
               clientMessageId,
             },
           },
-          select: {
-            id: true,
-            conversationId: true,
-            senderId: true,
-            clientMessageId: true,
-            bodyCiphertext: true,
-            createdAt: true,
-            removedAt: true,
-            sender: { select: { username: true } },
-          },
+          select: messageSelect,
         });
-        if (existing && existing.removedAt === null) {
+        if (existing) {
           return { dto: toMessageDto(existing, actor.profileId), fresh: false };
         }
 
         const effectiveStatus = resolveEffectiveStatus(conversation);
         if (effectiveStatus !== 'OPEN') {
-          if (conversation.status !== effectiveStatus) {
-            await tx.conversation.update({
-              where: { id: conversationId },
-              data: { status: effectiveStatus },
-            });
-          }
           throw new ConflictException();
         }
 
+        const now = new Date();
         const windowStart = new Date(
           now.getTime() - MESSAGE_RATE_LIMIT_WINDOW_MS,
         );
@@ -588,12 +705,16 @@ export class MessagingService {
           throw new TooManyRequestsException(60);
         }
 
-        const messageId = randomUUID();
         const bodyCiphertext = encryptMessageBody(
           sanitizedText,
           conversationId,
           messageId,
         );
+        if (photo) {
+          const extension = photo.mimetype === 'image/png' ? 'png' : 'jpg';
+          uploadedKey = `messaging/job/${conversation.id}/${messageId}.${extension}`;
+          await this.storage.storeKaryaImage(uploadedKey, photo.buffer, photo.mimetype);
+        }
         const created = await tx.message.create({
           data: {
             id: messageId,
@@ -601,17 +722,10 @@ export class MessagingService {
             senderId: actor.profileId,
             clientMessageId,
             bodyCiphertext,
+            ...(photo ? { photoObjectKey: uploadedKey, photoMimeType: photo.mimetype } : {}),
             createdAt: now,
           },
-          select: {
-            id: true,
-            conversationId: true,
-            senderId: true,
-            clientMessageId: true,
-            bodyCiphertext: true,
-            createdAt: true,
-            sender: { select: { username: true } },
-          },
+          select: messageSelect,
         });
         await tx.messagingOutbox.create({
           data: {
@@ -660,8 +774,18 @@ export class MessagingService {
           });
         }
         return { dto: toMessageDto(created, actor.profileId), fresh: true };
-      }),
-    );
+      }, photo ? { timeout: 15_000 } : undefined),
+    ).catch(async (error: unknown) => {
+      const key = uploadedKey;
+      if (key) {
+        // Confirm rollback before removing the file if the commit response was lost.
+        await this.database.getClient().message.findFirst({
+          where: { id: messageId, conversationId }, select: { id: true },
+        }).then((saved) => saved ? undefined : this.storage.removePrivateObject(key))
+          .catch(() => undefined);
+      }
+      throw error;
+    });
 
     // The message is already committed. A socket or outbox read failure must
     // never turn a saved message into a 5xx for the sender.
@@ -735,7 +859,6 @@ export class MessagingService {
         where: {
           id: membership.lastReadMessageId,
           conversationId,
-          removedAt: null,
         },
         select: { id: true, createdAt: true },
       });
@@ -768,7 +891,6 @@ export class MessagingService {
           where: {
             id: input.lastReadMessageId,
             conversationId,
-            removedAt: null,
           },
           select: { id: true, createdAt: true },
         });

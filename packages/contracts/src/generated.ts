@@ -655,6 +655,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/karya/level": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["KaryaController_getLevel"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/karya/level/visibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["KaryaController_setLevelVisibility"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/karya/earnings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["KaryaController_getEarnings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/karya/skills": {
         parameters: {
             query?: never;
@@ -943,6 +991,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/partner/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PartnerController_getPartnerSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/partner/jobs": {
         parameters: {
             query?: never;
@@ -1001,6 +1065,54 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["PartnerController_closeJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/karya/skill-catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdminKaryaController_getSkillCatalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/karya/skill-categories/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["AdminKaryaController_saveSkillCategory"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/karya/skills/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["AdminKaryaController_saveSkill"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1679,6 +1791,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/conversations/{id}/messages/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MessagingController_sendMessagePhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conversations/{id}/messages/{messageId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MessagingController_getMessage"];
+        put?: never;
+        post?: never;
+        delete: operations["MessagingController_retractMessage"];
+        options?: never;
+        head?: never;
+        patch: operations["MessagingController_editMessage"];
+        trace?: never;
+    };
+    "/api/v1/conversations/{id}/messages/{messageId}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MessagingController_getMessagePhoto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/conversations/{id}/read": {
         parameters: {
             query?: never;
@@ -2331,6 +2491,7 @@ export interface components {
             /** Format: uuid */
             authorId: string;
             authorUsername: string;
+            authorKaryaLevel?: number;
             /** @enum {string} */
             category: "JOURNEY" | "SUPPORT" | "MILESTONE" | "PRODUCTIVITY";
             circle?: components["schemas"]["CircleSummaryDto"] | null;
@@ -2386,6 +2547,7 @@ export interface components {
             /** Format: uuid */
             authorId: string;
             authorUsername: string;
+            authorKaryaLevel?: number;
             /** Format: uuid */
             parentId: string | null;
             body: string;
@@ -2661,11 +2823,33 @@ export interface components {
             data: components["schemas"]["ModerationAuditItemDto"][];
             meta?: components["schemas"]["ModerationCursorMetaDto"];
         };
+        KaryaLevelDto: {
+            level: number;
+            checkinDays: number;
+            completedAssignments: number;
+            maximumRewardIdr: string | null;
+            nextLevelDays: number | null;
+            showInCommunity: boolean;
+        };
+        KaryaLevelEnvelopeDto: {
+            data: components["schemas"]["KaryaLevelDto"];
+        };
+        SetKaryaLevelVisibilityDto: {
+            showInCommunity: boolean;
+        };
+        KaryaEarningsDto: {
+            /** @example 350000 */
+            confirmedIncomeIdr: string;
+        };
+        KaryaEarningsEnvelopeDto: {
+            data: components["schemas"]["KaryaEarningsDto"];
+        };
         SkillItemDto: {
             /** Format: uuid */
             id: string;
             code: string;
             name: string;
+            category?: string;
         };
         SkillListEnvelopeDto: {
             data: components["schemas"]["SkillItemDto"][];
@@ -2731,7 +2915,7 @@ export interface components {
             description: string;
             instructions: string;
             /** @enum {string} */
-            deliverableType: "TEXT" | "FILE" | "TEXT_AND_FILE";
+            deliverableType: "TEXT" | "FILE" | "TEXT_AND_FILE" | "VIDEO";
             acceptanceCriteria: string;
             estimatedMinutes: number;
             /** @example 20000 */
@@ -2750,6 +2934,7 @@ export interface components {
             status: "DRAFT" | "REVIEW" | "OPEN" | "CLOSED" | "CANCELLED";
             demoOnly: boolean;
             isClaimable: boolean;
+            ownedByViewer?: boolean;
             nonEscrowNotice: string;
             revision: number;
             reviewReasonCode: string | null;
@@ -2877,7 +3062,7 @@ export interface components {
             titleSnapshot: string;
             instructionsSnapshot: string;
             /** @enum {string} */
-            deliverableTypeSnapshot: "TEXT" | "FILE" | "TEXT_AND_FILE";
+            deliverableTypeSnapshot: "TEXT" | "FILE" | "TEXT_AND_FILE" | "VIDEO";
             criteriaSnapshot: string;
             /** @example 20000 */
             rewardSnapshot: string;
@@ -2981,6 +3166,15 @@ export interface components {
             /** @default true */
             demoOnly: boolean;
         };
+        PartnerDashboardSummaryDto: {
+            totalJobs: number;
+            openJobs: number;
+            inProgressAssignments: number;
+            incomingAssignments: number;
+        };
+        PartnerDashboardSummaryEnvelopeDto: {
+            data: components["schemas"]["PartnerDashboardSummaryDto"];
+        };
         SkillRequirementInputDto: {
             skillCode: string;
             /** @default 1 */
@@ -2992,7 +3186,7 @@ export interface components {
             description: string;
             instructions: string;
             /** @enum {string} */
-            deliverableType: "TEXT" | "FILE" | "TEXT_AND_FILE";
+            deliverableType: "TEXT" | "FILE" | "TEXT_AND_FILE" | "VIDEO";
             acceptanceCriteria: string;
             estimatedMinutes: number;
             /**
@@ -3017,7 +3211,7 @@ export interface components {
             description?: string;
             instructions?: string;
             /** @enum {string} */
-            deliverableType?: "TEXT" | "FILE" | "TEXT_AND_FILE";
+            deliverableType?: "TEXT" | "FILE" | "TEXT_AND_FILE" | "VIDEO";
             acceptanceCriteria?: string;
             estimatedMinutes?: number;
             /** @example 20000 */
@@ -3035,6 +3229,34 @@ export interface components {
              * @enum {string}
              */
             reasonCode: "PARTNER_VERIFIED" | "PARTNER_SUSPENDED" | "FUNDING_VERIFIED" | "FUNDING_MISSING" | "TERMS_INCOMPLETE" | "DEADLINE_INVALID" | "POLICY_VIOLATION" | "PARTNER_CLOSED" | "OTHER";
+        };
+        SkillCategoryDto: {
+            code: string;
+            name: string;
+        };
+        AdminKaryaSkillDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            category?: string;
+            categoryCode: string | null;
+            active: boolean;
+        };
+        SkillCatalogDto: {
+            categories: components["schemas"]["SkillCategoryDto"][];
+            skills: components["schemas"]["AdminKaryaSkillDto"][];
+        };
+        SkillCatalogEnvelopeDto: {
+            data: components["schemas"]["SkillCatalogDto"];
+        };
+        SaveSkillCategoryDto: {
+            name: string;
+        };
+        SaveKaryaSkillDto: {
+            name: string;
+            categoryCode: string;
+            active: boolean;
         };
         PartnerListEnvelopeDto: {
             data: components["schemas"]["PartnerProfileDto"][];
@@ -3875,6 +4097,12 @@ export interface components {
             username: string;
             roleLabel: string;
         };
+        ConversationReadAnchorDto: {
+            /** Format: uuid */
+            messageId: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
         ConversationItemDto: {
             /** Format: uuid */
             id: string;
@@ -3891,6 +4119,7 @@ export interface components {
             unreadCount: number;
             lastMessageAt: string | null;
             participants: components["schemas"]["ConversationParticipantDto"][];
+            peerReadThrough?: components["schemas"]["ConversationReadAnchorDto"];
             createdAt: string;
             updatedAt: string;
         };
@@ -3899,6 +4128,10 @@ export interface components {
         };
         ConversationListEnvelopeDto: {
             data: components["schemas"]["ConversationItemDto"][];
+        };
+        MessagePhotoDto: {
+            /** @enum {string} */
+            mimeType: "image/jpeg" | "image/png";
         };
         MessageItemDto: {
             /** Format: uuid */
@@ -3913,6 +4146,11 @@ export interface components {
             text: string;
             isMine: boolean;
             createdAt: string;
+            /** Format: date-time */
+            editedAt?: string;
+            /** Format: date-time */
+            removedAt?: string;
+            photo?: components["schemas"]["MessagePhotoDto"];
         };
         MessageListMetaDto: {
             hasMore: boolean;
@@ -3924,12 +4162,23 @@ export interface components {
             meta: components["schemas"]["MessageListMetaDto"];
         };
         SendMessageDto: {
+            text: string;
             /** Format: uuid */
             clientMessageId: string;
-            text: string;
         };
         MessageEnvelopeDto: {
             data: components["schemas"]["MessageItemDto"];
+        };
+        MessagePhotoUrlDto: {
+            /** Format: uri */
+            url: string;
+            expiresIn: number;
+        };
+        MessagePhotoUrlEnvelopeDto: {
+            data: components["schemas"]["MessagePhotoUrlDto"];
+        };
+        EditMessageDto: {
+            text: string;
         };
         MarkConversationReadDto: {
             /** Format: uuid */
@@ -5273,6 +5522,67 @@ export interface operations {
             };
         };
     };
+    KaryaController_getLevel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KaryaLevelEnvelopeDto"];
+                };
+            };
+        };
+    };
+    KaryaController_setLevelVisibility: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetKaryaLevelVisibilityDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KaryaLevelEnvelopeDto"];
+                };
+            };
+        };
+    };
+    KaryaController_getEarnings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KaryaEarningsEnvelopeDto"];
+                };
+            };
+        };
+    };
     KaryaController_listSkills: {
         parameters: {
             query?: never;
@@ -5362,6 +5672,7 @@ export interface operations {
             query?: {
                 limit?: number;
                 cursor?: string;
+                sort?: "NEWEST" | "OLDEST" | "PRICE_ASC" | "PRICE_DESC" | "DURATION_ASC" | "DURATION_DESC";
                 q?: string;
                 skillCode?: string;
                 demoOnly?: boolean;
@@ -5456,6 +5767,7 @@ export interface operations {
                 roleView?: "WORKER" | "PARTNER";
                 jobId?: string;
                 status?: "ASSIGNED" | "IN_PROGRESS" | "SUBMITTED" | "UNDER_REVIEW" | "REVISION_REQUESTED" | "APPROVED" | "AWAITING_PAYMENT" | "PROOF_SUBMITTED" | "PAID" | "DISPUTED" | "EXPIRED" | "CANCELLED";
+                stage?: "ACTIVE" | "REVIEW" | "COMPLETE";
             };
             header?: never;
             path?: never;
@@ -5769,11 +6081,31 @@ export interface operations {
             };
         };
     };
+    PartnerController_getPartnerSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerDashboardSummaryEnvelopeDto"];
+                };
+            };
+        };
+    };
     PartnerController_listPartnerJobs: {
         parameters: {
             query?: {
                 limit?: number;
                 cursor?: string;
+                status?: "DRAFT" | "REVIEW" | "OPEN" | "CLOSED" | "CANCELLED";
             };
             header?: never;
             path?: never;
@@ -5911,6 +6243,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KaryaJobEnvelopeDto"];
+                };
+            };
+        };
+    };
+    AdminKaryaController_getSkillCatalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillCatalogEnvelopeDto"];
+                };
+            };
+        };
+    };
+    AdminKaryaController_saveSkillCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveSkillCategoryDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillCatalogEnvelopeDto"];
+                };
+            };
+        };
+    };
+    AdminKaryaController_saveSkill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveKaryaSkillDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillCatalogEnvelopeDto"];
                 };
             };
         };
@@ -7074,6 +7475,129 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MessageEnvelopeDto"];
+                };
+            };
+        };
+    };
+    MessagingController_sendMessagePhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: uuid */
+                    clientMessageId: string;
+                    text?: string;
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageEnvelopeDto"];
+                };
+            };
+        };
+    };
+    MessagingController_getMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                messageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageEnvelopeDto"];
+                };
+            };
+        };
+    };
+    MessagingController_retractMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                messageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageEnvelopeDto"];
+                };
+            };
+        };
+    };
+    MessagingController_editMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                messageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditMessageDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageEnvelopeDto"];
+                };
+            };
+        };
+    };
+    MessagingController_getMessagePhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                messageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessagePhotoUrlEnvelopeDto"];
                 };
             };
         };

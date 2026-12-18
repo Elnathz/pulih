@@ -37,7 +37,6 @@ import {
   useStartAssignment,
 } from "./assignment-api";
 import { DisputeForm } from "./dispute-form";
-import { AssignmentMessagesPanel } from "./assignment-messages-panel";
 import { SubmissionForm } from "./submission-form";
 import { SubmissionHistory } from "./submission-history";
 import { getSignedDownloadUrl } from "./upload";
@@ -258,6 +257,9 @@ export function AssignmentDetail({ assignmentId }: AssignmentDetailProps) {
             {assignment.partner.displayName}
           </span>
         </p>
+        <Button asChild variant="outline" className="w-fit">
+          <Link id="diskusi" className="scroll-mt-24" href={`/karya/saya/${assignment.id}/diskusi`}>Diskusi dengan mitra</Link>
+        </Button>
       </header>
 
       <ActionNotice message={notice} />
@@ -436,13 +438,6 @@ export function AssignmentDetail({ assignmentId }: AssignmentDetailProps) {
         </h2>
         <SubmissionHistory assignment={assignment} />
       </section>
-
-      <AssignmentMessagesPanel
-        assignmentId={assignment.id}
-        assignmentStatus={assignment.status}
-        userId={userId}
-        headingLevel="h2"
-      />
 
       {canDisputeAssignment(assignment) ? (
         <section

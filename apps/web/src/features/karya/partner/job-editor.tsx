@@ -3,9 +3,11 @@
 import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
+import { motion, useReducedMotion } from "motion/react";
 import { ImagePicker } from "./image-picker";
-import { jobCoverPath, useKaryaImage } from "../karya-image";
-import { Badge } from "@/components/ui/badge";
+import { fallbackJobCover } from "../job-cover";
+import { jobCoverPath, useKaryaImageQuery } from "../karya-image";
+import { JobSkillPicker } from "./job-skill-picker";
 import { Button } from "@/components/ui/button";
 import { FieldMessage } from "@/components/ui/field-message";
 import { FormField, describedBy } from "@/components/ui/form-field";
@@ -27,7 +29,7 @@ import {
 interface JobEditorProps {
   mode: "create" | "edit";
   job?: KaryaJob;
-  skills: readonly KaryaSkill[];
+  skills: readonly KaryaSkill[] | undefined;
   userId: string | null;
   submitting: boolean;
   errorMessage: string | null;
@@ -70,7 +72,11 @@ export function JobEditor({
   onCancel,
 }: JobEditorProps) {
   const [cover, setCover] = React.useState<File>();
-  const currentCover = useKaryaImage(jobCoverPath(job?.id ?? ""), userId, Boolean(job?.hasCover));
+  const heading = React.useRef<HTMLHeadingElement>(null);
+  const reducedMotion = useReducedMotion();
+  const fromCatalog = job?.status === "OPEN";
+  const { data: currentCover } = useKaryaImageQuery(jobCoverPath(job?.id ?? ""), userId, Boolean(job?.hasCover), job?.revision);
+  React.useEffect(() => { heading.current?.focus(); }, []);
   const form = useForm<JobFormValues>({
     resolver: zodResolver(jobFormSchema),
     defaultValues: job
@@ -98,25 +104,6 @@ export function JobEditor({
   const selectedSkills =
     useWatch({ control: form.control, name: "skillRequirements" }) ?? [];
   const { errors } = form.formState;
-  const atSkillLimit = selectedSkills.length >= JOB_LIMITS.skillMax;
-
-  function toggleSkill(code: string, checked: boolean) {
-    const next = checked
-      ? [...selectedSkills, { skillCode: code, minLevel: 1 }]
-      : selectedSkills.filter((item) => item.skillCode !== code);
-    form.setValue("skillRequirements", next, { shouldValidate: true });
-  }
-
-  function setSkillLevel(code: string, minLevel: number) {
-    form.setValue(
-      "skillRequirements",
-      selectedSkills.map((item) =>
-        item.skillCode === code ? { ...item, minLevel } : item,
-      ),
-      { shouldValidate: true },
-    );
-  }
-
   function skillsError(): string | undefined {
     const message = errors.skillRequirements;
     if (!message) return undefined;
@@ -125,22 +112,33 @@ export function JobEditor({
   }
 
   return (
-    <form
+    <motion.form
       noValidate
+      aria-labelledby="job-editor-title"
+      initial={reducedMotion ? false : { opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.2, ease: "easeOut" }}
       className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:p-5"
-      onSubmit={form.handleSubmit((values) => onSubmit(values, cover))}
+      onSubmit={form.handleSubmit((values) => {
+        if (job && values.quota < job.claimedCount) {
+          form.setError("quota", { message: `Kuota minimal ${job.claimedCount} karena sudah ada tugas yang diambil.` }, { shouldFocus: true });
+          return;
+        }
+        onSubmit(values, cover);
+      })}
     >
       <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold text-foreground">
-          {mode === "edit" ? "Sunting draf pekerjaan" : "Buat draf pekerjaan"}
+        <h2 id="job-editor-title" ref={heading} tabIndex={-1} className="scroll-mt-24 text-lg font-semibold text-foreground">
+          {fromCatalog ? "Sunting pekerjaan" : mode === "edit" ? "Sunting draf pekerjaan" : "Buat draf pekerjaan"}
         </h2>
         <p className="text-sm text-muted-foreground">
-          Draf tidak tayang sampai kamu kirim untuk ditinjau dan admin menyetujui
-          pendanaannya.
+          {fromCatalog
+            ? "Saat disimpan, pekerjaan ditarik dari katalog. Kirim draf ke admin untuk menayangkannya kembali. Tugas yang sudah diambil tetap berjalan dengan ketentuan awal."
+            : "Draf tayang setelah kamu mengirimnya dan admin menyetujui pekerjaan beserta pendanaannya."}
         </p>
       </div>
 
-      <ImagePicker label="Sampul pekerjaan" file={cover} onChange={setCover} currentSrc={currentCover} disabled={submitting} />
+      <ImagePicker label="Sampul pekerjaan" file={cover} onChange={setCover} currentSrc={currentCover ?? (job ? fallbackJobCover(job) : undefined)} disabled={submitting} />
 
       <FormField id="job-title" label="Judul" error={errors.title?.message}>
         <Input
@@ -240,7 +238,7 @@ export function JobEditor({
 
         <FormField
           id="job-reward"
-          label="Tarif (IDR, angka bulat)"
+          label="Nominal (rupiah)"
           error={errors.rewardIdr?.message}
         >
           <Input
@@ -335,56 +333,13 @@ export function JobEditor({
         <legend className="text-sm font-medium text-foreground">
           Keterampilan (maksimal {JOB_LIMITS.skillMax})
         </legend>
-        {skills.length === 0 ? (
-          <FieldMessage>Belum ada daftar keterampilan.</FieldMessage>
-        ) : (
-          <div className="flex flex-col gap-2">
-            {skills.map((skill) => {
-              const selected = selectedSkills.find(
-                (item) => item.skillCode === skill.code,
-              );
-              return (
-                <div
-                  key={skill.code}
-                  className="flex flex-wrap items-center gap-3 rounded-md border border-border px-3 py-2"
-                >
-                  <label className="flex min-h-11 flex-1 items-center gap-2 text-sm text-foreground">
-                    <input
-                      type="checkbox"
-                      className="h-4 w-4 rounded border-input"
-                      checked={Boolean(selected)}
-                      disabled={!selected && atSkillLimit}
-                      onChange={(event) =>
-                        toggleSkill(skill.code, event.target.checked)
-                      }
-                    />
-                    {skill.name}
-                  </label>
-                  {selected ? (
-                    <label className="flex items-center gap-2 text-sm text-muted-foreground">
-                      Level
-                      <Select
-                        className="w-24"
-                        value={String(selected.minLevel)}
-                        onChange={(event) =>
-                          setSkillLevel(skill.code, Number(event.target.value))
-                        }
-                      >
-                        {[1, 2, 3, 4].map((level) => (
-                          <option key={level} value={level}>
-                            {level}
-                          </option>
-                        ))}
-                      </Select>
-                    </label>
-                  ) : (
-                    <Badge variant="outline">belum dipilih</Badge>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
+        <JobSkillPicker
+          skills={skills}
+          saved={job?.skills}
+          selected={selectedSkills}
+          disabled={submitting}
+          onApply={(selection) => form.setValue("skillRequirements", selection, { shouldValidate: true })}
+        />
         {skillsError() ? (
           <FieldMessage invalid role="alert">
             {skillsError()}
@@ -403,7 +358,7 @@ export function JobEditor({
       </label>
       {mode === "edit" ? (
         <FieldMessage>
-          Jenis pendanaan tetap mengikuti pilihan saat draf dibuat.
+          Pilihan pembayaran mengikuti pengaturan awal pekerjaan.
         </FieldMessage>
       ) : demoOnlyLocked ? (
         <FieldMessage>
@@ -430,11 +385,11 @@ export function JobEditor({
         <Button type="submit" className="min-h-11" disabled={submitting}>
           {submitting
             ? "Menyimpan..."
-            : mode === "edit"
+            : fromCatalog ? "Simpan sebagai draf" : mode === "edit"
               ? "Simpan draf"
               : "Buat draf"}
         </Button>
       </div>
-    </form>
+    </motion.form>
   );
 }

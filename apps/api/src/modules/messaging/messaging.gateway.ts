@@ -15,7 +15,7 @@ import { parseCorsOrigins } from '../../app.setup.js';
 import { Public } from '../auth/auth.decorators.js';
 import { AuthService } from '../auth/auth.service.js';
 import { PrismaService } from '../database/prisma.service.js';
-import { decryptMessageBody } from './messaging-rules.js';
+import { decryptMessageBody, messagePhotoMetadata } from './messaging-rules.js';
 import {
   JoinAttemptLimiter,
   MESSAGING_SOCKET_EVENT_NAMES,
@@ -171,8 +171,8 @@ export class MessagingGateway
   }
 
   /**
-   * Emits unpublished `message:new` rows. At-least-once: two concurrent drains
-   * may emit the same id, and clients dedupe by message id. Rows are marked
+   * Emits unpublished message events. Concurrent drains can emit duplicates.
+   * Clients dedupe new messages and reload current state on change. Rows are marked
    * published only after the emit call, so a crash replays them on next join.
    */
   async publishPending(conversationId?: string): Promise<void> {
@@ -181,7 +181,6 @@ export class MessagingGateway
     const rows = await client.messagingOutbox.findMany({
       where: {
         publishedAt: null,
-        eventType: 'MESSAGE_NEW',
         ...(conversationId ? { conversationId } : {}),
       },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
@@ -189,6 +188,7 @@ export class MessagingGateway
       select: {
         id: true,
         conversationId: true,
+        eventType: true,
         attempts: true,
         message: {
           select: {
@@ -199,6 +199,8 @@ export class MessagingGateway
             bodyCiphertext: true,
             createdAt: true,
             removedAt: true,
+            editedAt: true,
+            photoMimeType: true,
             sender: { select: { username: true } },
           },
         },
@@ -208,11 +210,21 @@ export class MessagingGateway
 
     const published: string[] = [];
     for (const row of rows) {
-      if (row.message.removedAt !== null) {
-        published.push(row.id);
-        continue;
-      }
       try {
+        const room = this.server.to(conversationRoom(row.conversationId));
+        if (row.eventType === 'MESSAGE_CHANGED') {
+          room.emit(MESSAGING_SOCKET_EVENT_NAMES.messageChanged, {
+            conversationId: row.conversationId,
+            messageId: row.message.id,
+          });
+          published.push(row.id);
+          continue;
+        }
+        if (row.message.removedAt !== null) {
+          published.push(row.id);
+          continue;
+        }
+        const photo = messagePhotoMetadata(row.message.photoMimeType);
         const event: MessagingMessageNewEvent = {
           id: row.message.id,
           conversationId: row.message.conversationId,
@@ -225,10 +237,10 @@ export class MessagingGateway
             row.message.id,
           ),
           createdAt: row.message.createdAt.toISOString(),
+          ...(row.message.editedAt ? { editedAt: row.message.editedAt.toISOString() } : {}),
+          ...(photo ? { photo } : {}),
         };
-        this.server
-          .to(conversationRoom(row.conversationId))
-          .emit(MESSAGING_SOCKET_EVENT_NAMES.messageNew, event);
+        room.emit(MESSAGING_SOCKET_EVENT_NAMES.messageNew, event);
         published.push(row.id);
       } catch {
         const attemptsAfterFailure = row.attempts + 1;

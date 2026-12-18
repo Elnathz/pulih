@@ -1,10 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { Gavel, ScrollText, ShieldAlert, ShieldCheck } from "lucide-react";
+import { Gavel, ShieldAlert, ShieldCheck } from "lucide-react";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
 import { PageHeader } from "@/components/shared/page-header";
+import { SoftEntrance } from "@/components/shared/soft-entrance";
 import { Tabs, getTabPanelProps, type TabItem } from "@/components/ui/tabs";
 import { useProfile } from "@/features/auth/profile-form";
 import { useSession } from "@/features/auth/use-session";
@@ -15,14 +16,12 @@ import { QueuePanel } from "./queue-panel";
 import { SanctionPanel } from "./sanction-panel";
 
 const TABS: readonly TabItem[] = [
-  { id: "queue", label: "Antrean" },
+  { id: "queue", label: "Antrean konten" },
   { id: "lapor-judol", label: "Laporan judol" },
   { id: "sanctions", label: "Sanksi" },
   { id: "flag", label: "Fitur tulis" },
-  { id: "audit", label: "Audit" },
+  { id: "audit", label: "Riwayat keputusan" },
 ];
-
-const MODERATION_ROLES = new Set(["MODERATOR", "ADMIN"]);
 
 interface SanctionTarget {
   userId: string;
@@ -32,7 +31,7 @@ interface SanctionTarget {
 
 /**
  * Moderation Center workspace (`WBS 3.4.1`, PRD F14, TDD 5.4). Role gating here
- * is UX only; every endpoint re-checks `MODERATOR`/`ADMIN` on the API.
+ * is UX only; every endpoint re-checks `ADMIN` on the API.
  */
 export function ModerationWorkspace() {
   const session = useSession();
@@ -42,7 +41,7 @@ export function ModerationWorkspace() {
     React.useState<SanctionTarget | null>(null);
 
   const allowed = (profile.data?.roles ?? []).some((role) =>
-    MODERATION_ROLES.has(role.toUpperCase()),
+    role.toUpperCase() === "ADMIN",
   );
 
   if (session.loading || (session.userId && profile.isPending)) {
@@ -53,7 +52,7 @@ export function ModerationWorkspace() {
     return (
       <ErrorState
         title="Sesi akun belum aktif"
-        description="Masuk dengan akun moderator untuk membuka Pusat Moderasi."
+        description="Masuk dengan akun admin untuk membuka Pusat Moderasi."
       />
     );
   }
@@ -72,7 +71,7 @@ export function ModerationWorkspace() {
     return (
       <ErrorState
         title="Akses terbatas"
-        description="Pusat Moderasi hanya untuk moderator dan admin. Kalau kamu merasa ini keliru, hubungi admin tim."
+        description="Pusat Moderasi hanya untuk akun admin. Kalau kamu merasa ini keliru, hubungi admin tim."
       />
     );
   }
@@ -89,10 +88,11 @@ export function ModerationWorkspace() {
         value={tab}
         onValueChange={setTab}
         idPrefix="moderation"
+        className="flex-wrap gap-1 rounded-xl border border-border bg-card p-1.5 [&_button]:grow sm:[&_button]:grow-0 [&_button]:rounded-lg [&_button]:border-b-0 [&_button:focus-visible]:outline-offset-[-2px] [&_button:hover]:bg-muted/65 [&_[aria-selected=true]]:bg-secondary [&_[aria-selected=true]]:font-semibold [&_[aria-selected=true]]:text-primary [&_[aria-selected=true]]:hover:bg-secondary"
       >
         <div {...getTabPanelProps("moderation", "queue", tab === "queue")}>
           {tab === "queue" ? (
-            <QueuePanel
+            <SoftEntrance><QueuePanel
               userId={session.userId}
               onSanctionUser={(targetId, username) => {
                 setSanctionTarget({
@@ -102,7 +102,7 @@ export function ModerationWorkspace() {
                 });
                 setTab("sanctions");
               }}
-            />
+            /></SoftEntrance>
           ) : null}
         </div>
 
@@ -114,7 +114,7 @@ export function ModerationWorkspace() {
           )}
         >
           {tab === "lapor-judol" ? (
-            <ReportQueuePanel userId={session.userId} />
+            <SoftEntrance><ReportQueuePanel userId={session.userId} /></SoftEntrance>
           ) : null}
         </div>
 
@@ -138,26 +138,23 @@ export function ModerationWorkspace() {
         </div>
 
         <div {...getTabPanelProps("moderation", "flag", tab === "flag")}>
-          {tab === "flag" ? <FlagPanel userId={session.userId} /> : null}
+          {tab === "flag" ? <SoftEntrance><FlagPanel userId={session.userId} /></SoftEntrance> : null}
         </div>
 
         <div {...getTabPanelProps("moderation", "audit", tab === "audit")}>
-          {tab === "audit" ? <AuditPanel userId={session.userId} /> : null}
+          {tab === "audit" ? <SoftEntrance><AuditPanel userId={session.userId} /></SoftEntrance> : null}
         </div>
       </Tabs>
 
       <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4 text-xs text-muted-foreground">
         <span className="inline-flex items-center gap-1">
-          <Gavel className="h-4 w-4" aria-hidden="true" /> Keputusan berjejak audit
+          <Gavel className="h-4 w-4" aria-hidden="true" /> Keputusan moderasi tercatat
         </span>
         <span className="inline-flex items-center gap-1">
           <ShieldCheck className="h-4 w-4" aria-hidden="true" /> Tanpa akses data kesehatan
         </span>
         <span className="inline-flex items-center gap-1">
           <ShieldAlert className="h-4 w-4" aria-hidden="true" /> Pelapor anonim
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <ScrollText className="h-4 w-4" aria-hidden="true" /> Audit tidak bisa diubah
         </span>
       </div>
     </div>

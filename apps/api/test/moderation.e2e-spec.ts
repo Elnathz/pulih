@@ -9,7 +9,7 @@ import { AuthService } from '../src/modules/auth/auth.service.js';
 import { encryptReportNote } from '../src/modules/community/community-text.js';
 import { PrismaService } from '../src/modules/database/prisma.service.js';
 
-const moderatorId = '10000000-1000-4000-8000-000000000001';
+const legacyModeratorId = '10000000-1000-4000-8000-000000000001';
 const adminId = '10000000-1000-4000-8000-000000000002';
 const regularUserId = '10000000-1000-4000-8000-000000000003';
 const authorId = '10000000-1000-4000-8000-000000000004';
@@ -27,7 +27,7 @@ const now = new Date('2026-12-03T06:00:00.000Z');
 
 describe('Moderation Center HTTP boundaries (WBS 3.2 / F14)', () => {
   let app: INestApplication<App>;
-  let activeActor: 'MODERATOR' | 'ADMIN' | 'USER' = 'MODERATOR';
+  let activeActor: 'MODERATOR' | 'ADMIN' | 'USER' = 'ADMIN';
   let writeEnabled = false;
   let postStatuses: Record<string, 'PENDING' | 'APPROVED' | 'REJECTED' | 'REMOVED'>;
   let commentStatuses: Record<string, 'PENDING' | 'APPROVED' | 'REJECTED' | 'REMOVED'>;
@@ -48,7 +48,7 @@ describe('Moderation Center HTTP boundaries (WBS 3.2 / F14)', () => {
 
   const profileMap = () => ({
     MODERATOR: {
-      profileId: moderatorId,
+      profileId: legacyModeratorId,
       authUserId: 'auth-mod',
       roles: ['MODERATOR'],
       username: 'mod_satu',
@@ -79,7 +79,7 @@ describe('Moderation Center HTTP boundaries (WBS 3.2 / F14)', () => {
           return Promise.resolve([{ id, author_id: authorId, status: postStatuses[id] }]);
         }
         if (id === ownPostId) {
-          return Promise.resolve([{ id, author_id: moderatorId, status: postStatuses[id] }]);
+          return Promise.resolve([{ id, author_id: adminId, status: postStatuses[id] }]);
         }
         return Promise.resolve([]);
       }
@@ -107,7 +107,7 @@ describe('Moderation Center HTTP boundaries (WBS 3.2 / F14)', () => {
             post_id: ownPostId,
             comment_id: null,
             status: 'OPEN',
-            target_author_id: moderatorId,
+            target_author_id: adminId,
           }]);
         }
         return Promise.resolve([]);
@@ -165,7 +165,7 @@ describe('Moderation Center HTTP boundaries (WBS 3.2 / F14)', () => {
         if (!postStatuses[id]) return Promise.resolve(null);
         return Promise.resolve({
           id,
-          authorId: id === ownPostId ? moderatorId : authorId,
+          authorId: id === ownPostId ? adminId : authorId,
           status: postStatuses[id],
           body: 'Isi kiriman',
           category: 'JOURNEY',
@@ -275,7 +275,7 @@ describe('Moderation Center HTTP boundaries (WBS 3.2 / F14)', () => {
       findUnique: vi.fn().mockImplementation(({ where }: { where: { id: string } }) =>
         Promise.resolve({
           id: where.id,
-          moderatorId,
+          moderatorId: adminId,
           reportId: null,
           targetType: 'POST',
           targetId: pendingPostId,
@@ -313,8 +313,8 @@ describe('Moderation Center HTTP boundaries (WBS 3.2 / F14)', () => {
           {
             id: sanctionId,
             userId: authorId,
-            issuedBy: moderatorId,
-            revokedBy: sanctionRevokedAt ? moderatorId : null,
+            issuedBy: adminId,
+            revokedBy: sanctionRevokedAt ? adminId : null,
             action: 'SUSPEND',
             reasonCode: 'PROMO_GAMBLING',
             startsAt: now,
@@ -330,8 +330,8 @@ describe('Moderation Center HTTP boundaries (WBS 3.2 / F14)', () => {
         return Promise.resolve({
           id: sanctionId,
           userId: authorId,
-          issuedBy: moderatorId,
-          revokedBy: sanctionRevokedAt ? moderatorId : null,
+          issuedBy: adminId,
+          revokedBy: sanctionRevokedAt ? adminId : null,
           action: 'SUSPEND',
           reasonCode: 'PROMO_GAMBLING',
           startsAt: now,
@@ -356,7 +356,7 @@ describe('Moderation Center HTTP boundaries (WBS 3.2 / F14)', () => {
         return Promise.resolve({
           id: sanctionId,
           userId: authorId,
-          issuedBy: moderatorId,
+          issuedBy: adminId,
           revokedBy: data.revokedBy,
           action: 'SUSPEND',
           reasonCode: 'PROMO_GAMBLING',
@@ -459,7 +459,7 @@ describe('Moderation Center HTTP boundaries (WBS 3.2 / F14)', () => {
   });
 
   beforeEach(() => {
-    activeActor = 'MODERATOR';
+    activeActor = 'ADMIN';
     writeEnabled = false;
     postStatuses = {
       [pendingPostId]: 'PENDING',
@@ -479,7 +479,7 @@ describe('Moderation Center HTTP boundaries (WBS 3.2 / F14)', () => {
     await app.close();
   });
 
-  it('enforces role boundaries: regular USER blocked from moderation and pure MODERATOR blocked from personal recovery/dashboard (T02)', async () => {
+  it('allows ADMIN and denies USER and retired MODERATOR access to moderation (T02)', async () => {
     activeActor = 'USER';
     await request(app.getHttpServer())
       .get('/api/v1/moderation/queue?scope=POST')
@@ -492,6 +492,18 @@ describe('Moderation Center HTTP boundaries (WBS 3.2 / F14)', () => {
       .set('Idempotency-Key', '70000000-7000-4000-8000-000000000001')
       .send({ enabled: true, reasonCode: 'MODERATOR_ON_DUTY' })
       .expect(403);
+
+    activeActor = 'MODERATOR';
+    await request(app.getHttpServer())
+      .get('/api/v1/moderation/queue?scope=POST')
+      .set('Authorization', 'Bearer token')
+      .expect(403);
+
+    activeActor = 'ADMIN';
+    await request(app.getHttpServer())
+      .get('/api/v1/moderation/queue?scope=POST')
+      .set('Authorization', 'Bearer token')
+      .expect(200);
 
     activeActor = 'MODERATOR';
     await request(app.getHttpServer())
@@ -631,22 +643,24 @@ describe('Moderation Center HTTP boundaries (WBS 3.2 / F14)', () => {
       .expect(409);
   });
 
-  it('issues WARN/SUSPEND sanctions, blocks self-sanction and moderator-on-admin sanction, and supports revoke', async () => {
+  it('issues WARN/SUSPEND sanctions, blocks self-sanction and retired moderator access, and supports revoke', async () => {
     // Self-sanction rejected
     await request(app.getHttpServer())
       .post('/api/v1/moderation/sanctions')
       .set('Authorization', 'Bearer token')
       .set('Idempotency-Key', '70000000-7000-4000-8000-000000000009')
-      .send({ userId: moderatorId, action: 'WARN', reasonCode: 'SPAM' })
+      .send({ userId: adminId, action: 'WARN', reasonCode: 'SPAM' })
       .expect(422);
 
-    // Moderator cannot sanction an ADMIN
+    activeActor = 'MODERATOR';
     await request(app.getHttpServer())
       .post('/api/v1/moderation/sanctions')
       .set('Authorization', 'Bearer token')
       .set('Idempotency-Key', '70000000-7000-4000-8000-000000000010')
       .send({ userId: adminId, action: 'SUSPEND', reasonCode: 'SPAM', durationHours: 24 })
       .expect(403);
+
+    activeActor = 'ADMIN';
 
     // SUSPEND without durationHours rejected 422
     await request(app.getHttpServer())

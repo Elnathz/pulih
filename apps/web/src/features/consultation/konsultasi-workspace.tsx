@@ -3,11 +3,12 @@
 import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Calendar, Clock } from "lucide-react";
+import { ArrowRight, Calendar } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
 import { PageHeader } from "@/components/shared/page-header";
+import { SoftEntrance } from "@/components/shared/soft-entrance";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FieldMessage } from "@/components/ui/field-message";
@@ -15,133 +16,28 @@ import { Textarea } from "@/components/ui/textarea";
 import { useProfile } from "@/features/auth/profile-form";
 import { useSession } from "@/features/auth/use-session";
 import { formatDateTimeId, formatIdr } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import {
   APPOINTMENT_NOTE_MAX_LENGTH,
   CANCEL_REASON_MAX_LENGTH,
   appointmentStatusLabel,
   canCancelAppointment,
   canRescheduleAppointment,
+  consultationPortraitSrc,
   professionalCategoryLabel,
   slotKindLabel,
   validateConsultationText,
   type AppointmentItem,
-  type AvailabilitySlotItem,
-  type ProfessionalItem,
 } from "./constants";
 import {
   consultationErrorMessage,
   useAppointments,
   useCancelAppointment,
-  useCreateAppointment,
-  useProfessionalSlots,
   useProfessionals,
   useRescheduleAppointment,
 } from "./consultation-api";
-import { OfficialReferralBanner, SandboxModeBanner } from "./sandbox-notices";
-
-function SlotPicker({
-  userId,
-  professionalId,
-  selectedSlotId,
-  onSelectSlot,
-  readOnly = false,
-}: {
-  userId: string | null;
-  professionalId: string;
-  selectedSlotId: string | null;
-  onSelectSlot?: (slot: AvailabilitySlotItem) => void;
-  readOnly?: boolean;
-}) {
-  const slotsQuery = useProfessionalSlots(userId, professionalId, Boolean(userId));
-
-  if (slotsQuery.isLoading) {
-    return <LoadingState label="Memuat jadwal tersedia..." rows={2} />;
-  }
-
-  if (slotsQuery.isError) {
-    return (
-      <ErrorState
-        title="Jadwal gagal dimuat"
-        description={consultationErrorMessage(slotsQuery.error)}
-        onRetry={() => void slotsQuery.refetch()}
-      />
-    );
-  }
-
-  const openSlots = (slotsQuery.data ?? []).filter(
-    (slot) => slot.status === "OPEN",
-  );
-
-  if (openSlots.length === 0) {
-    return (
-      <div
-        className="flex flex-col gap-2 rounded-md border border-border bg-muted p-3 text-sm text-muted-foreground"
-        role="status"
-      >
-        <p>
-          Belum ada slot terbuka saat ini. Untuk bantuan profesional nyata tanpa
-          menunggu, kamu bisa langsung membuka rujukan resmi.
-        </p>
-        <Link
-          href="/bantuan"
-          className="inline-flex min-h-11 w-fit items-center font-medium text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        >
-          Buka Bantuan Resmi
-        </Link>
-      </div>
-    );
-  }
-
-  return (
-    <ul
-      className="flex list-none flex-col gap-2"
-      aria-label="Slot tersedia"
-    >
-      {openSlots.map((slot) => {
-        const selected = selectedSlotId === slot.id;
-        const content = (
-          <>
-            <span className="tabular-nums-idr flex flex-wrap items-center gap-2 text-sm font-medium text-foreground">
-              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{formatDateTimeId(slot.startsAt)}</span>
-              <span className="text-xs text-muted-foreground">
-                s.d. {formatDateTimeId(slot.endsAt)}
-              </span>
-            </span>
-            <span className="tabular-nums-idr text-xs text-muted-foreground">
-              {slotKindLabel(slot.kind)}
-              {slot.kind === "PAID_EXTERNAL" && slot.feeIdr
-                ? ` · Perkiraan eksternal ${formatIdr(slot.feeIdr)}`
-                : ""}
-            </span>
-          </>
-        );
-        return (
-          <li key={slot.id} className="min-w-0">
-            {readOnly ? (
-              <div className="flex min-h-11 w-full flex-col gap-1 rounded-md border border-border bg-background px-3.5 py-2.5 text-left">
-                {content}
-              </div>
-            ) : (
-              <button
-                type="button"
-                aria-pressed={selected}
-                onClick={() => onSelectSlot?.(slot)}
-                className={
-                  selected
-                    ? "flex min-h-11 w-full flex-col gap-1 rounded-md border-2 border-primary bg-secondary px-3.5 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                    : "flex min-h-11 w-full flex-col gap-1 rounded-md border border-border bg-background px-3.5 py-2.5 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                }
-              >
-                {content}
-              </button>
-            )}
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
+import { OfficialReferralBanner } from "./sandbox-notices";
+import { SlotPicker } from "./slot-picker";
 
 function AppointmentCard({
   appointment,
@@ -176,6 +72,7 @@ function AppointmentCard({
     canUserCancel && canCancelAppointment(appointment.status);
   const canReschedule =
     canUserReschedule && canRescheduleAppointment(appointment.status);
+  const isFree = appointment.slot.kind === "FREE_INTRO";
 
   function submitCancel(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -253,16 +150,27 @@ function AppointmentCard({
       : null);
 
   return (
-    <article className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-4 sm:p-5">
+    <article className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-base font-semibold text-foreground">
               {appointment.professional.displayName}
             </h3>
-            {appointment.demoOnly ? (
-              <Badge variant="outline">Mode Sandbox</Badge>
-            ) : null}
+            <span
+              className={cn(
+                "tabular-nums-idr inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold",
+                isFree
+                  ? "bg-secondary text-secondary-foreground"
+                  : "border border-warm-cta/25 bg-warm-cta/10 text-warm-cta",
+              )}
+            >
+              {isFree
+                ? "Gratis"
+                : appointment.slot.feeIdr
+                  ? `Berbayar · ${formatIdr(appointment.slot.feeIdr)}`
+                  : "Berbayar"}
+            </span>
           </div>
           <p className="text-xs text-muted-foreground">
             {professionalCategoryLabel(appointment.professional.category)}
@@ -359,12 +267,12 @@ function AppointmentCard({
 
       {rescheduleOpen ? (
         <form
-          className="flex flex-col gap-3 rounded-md border border-border bg-muted p-3"
+          className="flex flex-col gap-3 rounded-xl border border-border bg-muted/50 p-3.5"
           onSubmit={submitReschedule}
           noValidate
         >
           <p className="text-sm font-medium text-foreground">
-            Pilih slot pengganti
+            Pilih jadwal pengganti
           </p>
           <SlotPicker
             userId={userId}
@@ -374,6 +282,7 @@ function AppointmentCard({
               setNewSlotId(slot.id);
               setRescheduleClientError(null);
             }}
+            compact
           />
           <div className="flex flex-col gap-1.5">
             <label
@@ -417,7 +326,7 @@ function AppointmentCard({
 
       {cancelOpen ? (
         <form
-          className="flex flex-col gap-3 rounded-md border border-border bg-muted p-3"
+          className="flex flex-col gap-3 rounded-xl border border-border bg-muted/50 p-3.5"
           onSubmit={submitCancel}
           noValidate
         >
@@ -456,25 +365,20 @@ function AppointmentCard({
 }
 
 /**
- * `/konsultasi` workspace (`WBS 5.8`, `D-038`, Issue #107).
- * Keeps official `Healing119` referral above the labeled Sandbox directory.
+ * `/konsultasi` directory and personal appointments (`WBS 5.8`, `D-038`, Issue #107).
+ * Keeps the official referral above the consultant directory and opens each
+ * consultant on `/konsultasi/[id]` for full bio + clear Free/Paid slot booking.
  */
 export function KonsultasiWorkspace() {
   const session = useSession();
   const userId = session.userId;
   const enabled = session.status === "masuk" && Boolean(userId);
 
-  const [selectedProf, setSelectedProf] =
-    React.useState<ProfessionalItem | null>(null);
-  const [selectedSlotId, setSelectedSlotId] = React.useState<string | null>(null);
-  const [note, setNote] = React.useState("");
-  const [clientError, setClientError] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
 
   const profile = useProfile(userId);
   const professionalsQuery = useProfessionals(userId, enabled);
   const appointmentsQuery = useAppointments(userId, enabled);
-  const createAppointment = useCreateAppointment(userId);
 
   const professionals = professionalsQuery.data ?? [];
   const allAppointments = appointmentsQuery.data ?? [];
@@ -488,47 +392,6 @@ export function KonsultasiWorkspace() {
     (item) => Boolean(actorProfileId) && item.userId === actorProfileId,
   );
   const managedCount = allAppointments.length - ownAppointments.length;
-  const firstNoticeSource =
-    professionals[0] ?? ownAppointments[0] ?? allAppointments[0] ?? null;
-
-  function handleBook(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!hasUserRole) {
-      setClientError("Pengajuan janji temu hanya tersedia untuk akun pengguna.");
-      return;
-    }
-    if (!selectedSlotId) {
-      setClientError("Pilih salah satu slot jadwal terlebih dahulu.");
-      return;
-    }
-    const noteErr = validateConsultationText(
-      note,
-      APPOINTMENT_NOTE_MAX_LENGTH,
-      "Catatan",
-    );
-    if (noteErr) {
-      setClientError(noteErr);
-      return;
-    }
-    setClientError(null);
-    const trimmed = note.trim();
-    createAppointment.mutate(
-      {
-        slotId: selectedSlotId,
-        ...(trimmed ? { note: trimmed } : {}),
-      },
-      {
-        onSuccess: () => {
-          setSelectedSlotId(null);
-          setNote("");
-          setSelectedProf(null);
-          setNotice(
-            "Permintaan janji temu Sandbox tercatat. Pantau statusnya di daftar Janji Temu Saya.",
-          );
-        },
-      },
-    );
-  }
 
   if (session.loading || (enabled && profile.isPending)) {
     return <LoadingState label="Menyiapkan halaman konsultasi..." />;
@@ -538,7 +401,7 @@ export function KonsultasiWorkspace() {
     return (
       <ErrorState
         title="Sesi akun belum aktif"
-        description="Masuk ke akunmu untuk melihat direktori dan jadwal konsultasi Sandbox."
+        description="Masuk ke akunmu untuk melihat daftar pendamping dan jadwal konsultasi."
       />
     );
   }
@@ -553,17 +416,11 @@ export function KonsultasiWorkspace() {
     );
   }
 
-  const bookingError =
-    clientError ??
-    (createAppointment.isError
-      ? consultationErrorMessage(createAppointment.error)
-      : null);
-
   return (
-    <div className="flex flex-col gap-6">
+    <SoftEntrance className="flex flex-col gap-6">
       <PageHeader
         title="Konsultasi & Rujukan"
-        description="Rujukan resmi pemerintah dan simulasi penjadwalan pendampingan."
+        description="Pilih pendamping sesuai kebutuhanmu, bandingkan sesi perkenalan gratis maupun sesi lanjutan berbayar, atau hubungi layanan resmi."
       />
 
       <OfficialReferralBanner />
@@ -588,14 +445,19 @@ export function KonsultasiWorkspace() {
 
       <section
         className="flex flex-col gap-4"
-        aria-labelledby="direktori-sandbox-title"
+        aria-labelledby="direktori-pendamping-title"
       >
-        <h2
-          id="direktori-sandbox-title"
-          className="text-lg font-semibold text-foreground"
-        >
-          Direktori Pendamping
-        </h2>
+        <div className="flex flex-col gap-1">
+          <h2
+            id="direktori-pendamping-title"
+            className="text-lg font-semibold text-foreground"
+          >
+            Direktori Pendamping
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Setiap pendamping menyediakan pilihan sesi perkenalan gratis dan sesi pendampingan berbayar di luar aplikasi Pulih.
+          </p>
+        </div>
 
         {professionalsQuery.isLoading ? (
           <LoadingState label="Memuat direktori pendamping..." rows={2} />
@@ -619,35 +481,50 @@ export function KonsultasiWorkspace() {
         ) : (
           <ul className="grid list-none grid-cols-1 gap-4 md:grid-cols-2">
             {professionals.map((prof) => {
-              const selected = selectedProf?.id === prof.id;
-              const avatarSrc =
-                prof.category === "FINANCIAL_ADVISOR"
-                  ? "/illustrations/konsultasi-finance.jpg"
-                  : "/illustrations/konsultasi-counselor.jpg";
+              const portrait = consultationPortraitSrc(prof);
+              const initial =
+                Array.from(prof.displayName.trim())[0]?.toLocaleUpperCase("id") ?? "P";
               return (
                 <li key={prof.id} className="min-w-0">
-                  <article className="flex h-full flex-col gap-4 rounded-lg border border-border bg-card p-5 transition-[border-color] duration-200 hover:border-primary/40">
-                    <div className="flex items-start gap-3.5">
-                      <div className="relative size-16 shrink-0 overflow-hidden rounded-lg border border-border bg-secondary">
-                        <Image
-                          src={avatarSrc}
-                          alt=""
-                          fill
-                          sizes="64px"
-                          className="object-cover"
-                        />
-                      </div>
-                      <div className="flex min-w-0 flex-col gap-1">
+                  <article className="flex h-full flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-[var(--card-shadow)] motion-safe:transition-[border-color,box-shadow] motion-safe:duration-200 hover:border-primary/40 hover:shadow-[var(--card-shadow-hover)] sm:p-5">
+                    <div className="flex min-w-0 items-start gap-3.5">
+                      {portrait ? (
+                        <div className="relative size-18 shrink-0 overflow-hidden rounded-2xl bg-secondary ring-1 ring-border sm:size-20">
+                          <Image
+                            src={portrait}
+                            alt={`Foto ${prof.displayName}`}
+                            fill
+                            sizes="(min-width: 640px) 80px, 72px"
+                            className="object-cover object-top"
+                          />
+                        </div>
+                      ) : (
+                        <span
+                          aria-hidden="true"
+                          className="grid size-18 shrink-0 place-items-center rounded-2xl bg-primary text-xl font-semibold text-primary-foreground sm:size-20"
+                        >
+                          {initial}
+                        </span>
+                      )}
+                      <div className="flex min-w-0 flex-1 flex-col gap-1">
                         <h3 className="text-base font-semibold leading-snug text-foreground">
                           {prof.displayName}
                         </h3>
-                        <p className="text-xs font-medium text-primary">
+                        <p className="text-xs font-semibold text-primary">
                           {professionalCategoryLabel(prof.category)}
                         </p>
+                        <div className="mt-1 flex flex-wrap gap-1.5">
+                          <span className="inline-flex rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-secondary-foreground">
+                            Gratis
+                          </span>
+                          <span className="inline-flex rounded-full border border-warm-cta/25 bg-warm-cta/10 px-2 py-0.5 text-[11px] font-medium text-warm-cta">
+                            Berbayar
+                          </span>
+                        </div>
                       </div>
                     </div>
 
-                    <p className="line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+                    <p className="line-clamp-3 text-sm leading-relaxed text-muted-foreground">
                       {prof.serviceScope}
                     </p>
 
@@ -655,7 +532,7 @@ export function KonsultasiWorkspace() {
                       <ul className="flex list-none flex-wrap gap-1.5">
                         {prof.specialties.map((item) => (
                           <li key={item}>
-                            <span className="inline-flex rounded-sm bg-secondary px-2.5 py-0.5 text-xs font-medium text-secondary-foreground">
+                            <span className="inline-flex rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground">
                               {item}
                             </span>
                           </li>
@@ -663,28 +540,17 @@ export function KonsultasiWorkspace() {
                       </ul>
                     ) : null}
 
-                    <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+                    <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3.5">
                       <span className="tabular-nums-idr text-xs font-medium text-muted-foreground">
                         {prof.openSlotCount > 0
-                          ? `${prof.openSlotCount} slot terbuka`
-                          : "Belum ada slot terbuka"}
+                          ? `${prof.openSlotCount} jadwal tersedia`
+                          : "Belum ada jadwal terbuka"}
                       </span>
-                      <Button
-                        type="button"
-                        variant={selected ? "default" : "outline"}
-                        className="min-h-11"
-                        aria-pressed={selected}
-                        onClick={() => {
-                          setSelectedProf(selected ? null : prof);
-                          setSelectedSlotId(null);
-                          setClientError(null);
-                        }}
-                      >
-                        {selected
-                          ? "Tutup jadwal"
-                          : hasUserRole
-                            ? "Lihat & pilih slot"
-                            : "Lihat jadwal"}
+                      <Button asChild variant="outline" className="min-h-11">
+                        <Link href={`/konsultasi/${encodeURIComponent(prof.id)}`}>
+                          <span>{hasUserRole ? "Lihat profil & jadwal" : "Lihat profil"}</span>
+                          <ArrowRight className="size-4" aria-hidden="true" />
+                        </Link>
                       </Button>
                     </div>
                   </article>
@@ -696,7 +562,7 @@ export function KonsultasiWorkspace() {
 
         {!hasUserRole ? (
           <div
-            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted p-4 text-sm text-muted-foreground"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted p-4 text-sm text-muted-foreground"
             role="status"
           >
             <p>
@@ -710,91 +576,11 @@ export function KonsultasiWorkspace() {
             ) : null}
           </div>
         ) : null}
-
-        {selectedProf && hasUserRole ? (
-          <form
-            className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:p-5"
-            onSubmit={handleBook}
-            noValidate
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-base font-semibold text-foreground">
-                Ajukan jadwal dengan {selectedProf.displayName}
-              </h3>
-              <Badge variant="outline">Mode Sandbox</Badge>
-            </div>
-
-            <SlotPicker
-              userId={userId}
-              professionalId={selectedProf.id}
-              selectedSlotId={selectedSlotId}
-              onSelectSlot={(slot) => {
-                setSelectedSlotId(slot.id);
-                setClientError(null);
-              }}
-            />
-
-            <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="consultation-booking-note"
-                className="text-sm font-medium text-foreground"
-              >
-                Catatan singkat topik (opsional, maksimal 500 karakter)
-              </label>
-              <Textarea
-                id="consultation-booking-note"
-                rows={3}
-                maxLength={APPOINTMENT_NOTE_MAX_LENGTH}
-                value={note}
-                onChange={(event) => setNote(event.target.value)}
-                placeholder="Jangan tulis data pribadi sensitif di sini."
-              />
-            </div>
-
-            {bookingError ? (
-              <div className="flex flex-col gap-1">
-                <FieldMessage invalid role="alert">
-                  {bookingError}
-                </FieldMessage>
-                <Link
-                  href="/bantuan"
-                  className="inline-flex min-h-11 w-fit items-center text-xs font-medium text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                >
-                  Butuh bantuan segera? Buka Bantuan Resmi
-                </Link>
-              </div>
-            ) : null}
-
-            <Button
-              type="submit"
-              className="min-h-11 w-fit"
-              disabled={createAppointment.isPending}
-            >
-              {createAppointment.isPending
-                ? "Mengajukan janji..."
-                : "Ajukan janji temu"}
-            </Button>
-          </form>
-        ) : selectedProf ? (
-          <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-base font-semibold text-foreground">
-                Jadwal tersedia — {selectedProf.displayName}
-              </h3>
-              <Badge variant="outline">Mode Sandbox</Badge>
-            </div>
-            <SlotPicker
-              userId={userId}
-              professionalId={selectedProf.id}
-              selectedSlotId={null}
-              readOnly
-            />
-          </div>
-        ) : null}
       </section>
 
       <section
-        className="flex flex-col gap-4"
+        id="janji-saya"
+        className="flex scroll-mt-24 flex-col gap-4"
         aria-labelledby="janji-saya-title"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -826,7 +612,7 @@ export function KonsultasiWorkspace() {
           <EmptyState
             icon={<Calendar className="h-5 w-5" aria-hidden="true" />}
             title="Belum ada janji temu pribadi"
-            description="Pilih pendamping Sandbox di atas untuk mencoba alur penjadwalan, atau buka Bantuan Resmi jika membutuhkan dukungan nyata."
+            description="Buka profil pendamping di atas untuk memilih jadwal gratis atau berbayar, atau hubungi Bantuan Resmi."
           />
         ) : (
           <ul className="flex list-none flex-col gap-3">
@@ -844,11 +630,6 @@ export function KonsultasiWorkspace() {
           </ul>
         )}
       </section>
-
-      <SandboxModeBanner
-        sandboxNotice={firstNoticeSource?.sandboxNotice}
-        nonClinicalNotice={firstNoticeSource?.nonClinicalNotice}
-      />
-    </div>
+    </SoftEntrance>
   );
 }

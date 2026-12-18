@@ -5,6 +5,7 @@ import type { App } from 'supertest/types.js';
 import { vi } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
+import type { JobAssignmentStatus, JobStatus } from '../src/generated/prisma/enums.js';
 import { AuthService } from '../src/modules/auth/auth.service.js';
 import { PrismaService } from '../src/modules/database/prisma.service.js';
 
@@ -31,8 +32,12 @@ describe('Karya foundation HTTP boundaries (WBS 4.1 / F04)', () => {
   let draftJobFunding: 'UNFUNDED' | 'SANDBOX_FUNDED' | 'CONFIRMED' = 'UNFUNDED';
   let draftJobRevision = 1;
   let openJobStatus: 'OPEN' | 'CLOSED' = 'OPEN';
+  let draftJobDeadline = futureDeadline;
+  let viewerOwnsOpenJob = false;
   let grantedPartnerRoles: Array<{ userId: string; roleId: string }>;
   let storedIdem: Map<string, { requestHash: string; resourceId: string }>;
+  let summaryJobs: Array<{ partnerId: string; status: JobStatus }>;
+  let summaryAssignments: Array<{ partnerId: string; status: JobAssignmentStatus }>;
 
   const actorProfiles = () => ({
     USER: {
@@ -95,7 +100,10 @@ describe('Karya foundation HTTP boundaries (WBS 4.1 / F04)', () => {
       reviewNote: null,
       createdAt: now,
       updatedAt: now,
-      partner: makePartnerRow(isAdminOwned ? adminOwnedPartnerId : partnerId),
+      partner: {
+        ...makePartnerRow(isAdminOwned ? adminOwnedPartnerId : partnerId),
+        ...(isOpen && viewerOwnsOpenJob ? { ownerId: workerId } : {}),
+      },
       skillRequirements: [
         {
           minLevel: 1,
@@ -108,6 +116,10 @@ describe('Karya foundation HTTP boundaries (WBS 4.1 / F04)', () => {
   const mockTx = {
     $queryRaw: vi.fn().mockImplementation((strings: TemplateStringsArray, ...values: unknown[]) => {
       const sql = strings.join(' ');
+      if (sql.includes('UPDATE pulih_private.jobs j')) {
+        if (viewerOwnsOpenJob) return Promise.resolve([]);
+        return Promise.resolve([{ id: openJobId, reward_idr: 100000n, demo_only: false }]);
+      }
       if (sql.includes('FROM pulih_private.partners')) {
         const id = values[0] as string;
         if (id === partnerId) {
@@ -140,7 +152,7 @@ describe('Karya foundation HTTP boundaries (WBS 4.1 / F04)', () => {
             status: draftJobStatus,
             funding_status: draftJobFunding,
             demo_only: true,
-            deadline_at: futureDeadline,
+            deadline_at: draftJobDeadline,
             revision: draftJobRevision,
           }]);
         }
@@ -211,7 +223,20 @@ describe('Karya foundation HTTP boundaries (WBS 4.1 / F04)', () => {
         return Promise.resolve(makePartnerRow(partnerId));
       }),
     },
+    profile: {
+      findUnique: vi.fn().mockResolvedValue({ showKaryaLevel: false, _count: { dailyCheckins: 6, jobAssignments: 2 } }),
+      update: vi.fn().mockResolvedValue({ showKaryaLevel: true, _count: { dailyCheckins: 6, jobAssignments: 2 } }),
+    },
+    dailyCheckin: {
+      count: vi.fn().mockResolvedValue(3),
+    },
     job: {
+      count: vi.fn(({ where }: { where: { partnerId?: string; status?: JobStatus } }) =>
+        Promise.resolve(summaryJobs.filter((job) =>
+          (!where.partnerId || job.partnerId === where.partnerId) &&
+          (!where.status || job.status === where.status),
+        ).length),
+      ),
       findMany: vi.fn().mockImplementation(({ where }: { where?: { status?: string } }) => {
         if (where?.status === 'OPEN') {
           return Promise.resolve(
@@ -240,6 +265,18 @@ describe('Karya foundation HTTP boundaries (WBS 4.1 / F04)', () => {
         openJobStatus = 'CLOSED';
         return Promise.resolve({ count });
       }),
+    },
+    jobAssignment: {
+      findMany: vi.fn().mockResolvedValue([]),
+      create: vi.fn(),
+      count: vi.fn(({ where }: {
+        where: { job?: { partnerId: string }; status?: { in: JobAssignmentStatus[] } };
+      }) =>
+        Promise.resolve(summaryAssignments.filter((assignment) =>
+          (!where.job || assignment.partnerId === where.job.partnerId) &&
+          (!where.status || where.status.in.includes(assignment.status)),
+        ).length),
+      ),
     },
     jobSkillRequirement: {
       deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
@@ -293,13 +330,170 @@ describe('Karya foundation HTTP boundaries (WBS 4.1 / F04)', () => {
     draftJobFunding = 'UNFUNDED';
     draftJobRevision = 1;
     openJobStatus = 'OPEN';
+    draftJobDeadline = futureDeadline;
+    viewerOwnsOpenJob = false;
     grantedPartnerRoles = [];
     storedIdem = new Map();
+    summaryJobs = [];
+    summaryAssignments = [];
     vi.clearAllMocks();
   });
 
   afterAll(async () => {
     await app.close();
+  });
+
+  it('keeps Karya level visibility tied to the authenticated user', async () => {
+    const level = await request(app.getHttpServer())
+      .get('/api/v1/karya/level').set('Authorization', 'Bearer token').expect(200);
+    expect(level.body.data).toMatchObject({ checkinDays: 6, completedAssignments: 2, level: 1, showInCommunity: false });
+    await request(app.getHttpServer())
+      .put('/api/v1/karya/level/visibility').set('Authorization', 'Bearer token')
+      .send({ showInCommunity: true, userId: partnerOwnerId }).expect(400);
+    await request(app.getHttpServer())
+      .put('/api/v1/karya/level/visibility').set('Authorization', 'Bearer token')
+      .send({ showInCommunity: true }).expect(200);
+    expect(mockTx.profile.update).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      where: { id: workerId }, data: { showKaryaLevel: true },
+    }));
+  });
+
+  it('rejects a claim above the worker tier before storing an assignment', async () => {
+    const denied = await request(app.getHttpServer())
+      .post(`/api/v1/karya/jobs/${openJobId}/claim`).set('Authorization', 'Bearer token')
+      .set('Idempotency-Key', '80000000-8000-4000-8000-000000000016').expect(403);
+    expect(denied.body.error.code).toBe('KARYA_LEVEL_REQUIRED');
+    expect(mockTx.dailyCheckin.count).toHaveBeenCalledWith({ where: { userId: workerId } });
+    expect(mockTx.jobAssignment.create).not.toHaveBeenCalled();
+    expect(mockTx.idempotencyKey.create).not.toHaveBeenCalled();
+  });
+
+  it('marks a job owned by the worker account as unclaimable without exposing the owner id', async () => {
+    viewerOwnsOpenJob = true;
+    const detail = await request(app.getHttpServer()).get(`/api/v1/karya/jobs/${openJobId}`)
+      .set('Authorization', 'Bearer token').expect(200);
+    expect(detail.body.data).toMatchObject({ isClaimable: false, ownedByViewer: true });
+    expect(detail.body.data.partner).not.toHaveProperty('ownerId');
+    await request(app.getHttpServer()).post(`/api/v1/karya/jobs/${openJobId}/claim`)
+      .set('Authorization', 'Bearer token')
+      .set('Idempotency-Key', '80000000-8000-4000-8000-000000000017').expect(403);
+    expect(mockTx.dailyCheckin.count).not.toHaveBeenCalled();
+    expect(mockTx.jobAssignment.create).not.toHaveBeenCalled();
+  });
+
+  it('returns a review with an expired deadline to draft for a deadline-only extension', async () => {
+    activeActor = 'PARTNER';
+    draftJobStatus = 'REVIEW';
+    draftJobDeadline = new Date(Date.now() - 3_600_000);
+    const response = await request(app.getHttpServer()).patch(`/api/v1/partner/jobs/${draftJobId}`)
+      .set('Authorization', 'Bearer token')
+      .send({ revision: draftJobRevision, deadlineAt: futureDeadline.toISOString() }).expect(200);
+    expect(response.body.data.status).toBe('DRAFT');
+    expect(mockTx.job.update).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ deadlineAt: futureDeadline, status: 'DRAFT', fundingStatus: 'UNFUNDED' }),
+    }));
+    expect(mockTx.jobAssignment.create).not.toHaveBeenCalled();
+  });
+
+  it('scopes a grouped results query to the partner and filters before pagination', async () => {
+    activeActor = 'PARTNER';
+    await request(app.getHttpServer())
+      .get('/api/v1/karya/assignments?roleView=PARTNER&stage=REVIEW&limit=1')
+      .set('Authorization', 'Bearer token').expect(200);
+    expect(mockTx.jobAssignment.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { job: { partnerId }, AND: [{ status: { in: ['SUBMITTED', 'UNDER_REVIEW'] } }] },
+      take: 2,
+    }));
+  });
+
+  it('summarizes only the authenticated partner jobs and assignments across all pages', async () => {
+    activeActor = 'PARTNER';
+    summaryJobs = [
+      ...Array.from({ length: 51 }, () => ({ partnerId, status: 'OPEN' as const })),
+      { partnerId, status: 'DRAFT' },
+      { partnerId, status: 'CLOSED' },
+      { partnerId: adminOwnedPartnerId, status: 'OPEN' },
+    ];
+    const ownStatuses: JobAssignmentStatus[] = [
+      'ASSIGNED',
+      'IN_PROGRESS',
+      'REVISION_REQUESTED',
+      'SUBMITTED',
+      'UNDER_REVIEW',
+      'AWAITING_PAYMENT',
+      'PAID',
+    ];
+    summaryAssignments = [
+      ...ownStatuses.map((status) => ({ partnerId, status })),
+      { partnerId: adminOwnedPartnerId, status: 'IN_PROGRESS' },
+      { partnerId: adminOwnedPartnerId, status: 'SUBMITTED' },
+    ];
+
+    await request(app.getHttpServer())
+      .get('/api/v1/partner/summary')
+      .set('Authorization', 'Bearer token')
+      .expect('Cache-Control', 'no-store')
+      .expect(200, {
+        data: {
+          totalJobs: 53,
+          openJobs: 51,
+          inProgressAssignments: 3,
+          incomingAssignments: 2,
+        },
+      });
+    expect(mockTx.partner.findUnique).toHaveBeenCalledWith(expect.objectContaining({
+      where: { ownerId: partnerOwnerId },
+    }));
+  });
+
+  it('returns zero summary counts for a partner without jobs', async () => {
+    activeActor = 'PARTNER';
+    await request(app.getHttpServer())
+      .get('/api/v1/partner/summary')
+      .set('Authorization', 'Bearer token')
+      .expect(200, {
+        data: {
+          totalJobs: 0,
+          openJobs: 0,
+          inProgressAssignments: 0,
+          incomingAssignments: 0,
+        },
+      });
+  });
+
+  it('rejects summary requests from users without the partner role', async () => {
+    await request(app.getHttpServer())
+      .get('/api/v1/partner/summary')
+      .set('Authorization', 'Bearer token')
+      .expect(403);
+  });
+
+  it('returns not found for a summary without an owned partner profile', async () => {
+    activeActor = 'PARTNER';
+    partnerExists = false;
+    await request(app.getHttpServer())
+      .get('/api/v1/partner/summary')
+      .set('Authorization', 'Bearer token')
+      .expect(404);
+  });
+
+  it('filters partner jobs by status within the authenticated partner', async () => {
+    activeActor = 'PARTNER';
+    const server = app.getHttpServer();
+    const response = await request(server)
+      .get('/api/v1/partner/jobs?status=OPEN&limit=1')
+      .set('Authorization', 'Bearer token')
+      .expect(200);
+
+    expect(response.body.data).toMatchObject([{ id: openJobId, status: 'OPEN' }]);
+    expect(mockTx.job.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { partnerId, status: 'OPEN' },
+      take: 2,
+    }));
+    await request(server)
+      .get('/api/v1/partner/jobs?status=UNKNOWN')
+      .set('Authorization', 'Bearer token')
+      .expect(400);
   });
 
   it('enforces role boundaries between USER, pure PARTNER, and ADMIN', async () => {
@@ -484,6 +678,43 @@ describe('Karya foundation HTTP boundaries (WBS 4.1 / F04)', () => {
       .expect(201);
     expect(openRes.body.data.status).toBe('OPEN');
     expect(openRes.body.data.fundingStatus).toBe('SANDBOX_FUNDED');
+
+    activeActor = 'PARTNER';
+    const previousRevision = draftJobRevision;
+    const refreshed = await request(app.getHttpServer())
+      .patch(`/api/v1/partner/jobs/${draftJobId}`)
+      .set('Authorization', 'Bearer token')
+      .send({ revision: previousRevision, description: 'Perbarui pengantar pekerjaan.', rewardIdr: '30000' })
+      .expect(200);
+    expect(refreshed.body.data).toMatchObject({ status: 'DRAFT', revision: previousRevision + 1 });
+    expect(mockTx.job.update).toHaveBeenLastCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ description: 'Perbarui pengantar pekerjaan.', rewardIdr: 30000n, status: 'DRAFT', fundingStatus: 'UNFUNDED' }),
+    }));
+    expect(mockTx.auditLog.create).toHaveBeenLastCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ metadata: expect.objectContaining({ oldStatus: 'OPEN', newStatus: 'DRAFT' }) }),
+    }));
+
+    const resubmitted = await request(app.getHttpServer())
+      .post(`/api/v1/partner/jobs/${draftJobId}/submit-review`)
+      .set('Authorization', 'Bearer token')
+      .set('Idempotency-Key', '80000000-8000-4000-8000-000000000013')
+      .expect(201);
+    expect(resubmitted.body.data.status).toBe('REVIEW');
+    activeActor = 'ADMIN';
+    await request(app.getHttpServer())
+      .post(`/api/v1/admin/jobs/${draftJobId}/decision`)
+      .set('Authorization', 'Bearer token')
+      .set('Idempotency-Key', '80000000-8000-4000-8000-000000000011')
+      .send({ decision: 'APPROVE', fundingStatus: 'SANDBOX_FUNDED', reasonCode: 'FUNDING_VERIFIED', revision: previousRevision })
+      .expect(409);
+
+    const reopened = await request(app.getHttpServer())
+      .post(`/api/v1/admin/jobs/${draftJobId}/decision`)
+      .set('Authorization', 'Bearer token')
+      .set('Idempotency-Key', '80000000-8000-4000-8000-000000000012')
+      .send({ decision: 'APPROVE', fundingStatus: 'SANDBOX_FUNDED', reasonCode: 'FUNDING_VERIFIED', revision: refreshed.body.data.revision })
+      .expect(201);
+    expect(reopened.body.data.status).toBe('OPEN');
   });
 
   it('lists only OPEN verified funded jobs to workers and hides DRAFT/unfunded jobs with 404', async () => {

@@ -86,7 +86,7 @@ export function SubmissionHistory({
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm font-semibold text-foreground">
-                Versi {submission.version}
+                {perspective === "partner" ? "Kiriman ke-" + submission.version : "Versi " + submission.version}
               </p>
               <span className="text-xs text-muted-foreground">
                 Dikirim {formatDeadline(submission.submittedAt)}

@@ -265,7 +265,7 @@ describe('ReportingService (F08 Lapor Judol)', () => {
 
   const userA = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
   const userB = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
-  const modId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+  const adminId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
   const reqId = '99999999-9999-4999-8999-999999999999';
 
   beforeEach(() => {
@@ -459,7 +459,7 @@ describe('ReportingService (F08 Lapor Judol)', () => {
 
     const queue = await service.listModerationReports(
       { limit: 20 },
-      { profileId: modId, roles: ['MODERATOR'], requestId: reqId },
+      { profileId: adminId, roles: ['ADMIN'], requestId: reqId },
     );
     expect(queue.data).toHaveLength(2);
     expect(queue.data[0].duplicateCount).toBe(2);
@@ -473,7 +473,7 @@ describe('ReportingService (F08 Lapor Judol)', () => {
           toStatus: 'UNDER_REVIEW',
           reasonCode: 'OTHER',
         },
-        { profileId: userA, roles: ['MODERATOR'], requestId: reqId },
+        { profileId: userA, roles: ['ADMIN'], requestId: reqId },
         '10000000-0000-4000-8000-000000000005',
       ),
     ).rejects.toThrow(ForbiddenException);
@@ -485,7 +485,7 @@ describe('ReportingService (F08 Lapor Judol)', () => {
         toStatus: 'UNDER_REVIEW',
         reasonCode: 'OTHER',
       },
-      { profileId: modId, roles: ['MODERATOR'], requestId: reqId },
+      { profileId: adminId, roles: ['ADMIN'], requestId: reqId },
       '10000000-0000-4000-8000-000000000006',
     );
     expect(reviewed.status).toBe('UNDER_REVIEW');
@@ -498,7 +498,7 @@ describe('ReportingService (F08 Lapor Judol)', () => {
         toStatus: 'READY_TO_REPORT',
         reasonCode: 'READY_FOR_OFFICIAL_CHANNEL',
       },
-      { profileId: modId, roles: ['MODERATOR'], requestId: reqId },
+      { profileId: adminId, roles: ['ADMIN'], requestId: reqId },
       '10000000-0000-4000-8000-000000000007',
     );
     expect(ready.status).toBe('READY_TO_REPORT');
@@ -511,7 +511,7 @@ describe('ReportingService (F08 Lapor Judol)', () => {
           toStatus: 'FORWARDED',
           reasonCode: 'FORWARDED_WITH_REFERENCE',
         },
-        { profileId: modId, roles: ['MODERATOR'], requestId: reqId },
+        { profileId: adminId, roles: ['ADMIN'], requestId: reqId },
         '10000000-0000-4000-8000-000000000008',
       ),
     ).rejects.toThrow(UnprocessableEntityException);
@@ -525,7 +525,7 @@ describe('ReportingService (F08 Lapor Judol)', () => {
         forwardingChannel: 'ADUAN_KONTEN',
         officialReference: 'ADK-2026-0001',
       },
-      { profileId: modId, roles: ['MODERATOR'], requestId: reqId },
+      { profileId: adminId, roles: ['ADMIN'], requestId: reqId },
       '10000000-0000-4000-8000-000000000009',
     );
     expect(forwarded.status).toBe('FORWARDED');

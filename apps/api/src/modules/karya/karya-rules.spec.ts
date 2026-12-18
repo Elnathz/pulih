@@ -104,6 +104,7 @@ describe('Karya domain rules (WBS 4.1 / F04)', () => {
       [{ objectKey: `karya/assignments/${assignmentId}/submissions/../secret.pdf`, mime: 'application/pdf', sizeBytes: 100 }],
       [{ objectKey: 'karya/assignments/99999999-9999-4000-8000-000000000009/submissions/a.pdf', mime: 'application/pdf', sizeBytes: 100 }],
       [{ objectKey: `karya/assignments/${assignmentId}/submissions/payload.exe`, mime: 'application/x-msdownload', sizeBytes: 100 }],
+      [{ objectKey: `karya/assignments/${assignmentId}/submissions/invalid.pdf`, mime: '__proto__', sizeBytes: 100 }],
       [{ objectKey: `karya/assignments/${assignmentId}/submissions/huge.pdf`, mime: 'application/pdf', sizeBytes: 10_485_761 }],
       [{ objectKey: `karya/assignments/${assignmentId}/submissions/spoofed.zip`, mime: 'image/png', sizeBytes: 100 }],
       [
@@ -119,17 +120,18 @@ describe('Karya domain rules (WBS 4.1 / F04)', () => {
   });
 
   it('enforces deliverableTypeSnapshot requirements for TEXT, FILE, and TEXT_AND_FILE', () => {
-    expect(() => assertDeliverableRequirements('TEXT', 'Hasil teks', 0)).not.toThrow();
-    expect(() => assertDeliverableRequirements('TEXT', null, 0)).toThrow(UnprocessableEntityException);
-    expect(() => assertDeliverableRequirements('TEXT', 'Hasil teks', 1)).toThrow(UnprocessableEntityException);
+    const pdf = [{ mime: 'application/pdf' }];
+    expect(() => assertDeliverableRequirements('TEXT', 'Hasil teks', [])).not.toThrow();
+    expect(() => assertDeliverableRequirements('TEXT', null, [])).toThrow(UnprocessableEntityException);
+    expect(() => assertDeliverableRequirements('TEXT', 'Hasil teks', pdf)).toThrow(UnprocessableEntityException);
 
-    expect(() => assertDeliverableRequirements('FILE', null, 1)).not.toThrow();
-    expect(() => assertDeliverableRequirements('FILE', 'Catatan opsional', 1)).not.toThrow();
-    expect(() => assertDeliverableRequirements('FILE', 'Tanpa file', 0)).toThrow(UnprocessableEntityException);
+    expect(() => assertDeliverableRequirements('FILE', null, pdf)).not.toThrow();
+    expect(() => assertDeliverableRequirements('FILE', 'Catatan opsional', pdf)).not.toThrow();
+    expect(() => assertDeliverableRequirements('FILE', 'Tanpa file', [])).toThrow(UnprocessableEntityException);
 
-    expect(() => assertDeliverableRequirements('TEXT_AND_FILE', 'Hasil teks', 1)).not.toThrow();
-    expect(() => assertDeliverableRequirements('TEXT_AND_FILE', 'Tanpa file', 0)).toThrow(UnprocessableEntityException);
-    expect(() => assertDeliverableRequirements('TEXT_AND_FILE', null, 1)).toThrow(UnprocessableEntityException);
+    expect(() => assertDeliverableRequirements('TEXT_AND_FILE', 'Hasil teks', pdf)).not.toThrow();
+    expect(() => assertDeliverableRequirements('TEXT_AND_FILE', 'Tanpa file', [])).toThrow(UnprocessableEntityException);
+    expect(() => assertDeliverableRequirements('TEXT_AND_FILE', null, pdf)).toThrow(UnprocessableEntityException);
   });
 
   it('sanitizes upload filenames, blocks dangerous extensions/traversal, and builds valid private object keys (WBS 4.4)', () => {

@@ -53,7 +53,6 @@ function actorOf(request: ModerationRequest): ModerationActor {
   }
   return {
     profileId: request.identity.profile.id,
-    roles: request.identity.profile.roles,
     requestId: request.requestId,
   };
 }
@@ -67,7 +66,7 @@ function requireIdempotencyKey(value: string | undefined): string {
 
 @ApiTags('moderation')
 @ApiBearerAuth()
-@Roles('MODERATOR', 'ADMIN')
+@Roles('ADMIN')
 @Controller('moderation')
 export class ModerationController {
   constructor(private readonly moderation: ModerationService) {}

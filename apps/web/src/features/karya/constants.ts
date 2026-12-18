@@ -86,6 +86,7 @@ export const DELIVERABLE_TYPES: ReadonlyArray<{
   { value: "TEXT", label: "Teks" },
   { value: "FILE", label: "Berkas" },
   { value: "TEXT_AND_FILE", label: "Teks dan berkas" },
+  { value: "VIDEO", label: "Video (MP4)" },
 ];
 
 const DELIVERABLE_LABELS = new Map<KaryaJobDeliverableType, string>(
@@ -159,6 +160,9 @@ export { formatDateTimeId as formatDeadline } from "@/lib/format";
 
 /** The API decides `isClaimable`; this only explains why a job is not open. */
 export function claimBlockedReason(job: KaryaJob, now = Date.now()): string | null {
+  if (job.ownedByViewer) {
+    return "Ini pekerjaan dari akun mitramu sendiri.";
+  }
   if (job.status !== "OPEN") {
     return "Pekerjaan ini belum tayang atau sudah ditutup.";
   }
@@ -250,6 +254,7 @@ export const SUBMISSION_MIMES: readonly string[] = [
   "text/plain",
   "text/csv",
 ];
+export const VIDEO_SUBMISSION_MIME = "video/mp4";
 export const PAYMENT_PROOF_MIMES: readonly string[] = [
   "application/pdf",
   "image/png",

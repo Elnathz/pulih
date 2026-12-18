@@ -35,7 +35,7 @@ export class ConsentService {
             AND p.status = 'ACTIVE' AND p.adult_confirmed_at IS NOT NULL
             AND EXISTS (SELECT 1 FROM pulih_private.user_roles ur
               JOIN pulih_private.roles r ON r.id = ur.role_id
-              WHERE ur.user_id = p.id AND r.code IN ('USER', 'PARTNER', 'PROFESSIONAL', 'MODERATOR', 'ADMIN'))
+              WHERE ur.user_id = p.id AND r.code IN ('USER', 'PARTNER', 'PROFESSIONAL', 'ADMIN'))
           FOR UPDATE`;
         if (!profiles.length) throw new NotFoundException();
         const now = new Date();

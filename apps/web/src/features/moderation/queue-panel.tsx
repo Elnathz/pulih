@@ -107,7 +107,7 @@ export function QueuePanel({ userId, onSanctionUser }: QueuePanelProps) {
       {
         onSuccess: () => {
           setDecisionItem(null);
-          setNotice("Keputusan tersimpan dan tercatat di audit log.");
+          setNotice("Keputusan tersimpan di riwayat moderasi.");
         },
       },
     );
@@ -165,6 +165,7 @@ export function QueuePanel({ userId, onSanctionUser }: QueuePanelProps) {
         value={scope}
         onValueChange={(value) => changeScope(value as ModerationQueueScope)}
         idPrefix="moderation-queue"
+        className="gap-1.5 rounded-lg border border-border bg-muted/40 px-2 [&_button:hover]:bg-card/80"
       >
         {QUEUE_SCOPES.map((entry) => (
           <div
@@ -173,12 +174,12 @@ export function QueuePanel({ userId, onSanctionUser }: QueuePanelProps) {
           >
             {scope === entry.id ? (
               <div className="flex flex-col gap-4">
-                <div className="flex flex-col gap-1.5 sm:max-w-xs">
+                <div className="flex w-full flex-col gap-1.5 sm:w-56">
                   <label
                     htmlFor="moderation-status"
                     className="text-sm font-medium text-foreground"
                   >
-                    Status
+                    Status tinjauan
                   </label>
                   <Select
                     id="moderation-status"
@@ -317,7 +318,7 @@ function QueueCard({
     isReport && dismissalAllowed(item.status) === true;
 
   return (
-    <article className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
+    <article className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/45 focus-within:border-primary/55 motion-reduce:transition-none">
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="outline">{scopeLabel(item.scope)}</Badge>
         <Badge variant="secondary">

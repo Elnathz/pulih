@@ -42,11 +42,24 @@ const MIME_TO_EXTENSIONS: Record<string, readonly string[]> = {
   'image/jpeg': ['jpg', 'jpeg'],
   'text/plain': ['txt'],
   'text/csv': ['csv'],
+  'video/mp4': ['mp4'],
 };
 
+const ALLOWED_VIDEO_MIMES = new Set<string>(['video/mp4']);
+
 export const ALLOWED_SUBMISSION_MIMES = new Set<string>(
-  Object.keys(MIME_TO_EXTENSIONS),
+  Object.keys(MIME_TO_EXTENSIONS).filter(
+    (mime) => !ALLOWED_VIDEO_MIMES.has(mime),
+  ),
 );
+
+export function submissionAllowedMimes(
+  deliverableType: JobDeliverableType | undefined,
+): ReadonlySet<string> {
+  return deliverableType === 'VIDEO'
+    ? ALLOWED_VIDEO_MIMES
+    : ALLOWED_SUBMISSION_MIMES;
+}
 
 export const ALLOWED_PAYMENT_PROOF_MIMES = new Set<string>([
   'application/pdf',
@@ -66,6 +79,7 @@ const ALLOWED_PAYMENT_PROOF_EXTENSIONS = new Set<string>(
 
 export function extensionMatchesMime(pathOrName: string, mime: string): boolean {
   const normalizedMime = mime.trim().toLowerCase();
+  if (!Object.hasOwn(MIME_TO_EXTENSIONS, normalizedMime)) return false;
   const allowedExts = MIME_TO_EXTENSIONS[normalizedMime];
   if (!allowedExts) return false;
   const leaf = pathOrName.slice(pathOrName.lastIndexOf('/') + 1);
@@ -140,11 +154,12 @@ export function validateUploadRequest(
   purpose: KaryaUploadPurpose,
   rawMime: string,
   sizeBytes: number,
+  deliverableType?: JobDeliverableType,
 ): { mime: string; maxBytes: number } {
   const mime = rawMime.trim().toLowerCase();
   const allowedMimes =
     purpose === 'KARYA_SUBMISSION'
-      ? ALLOWED_SUBMISSION_MIMES
+      ? submissionAllowedMimes(deliverableType)
       : ALLOWED_PAYMENT_PROOF_MIMES;
   const maxBytes =
     purpose === 'KARYA_SUBMISSION'
@@ -264,13 +279,7 @@ export function validateSubmissionFiles(
     }
     seen.add(key);
 
-    if (!ALLOWED_SUBMISSION_MIMES.has(mime)) {
-      throw new UnprocessableEntityException();
-    }
-    const lastDot = leaf.lastIndexOf('.');
-    const ext = lastDot > 0 ? leaf.slice(lastDot + 1).toLowerCase() : '';
-    const allowedExts = MIME_TO_EXTENSIONS[mime];
-    if (!allowedExts || !allowedExts.includes(ext)) {
+    if (!extensionMatchesMime(leaf, mime)) {
       throw new UnprocessableEntityException();
     }
     if (
@@ -294,21 +303,20 @@ export function validateSubmissionFiles(
 export function assertDeliverableRequirements(
   deliverableType: JobDeliverableType,
   textBody: string | null,
-  fileCount: number,
+  files: readonly Pick<ValidatedSubmissionFile, 'mime'>[],
 ): void {
   if (deliverableType === 'TEXT') {
-    if (!textBody || fileCount > 0) {
+    if (!textBody || files.length > 0) {
       throw new UnprocessableEntityException();
     }
     return;
   }
-  if (deliverableType === 'FILE') {
-    if (fileCount < 1) {
-      throw new UnprocessableEntityException();
-    }
-    return;
-  }
-  if (!textBody || fileCount < 1) {
+  const allowedMimes = submissionAllowedMimes(deliverableType);
+  if (
+    files.length === 0 ||
+    (deliverableType === 'TEXT_AND_FILE' && !textBody) ||
+    files.some((file) => !allowedMimes.has(file.mime))
+  ) {
     throw new UnprocessableEntityException();
   }
 }

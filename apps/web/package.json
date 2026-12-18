@@ -29,6 +29,7 @@
     "react-dom": "19.3.0",
     "react-hook-form": "^7.92.0",
     "rough-notation": "^0.5.1",
+    "socket.io-client": "4.8.4",
     "tailwind-merge": "^3.7.1",
     "three": "^0.187.0",
     "zod": "^4.6.7"
