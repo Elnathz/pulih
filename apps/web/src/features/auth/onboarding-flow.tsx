@@ -16,7 +16,10 @@ import { Input } from "@/components/ui/input";
 import { apiRequest, ApiClientError } from "@/lib/api/client";
 import { clearPrivateQueryCache, queryKeys } from "@/lib/api/query-keys";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
-import { resolveContinueTarget } from "@/lib/supabase/redirect";
+import {
+  resolveContinueTarget,
+  resolveDefaultHomeForRoles,
+} from "@/lib/supabase/redirect";
 import { ApiErrorNotice, type AuthApiErrorCode } from "./api-error-notice";
 import { AuthErrorNotice } from "./auth-error-notice";
 import { authErrorMessage, isProfileSetupRequiredError } from "./auth-errors";
@@ -567,12 +570,13 @@ export function OnboardingFlow() {
     profileReady,
   );
 
+  const defaultHome = resolveDefaultHomeForRoles(profile.data?.roles);
   const rawContinue = resolveContinueTarget(
     searchParams.get("lanjut"),
-    "/dashboard",
+    defaultHome,
   );
   const continueTarget = rawContinue.startsWith("/onboarding")
-    ? "/dashboard"
+    ? defaultHome
     : rawContinue;
 
   const missingDocs = React.useMemo(() => {

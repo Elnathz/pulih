@@ -16,16 +16,56 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { useSession } from "@/features/auth/use-session";
+import type { UserProfile } from "@pulih/contracts";
+import { apiRequest } from "@/lib/api/client";
 import { PUBLIC_NAV_ITEMS } from "@/lib/navigation";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { resolveDefaultHomeForRoles } from "@/lib/supabase/redirect";
 import { cn } from "@/lib/utils";
 
 export function PublicHeader() {
   const pathname = usePathname();
   const [open, setOpen] = React.useState(false);
   const [scrolled, setScrolled] = React.useState(false);
+  const [resolvedHome, setResolvedHome] = React.useState<{
+    userId: string;
+    href: string;
+  } | null>(null);
   const progressRef = React.useRef<HTMLSpanElement | null>(null);
   const session = useSession();
   const signedIn = session.status === "masuk";
+  const homeHref =
+    signedIn && session.userId && resolvedHome?.userId === session.userId
+      ? resolvedHome.href
+      : "/dashboard";
+
+  React.useEffect(() => {
+    const userId = session.userId;
+    if (!signedIn || !userId) return;
+    let active = true;
+    async function loadHomeHref(currentUserId: string) {
+      try {
+        const supabase = getSupabaseBrowserClient();
+        const token = supabase
+          ? (await supabase.auth.getSession()).data.session?.access_token
+          : undefined;
+        if (!token) return;
+        const me = await apiRequest<UserProfile>("/me", { accessToken: token });
+        if (active) {
+          setResolvedHome({
+            userId: currentUserId,
+            href: resolveDefaultHomeForRoles(me.data.roles),
+          });
+        }
+      } catch {
+        // Keep /dashboard fallback if profile lookup is unavailable.
+      }
+    }
+    void loadHomeHref(userId);
+    return () => {
+      active = false;
+    };
+  }, [signedIn, session.userId]);
 
   React.useEffect(() => {
     if (typeof window === "undefined") return;
@@ -124,7 +164,7 @@ export function PublicHeader() {
               variant="outline"
               className="hidden min-h-11 rounded-full bg-card px-4 font-medium text-foreground hover:bg-muted lg:inline-flex"
             >
-              <Link href="/dashboard">Buka Dashboard</Link>
+              <Link href={homeHref}>Buka Dashboard</Link>
             </Button>
           ) : (
             <Button
@@ -207,7 +247,7 @@ export function PublicHeader() {
                   />
                 ) : signedIn ? (
                   <Button asChild className="min-h-11 w-full">
-                    <Link href="/dashboard" onClick={() => setOpen(false)}>
+                    <Link href={homeHref} onClick={() => setOpen(false)}>
                       Buka Dashboard
                     </Link>
                   </Button>
