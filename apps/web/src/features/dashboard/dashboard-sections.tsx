@@ -240,12 +240,12 @@ export function NyalaHeroCard({
           </nav>
         </div>
 
-        <div className="relative hidden justify-center sm:col-span-5 sm:flex sm:justify-end">
+        <div className="relative hidden items-center justify-center sm:col-span-5 sm:flex sm:justify-end">
           <div
             aria-hidden="true"
             className="flame-glow pointer-events-none absolute right-4 top-1/2 h-36 w-36 -translate-y-1/2 rounded-full bg-secondary/85 blur-2xl lg:h-44 lg:w-44"
           />
-          <PulihMascotCalm className="relative z-10 -mb-3 -mt-10 w-52 transition-transform duration-300 ease-[var(--ease-pulih)] hover:-rotate-1 hover:scale-[1.03] lg:-mb-4 lg:-mt-14 lg:w-60" />
+          <PulihMascotCalm className="relative z-10 -my-2 w-48 transition-transform duration-300 ease-[var(--ease-pulih)] hover:-rotate-1 hover:scale-[1.03] lg:-my-3 lg:w-52" />
         </div>
       </div>
 

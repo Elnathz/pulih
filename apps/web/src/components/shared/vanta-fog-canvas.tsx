@@ -8,36 +8,63 @@ interface VantaFogCanvasProps {
 }
 
 /**
- * Pure-CSS atmospheric mist backdrop driven by Pulih semantic tokens.
- * Replaces the continuous Three.js fBm WebGL shader to eliminate extra GPU
- * contexts, pointermove layout reflows, and Three.js bundle weight on /fitur and /bantuan.
+ * Pure-CSS multi-layer organic mist backdrop driven by Pulih semantic tokens.
+ * GPU-composited drifting plumes with zero WebGL contexts or JS RAF overhead.
  */
 export function VantaFogCanvas({
   intensity = 0.85,
   className,
 }: VantaFogCanvasProps) {
   const clamped = Math.max(0.25, Math.min(1, intensity));
-  const mistPrimary = Math.round(62 * clamped);
-  const mistMid = Math.round(44 * clamped);
-  const mistAccent = Math.round(11 * clamped);
+  const emeraldOpacity = Number((0.72 * clamped).toFixed(2));
+  const sageOpacity = Number((0.46 * clamped).toFixed(2));
+  const warmOpacity = Number((0.36 * clamped).toFixed(2));
 
-  const style: React.CSSProperties = {
-    background: [
-      `radial-gradient(56% 64% at 14% 72%, color-mix(in srgb, var(--primary) ${mistPrimary}%, transparent) 0%, transparent 68%)`,
-      `radial-gradient(52% 60% at 74% 38%, color-mix(in srgb, var(--primary) ${mistMid}%, transparent) 0%, transparent 66%)`,
-      `radial-gradient(46% 54% at 88% 84%, color-mix(in srgb, var(--accent) ${mistAccent}%, transparent) 0%, transparent 64%)`,
-      "linear-gradient(145deg, color-mix(in srgb, var(--primary) 34%, #020b07) 0%, color-mix(in srgb, var(--primary) 54%, #04140d) 50%, color-mix(in srgb, var(--primary) 36%, #020b07) 100%)",
-    ].join(", "),
+  const baseStyle: React.CSSProperties = {
+    background:
+      "linear-gradient(140deg, color-mix(in srgb, var(--primary) 30%, #030d09) 0%, color-mix(in srgb, var(--primary) 58%, #061b12) 48%, color-mix(in srgb, var(--primary) 32%, #030c08) 100%)",
   };
 
   return (
     <div
       aria-hidden="true"
-      style={style}
+      style={baseStyle}
       className={cn(
         "pointer-events-none absolute inset-0 overflow-hidden",
         className,
       )}
-    />
+    >
+      <div
+        className="fog-plume-a absolute -bottom-1/3 -left-1/4 h-[135%] w-[82%] rounded-full blur-3xl"
+        style={{
+          opacity: emeraldOpacity,
+          background:
+            "radial-gradient(closest-side, color-mix(in srgb, var(--primary) 88%, #2f8f63) 0%, color-mix(in srgb, var(--primary) 42%, transparent) 56%, transparent 100%)",
+        }}
+      />
+      <div
+        className="fog-plume-b absolute -right-1/6 -top-1/3 h-[125%] w-[74%] rounded-full blur-3xl"
+        style={{
+          opacity: sageOpacity,
+          background:
+            "radial-gradient(closest-side, color-mix(in srgb, var(--secondary) 52%, var(--primary)) 0%, color-mix(in srgb, var(--primary) 34%, transparent) 58%, transparent 100%)",
+        }}
+      />
+      <div
+        className="fog-plume-c absolute -bottom-1/4 right-[8%] h-[95%] w-[58%] rounded-full blur-3xl"
+        style={{
+          opacity: warmOpacity,
+          background:
+            "radial-gradient(closest-side, color-mix(in srgb, var(--warm-cta) 68%, transparent) 0%, color-mix(in srgb, var(--warm-cta) 22%, transparent) 52%, transparent 100%)",
+        }}
+      />
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(115% 110% at 50% 50%, transparent 48%, rgba(2, 10, 7, 0.42) 100%)",
+        }}
+      />
+    </div>
   );
 }
