@@ -2,157 +2,163 @@
 
 > Masa depan bukan taruhan.
 
-Pulih mendampingi orang dewasa di Indonesia yang ingin mengurangi atau berhenti berjudi online. Dalam satu tempat, pengguna bisa mengambil jeda saat dorongan muncul, mengenali pola kebiasaan, merapikan catatan keuangan, dan mencoba kembali kegiatan produktif lewat Karya.
+<p align="justify" style="text-align: justify;">Pulih adalah pendamping untuk orang dewasa di Indonesia yang ingin mengurangi atau berhenti berjudi online. Kamu bisa membuka Jeda saat dorongan muncul, memakai Nyala untuk mencatat kebiasaan, dan menata uang serta mencari kegiatan produktif melalui Karya.</p>
 
-Karya tim **Tiga Mahasiswa Melawan Bandar** untuk **TECHCOMFEST 2027**, kategori Web Application, Subtema 3 *Smart Lifestyle & Digital Wellbeing*. Pulih mendukung tujuan SDG 3 (kesehatan dan kesejahteraan), SDG 8 (pekerjaan layak), dan SDG 16 (akses ke jalur pelaporan resmi).
+<p align="justify" style="text-align: justify;">Pulih dibuat untuk TECHCOMFEST 2027 kategori Web Application, subtema Smart Lifestyle & Digital Wellbeing. Program ini mendukung SDG 3 (kesehatan dan kesejahteraan), SDG 8 (pekerjaan layak), dan SDG 16 (akses ke jalur pelaporan resmi).</p>
 
-| Tautan penjurian | Akses |
-| --- | --- |
-| Web produksi | [Buka Pulih](https://mulaipulih.my.id) |
-| Pemeriksaan API | [Lihat status layanan](https://api.mulaipulih.my.id/api/v1/health) |
-| Kode sumber | [Elnathz/pulih di GitHub](https://github.com/Elnathz/pulih) |
-| Video demo Google Drive | Tautan belum tersedia. Isi dengan tautan Google Drive yang bisa ditonton juri sebelum pengumpulan. |
-| Koleksi Postman | [pulih.postman_collection.json](docs/api/pulih.postman_collection.json) |
-| Spesifikasi OpenAPI | [openapi.json](docs/api/openapi.json) |
+## Tim Tiga Mahasiswa Melawan Bandar
 
-<p>
-  <img src="apps/web/public/illustrations/app-screen.png" alt="Beranda Pulih di ponsel, menampilkan riwayat Nyala dan ringkasan catatan dengan data demo sintetis" width="245">
-  <img src="apps/web/public/illustrations/app-screen-2.jpg" alt="Lanjutan Beranda Pulih di ponsel, menampilkan langkah hari ini, rujukan resmi, dan pratinjau Karya" width="245">
+- Farros Rifantiarno Ramadhani (Project Lead & Backend Engineer). Menangani arsitektur, REST API dan Socket.IO di NestJS, PostgreSQL dan Prisma, serta keamanan dan pengujian backend. [@Elnathz](https://github.com/Elnathz).
+- Muhammad Iqbal Junialdi (Frontend Engineer). Menangani Next.js App Router, UI responsif dan aksesibilitas, integrasi API dan Socket.IO, serta pengujian komponen dan Playwright. [@norelac](https://github.com/norelac).
+- Satria Hutama (UI/UX Designer & DevOps Engineer). Menangani riset UX, desain Figma dan identitas visual, serta CI/CD, Docker, Caddy, dan monitoring di VPS DEPA. [@Jo9looo](https://github.com/Jo9looo).
+
+| Tautan penjurian        | Akses                                                                  |
+| ----------------------- | ---------------------------------------------------------------------- |
+| Web produksi            | [Buka Pulih](https://mulaipulih.my.id)                                  |
+| Akun demo juri          | [Cara masuk](#masuk-dengan-akun-demo)                                   |
+| Pemeriksaan API         | [Lihat status layanan](https://api.mulaipulih.my.id/api/v1/health)      |
+| Kode sumber             | [Elnathz/pulih di GitHub](https://github.com/Elnathz/pulih)             |
+| Video demo Google Drive | Tautan belum tersedia.                                                 |
+| Koleksi Postman         | [pulih.postman_collection.json](docs/api/pulih.postman_collection.json) |
+| Spesifikasi OpenAPI     | [openapi.json](docs/api/openapi.json)                                   |
+
+[![Halaman depan Pulih dengan ajakan mengambil jeda dan pratinjau aplikasi di ponsel](docs/design/pulih-landing-preview.jpg)](https://dev.mulaipulih.my.id/)
+
+Tampilan halaman beranda Pulih.
+
+<p align="center">
+  <img src="docs/design/pulih-beranda-ponsel.jpg" alt="Beranda pengguna Pulih di ponsel dengan pintasan fitur dan riwayat check-in Nyala" width="320">
 </p>
+
+<p align="center">Beranda pengguna di ponsel dengan data contoh.</p>
 
 ## Kenapa Pulih dibuat
 
-Pemblokiran situs mengurangi akses, tetapi dorongan berjudi bisa muncul lagi saat orang sedang tertekan. Rasa malu setelah kambuh membuat sebagian orang enggan mencari bantuan. Utang dan kehilangan penghasilan bisa memperkuat dorongan untuk berjudi lagi demi “balik modal”. Nasihat untuk berhenti saja belum memberi orang langkah yang bisa diambil pada saat itu. [WHO](https://www.who.int/news-room/fact-sheets/detail/gambling), [analisis PPATK](https://www.ppatk.go.id/publikasi/read/287/analisis-strategis---dampak-sosial-judi-online.html), [NICE NG248](https://www.nice.org.uk/guidance/NG248/chapter/recommendations).
+<p align="justify" style="text-align: justify;">Akses ke situs judi bisa diblokir, tetapi dorongan untuk berjudi lagi dapat muncul saat seseorang sedang tertekan. Setelah kalah, tagihan atau utang bisa membuat keinginan untuk mengejar uang yang hilang terasa makin mendesak. Rasa malu setelah kambuh juga bisa membuat orang menunda mencari bantuan. <a href="https://www.who.int/news-room/fact-sheets/detail/gambling">WHO</a>, <a href="https://www.ppatk.go.id/publikasi/read/287/analisis-strategis---dampak-sosial-judi-online.html">PPATK</a>, <a href="https://www.nice.org.uk/guidance/NG248/chapter/recommendations">NICE NG248</a>.</p>
 
-Kami menyebut pendekatan ini **Recovery-to-Opportunity**. Dari beranda, orang dapat membuka Jeda dan menemukan rujukan darurat dalam paling banyak dua tindakan, tanpa akun. Setelah siap, mereka bisa mencatat kebiasaan harian, menata arus kas dan cicilan secara privat, lalu berlatih mengambil pekerjaan mikro yang sah. Kambuh tidak menghapus pencapaian kumulatif, akses bantuan, atau peluang dan upah Karya yang sudah menjadi hak pengguna.
-
-Pulih memberi panduan bantu diri dan rujukan resmi. Diagnosis, terapi, dan penanganan medis berada pada tenaga berwenang. Pembayaran Karya dilakukan langsung di luar aplikasi. Pulih tidak menyediakan dompet, escrow, atau permainan untung-untungan.
+<p align="justify" style="text-align: justify;">Jika dorongan baru saja muncul, kamu bisa langsung membuka Jeda tanpa akun. Setelah lebih siap, kamu bisa mencatat kebiasaan, menata pengeluaran, lalu mencoba tugas produktif. Tim Pulih menyebut hubungan antara pemulihan kebiasaan dan peluang kerja ini Recovery-to-Opportunity. Saat kamu kambuh, pencapaian yang sudah terkumpul tetap ada dan kamu masih bisa mencari bantuan.</p>
 
 ## Untuk siapa Pulih dibuat
 
-Pengguna utama Pulih adalah orang dewasa (18+) di Indonesia yang ingin mengurangi atau berhenti berjudi online. Pengunjung anonim bisa mengambil jeda dan berefleksi. Pengguna terdaftar bisa mencatat kebiasaan dan menata keuangan dari hari ke hari.
+<p align="justify" style="text-align: justify;">Pulih ditujukan untuk orang dewasa berusia 18 tahun ke atas di Indonesia. Kamu bisa membaca artikel, memakai Jeda, mencoba refleksi diri, dan melihat rujukan bantuan tanpa akun. Akun dibutuhkan saat kamu ingin menyimpan catatan pribadi, ikut komunitas, atau mengambil pekerjaan melalui Karya.</p>
 
-| Peran | Yang bisa dilakukan |
-| --- | --- |
-| Tamu (`Guest`) | Membaca edukasi, memakai Jeda dan Kenali Diri, membuka rujukan, serta melapor tanpa akun. |
-| Pengguna (`User`) | Mencatat Nyala dan keuangan, ikut Ruang Cerita, serta mengambil dan mengerjakan tugas Karya sesuai ketentuan. |
-| Mitra (`Partner`) | Mengajukan verifikasi, menawarkan tugas dengan tarif dan kriteria jelas, meninjau hasil, dan mencatat pembayaran langsung. |
+| Peran                         | Yang bisa dilakukan                                                                                                                                                           |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tamu (`Guest`)              | Membaca edukasi, memakai Jeda dan Kenali Diri, membuka rujukan, serta melapor tanpa akun.                                                                                     |
+| Pengguna (`User`)           | Mencatat Nyala dan keuangan, ikut Ruang Cerita, serta mengambil dan mengerjakan tugas Karya sesuai ketentuan.                                                                 |
+| Mitra (`Partner`)           | Mengajukan verifikasi, menawarkan tugas dengan tarif dan kriteria jelas, meninjau hasil, dan mencatat pembayaran langsung.                                                    |
 | Pendamping (`Professional`) | Mengelola profil direktori dan jadwal. Direktori dapat memuat psikolog, konselor, atau perencana keuangan sesuai jenis dukungannya. Profil dan jadwal demo bertanda simulasi. |
-| Admin (`Admin`) | Meninjau verifikasi mitra dan penerbitan artikel, menyelesaikan sengketa, serta menangani antrean Pusat Moderasi. |
+| Admin (`Admin`)             | Meninjau verifikasi mitra dan penerbitan artikel, menyelesaikan sengketa, serta menangani antrean Pusat Moderasi.                                                             |
 
 ## Lima pilar Pulih
 
-### 1. Kesadaran dan edukasi
+### Kesadaran dan edukasi
 
-**F01 Kenali Judol** (`/edukasi`, `/kalkulator`). Pengguna bisa mencari artikel berdasarkan topik dan memperkirakan dampak pengeluaran judi terhadap anggarannya. Kalkulator memakai angka yang diisi sendiri. Artikel melalui pemeriksaan dua admin yang berbeda sebelum terbit agar sumber dan isi bisa diperiksa.
+<p align="justify" style="text-align: justify;">Kenali Judol membantu kamu memahami perilaku berjudi lewat artikel yang diperiksa sebelum terbit. Kalau kamu belum tahu berapa banyak uang yang keluar, Kalkulator bisa memperkirakan pengeluaran dari angka yang kamu masukkan. Misalnya, masukkan rata-rata uang yang dipakai setiap kali berjudi dan lihat perkiraannya untuk sebulan. Hasil itu bisa jadi titik awal saat kamu ingin mengecek pengeluaranmu sendiri.</p>
 
-**F09 Kenali Diri** (`/skrining`). Pertanyaan refleksi bisa dijawab secara anonim. Jawaban hanya berada di memori peramban selama halaman terbuka dan tidak dikirim atau disimpan. Pulih menampilkan bahan refleksi dan rujukan resmi. Mode `REFLECTION_ONLY` tetap berlaku sampai instrumen berskor mendapat tinjauan tertulis dari tenaga berwenang.
+<p align="justify" style="text-align: justify;">Di Kenali Diri, kamu bisa menjawab pertanyaan sederhana tentang pola yang kamu alami. Jawaban hanya berada di peramban selama halaman terbuka. Hasilnya berupa bahan refleksi dan rujukan bantuan tanpa skor klinis.</p>
 
-### 2. Pemulihan perilaku
+### Pemulihan perilaku
 
-**F11 Jeda** (`/jeda`). Saat dorongan muncul, pengguna bisa memilih pemicu dan tingkat dorongannya, berlatih napas, lalu mencoba langkah bantu diri yang sesuai. Jeda memakai panduan tetap tanpa AI dan punya pilihan yang tetap bisa dibuka saat API gagal. Rujukan krisis muncul saat pengguna melaporkan tekanan berat.
+<p align="justify" style="text-align: justify;">Jeda bisa kamu buka saat muncul keinginan untuk menyetor uang atau kembali bermain. Pilih hal yang memicu dorongan dan seberapa kuat rasanya, lalu ikuti latihan napas atau langkah pengalihan fokus. Jeda bisa dipakai tanpa akun. Saat kamu melaporkan tekanan berat, halaman itu juga menampilkan rujukan dukungan resmi.</p>
 
-**F03 Nyala** (`/check-in`). Satu catatan per tanggal lokal mengikuti zona waktu pengguna. Kalender bulanan menampilkan riwayat catatan. Pulih memisahkan rentetan mengisi catatan dari rentetan bebas judi yang dilaporkan sendiri. Pengguna bisa menyembunyikan angka rentetan lewat mode tenang (`hideStreak`), dan pencapaian kumulatif tetap tersimpan saat kambuh. Saat catatan diperbarui dari dua tempat, versi `revision` mencegah perubahan terbaru tertimpa.
+<p align="justify" style="text-align: justify;">Di Nyala, kamu bisa mencatat kondisi hari ini dan melihat kembali riwayatnya lewat kalender. Ada dua rentetan yang ditampilkan secara terpisah. Yang satu menghitung hari kamu rutin mengisi catatan, dan yang lain menghitung hari bebas judi sesuai laporanmu sendiri. Jika kamu kambuh atau melewati satu hari, pencapaian dari hari-hari sebelumnya tetap ada. Angka rentetan juga bisa disembunyikan.</p>
 
-**F10 Beranda** (`/dashboard`). Beranda merangkum Nyala, Keuangan, Karya, Konsultasi, bantuan, dan langkah hari ini. Pola pemicu baru muncul setelah paling sedikit tujuh catatan. Ringkasan diambil dari keadaan data yang sama (`RepeatableRead`), dan saran langkah harian mengikuti aturan yang bisa ditelusuri.
+<p align="justify" style="text-align: justify;">Beranda merangkum catatanmu dan menyarankan langkah yang bisa dicoba hari ini. Setelah ada sedikitnya tujuh catatan, Pulih dapat mulai memperlihatkan pola pemicu yang tercatat.</p>
 
-### 3. Pemulihan ekonomi dan peluang produktif
+### Pemulihan ekonomi dan peluang produktif
 
-**F05 Keuangan** (`/keuangan`). Buku catatan privat ini mendukung pemasukan, pengeluaran, utang, target dana, dan Payday Checklist untuk hari gajian. Jumlah rupiah disimpan sebagai bilangan bulat (`BigInt`) agar presisi. Koreksi membatalkan catatan lama dan menyimpan penggantinya dalam satu transaksi. Catatan utang sensitif dienkripsi. Angsuran mengurangi pokok sekali saja, dengan bunga dan biaya dicatat terpisah. Upah Karya yang sudah diterima dapat diimpor sekali atas pilihan pengguna. Pembayaran simulasi tidak bisa diimpor.
+<p align="justify" style="text-align: justify;">Keuangan membantu kamu melihat uang masuk, uang keluar, sisa pokok utang, dan dana yang ingin dikumpulkan. Misalnya, kamu bisa mencatat cicilan dan menandai kebutuhan pokok pada daftar hari gajian. Catatan keuangan bersifat privat. Bunga dan biaya dicatat terpisah dari pokok utang agar perubahan sisa utang lebih mudah dipahami.</p>
 
-**F04 Karya** (`/karya`, `/karya/saya`, `/partner`). Mitra menerbitkan tugas dengan tarif, kuota, tenggat, dan kriteria hasil yang jelas. Logo mitra dan sampul tugas diunggah lewat penyimpanan privat. Satu slot terakhir hanya bisa diambil satu orang (`FOR UPDATE`). Tarif dan tenggat penugasan disalin saat klaim. Mitra dapat menutup atau mengajukan tenggat baru untuk lowongan yang lewat, sedangkan penugasan sebelumnya mengikuti kesepakatan awal. Pemilik tidak dapat mengambil tugasnya sendiri. Hasil kerja dapat berupa teks, dokumen, gambar, atau video MP4 yang disimpan privat. Mitra bisa meninjau hasil dan meminta revisi sesuai batas, sedangkan admin menangani sengketa. Mitra mengirim bukti pembayaran langsung dan pekerja mengonfirmasi bahwa upah sudah diterima. Rilis lomba memakai pekerjaan dan pembayaran sintetis berlabel Sandbox. [Aturan Karya](docs/design/karya-validation-sop.md).
+<p align="justify" style="text-align: justify;">Di Karya, kamu bisa melihat tugas, upah, tenggat, dan hasil yang diminta sebelum memutuskan untuk mengambilnya. Hasil pekerjaan dikirim secara privat untuk diperiksa mitra. Ketika pekerjaan berbayar tersedia, mitra membayar langsung di luar Pulih dan kamu mengonfirmasi penerimaannya di aplikasi. Tugas berlabel simulasi menggunakan data contoh untuk mencoba alurnya.</p>
 
-**F12 Manfaat bertahap** (`/profil`). Pengguna mencatat keterampilan dari katalog berkategori dan melihat keterampilan yang diakui lewat pekerjaan selesai. Tingkat Karya mengikuti jumlah hari check-in kumulatif, tanpa memakai jawaban tentang berjudi dan tanpa penalti bila rentetan putus. Katalog dapat dilihat sebelum mencapai tingkat pertama. Mitra tidak melihat catatan kesehatan atau keuangan pengguna.
+#### Cara membuka Tingkat Karya
 
-### 4. Dukungan komunitas dan pendamping
+<p align="justify" style="text-align: justify;">Selama totalnya masih nol sampai dua hari check-in, kamu bisa melihat katalog dan detail tugas. Kesempatan mengambil tugas terbuka setelah tiga hari check-in tercatat. Nyala menjumlahkan semua tanggal yang pernah kamu isi, termasuk hari-hari yang terpisah.</p>
 
-**F02 Ruang Cerita dan F07 Recovery Circles** (`/cerita`). Ada ruang umum dan empat ruang bertema pemulihan, keluarga, keuangan, dan produktivitas. Kiriman teks tampil sesuai urutan waktu setelah ditinjau. Sistem menyaring tautan, kontak, dan promosi. Pengguna bisa memberi dukungan, menyimpan kiriman, memblokir, dan melapor. Admin bisa menutup penulisan sementara lewat `community_write_enabled` ketika moderasi tidak tersedia.
+| Hari check-in tercatat | Akses Karya                    | Tarif tertinggi per pekerjaan berbayar |
+| ---------------------- | ------------------------------ | -------------------------------------- |
+| 0 hingga 2 hari        | Lihat katalog dan detail tugas | Pengambilan tugas belum terbuka        |
+| 3 hingga 49 hari       | Tingkat 1                      | Rp50.000                               |
+| 50 hingga 99 hari      | Tingkat 2                      | Rp100.000                              |
+| 100 hari atau lebih    | Tingkat 3                      | Rp500.000                              |
 
-**F06 Konsultasi dan rujukan** (`/bantuan`, `/konsultasi`, `/konsultasi/[id]`, `/professional`). Halaman Bantuan mengarahkan pengguna ke layanan resmi sesuai kebutuhan. Direktori memperlihatkan profil pendamping dan membedakan Sesi Perkenalan Gratis dari Sesi Pendampingan Berbayar. Pendamping mengelola slot dan janji temu di ruang Pendamping. Pengguna dapat mengajukan, menjadwalkan ulang, atau membatalkan janji sesuai statusnya. Alur pemesanan demo memakai profil serta slot sintetis berlabel simulasi. Pembayaran sesi pendampingan berada di luar aplikasi. [Healing119](https://healing119.id/), [Sikapi Uangmu](https://sikapiuangmu.ojk.go.id/), [AduanKonten](https://aduankonten.id/), [CekRekening](https://cekrekening.id/).
+<p align="justify" style="text-align: justify;">Kalau total check-in kamu 10 hari, kamu masih berada di Tingkat 1 dan bisa mengambil pekerjaan berbayar dengan tarif hingga Rp50.000 per tugas. Batas tarif naik setelah jumlah check-in mencapai tingkat berikutnya. Kamu bisa melihat tingkat, kemajuan, dan keterampilan yang tercatat di Profil. Pekerjaan simulasi bisa dicoba mulai Tingkat 1 tanpa upah sungguhan. <a href="https://github.com/Elnathz/pulih/blob/e08a4f6a1e2f5a1e14365b816a167f23be4749f2/docs/decisions.md#L56">Aturan Tingkat Karya</a>.</p>
 
-**F13 Chat Karya** (`/karya/saya?tab=chat`, `/karya/saya/[id]/diskusi`, `/partner/chat/[id]`). Pekerja dan mitra bisa membahas penugasan yang sama lewat tampilan percakapan yang seragam. Ikon jam, satu centang, dan dua centang menunjukkan pesan sedang dikirim, terkirim, dan dibaca. Selama ruang aktif, pengirim bisa menyunting atau menarik pesan miliknya dan mengirim foto JPEG atau PNG secara privat. Isi pesan dienkripsi dengan AES-256-GCM. Socket.IO mengirim pembaruan setelah transaksi tersimpan, lewat antrean yang dicatat bersama pesan. Setelah pembayaran dikonfirmasi, ruang pindah ke Riwayat dan hanya bisa dibaca. Pulih tidak menyediakan pesan langsung bebas antar-pengguna.
+### Dukungan komunitas dan pendamping
 
-### 5. Perlindungan digital dan tata kelola
+<p align="justify" style="text-align: justify;">Di Ruang Cerita, kamu bisa membaca pengalaman orang lain atau menulis ceritamu sendiri. Ada ruang umum dan empat kelompok bertema pemulihan, keluarga, keuangan, dan produktivitas. Admin memeriksa kiriman sebelum tayang. Kamu juga bisa memberi dukungan, menyimpan kiriman, memblokir akun, atau melapor jika ada konten yang mengganggu.</p>
 
-**F08 Lapor Judol** (`/lapor`, `/laporan-saya`). Tamu bisa melaporkan dugaan aktivitas judi dan, bila memilih pelacakan, mendapat token yang tampil sekali. Token dikirim via `X-Report-Token` saat mengecek status. Pengguna terdaftar bisa melihat riwayat dan menyertakan bukti privat. Alamat yang dilaporkan diubah agar tidak dapat diklik dan dicocokkan untuk mendeteksi duplikat lewat HMAC-SHA256. Pulih mengarahkan pelapor ke kanal resmi dan hanya mencatat status eksternal yang terkonfirmasi. [AduanKonten](https://aduankonten.id/), [CekRekening](https://cekrekening.id/).
+<p align="justify" style="text-align: justify;">Kalau ingin mencari pendamping, halaman Konsultasi menampilkan profil dan pilihan jadwal. Kamu bisa membedakan sesi perkenalan gratis dari sesi pendampingan berbayar di luar aplikasi. Profil dan jadwal demo bertanda simulasi. Halaman Bantuan juga menyediakan jalur ke layanan resmi. <a href="https://healing119.id/">Healing119</a>, <a href="https://sikapiuangmu.ojk.go.id/">Sikapi Uangmu</a>.</p>
 
-**F00 Akun, privasi, persetujuan, dan notifikasi** (`/pengaturan`, `/notifikasi`). Pengguna mendaftar dengan email atau masuk dengan Google. Setelah masuk, Pulih mengarahkan pengguna ke ruang kerja sesuai perannya. Persetujuan disimpan per versi, akses diperiksa berdasarkan peran dan kepemilikan, dan tindakan penting dicatat untuk audit. Notifikasi memakai teks netral agar isi catatan, pesan, dan angka keuangan tidak muncul di judul. Permintaan salinan data atau penghapusan akun mengikuti jalur kontak privasi Pulih. [Kebijakan Privasi](docs/legal/privacy-v1.md).
+<p align="justify" style="text-align: justify;">Saat mengerjakan tugas Karya, kamu bisa bertanya kepada mitra lewat ruang percakapan untuk tugas itu. Kamu dapat melihat status pesan atau mengirim foto secara privat. Percakapan masuk ke Riwayat setelah pembayaran dikonfirmasi.</p>
 
-**F14 Pusat Moderasi** (`/admin`, `/admin/moderasi`). Antrean komunitas mendahulukan kiriman atau laporan paling lama dan menyediakan 13 kode alasan. Laporan judi punya antrean serta alasan tersendiri. Keputusan dan sanksi dicatat untuk audit. Admin tidak dapat memoderasi kontennya sendiri. Akses moderasi berada pada peran `ADMIN` sesuai keputusan D-041. [Log keputusan](docs/decisions.md).
+### Perlindungan digital dan tata kelola
+
+<p align="justify" style="text-align: justify;">Lewat Lapor Judol, kamu bisa melaporkan dugaan situs atau aktivitas judi online tanpa harus membuka ulang alamat yang dilaporkan. Tamu bisa meminta kode pelacakan saat mengirim laporan. Jika masuk dengan akun, kamu bisa melihat riwayat dan melampirkan bukti secara privat. Untuk melapor langsung ke lembaga terkait, Pulih menyediakan tautan ke kanal resmi. <a href="https://aduankonten.id/">AduanKonten</a>, <a href="https://cekrekening.id/">CekRekening</a>.</p>
+
+<p align="justify" style="text-align: justify;">Pulih membatasi akses berdasarkan peran dan kepemilikan catatan. Notifikasi memakai judul netral agar isi pesan, catatan, dan angka keuangan tidak tampil di pengingat. Admin memeriksa konten dan laporan melalui Pusat Moderasi, dengan alasan keputusan dan sanksi yang dicatat. <a href="docs/legal/privacy-v1.md">Kebijakan Privasi</a>.</p>
 
 ## Dasar riset, regulasi, dan rujukan resmi
 
-| Acuan | Pengaruhnya pada Pulih |
-| --- | --- |
-| R1–R2. Dampak judi | Risiko terhadap penghidupan, relasi, dan akses bantuan menjadi alasan menghubungkan pemulihan kebiasaan dengan dukungan ekonomi. [WHO](https://www.who.int/news-room/fact-sheets/detail/gambling), [PPATK](https://www.ppatk.go.id/publikasi/read/287/analisis-strategis---dampak-sosial-judi-online.html). |
-| R3–R5. Dukungan digital saat dibutuhkan | Protokol uji kelayakan di Indonesia, uji acak intervensi mandiri, dan studi kelayakan *GamblingLess* memberi konteks untuk Jeda yang singkat dan mudah dibuka saat dorongan muncul. [F1000Research](https://doi.org/10.12688/f1000research.151009.2), [JAMA Network Open](https://doi.org/10.1001/jamanetworkopen.2024.17282), [JMIR](https://doi.org/10.2196/25786). |
-| R6. Penguatan perilaku | Studi kasus *Contingency Management* membantu membentuk gagasan tentang penguatan langkah produktif. Di Pulih, upah berasal dari hasil kerja yang diterima. [Psychiatry Research Case Reports](https://doi.org/10.1016/j.psycr.2024.100227). |
-| R7. Rentetan yang terputus | Penelitian tentang keputusan setelah rentetan terputus mendasari pemisahan rentetan aktif dan pencapaian kumulatif, serta pilihan menyembunyikan angka. [Journal of Consumer Research](https://doi.org/10.1093/jcr/ucac029). |
-| R8. Pembanding produk | Materi edukasi publik menjadi pembanding. Pulih menambahkan langkah saat dorongan muncul dan alat untuk menata kebiasaan serta ekonomi. [Judi Pasti Rugi](https://judipastirugi.com/). |
+| Acuan                                           | Pengaruhnya pada Pulih                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| R1–R2. Dampak judi                             | Risiko terhadap penghidupan, relasi, dan akses bantuan menjadi alasan menghubungkan pemulihan kebiasaan dengan dukungan ekonomi. [WHO](https://www.who.int/news-room/fact-sheets/detail/gambling), [PPATK](https://www.ppatk.go.id/publikasi/read/287/analisis-strategis---dampak-sosial-judi-online.html).                                                                                                                                                                      |
+| R3–R5. Dukungan digital saat dibutuhkan        | Protokol uji kelayakan di Indonesia, uji acak intervensi mandiri, dan studi kelayakan *GamblingLess* memberi konteks untuk Jeda yang singkat dan mudah dibuka saat dorongan muncul. [F1000Research](https://doi.org/10.12688/f1000research.151009.2), [JAMA Network Open](https://doi.org/10.1001/jamanetworkopen.2024.17282), [JMIR](https://doi.org/10.2196/25786).                                                                                                           |
+| R6. Penguatan perilaku                          | Studi kasus *Contingency Management* membantu membentuk gagasan tentang penguatan langkah produktif. Di Pulih, upah berasal dari hasil kerja yang diterima. [Psychiatry Research Case Reports](https://doi.org/10.1016/j.psycr.2024.100227).                                                                                                                                                                                                                                  |
+| R7. Rentetan yang terputus                      | Penelitian tentang keputusan setelah rentetan terputus mendasari pemisahan rentetan aktif dan pencapaian kumulatif, serta pilihan menyembunyikan angka. [Journal of Consumer Research](https://doi.org/10.1093/jcr/ucac029).                                                                                                                                                                                                                                                    |
+| R8. Pembanding produk                           | Materi edukasi publik menjadi pembanding. Pulih menambahkan langkah saat dorongan muncul dan alat untuk menata kebiasaan serta ekonomi. [Judi Pasti Rugi](https://judipastirugi.com/).                                                                                                                                                                                                                                                                                          |
 | R9–R11. Akses bantuan, pelaporan, dan refleksi | NICE membahas stigma dan akses bantuan. Validasi SOGS Indonesia menjadi bahan telaah instrumen, sedangkan Kenali Diri tetap tanpa skor. Pulih menyediakan rujukan langsung ke kanal yang sesuai. [NICE NG248](https://www.nice.org.uk/guidance/NG248/chapter/recommendations), [Healing119](https://healing119.id/), [AduanKonten](https://aduankonten.id/), [CekRekening](https://cekrekening.id/), [validasi SOGS Indonesia](https://pmc.ncbi.nlm.nih.gov/articles/PMC12223672/). |
-| R12–R13. Privasi dan aturan lomba | Pelindungan data diterapkan lewat skema privat `pulih_private`, persetujuan berversi, dan enkripsi di aplikasi. Aturan lomba mendasari penggunaan aset tim dan penyajian bukti demo. [SDG 3](https://sdgs.un.org/goals/goal3), [UU PDP No. 27/2022](https://peraturan.bpk.go.id/Details/229798/uu-no-27-tahun-2022), [Rulebook Umum](docs/Rulebook-General.md), [Rulebook Web Application](docs/Rulebook-WebApp.md). |
-| R14–R15. Batas layanan profesional | Regulasi kesehatan dan psikologi menjadi dasar batas layanan bantu diri serta kebutuhan verifikasi pendamping sebelum membuka layanan nyata. [UU Kesehatan No. 17/2023](https://jdih.kemkes.go.id/documents/law-of-the-republic-of-indonesia-number-17-of-2023), [Permenkes No. 13/2025](https://jdih.kemkes.go.id/documents/peraturan-menteri-kesehatan-nomor-13-tahun-2025), [UU Psikologi No. 23/2022](https://peraturan.bpk.go.id/Details/218816/uu-no-23-tahun-2022). |
+| R12–R13. Privasi dan aturan lomba              | Pelindungan data diterapkan lewat skema privat `pulih_private`, persetujuan berversi, dan enkripsi di aplikasi. Aturan lomba mendasari penggunaan aset tim dan penyajian bukti demo. [SDG 3](https://sdgs.un.org/goals/goal3), [UU PDP No. 27/2022](https://peraturan.bpk.go.id/Details/229798/uu-no-27-tahun-2022), [Rulebook Umum](docs/Rulebook-General.md), [Rulebook Web Application](docs/Rulebook-WebApp.md).                                                             |
+| R14–R15. Batas layanan profesional             | Regulasi kesehatan dan psikologi menjadi dasar batas layanan bantu diri serta kebutuhan verifikasi pendamping sebelum membuka layanan nyata. [UU Kesehatan No. 17/2023](https://jdih.kemkes.go.id/documents/law-of-the-republic-of-indonesia-number-17-of-2023), [Permenkes No. 13/2025](https://jdih.kemkes.go.id/documents/peraturan-menteri-kesehatan-nomor-13-tahun-2025), [UU Psikologi No. 23/2022](https://peraturan.bpk.go.id/Details/218816/uu-no-23-tahun-2022).        |
 
-Acuan tersebut membentuk pilihan desain. Efektivitas klinis Pulih sendiri belum diuji. Daftar sumber lengkap ada di [PRD §9](docs/PRD.md#9-referensi).
+<p align="justify" style="text-align: justify;">Acuan tersebut membentuk pilihan desain. Efektivitas klinis Pulih sendiri belum diuji. Daftar sumber lengkap ada di <a href="docs/PRD.md#9-referensi">PRD §9</a>.</p>
 
 ## Cara juri mencoba Pulih
 
-### 1. Mulai tanpa akun
+### Masuk dengan akun demo
 
-Buka [Pulih](https://mulaipulih.my.id), lalu coba [Jeda](https://mulaipulih.my.id/jeda), [Edukasi](https://mulaipulih.my.id/edukasi), [Kenali Diri](https://mulaipulih.my.id/skrining), atau [Bantuan](https://mulaipulih.my.id/bantuan).
+<p align="justify" style="text-align: justify;">Buka <a href="https://mulaipulih.my.id/login">halaman masuk Pulih</a>. Pilih akun sesuai alur yang ingin diuji, lalu masuk dengan email di bawah dan kata sandi penjurian dari tim. Pengujian dilakukan langsung di peramban.</p>
 
-Selama rilis masih dalam peninjauan, [Kalkulator](https://dev.mulaipulih.my.id/kalkulator) dan [Lapor Judol](https://dev.mulaipulih.my.id/lapor) bisa dicoba di lingkungan uji. Untuk melihat alur pelaporan, buka formulirnya tanpa mengirim laporan uji ke lingkungan publik.
+| Peran                   | Email masuk                  | Nama pengguna | Yang bisa dicoba                                                            |
+| ----------------------- | ---------------------------- | ------------- | --------------------------------------------------------------------------- |
+| Pengguna dengan riwayat | userbudi@mulaipulih.my.id    | userbudi      | Buka Beranda, lihat riwayat Nyala dan Keuangan, lalu lanjutkan tugas Karya. |
+| Pengguna baru           | usersari@mulaipulih.my.id    | usersari      | Isi Nyala dan lihat syarat membuka tugas Karya.                             |
+| Mitra                   | mitra@mulaipulih.my.id       | mitrademo     | Tinjau pekerjaan, minta revisi, dan catat pembayaran simulasi.              |
+| Profesional             | profesional@mulaipulih.my.id | profesional   | Kelola jadwal dan lihat janji temu simulasi.                                |
+| Admin moderasi          | admin1@mulaipulih.my.id      | admin1        | Buka Pusat Moderasi untuk meninjau kiriman dan laporan.                     |
+| Admin pemeriksa kedua   | admin2@mulaipulih.my.id      | admin2        | Uji peninjauan yang perlu dilakukan oleh admin kedua.                       |
 
-### 2. Buat akun sendiri di produksi
+### Coba tanpa akun
 
-Mulai dari [Daftar](https://mulaipulih.my.id/register) atau pilih **Lanjutkan dengan Google** di [Masuk](https://mulaipulih.my.id/login). Proses mulai daftar singkat. Waktu sampai masuk bergantung pada konfirmasi email atau Google. Konfirmasi usia 18+ serta persetujuan Ketentuan dan Privasi saat menyiapkan akun. Dari Beranda, coba catat Nyala, telusuri tugas Karya dan ruang diskusinya, atau isi pemasukan dan Payday Checklist dengan data contoh buatan sendiri. Lihat Ruang Cerita dan direktori Konsultasi untuk jalur dukungan.
+<p align="justify" style="text-align: justify;">Buka <a href="https://mulaipulih.my.id">Pulih</a> untuk mencoba <a href="https://mulaipulih.my.id/jeda">Jeda</a>, <a href="https://mulaipulih.my.id/edukasi">Edukasi</a>, <a href="https://mulaipulih.my.id/skrining">Kenali Diri</a>, atau <a href="https://mulaipulih.my.id/bantuan">Bantuan</a>. Selama rilis masih ditinjau, buka <a href="https://dev.mulaipulih.my.id/kalkulator">Kalkulator</a> dan <a href="https://dev.mulaipulih.my.id/lapor">Lapor Judol</a> di versi uji. Saat mencoba formulir pelaporan, berhenti sebelum mengirim laporan uji.</p>
 
-### 3. Coba alur lintas peran di lingkungan uji
+### Buat akun sendiri
 
-| Akun demo | Peran | Halaman awal | Skenario |
-| --- | --- | --- | --- |
-| `uat.budi@pulih-uat.example.com` | Pengguna | `/dashboard` | Riwayat Nyala dan Keuangan, lalu lanjutkan penugasan Karya. |
-| `uat.sari@pulih-uat.example.com` | Pengguna | `/dashboard` | Bandingkan tampilan pengguna baru dan batas akses antar-akun. |
-| `uat.mitra@pulih-uat.example.com` | Mitra | `/partner` | Tinjau hasil kerja, minta revisi, dan catat pembayaran simulasi. |
-| `uat.professional@pulih-uat.example.com` | Pendamping | `/professional` | Kelola slot dan janji temu simulasi. |
-| `uat.admin1@pulih-uat.example.com` | Admin | `/admin/moderasi` | Tinjau kiriman dan laporan, atau ajukan artikel dari `/admin`. |
-| `uat.admin2@pulih-uat.example.com` | Admin | `/admin` | Jalankan pemeriksaan dengan admin kedua. |
-
-Penyiapan akun dijalankan dari komputer penguji dan hanya boleh terhubung ke Supabase `pulih-development` milik tim. Gunakan database pengembangan yang sudah dimigrasi dan punya peran dasar. Penguji yang punya akses dapat memasukkan `DEMO_ACCOUNT_PASSWORD` (minimal 12 karakter), `SUPABASE_SERVICE_ROLE_KEY`, dan pengaturan persetujuan di konfigurasi API lokal yang diabaikan Git. Kata sandi lingkungan bersama disampaikan lewat kanal privat tim demi menjaga data dan hasil uji. Akun yang sudah ada mempertahankan kata sandinya saat penyiapan diulang.
-
-```powershell
-$env:ALLOW_DEV_DEMO_SEED = '1'
-try {
-    pnpm --filter @pulih/api db:seed:dev-demo
-} finally {
-    Remove-Item Env:ALLOW_DEV_DEMO_SEED
-}
-```
-
-Panduan ini mencakup skenario lintas peran yang juga dapat diikuti dari video demo setelah tautannya tersedia. [Panduan UAT dan aset demo](docs/design/uat-scenarios-and-demo-pack.md), [pengaturan lingkungan](docs/SETUP.md).
+<p align="justify" style="text-align: justify;">Buka <a href="https://mulaipulih.my.id/register">Daftar</a> atau masuk dengan Google dari <a href="https://mulaipulih.my.id/login">halaman Masuk</a>. Setelah konfirmasi usia dan persetujuan, coba Nyala, Karya, dan Keuangan dengan data buatan sendiri.</p>
 
 ## Dokumentasi API
 
-API memakai awalan `/api/v1`. Hasil sukses dikirim sebagai `{ data, meta }` dengan `meta` bila diperlukan. Galat memiliki `code`, `message`, dan `requestId`. Daftar yang mendukung paginasi mengembalikan kursor halaman berikutnya. Operasi simpan tertentu butuh `Idempotency-Key` agar pengulangan permintaan yang sama tidak menggandakan hasil. Respons data privat memakai `Cache-Control: no-store` dan pembaruan Chat Karya memakai Socket.IO di `/socket.io`.
+<p align="justify" style="text-align: justify;">API memakai awalan <code>/api/v1</code>. Hasil sukses dikirim sebagai <code>{ data, meta }</code> dengan <code>meta</code> bila diperlukan. Galat memiliki <code>code</code>, <code>message</code>, dan <code>requestId</code>. Daftar yang mendukung paginasi mengembalikan kursor halaman berikutnya. Operasi simpan tertentu butuh <code>Idempotency-Key</code> agar pengulangan permintaan yang sama tidak menggandakan hasil. Respons data privat memakai <code>Cache-Control: no-store</code> dan pembaruan Chat Karya memakai Socket.IO di <code>/socket.io</code>.</p>
 
 1. Buka Postman, klik **Import**, pilih [koleksi Pulih](docs/api/pulih.postman_collection.json), lalu klik **Import** jika diminta. [OpenAPI](docs/api/openapi.json) juga bisa diimpor untuk menelusuri definisinya.
 2. Buka **Variables** pada koleksi. `baseUrl` sudah mengarah ke `http://localhost:3001/api/v1`. Untuk lingkungan uji gunakan `https://api-dev.mulaipulih.my.id/api/v1`. Untuk produksi gunakan `https://api.mulaipulih.my.id/api/v1` dan mulai dari permintaan baca seperti `GET /health`.
 3. Klik **Send** pada `GET /health`. Untuk permintaan yang memerlukan akun, isi `accessToken` di lingkungan pribadi Postman dengan token Supabase dari sesi pada lingkungan yang sama. Isi parameter dan nilai tubuh permintaan sesuai contoh pada skema. Koleksi menyediakan `{{$guid}}` untuk permintaan dengan `Idempotency-Key`. Saat mengulang permintaan yang sama, gunakan kembali nilai kunci pertama secara eksplisit. Untuk cek laporan sebagai tamu, aktifkan `X-Report-Token` dan biarkan `Authorization` nonaktif.
 
-Swagger interaktif tersedia di [localhost:3001/docs](http://localhost:3001/docs) saat API lokal berjalan. Jalankan `pnpm --filter @pulih/api docs:generate` untuk memperbarui kedua berkas dari definisi API yang sama.
+<p align="justify" style="text-align: justify;">Swagger interaktif tersedia di <a href="http://localhost:3001/docs">localhost:3001/docs</a> saat API lokal berjalan. Jalankan <code>pnpm --filter @pulih/api docs:generate</code> untuk memperbarui kedua berkas dari definisi API yang sama.</p>
 
-| Grup | Awalan setelah `/api/v1` | Isi |
-| --- | --- | --- |
-| Status layanan | `/health` | Pemeriksaan apakah API menjawab. |
-| Akun dan persetujuan | `/me` | Profil dan versi persetujuan. |
-| Edukasi | `/education`, `/admin/articles` | Artikel publik dan pemeriksaan editorial. |
+| Grup                              | Awalan setelah `/api/v1`                                        | Isi                                                    |
+| --------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------ |
+| Status layanan                    | `/health`                                                       | Pemeriksaan apakah API menjawab.                       |
+| Akun dan persetujuan              | `/me`                                                           | Profil dan versi persetujuan.                          |
+| Edukasi                           | `/education`, `/admin/articles`                               | Artikel publik dan pemeriksaan editorial.              |
 | Nyala, Beranda, Jeda, Kenali Diri | `/recovery`, `/dashboard`, `/interventions`, `/screening` | Catatan harian, ringkasan, panduan, dan mode refleksi. |
-| Keuangan | `/finance` | Transaksi, utang, target dana, dan Payday Checklist. |
-| Karya | `/karya`, `/partner`, `/admin`, `/uploads` | Katalog, penugasan, peninjauan, dan berkas privat. |
-| Ruang Cerita | `/community` | Kiriman, komentar, dukungan, blokir, dan Circles. |
-| Konsultasi | `/professionals`, `/professional`, `/appointments` | Direktori, slot, dan janji temu. |
-| Chat dan notifikasi | `/conversations`, `/notifications` | Pesan penugasan, status baca, dan notifikasi. |
-| Laporan dan moderasi | `/reports`, `/moderation` | Laporan judi, antrean moderasi, keputusan, dan sanksi. |
+| Keuangan                          | `/finance`                                                      | Transaksi, utang, target dana, dan Payday Checklist.   |
+| Karya                             | `/karya`, `/partner`, `/admin`, `/uploads`                | Katalog, penugasan, peninjauan, dan berkas privat.     |
+| Ruang Cerita                      | `/community`                                                    | Kiriman, komentar, dukungan, blokir, dan Circles.      |
+| Konsultasi                        | `/professionals`, `/professional`, `/appointments`          | Direktori, slot, dan janji temu.                       |
+| Chat dan notifikasi               | `/conversations`, `/notifications`                            | Pesan penugasan, status baca, dan notifikasi.          |
+| Laporan dan moderasi              | `/reports`, `/moderation`                                     | Laporan judi, antrean moderasi, keputusan, dan sanksi. |
 
 ## Arsitektur, keamanan, dan pengujian
 
@@ -164,7 +170,10 @@ Swagger interaktif tersedia di [localhost:3001/docs](http://localhost:3001/docs)
 
 ### Jalankan lokal
 
-Gunakan Git, Node.js `26.12.0`, pnpm `12.23.0`, dan akses ke lingkungan Supabase pengembangan yang sudah disiapkan. Dari PowerShell:
+<details>
+<summary>Petunjuk untuk pengembang</summary>
+
+<p align="justify" style="text-align: justify;">Gunakan Git, Node.js <code>26.12.0</code>, pnpm <code>12.23.0</code>, dan akses ke lingkungan Supabase pengembangan yang sudah disiapkan. Dari PowerShell:</p>
 
 ```powershell
 git clone https://github.com/Elnathz/pulih.git
@@ -174,23 +183,25 @@ Copy-Item apps/api/.env.example apps/api/.env
 Copy-Item apps/web/.env.example apps/web/.env.local
 ```
 
-Perintah salin di atas untuk pemasangan baru. Isi kedua berkas lokal mengikuti [panduan Supabase](docs/SETUP.md). Jalankan `pnpm dev`, lalu buka [web lokal](http://localhost:3000) dan [status API lokal](http://localhost:3001/api/v1/health).
+<p align="justify" style="text-align: justify;">Perintah salin di atas untuk pemasangan baru. Isi kedua berkas lokal mengikuti <a href="docs/SETUP.md">panduan Supabase</a>. Jalankan <code>pnpm dev</code>, lalu buka <a href="http://localhost:3000">web lokal</a> dan <a href="http://localhost:3001/api/v1/health">status API lokal</a>.</p>
 
-| Perintah | Kegunaan |
-| --- | --- |
-| `pnpm lint` | Periksa aturan penulisan kode di semua paket. |
-| `pnpm typecheck` | Periksa tipe TypeScript. |
-| `pnpm test` | Jalankan tes unit dan komponen Vitest. |
-| `pnpm test:e2e` | Uji alur HTTP API dari permintaan sampai respons. |
-| `pnpm --filter @pulih/web test:e2e` | Uji web memakai Playwright Chromium. Atur `PLAYWRIGHT_BASE_URL` bila menguji web lokal. |
-| `pnpm build` | Bangun paket kontrak, API, dan web. |
-| `pnpm --filter @pulih/api contracts:check` | Cek kesesuaian tipe bersama dengan OpenAPI. |
-| `pnpm --filter @pulih/api docs:generate` | Perbarui OpenAPI dan koleksi Postman. |
-| `pnpm --filter @pulih/api db:status` | Lihat status migrasi pada database pengembangan. |
-| `pnpm --filter @pulih/api db:migrate` | Terapkan migrasi pada database pengembangan yang dituju. |
-| `pnpm --filter @pulih/api db:seed` | Siapkan peran dasar sebelum memuat contoh demo. |
+| Perintah                                     | Kegunaan                                                                                  |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `pnpm lint`                                | Periksa aturan penulisan kode di semua paket.                                             |
+| `pnpm typecheck`                           | Periksa tipe TypeScript.                                                                  |
+| `pnpm test`                                | Jalankan tes unit dan komponen Vitest.                                                    |
+| `pnpm test:e2e`                            | Uji alur HTTP API dari permintaan sampai respons.                                         |
+| `pnpm --filter @pulih/web test:e2e`        | Uji web memakai Playwright Chromium. Atur `PLAYWRIGHT_BASE_URL` bila menguji web lokal. |
+| `pnpm build`                               | Bangun paket kontrak, API, dan web.                                                       |
+| `pnpm --filter @pulih/api contracts:check` | Cek kesesuaian tipe bersama dengan OpenAPI.                                               |
+| `pnpm --filter @pulih/api docs:generate`   | Perbarui OpenAPI dan koleksi Postman.                                                     |
+| `pnpm --filter @pulih/api db:status`       | Lihat status migrasi pada database pengembangan.                                          |
+| `pnpm --filter @pulih/api db:migrate`      | Terapkan migrasi pada database pengembangan yang dituju.                                  |
+| `pnpm --filter @pulih/api db:seed`         | Siapkan peran dasar sebelum memuat contoh demo.                                           |
 
-Pemeriksaan khusus memakai database pengembangan dan data sintetis. `WBS61_SECURITY_DB_TEST=1` menguji izin database. `WBS61_CONCURRENCY_TEST=1` menguji operasi yang dapat berjalan bersamaan, seperti check-in dan pembayaran utang. `node apps/api/scripts/load-test-p0.mjs` mengukur beban pada target uji yang ditetapkan. [Panduan pengaturan](docs/SETUP.md), [laporan uji beban](docs/performance/wbs-6-5-load-test-report.md).
+<p align="justify" style="text-align: justify;">Pemeriksaan khusus memakai database pengembangan dan data sintetis. <code>WBS61_SECURITY_DB_TEST=1</code> menguji izin database. <code>WBS61_CONCURRENCY_TEST=1</code> menguji operasi yang dapat berjalan bersamaan, seperti check-in dan pembayaran utang. <code>node apps/api/scripts/load-test-p0.mjs</code> mengukur beban pada target uji yang ditetapkan. <a href="docs/SETUP.md">Panduan pengaturan</a>, <a href="docs/performance/wbs-6-5-load-test-report.md">laporan uji beban</a>.</p>
+
+</details>
 
 ### Indeks dokumen
 
@@ -199,9 +210,3 @@ Pemeriksaan khusus memakai database pengembangan dan data sintetis. `WBS61_SECUR
 - **Privasi dan ketentuan** [Kebijakan Privasi](docs/legal/privacy-v1.md), [Ketentuan Penggunaan](docs/legal/terms-v1.md).
 - **Penyiapan dan hasil pemeriksaan** [pengaturan lokal dan CI/CD](docs/SETUP.md), [laporan Playwright](docs/release/wbs-6-2-e2e-report.md), [triase UAT dan rilis](docs/release/wbs-6-3-uat-triage-and-release-checklist.md), [backup, pemulihan, dan pantauan](docs/release/wbs-6-4-backup-rollback-monitoring.md), [uji beban](docs/performance/wbs-6-5-load-test-report.md), [kesiapan produksi](docs/release/wbs-7-1-production-readiness.md), [pemeriksaan produksi](docs/release/wbs-7-3-production-smoke.md), [uji panduan juri](docs/release/wbs-7-6-readme-walkthrough.md), [panduan operasi produksi](docs/release/wbs-7-7-production-runbook.md).
 - **Serah terima dan catatan kerja** [Farros](docs/handoff/farros.md), [Iqbal](docs/handoff/iqbal.md), [Satria](docs/handoff/satria.md), [rencana](docs/superpowers/plans/), [rancangan](docs/superpowers/specs/).
-
-## Tim Tiga Mahasiswa Melawan Bandar
-
-- **Farros Rifantiarno Ramadhani**, Project Lead & Backend Engineer. Menangani arsitektur, PostgreSQL dan Prisma, keamanan `pulih_private`, REST dan Socket.IO di NestJS, enkripsi, OpenAPI, serta tes backend dan konkurensi. [@Elnathz](https://github.com/Elnathz).
-- **Muhammad Iqbal Junialdi**, Frontend Engineer. Menangani Next.js App Router, tampilan responsif dan aksesibilitas, integrasi API dengan TanStack Query dan realtime, visualisasi, serta pengujian komponen dan Playwright. [@norelac](https://github.com/norelac).
-- **Satria Hutama**, UI/UX Designer & DevOps Engineer. Menangani riset pengguna, identitas visual dan sistem desain Figma, ilustrasi serta lisensi aset, VPS DEPA, Docker, Caddy HTTPS, CI/CD, dan pemantauan. [@Jo9looo](https://github.com/Jo9looo).
