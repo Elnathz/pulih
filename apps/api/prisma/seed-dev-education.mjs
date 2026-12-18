@@ -41,7 +41,6 @@ const roles = [
   ['USER', 'User'],
   ['PARTNER', 'Partner'],
   ['PROFESSIONAL', 'Professional'],
-  ['MODERATOR', 'Moderator'],
   ['ADMIN', 'Admin'],
 ];
 

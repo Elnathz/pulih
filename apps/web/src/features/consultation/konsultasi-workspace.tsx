@@ -37,7 +37,8 @@ import {
   useProfessionals,
   useRescheduleAppointment,
 } from "./consultation-api";
-import { OfficialReferralBanner, SandboxModeBanner } from "./sandbox-notices";
+import { OfficialReferralBanner } from "./sandbox-notices";
+import { SoftEntrance } from "@/components/shared/soft-entrance";
 
 function SlotPicker({
   userId,
@@ -93,28 +94,44 @@ function SlotPicker({
   }
 
   return (
-    <ul
-      className="flex list-none flex-col gap-2"
-      aria-label="Slot tersedia"
-    >
-      {openSlots.map((slot) => {
+    <div className="flex flex-col gap-4">
+      {(["FREE_INTRO", "PAID_EXTERNAL"] as const).map((kind) => {
+        const slots = openSlots.filter((slot) => slot.kind === kind);
+        if (slots.length === 0) return null;
+        const label = slotKindLabel(kind);
+        const isFree = kind === "FREE_INTRO";
+        return (
+          <section key={kind} className="space-y-2" aria-label={label}>
+            <div className="flex flex-wrap items-center gap-2">
+              <h4 className="text-sm font-semibold text-primary">{label}</h4>
+              <Badge variant={isFree ? "secondary" : "outline"}>
+                {isFree ? "Gratis" : "Berbayar"}
+              </Badge>
+            </div>
+            <ul className="flex list-none flex-col gap-2" aria-label={`Slot tersedia: ${label}`}>
+      {slots.map((slot) => {
         const selected = selectedSlotId === slot.id;
         const content = (
-          <>
+          <div className="flex w-full flex-wrap items-center justify-between gap-2">
             <span className="tabular-nums-idr flex flex-wrap items-center gap-2 text-sm font-medium text-foreground">
-              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+              <Clock className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
               <span>{formatDateTimeId(slot.startsAt)}</span>
-              <span className="text-xs text-muted-foreground">
+              <span className="text-xs font-normal text-muted-foreground">
                 s.d. {formatDateTimeId(slot.endsAt)}
               </span>
             </span>
-            <span className="tabular-nums-idr text-xs text-muted-foreground">
-              {slotKindLabel(slot.kind)}
-              {slot.kind === "PAID_EXTERNAL" && slot.feeIdr
-                ? ` · Perkiraan eksternal ${formatIdr(slot.feeIdr)}`
-                : ""}
+            <span className="tabular-nums-idr inline-flex items-center gap-1.5 text-xs font-medium">
+              {slot.kind === "FREE_INTRO" ? (
+                <span className="rounded-full bg-secondary px-2.5 py-0.5 text-secondary-foreground">
+                  Gratis
+                </span>
+              ) : (
+                <span className="rounded-full border border-border bg-muted px-2.5 py-0.5 text-foreground">
+                  {slot.feeIdr ? `${formatIdr(slot.feeIdr)} · tarif contoh` : "Tarif belum tersedia"}
+                </span>
+              )}
             </span>
-          </>
+          </div>
         );
         return (
           <li key={slot.id} className="min-w-0">
@@ -139,7 +156,11 @@ function SlotPicker({
           </li>
         );
       })}
-    </ul>
+            </ul>
+          </section>
+        );
+      })}
+    </div>
   );
 }
 
@@ -260,9 +281,6 @@ function AppointmentCard({
             <h3 className="text-base font-semibold text-foreground">
               {appointment.professional.displayName}
             </h3>
-            {appointment.demoOnly ? (
-              <Badge variant="outline">Mode Sandbox</Badge>
-            ) : null}
           </div>
           <p className="text-xs text-muted-foreground">
             {professionalCategoryLabel(appointment.professional.category)}
@@ -281,8 +299,13 @@ function AppointmentCard({
             {formatDateTimeId(appointment.slot.endsAt)}
           </span>
         </span>
-        <span className="text-xs text-muted-foreground">
+        <span className="tabular-nums-idr text-xs text-muted-foreground">
           {slotKindLabel(appointment.slot.kind)}
+          {appointment.slot.kind === "FREE_INTRO"
+            ? " · Gratis"
+            : appointment.slot.feeIdr
+              ? ` · ${formatIdr(appointment.slot.feeIdr)}`
+              : ""}
         </span>
       </div>
 
@@ -457,7 +480,7 @@ function AppointmentCard({
 
 /**
  * `/konsultasi` workspace (`WBS 5.8`, `D-038`, Issue #107).
- * Keeps official `Healing119` referral above the labeled Sandbox directory.
+ * Keeps the official referral above the scheduling directory.
  */
 export function KonsultasiWorkspace() {
   const session = useSession();
@@ -488,8 +511,6 @@ export function KonsultasiWorkspace() {
     (item) => Boolean(actorProfileId) && item.userId === actorProfileId,
   );
   const managedCount = allAppointments.length - ownAppointments.length;
-  const firstNoticeSource =
-    professionals[0] ?? ownAppointments[0] ?? allAppointments[0] ?? null;
 
   function handleBook(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -523,7 +544,7 @@ export function KonsultasiWorkspace() {
           setNote("");
           setSelectedProf(null);
           setNotice(
-            "Permintaan janji temu Sandbox tercatat. Pantau statusnya di daftar Janji Temu Saya.",
+            "Permintaan jadwal tercatat. Pantau statusnya di Janji Temu Saya.",
           );
         },
       },
@@ -538,7 +559,7 @@ export function KonsultasiWorkspace() {
     return (
       <ErrorState
         title="Sesi akun belum aktif"
-        description="Masuk ke akunmu untuk melihat direktori dan jadwal konsultasi Sandbox."
+        description="Masuk ke akunmu untuk melihat topik dan jadwal pendampingan."
       />
     );
   }
@@ -560,10 +581,10 @@ export function KonsultasiWorkspace() {
       : null);
 
   return (
-    <div className="flex flex-col gap-6">
+    <SoftEntrance className="flex flex-col gap-6">
       <PageHeader
         title="Konsultasi & Rujukan"
-        description="Rujukan resmi pemerintah dan simulasi penjadwalan pendampingan."
+        description="Lihat topik pendampingan, jadwal yang tersedia, dan jalur bantuan resmi."
       />
 
       <OfficialReferralBanner />
@@ -588,14 +609,17 @@ export function KonsultasiWorkspace() {
 
       <section
         className="flex flex-col gap-4"
-        aria-labelledby="direktori-sandbox-title"
+        aria-labelledby="direktori-pendamping-title"
       >
         <h2
-          id="direktori-sandbox-title"
+          id="direktori-pendamping-title"
           className="text-lg font-semibold text-foreground"
         >
           Direktori Pendamping
         </h2>
+        <p className="border-l-2 border-primary/35 pl-3 text-sm text-muted-foreground">
+          Jadwal dan tarif di bawah untuk contoh pemesanan. Pengajuan tidak menghasilkan sesi atau tagihan.
+        </p>
 
         {professionalsQuery.isLoading ? (
           <LoadingState label="Memuat direktori pendamping..." rows={2} />
@@ -620,23 +644,21 @@ export function KonsultasiWorkspace() {
           <ul className="grid list-none grid-cols-1 gap-4 md:grid-cols-2">
             {professionals.map((prof) => {
               const selected = selectedProf?.id === prof.id;
-              const avatarSrc =
-                prof.category === "FINANCIAL_ADVISOR"
-                  ? "/illustrations/konsultasi-finance.jpg"
-                  : "/illustrations/konsultasi-counselor.jpg";
+              const photo = !prof.demoOnly ? null
+                : prof.category === "FINANCIAL_ADVISOR" ? "keuangan"
+                : prof.id === "f0600001-0000-4000-8000-000000000001" ? "kebiasaan" : "rutinitas";
               return (
                 <li key={prof.id} className="min-w-0">
-                  <article className="flex h-full flex-col gap-4 rounded-lg border border-border bg-card p-5 transition-[border-color] duration-200 hover:border-primary/40">
-                    <div className="flex items-start gap-3.5">
-                      <div className="relative size-16 shrink-0 overflow-hidden rounded-lg border border-border bg-secondary">
-                        <Image
-                          src={avatarSrc}
-                          alt=""
-                          fill
-                          sizes="64px"
-                          className="object-cover"
-                        />
-                      </div>
+                  <article className="flex h-full flex-col gap-4 rounded-xl border border-border bg-card p-4 motion-safe:transition-[border-color,box-shadow] motion-safe:duration-200 hover:border-primary/40 hover:shadow-md sm:p-5">
+                    <div className="flex min-w-0 items-start gap-3">
+                      {photo && (
+                        <figure className="shrink-0">
+                          <div className="relative size-16 overflow-hidden rounded-xl bg-secondary sm:size-20">
+                            <Image src={`/illustrations/konsultasi-portrait-${photo}.webp`} alt="" fill sizes="(min-width: 640px) 80px, 64px" className="object-cover object-top" />
+                          </div>
+                          <figcaption className="mt-1 text-center text-[0.625rem] text-muted-foreground">Foto ilustrasi</figcaption>
+                        </figure>
+                      )}
                       <div className="flex min-w-0 flex-col gap-1">
                         <h3 className="text-base font-semibold leading-snug text-foreground">
                           {prof.displayName}
@@ -646,7 +668,6 @@ export function KonsultasiWorkspace() {
                         </p>
                       </div>
                     </div>
-
                     <p className="line-clamp-2 text-sm leading-relaxed text-muted-foreground">
                       {prof.serviceScope}
                     </p>
@@ -721,7 +742,6 @@ export function KonsultasiWorkspace() {
               <h3 className="text-base font-semibold text-foreground">
                 Ajukan jadwal dengan {selectedProf.displayName}
               </h3>
-              <Badge variant="outline">Mode Sandbox</Badge>
             </div>
 
             <SlotPicker
@@ -781,7 +801,6 @@ export function KonsultasiWorkspace() {
               <h3 className="text-base font-semibold text-foreground">
                 Jadwal tersedia — {selectedProf.displayName}
               </h3>
-              <Badge variant="outline">Mode Sandbox</Badge>
             </div>
             <SlotPicker
               userId={userId}
@@ -826,7 +845,7 @@ export function KonsultasiWorkspace() {
           <EmptyState
             icon={<Calendar className="h-5 w-5" aria-hidden="true" />}
             title="Belum ada janji temu pribadi"
-            description="Pilih pendamping Sandbox di atas untuk mencoba alur penjadwalan, atau buka Bantuan Resmi jika membutuhkan dukungan nyata."
+            description="Pilih salah satu jadwal di atas atau buka Bantuan Resmi untuk mendapat dukungan."
           />
         ) : (
           <ul className="flex list-none flex-col gap-3">
@@ -845,10 +864,6 @@ export function KonsultasiWorkspace() {
         )}
       </section>
 
-      <SandboxModeBanner
-        sandboxNotice={firstNoticeSource?.sandboxNotice}
-        nonClinicalNotice={firstNoticeSource?.nonClinicalNotice}
-      />
-    </div>
+    </SoftEntrance>
   );
 }

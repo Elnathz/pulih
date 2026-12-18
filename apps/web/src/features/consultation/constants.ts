@@ -34,17 +34,17 @@ export function professionalCategoryLabel(
   category: ProfessionalCategory,
 ): string {
   const labels: Record<ProfessionalCategory, string> = {
-    PSYCHOLOGIST: "Psikolog (Simulasi)",
-    COUNSELOR: "Konselor (Simulasi)",
-    FINANCIAL_ADVISOR: "Pendamping Keuangan (Simulasi)",
+    PSYCHOLOGIST: "Psikolog",
+    COUNSELOR: "Konselor",
+    FINANCIAL_ADVISOR: "Pendamping Keuangan",
   };
   return labels[category];
 }
 
 export function slotKindLabel(kind: AvailabilitySlotKind): string {
   return kind === "FREE_INTRO"
-    ? "Sesi perkenalan (simulasi)"
-    : "Biaya di luar Pulih, tanpa transaksi di aplikasi";
+    ? "Sesi perkenalan gratis"
+    : "Sesi berbayar";
 }
 
 export function appointmentStatusLabel(status: AppointmentStatus): string {

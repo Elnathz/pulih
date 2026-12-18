@@ -211,18 +211,15 @@ describe("KonsultasiWorkspace", () => {
       ),
     ).toBe(true);
 
-    expect(screen.getByText(SANDBOX_NOTICE)).toBeTruthy();
-    expect(screen.getByText(NON_CLINICAL_NOTICE)).toBeTruthy();
-    expect(screen.getAllByText("Mode Sandbox").length).toBeGreaterThanOrEqual(
-      1,
-    );
+    expect(screen.getByText(/Pengajuan tidak menghasilkan sesi atau tagihan/i)).toBeTruthy();
+    expect(screen.queryByText("Mode Sandbox")).toBeNull();
 
     fireEvent.click(
       await screen.findByRole("button", { name: /Lihat & pilih slot/i }),
     );
 
     const slotButtons = await screen.findAllByRole("button", {
-      name: /Sesi perkenalan \(simulasi\)/i,
+      name: /Gratis/i,
     });
     fireEvent.click(slotButtons[0]);
 
@@ -375,11 +372,9 @@ describe("KonsultasiWorkspace", () => {
         await screen.findByRole("button", { name: /^Lihat jadwal$/i }),
       );
       const slotList = await screen.findByRole("list", {
-        name: /Slot tersedia/i,
+        name: /Slot tersedia: Sesi perkenalan gratis/i,
       });
-      expect(
-        within(slotList).getByText(/Sesi perkenalan \(simulasi\)/i),
-      ).toBeTruthy();
+      expect(within(slotList).getByText(/^Gratis$/i)).toBeTruthy();
       expect(within(slotList).queryAllByRole("button")).toHaveLength(0);
 
       expect(
@@ -439,7 +434,7 @@ describe("KonsultasiWorkspace", () => {
     );
     fireEvent.click(
       await screen.findByRole("button", {
-        name: /Sesi perkenalan \(simulasi\)/i,
+        name: /Gratis/i,
       }),
     );
     fireEvent.click(screen.getByRole("button", { name: /Ajukan janji temu/i }));
@@ -530,7 +525,7 @@ describe("KonsultasiWorkspace", () => {
       await screen.findByRole("button", { name: /Lihat & pilih slot/i }),
     );
     const slotButtons = await screen.findAllByRole("button", {
-      name: /Sesi perkenalan \(simulasi\)/i,
+      name: /Gratis/i,
     });
     fireEvent.click(slotButtons[0]);
     fireEvent.click(screen.getByRole("button", { name: /Ajukan janji temu/i }));
@@ -556,7 +551,7 @@ describe("KonsultasiWorkspace", () => {
     );
     const newSlotButtons = await within(appointmentSection).findAllByRole(
       "button",
-      { name: /Sesi perkenalan \(simulasi\)/i },
+      { name: /Gratis/i },
     );
     fireEvent.click(newSlotButtons[1]);
     fireEvent.click(
@@ -589,6 +584,49 @@ describe("KonsultasiWorkspace", () => {
     await waitFor(() => expect(requests).toHaveLength(2));
     expect(requests[1].idempotencyKey).toBeTruthy();
     expect(requests[1].body).toEqual({ reason: "Ada agenda mendadak" });
+  });
+
+  it("separates free and paid slots with tariffs and renders Unsplash illustration portrait on demo cards", async () => {
+    const paidSlot: AvailabilitySlotItem = {
+      ...SLOT_2,
+      id: "33333333-3333-4333-8333-333333333399",
+      kind: "PAID_EXTERNAL",
+      feeIdr: "120000",
+    };
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith("/me")) {
+          return jsonResponse({ data: makeMeProfile(PROFILE_USER_ID, ["USER"]) });
+        }
+        if (url.endsWith("/professionals")) {
+          return jsonResponse({ data: [PROF_A] });
+        }
+        if (url.includes(`/professionals/${PROF_A.id}/slots`)) {
+          return jsonResponse({ data: [SLOT_1, paidSlot] });
+        }
+        if (url.endsWith("/appointments")) {
+          return jsonResponse({ data: [] });
+        }
+        throw new Error(`Unexpected request: ${url}`);
+      }),
+    );
+
+    renderWithQueryClient(<KonsultasiWorkspace />);
+
+    expect(await screen.findByText("Foto ilustrasi")).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: /Lihat & pilih slot/i }));
+
+    const freeList = await screen.findByRole("list", {
+      name: /Slot tersedia: Sesi perkenalan gratis/i,
+    });
+    const paidList = await screen.findByRole("list", {
+      name: /Slot tersedia: Sesi berbayar/i,
+    });
+    expect(within(freeList).getByRole("button", { name: /Gratis/i })).toBeTruthy();
+    expect(within(paidList).getByRole("button", { name: /120\.000/i })).toBeTruthy();
   });
 
   it("renders profile error state when GET /me fails", async () => {
@@ -707,7 +745,14 @@ describe("ProfessionalWorkspace", () => {
 
     renderWithQueryClient(<ProfessionalWorkspace />);
 
-    await screen.findByLabelText(/Profil Sandbox/i);
+    const incoming = await screen.findByRole("heading", { name: "Jadwal masuk" });
+    const addSlot = screen.getByRole("heading", { name: "Tambah slot ketersediaan" });
+    expect(incoming.compareDocumentPosition(addSlot) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const shortcut = screen.getByRole("link", { name: "Tambah waktu tersedia" });
+    const target = shortcut.getAttribute("href");
+    expect(target?.startsWith("#")).toBe(true);
+    expect(document.getElementById(target?.slice(1) ?? "")?.contains(addSlot)).toBe(true);
+    await screen.findByLabelText("Profil profesional");
 
     expect(
       screen.queryByText(/Booking pribadi milik admin sendiri/i),
