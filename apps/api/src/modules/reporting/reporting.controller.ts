@@ -16,6 +16,7 @@ import {
   ApiCreatedResponse,
   ApiHeader,
   ApiOkResponse,
+  ApiSecurity,
   ApiTags,
 } from '@nestjs/swagger';
 import { isUUID } from 'class-validator';
@@ -104,6 +105,7 @@ export class ReportingController {
   @OptionalAuth()
   @Roles('USER', 'ADMIN')
   @ApiBearerAuth()
+  @ApiSecurity({})
   @ApiHeader({ name: 'Idempotency-Key', required: true, description: 'UUID v4' })
   @ApiCreatedResponse({ type: CreateGamblingReportEnvelopeDto })
   async create(
@@ -138,10 +140,11 @@ export class ReportingController {
   @OptionalAuth()
   @Roles('USER', 'ADMIN')
   @ApiBearerAuth()
+  @ApiSecurity({})
   @ApiHeader({
     name: 'X-Report-Token',
     required: false,
-    description: 'Token pelacakan Guest sekali pakai (wajib bila tanpa Bearer token).',
+    description: 'Token pelacakan yang ditampilkan sekali saat laporan tamu dibuat. Wajib jika tanpa token Bearer.',
   })
   @ApiOkResponse({ type: GamblingReportDetailEnvelopeDto })
   async getDetail(
