@@ -269,8 +269,8 @@ export function NyalaWorkspace() {
         hideStreak={Boolean(profileQuery.data?.hideStreak)}
       />
 
-      <div className="grid min-w-0 gap-5 sm:gap-6 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:items-stretch">
-        <div className="order-2 flex min-w-0 flex-col gap-5 lg:order-none lg:col-span-7 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+      <div className="grid min-w-0 gap-5 sm:gap-6 lg:grid-cols-12 lg:items-start">
+        <div className="order-2 flex min-w-0 flex-col lg:order-none lg:col-span-7">
           {canEditSelected ? (
             editWindowQuery.isLoading ? (
               <LoadingState label="Memuat catatan 7 hari terakhir..." />
@@ -333,7 +333,7 @@ export function NyalaWorkspace() {
           )}
         </div>
 
-        <div className="order-1 flex min-w-0 flex-col gap-5 lg:order-none lg:col-span-5 lg:col-start-8 lg:row-start-1">
+        <div className="order-1 flex min-w-0 flex-col lg:order-none lg:sticky lg:top-20 lg:col-span-5">
           <RecoveryCalendar
             monthKey={activeMonthKey}
             localToday={localToday}
@@ -351,14 +351,12 @@ export function NyalaWorkspace() {
             onChangeMonth={setMonthKeyOverride}
           />
         </div>
-
-        <div className="order-3 flex min-w-0 flex-col lg:order-none lg:col-span-5 lg:col-start-8 lg:row-start-2 lg:h-full">
-          <MilestonesPanel
-            milestones={summary.milestones}
-            totalCheckins={summary.totalCheckins}
-          />
-        </div>
       </div>
+
+      <MilestonesPanel
+        milestones={summary.milestones}
+        totalCheckins={summary.totalCheckins}
+      />
     </div>
   );
 }

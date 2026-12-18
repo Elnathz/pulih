@@ -138,7 +138,7 @@ export function RecoveryCalendar({
           >
             {cleanRatio !== null && cleanRatio >= 50 ? (
               <span className="tabular-nums-idr absolute -top-2.5 right-3 rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold tracking-wide text-primary-foreground shadow-[0_4px_10px_-4px_rgba(24,71,53,0.45)]">
-                {cleanRatio}% stabil
+                {cleanRatio}% bebas judi
               </span>
             ) : null}
             <div className="flex items-center gap-2.5">
@@ -208,7 +208,7 @@ export function RecoveryCalendar({
         <div
           role="group"
           aria-label={`Kalender check-in ${label}`}
-          className="grid grid-cols-7 gap-y-1.5"
+          className="grid grid-cols-7 gap-y-2"
         >
           {WEEKDAY_LABELS.map((weekday) => (
             <div
@@ -278,7 +278,7 @@ export function RecoveryCalendar({
                   aria-label={`${formatDateId(isoDate)}: ${statusText}${editable ? ", dapat diisi atau dikoreksi" : ""}`}
                   onClick={() => onSelectDate(isoDate)}
                   className={cn(
-                    "tabular-nums-idr relative z-10 flex min-h-11 w-full flex-col items-center justify-center gap-0.5 px-1 py-1 text-xs transition-[transform,background-color,color,box-shadow] duration-150 hover:scale-[1.04] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:scale-100",
+                    "tabular-nums-idr relative z-10 flex min-h-12 w-full flex-col items-center justify-center gap-0.5 px-1 py-1 text-xs transition-[transform,background-color,color,box-shadow] duration-150 hover:scale-[1.04] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:scale-100",
                     isClean &&
                       "rounded-full font-bold text-primary-foreground",
                     isRelapse &&
