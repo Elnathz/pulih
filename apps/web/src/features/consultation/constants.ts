@@ -44,7 +44,34 @@ export function professionalCategoryLabel(
 export function slotKindLabel(kind: AvailabilitySlotKind): string {
   return kind === "FREE_INTRO"
     ? "Sesi perkenalan gratis"
-    : "Sesi berbayar";
+    : "Sesi pendampingan berbayar";
+}
+
+const PORTRAIT_BY_ID: Record<string, string> = {
+  "f0600001-0000-4000-8000-000000000001": "/illustrations/konsultasi-portrait-kebiasaan.webp",
+  "f0600001-0000-4000-8000-000000000002": "/illustrations/konsultasi-portrait-keuangan.webp",
+  "f0600001-0000-4000-8000-000000000003": "/illustrations/konsultasi-portrait-keluarga.webp",
+  "f1390002-0000-4000-8000-000000000001": "/illustrations/konsultasi-portrait-rutinitas.webp",
+};
+
+export function consultationPortraitSrc(
+  prof: Pick<ProfessionalItem, "id" | "category" | "demoOnly">,
+): string | null {
+  if (!prof.demoOnly) return null;
+  if (PORTRAIT_BY_ID[prof.id]) return PORTRAIT_BY_ID[prof.id];
+  if (prof.category === "FINANCIAL_ADVISOR") {
+    return "/illustrations/konsultasi-portrait-keuangan.webp";
+  }
+  if (prof.category === "PSYCHOLOGIST") {
+    return "/illustrations/konsultasi-portrait-kebiasaan.webp";
+  }
+  return "/illustrations/konsultasi-portrait-rutinitas.webp";
+}
+
+export function slotDurationMinutes(startsAt: string, endsAt: string): number | null {
+  const diff = Date.parse(endsAt) - Date.parse(startsAt);
+  if (!Number.isFinite(diff) || diff <= 0) return null;
+  return Math.round(diff / 60_000);
 }
 
 export function appointmentStatusLabel(status: AppointmentStatus): string {

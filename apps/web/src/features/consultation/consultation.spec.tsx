@@ -12,6 +12,7 @@ import type {
   AvailabilitySlotItem,
   ProfessionalItem,
 } from "./constants";
+import { KonsultasiDetailWorkspace } from "./konsultasi-detail-workspace";
 import { KonsultasiWorkspace } from "./konsultasi-workspace";
 import { ProfessionalWorkspace } from "./professional-workspace";
 
@@ -146,23 +147,12 @@ afterEach(() => {
 });
 
 describe("KonsultasiWorkspace", () => {
-  it("loads role from GET /me, renders official referral banner above sandbox directory, and submits booking with Idempotency-Key", async () => {
-    const requests: Array<{
-      url: string;
-      method: string;
-      idempotencyKey: string | null;
-      body?: Record<string, unknown>;
-    }> = [];
-
-    const ownBooking = makeAppointment();
-
+  it("renders official referral banner above consultant directory cards linking to /konsultasi/[id]", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
         const method = init?.method ?? "GET";
-        const headers = new Headers(init?.headers);
-        const idempotencyKey = headers.get("Idempotency-Key");
 
         if (url.endsWith("/me") && method === "GET") {
           return jsonResponse({ data: makeMeProfile(PROFILE_USER_ID, ["USER"]) });
@@ -170,22 +160,8 @@ describe("KonsultasiWorkspace", () => {
         if (url.endsWith("/professionals") && method === "GET") {
           return jsonResponse({ data: [PROF_A] });
         }
-        if (
-          url.includes(`/professionals/${PROF_A.id}/slots`) &&
-          method === "GET"
-        ) {
-          return jsonResponse({ data: [SLOT_1, SLOT_2] });
-        }
         if (url.endsWith("/appointments") && method === "GET") {
           return jsonResponse({ data: [] });
-        }
-        if (url.endsWith("/appointments") && method === "POST") {
-          const parsed = JSON.parse(String(init?.body)) as Record<
-            string,
-            unknown
-          >;
-          requests.push({ url, method, idempotencyKey, body: parsed });
-          return jsonResponse({ data: ownBooking }, 201);
         }
         throw new Error(`Unexpected request: ${method} ${url}`);
       }),
@@ -211,40 +187,13 @@ describe("KonsultasiWorkspace", () => {
       ),
     ).toBe(true);
 
-    expect(screen.getByText(/Pengajuan tidak menghasilkan sesi atau tagihan/i)).toBeTruthy();
     expect(screen.queryByText("Mode Sandbox")).toBeNull();
+    expect(screen.getByAltText(`Foto ${PROF_A.displayName}`)).toBeTruthy();
 
-    fireEvent.click(
-      await screen.findByRole("button", { name: /Lihat & pilih slot/i }),
-    );
-
-    const slotButtons = await screen.findAllByRole("button", {
-      name: /Gratis/i,
+    const detailLink = await screen.findByRole("link", {
+      name: /Lihat profil & jadwal/i,
     });
-    fireEvent.click(slotButtons[0]);
-
-    const noteInput = screen.getByLabelText(/Catatan singkat topik/i);
-    fireEvent.change(noteInput, {
-      target: { value: "<script>alert(1)</script>" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: /Ajukan janji temu/i }));
-
-    expect(
-      await screen.findByText(/tidak boleh mengandung karakter < atau >/i),
-    ).toBeTruthy();
-    expect(requests).toHaveLength(0);
-
-    fireEvent.change(noteInput, {
-      target: { value: "Ingin bahas pemicu malam hari" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: /Ajukan janji temu/i }));
-
-    await waitFor(() => expect(requests).toHaveLength(1));
-    expect(requests[0].idempotencyKey).toBeTruthy();
-    expect(requests[0].body).toEqual({
-      slotId: SLOT_1.id,
-      note: "Ingin bahas pemicu malam hari",
-    });
+    expect(detailLink.getAttribute("href")).toBe(`/konsultasi/${PROF_A.id}`);
   });
 
   it("isolates own bookings from incoming professional and admin Sandbox rows in multi-role accounts", async () => {
@@ -318,133 +267,7 @@ describe("KonsultasiWorkspace", () => {
     expect(workspaceLink.getAttribute("href")).toBe("/professional");
   });
 
-  it("hides booking form, renders non-interactive read-only slots, and never sends POST /appointments for PROFESSIONAL-only or ADMIN-only accounts", async () => {
-    for (const roles of [["PROFESSIONAL"], ["ADMIN"]]) {
-      cleanup();
-      mockSession = {
-        ...mockSession,
-        userId: `auth-uid-${roles[0]}`,
-        profile: null,
-      };
-
-      const postCalls: string[] = [];
-      vi.stubGlobal(
-        "fetch",
-        vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-          const url = String(input);
-          const method = init?.method ?? "GET";
-          if (method === "POST") {
-            postCalls.push(url);
-            return jsonResponse({ error: { code: "FORBIDDEN" } }, 403);
-          }
-          if (url.endsWith("/me")) {
-            return jsonResponse({
-              data: makeMeProfile(
-                roles[0] === "ADMIN" ? ADMIN_PROFILE_ID : PROF_PROFILE_ID,
-                roles,
-              ),
-            });
-          }
-          if (url.endsWith("/professionals")) {
-            return jsonResponse({ data: [PROF_A] });
-          }
-          if (url.includes(`/professionals/${PROF_A.id}/slots`)) {
-            return jsonResponse({ data: [SLOT_1] });
-          }
-          if (url.endsWith("/appointments")) {
-            return jsonResponse({ data: [] });
-          }
-          throw new Error(`Unexpected request: ${method} ${url}`);
-        }),
-      );
-
-      renderWithQueryClient(<KonsultasiWorkspace />);
-
-      await screen.findByRole("heading", {
-        name: /Direktori Pendamping/i,
-      });
-      const wsLink = screen.getByRole("link", {
-        name: /Buka Workspace Profesional/i,
-      });
-      expect(wsLink.getAttribute("href")).toBe("/professional");
-
-      fireEvent.click(
-        await screen.findByRole("button", { name: /^Lihat jadwal$/i }),
-      );
-      const slotList = await screen.findByRole("list", {
-        name: /Slot tersedia: Sesi perkenalan gratis/i,
-      });
-      expect(within(slotList).getByText(/^Gratis$/i)).toBeTruthy();
-      expect(within(slotList).queryAllByRole("button")).toHaveLength(0);
-
-      expect(
-        screen.queryByRole("button", { name: /Ajukan janji temu/i }),
-      ).toBeNull();
-      expect(postCalls).toHaveLength(0);
-    }
-  });
-
-  it("allows multi-role USER+ADMIN account to submit booking with Idempotency-Key", async () => {
-    const postRequests: Array<{
-      idempotencyKey: string | null;
-      body: Record<string, unknown>;
-    }> = [];
-
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-        const url = String(input);
-        const method = init?.method ?? "GET";
-        const headers = new Headers(init?.headers);
-        if (url.endsWith("/me") && method === "GET") {
-          return jsonResponse({
-            data: makeMeProfile(ADMIN_PROFILE_ID, ["USER", "ADMIN"]),
-          });
-        }
-        if (url.endsWith("/professionals") && method === "GET") {
-          return jsonResponse({ data: [PROF_A] });
-        }
-        if (
-          url.includes(`/professionals/${PROF_A.id}/slots`) &&
-          method === "GET"
-        ) {
-          return jsonResponse({ data: [SLOT_1] });
-        }
-        if (url.endsWith("/appointments") && method === "GET") {
-          return jsonResponse({ data: [] });
-        }
-        if (url.endsWith("/appointments") && method === "POST") {
-          postRequests.push({
-            idempotencyKey: headers.get("Idempotency-Key"),
-            body: JSON.parse(String(init?.body)) as Record<string, unknown>,
-          });
-          return jsonResponse(
-            { data: makeAppointment({ userId: ADMIN_PROFILE_ID }) },
-            201,
-          );
-        }
-        throw new Error(`Unexpected request: ${method} ${url}`);
-      }),
-    );
-
-    renderWithQueryClient(<KonsultasiWorkspace />);
-
-    fireEvent.click(
-      await screen.findByRole("button", { name: /Lihat & pilih slot/i }),
-    );
-    fireEvent.click(
-      await screen.findByRole("button", {
-        name: /Gratis/i,
-      }),
-    );
-    fireEvent.click(screen.getByRole("button", { name: /Ajukan janji temu/i }));
-
-    await waitFor(() => expect(postRequests).toHaveLength(1));
-    expect(postRequests[0].idempotencyKey).toBeTruthy();
-    expect(postRequests[0].body).toEqual({ slotId: SLOT_1.id });
-  });
-
-  it("shows /bantuan guidance on 409 slot conflict and handles reschedule + cancel with Idempotency-Key", async () => {
+  it("handles reschedule and cancel with Idempotency-Key in Janji Temu Saya", async () => {
     const requests: Array<{
       url: string;
       method: string;
@@ -476,18 +299,6 @@ describe("KonsultasiWorkspace", () => {
         }
         if (url.endsWith("/appointments") && method === "GET") {
           return jsonResponse({ data: [ownBooking] });
-        }
-        if (url.endsWith("/appointments") && method === "POST") {
-          return jsonResponse(
-            {
-              error: {
-                code: "SLOT_UNAVAILABLE",
-                message: "Slot ini sudah dipilih pengguna lain.",
-                requestId: "req-409",
-              },
-            },
-            409,
-          );
         }
         if (
           url.endsWith(`/appointments/${ownBooking.id}/reschedule`) &&
@@ -521,25 +332,7 @@ describe("KonsultasiWorkspace", () => {
 
     renderWithQueryClient(<KonsultasiWorkspace />);
 
-    fireEvent.click(
-      await screen.findByRole("button", { name: /Lihat & pilih slot/i }),
-    );
-    const slotButtons = await screen.findAllByRole("button", {
-      name: /Gratis/i,
-    });
-    fireEvent.click(slotButtons[0]);
-    fireEvent.click(screen.getByRole("button", { name: /Ajukan janji temu/i }));
-
-    const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toMatch(
-      /Slot atau status janji temu sudah berubah/i,
-    );
-    const fallbackBantuan = screen.getByRole("link", {
-      name: /Butuh bantuan segera\? Buka Bantuan Resmi/i,
-    });
-    expect(fallbackBantuan.getAttribute("href")).toBe("/bantuan");
-
-    const appointmentsHeading = screen.getByRole("heading", {
+    const appointmentsHeading = await screen.findByRole("heading", {
       name: /Janji Temu Saya/i,
     });
     const appointmentSection = appointmentsHeading.closest("section")!;
@@ -586,49 +379,6 @@ describe("KonsultasiWorkspace", () => {
     expect(requests[1].body).toEqual({ reason: "Ada agenda mendadak" });
   });
 
-  it("separates free and paid slots with tariffs and renders Unsplash illustration portrait on demo cards", async () => {
-    const paidSlot: AvailabilitySlotItem = {
-      ...SLOT_2,
-      id: "33333333-3333-4333-8333-333333333399",
-      kind: "PAID_EXTERNAL",
-      feeIdr: "120000",
-    };
-
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (input: RequestInfo | URL) => {
-        const url = String(input);
-        if (url.endsWith("/me")) {
-          return jsonResponse({ data: makeMeProfile(PROFILE_USER_ID, ["USER"]) });
-        }
-        if (url.endsWith("/professionals")) {
-          return jsonResponse({ data: [PROF_A] });
-        }
-        if (url.includes(`/professionals/${PROF_A.id}/slots`)) {
-          return jsonResponse({ data: [SLOT_1, paidSlot] });
-        }
-        if (url.endsWith("/appointments")) {
-          return jsonResponse({ data: [] });
-        }
-        throw new Error(`Unexpected request: ${url}`);
-      }),
-    );
-
-    renderWithQueryClient(<KonsultasiWorkspace />);
-
-    expect(await screen.findByText("Foto ilustrasi")).toBeTruthy();
-    fireEvent.click(await screen.findByRole("button", { name: /Lihat & pilih slot/i }));
-
-    const freeList = await screen.findByRole("list", {
-      name: /Slot tersedia: Sesi perkenalan gratis/i,
-    });
-    const paidList = await screen.findByRole("list", {
-      name: /Slot tersedia: Sesi berbayar/i,
-    });
-    expect(within(freeList).getByRole("button", { name: /Gratis/i })).toBeTruthy();
-    expect(within(paidList).getByRole("button", { name: /120\.000/i })).toBeTruthy();
-  });
-
   it("renders profile error state when GET /me fails", async () => {
     vi.stubGlobal(
       "fetch",
@@ -647,6 +397,254 @@ describe("KonsultasiWorkspace", () => {
     renderWithQueryClient(<KonsultasiWorkspace />);
 
     expect(await screen.findByText(/Akun gagal dimuat/i)).toBeTruthy();
+  });
+});
+
+describe("KonsultasiDetailWorkspace", () => {
+  it("shows full bio, separates free and paid slots clearly, validates HTML, and submits booking with Idempotency-Key", async () => {
+    const requests: Array<{
+      url: string;
+      method: string;
+      idempotencyKey: string | null;
+      body?: Record<string, unknown>;
+    }> = [];
+    const paidSlot: AvailabilitySlotItem = {
+      ...SLOT_2,
+      id: "33333333-3333-4333-8333-333333333399",
+      kind: "PAID_EXTERNAL",
+      feeIdr: "120000",
+    };
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        const method = init?.method ?? "GET";
+        const headers = new Headers(init?.headers);
+        const idempotencyKey = headers.get("Idempotency-Key");
+
+        if (url.endsWith("/me") && method === "GET") {
+          return jsonResponse({ data: makeMeProfile(PROFILE_USER_ID, ["USER"]) });
+        }
+        if (url.endsWith("/professionals") && method === "GET") {
+          return jsonResponse({ data: [PROF_A] });
+        }
+        if (
+          url.includes(`/professionals/${PROF_A.id}/slots`) &&
+          method === "GET"
+        ) {
+          return jsonResponse({ data: [SLOT_1, paidSlot] });
+        }
+        if (url.endsWith("/appointments") && method === "POST") {
+          const parsed = JSON.parse(String(init?.body)) as Record<
+            string,
+            unknown
+          >;
+          requests.push({ url, method, idempotencyKey, body: parsed });
+          return jsonResponse({ data: makeAppointment({ slot: { ...paidSlot, status: "HELD" }, slotId: paidSlot.id }) }, 201);
+        }
+        throw new Error(`Unexpected request: ${method} ${url}`);
+      }),
+    );
+
+    renderWithQueryClient(<KonsultasiDetailWorkspace professionalId={PROF_A.id} />);
+
+    expect(await screen.findByText(PROF_A.bio!)).toBeTruthy();
+
+    const freeList = await screen.findByRole("list", {
+      name: /Slot tersedia: Sesi perkenalan gratis/i,
+    });
+    const paidList = await screen.findByRole("list", {
+      name: /Slot tersedia: Sesi pendampingan berbayar/i,
+    });
+    expect(within(freeList).getByRole("button", { name: /Gratis/i })).toBeTruthy();
+
+    const paidButton = within(paidList).getByRole("button", { name: /120\.000/i });
+    fireEvent.click(paidButton);
+
+    const noteInput = screen.getByLabelText(/Catatan singkat topik/i);
+    fireEvent.change(noteInput, {
+      target: { value: "<script>alert(1)</script>" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Ajukan janji temu/i }));
+
+    expect(
+      await screen.findByText(/tidak boleh mengandung karakter < atau >/i),
+    ).toBeTruthy();
+    expect(requests).toHaveLength(0);
+
+    fireEvent.change(noteInput, {
+      target: { value: "Ingin bahas pemicu malam hari" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Ajukan janji temu/i }));
+
+    await waitFor(() => expect(requests).toHaveLength(1));
+    expect(requests[0].idempotencyKey).toBeTruthy();
+    expect(requests[0].body).toEqual({
+      slotId: paidSlot.id,
+      note: "Ingin bahas pemicu malam hari",
+    });
+    expect(await screen.findByText(/Permintaan jadwal tercatat/i)).toBeTruthy();
+  });
+
+  it("hides booking form, renders non-interactive read-only slots, and never sends POST /appointments for PROFESSIONAL-only or ADMIN-only accounts", async () => {
+    for (const roles of [["PROFESSIONAL"], ["ADMIN"]]) {
+      cleanup();
+      mockSession = {
+        ...mockSession,
+        userId: `auth-uid-${roles[0]}`,
+        profile: null,
+      };
+
+      const postCalls: string[] = [];
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+          const url = String(input);
+          const method = init?.method ?? "GET";
+          if (method === "POST") {
+            postCalls.push(url);
+            return jsonResponse({ error: { code: "FORBIDDEN" } }, 403);
+          }
+          if (url.endsWith("/me")) {
+            return jsonResponse({
+              data: makeMeProfile(
+                roles[0] === "ADMIN" ? ADMIN_PROFILE_ID : PROF_PROFILE_ID,
+                roles,
+              ),
+            });
+          }
+          if (url.endsWith("/professionals")) {
+            return jsonResponse({ data: [PROF_A] });
+          }
+          if (url.includes(`/professionals/${PROF_A.id}/slots`)) {
+            return jsonResponse({ data: [SLOT_1] });
+          }
+          throw new Error(`Unexpected request: ${method} ${url}`);
+        }),
+      );
+
+      renderWithQueryClient(<KonsultasiDetailWorkspace professionalId={PROF_A.id} />);
+
+      const wsLink = await screen.findByRole("link", {
+        name: /Buka Workspace Profesional/i,
+      });
+      expect(wsLink.getAttribute("href")).toBe("/professional");
+
+      const slotList = await screen.findByRole("list", {
+        name: /Slot tersedia: Sesi perkenalan gratis/i,
+      });
+      expect(within(slotList).getByText(/^Gratis$/i)).toBeTruthy();
+      expect(within(slotList).queryAllByRole("button")).toHaveLength(0);
+
+      expect(
+        screen.queryByRole("button", { name: /Ajukan janji temu/i }),
+      ).toBeNull();
+      expect(postCalls).toHaveLength(0);
+    }
+  });
+
+  it("allows multi-role USER+ADMIN account to submit booking with Idempotency-Key", async () => {
+    const postRequests: Array<{
+      idempotencyKey: string | null;
+      body: Record<string, unknown>;
+    }> = [];
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        const method = init?.method ?? "GET";
+        const headers = new Headers(init?.headers);
+        if (url.endsWith("/me") && method === "GET") {
+          return jsonResponse({
+            data: makeMeProfile(ADMIN_PROFILE_ID, ["USER", "ADMIN"]),
+          });
+        }
+        if (url.endsWith("/professionals") && method === "GET") {
+          return jsonResponse({ data: [PROF_A] });
+        }
+        if (
+          url.includes(`/professionals/${PROF_A.id}/slots`) &&
+          method === "GET"
+        ) {
+          return jsonResponse({ data: [SLOT_1] });
+        }
+        if (url.endsWith("/appointments") && method === "POST") {
+          postRequests.push({
+            idempotencyKey: headers.get("Idempotency-Key"),
+            body: JSON.parse(String(init?.body)) as Record<string, unknown>,
+          });
+          return jsonResponse(
+            { data: makeAppointment({ userId: ADMIN_PROFILE_ID }) },
+            201,
+          );
+        }
+        throw new Error(`Unexpected request: ${method} ${url}`);
+      }),
+    );
+
+    renderWithQueryClient(<KonsultasiDetailWorkspace professionalId={PROF_A.id} />);
+
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: /Gratis/i,
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Ajukan janji temu/i }));
+
+    await waitFor(() => expect(postRequests).toHaveLength(1));
+    expect(postRequests[0].idempotencyKey).toBeTruthy();
+    expect(postRequests[0].body).toEqual({ slotId: SLOT_1.id });
+  });
+
+  it("shows /bantuan guidance on 409 slot conflict", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        const method = init?.method ?? "GET";
+        if (url.endsWith("/me") && method === "GET") {
+          return jsonResponse({ data: makeMeProfile(PROFILE_USER_ID, ["USER"]) });
+        }
+        if (url.endsWith("/professionals") && method === "GET") {
+          return jsonResponse({ data: [PROF_A] });
+        }
+        if (
+          url.includes(`/professionals/${PROF_A.id}/slots`) &&
+          method === "GET"
+        ) {
+          return jsonResponse({ data: [SLOT_1] });
+        }
+        if (url.endsWith("/appointments") && method === "POST") {
+          return jsonResponse(
+            {
+              error: {
+                code: "SLOT_UNAVAILABLE",
+                message: "Slot ini sudah dipilih pengguna lain.",
+                requestId: "req-409",
+              },
+            },
+            409,
+          );
+        }
+        throw new Error(`Unexpected request: ${method} ${url}`);
+      }),
+    );
+
+    renderWithQueryClient(<KonsultasiDetailWorkspace professionalId={PROF_A.id} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: /Gratis/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Ajukan janji temu/i }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toMatch(
+      /Slot atau status janji temu sudah berubah/i,
+    );
+    const fallbackBantuan = screen.getByRole("link", {
+      name: /Butuh bantuan segera\? Buka Bantuan Resmi/i,
+    });
+    expect(fallbackBantuan.getAttribute("href")).toBe("/bantuan");
   });
 });
 

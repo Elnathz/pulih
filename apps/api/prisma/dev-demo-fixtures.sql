@@ -11,6 +11,7 @@ DECLARE
   professional_id uuid;
   finance_professional_id uuid;
   habits_professional_id uuid;
+  family_professional_id uuid;
   today date := (now() AT TIME ZONE 'Asia/Jakarta')::date;
 BEGIN
   SELECT p.id INTO partner_id
@@ -47,9 +48,10 @@ BEGIN
      verification_status, verified_at)
   VALUES
     ('f1390002-0000-4000-8000-000000000001', professional_owner_id,
-     'Menata Rutinitas Harian', 'COUNSELOR', '["Rutinitas harian", "Rencana dukungan"]',
-     'Susun rutinitas yang lebih ringan dan rencana dukungan yang bisa kamu jalankan.',
-     'Bahas satu kebiasaan yang ingin kamu ubah dan pilih langkah pertama yang realistis.',
+     'Arief Nugroho, S.Psi.', 'COUNSELOR',
+     '["Rutinitas harian", "Pencegahan kekambuhan", "Aktivitas produktif"]',
+     'Mendampingi penyusunan rutinitas harian yang stabil, rencana antisipasi saat dorongan muncul di malam hari, serta pengalihan kebiasaan ke aktivitas produktif.',
+     'Konselor pemulihan kebiasaan yang berfokus pada langkah praktis sehari-hari. Membantu klien membangun kembali ritme tidur, manajemen waktu luang, dan rencana darurat saat menghadapi hari berat. Sesi awal gratis 30 menit cocok untuk berkenalan, dilanjutkan sesi lanjutan 45 menit bagi yang ingin evaluasi mingguan.',
      true, 'VERIFIED', now())
   ON CONFLICT (user_id) DO NOTHING;
 
@@ -59,20 +61,43 @@ BEGIN
     RAISE EXCEPTION 'The UAT professional profile must be a sandbox profile.';
   END IF;
 
+  INSERT INTO pulih_private.professionals
+    (id, user_id, display_name, category, specialties, service_scope, bio, demo_only,
+     verification_status, verified_at, active)
+  VALUES
+    ('f0600001-0000-4000-8000-000000000003', NULL,
+     'Nadia Larasati, M.Psi.', 'PSYCHOLOGIST',
+     '["Dukungan keluarga", "Pemulihan kepercayaan", "Komunikasi sehat"]'::jsonb,
+     'Mendampingi komunikasi terbuka dengan pasangan atau keluarga, memulihkan kepercayaan secara bertahap, dan membangun sistem dukungan yang sehat di rumah.',
+     'Psikolog pendamping relasi dan keluarga yang membantu proses pemulihan dampak emosional maupun konflik rumah tangga akibat kebiasaan judi online. Menyediakan ruang aman untuk menyusun batasan yang sehat bersama orang terdekat, baik lewat sesi perkenalan gratis 30 menit maupun sesi pendampingan keluarga 60 menit.',
+     true, 'VERIFIED', now(), true)
+  ON CONFLICT (id) DO NOTHING;
+
   UPDATE pulih_private.professionals AS p
-     SET display_name = topic.title, specialties = topic.specialties::jsonb,
-         service_scope = topic.scope, bio = topic.bio, updated_at = now()
+     SET display_name = topic.title,
+         category = topic.category::pulih_private."ProfessionalCategory",
+         specialties = topic.specialties::jsonb,
+         service_scope = topic.scope,
+         bio = topic.bio,
+         updated_at = now()
     FROM (VALUES
-      (professional_id, 'Menata Rutinitas Harian', '["Rutinitas harian", "Rencana dukungan"]',
-        'Susun rutinitas yang lebih ringan dan rencana dukungan yang bisa kamu jalankan.',
-        'Bahas satu kebiasaan yang ingin kamu ubah dan pilih langkah pertama yang realistis.'),
-      ('f0600001-0000-4000-8000-000000000001'::uuid, 'Mengelola Kebiasaan Digital', '["Batas waktu layar", "Pemicu harian"]',
-        'Kenali kapan dorongan muncul dan atur jeda serta batas waktu layar yang cocok untukmu.',
-        'Mulai dari satu situasi yang sering memicu dorongan dan susun cara menghadapinya.'),
-      ('f0600001-0000-4000-8000-000000000002'::uuid, 'Menata Keuangan', '["Anggaran bulanan", "Prioritas cicilan"]',
-        'Petakan pengeluaran rutin, tentukan prioritas cicilan, dan buat rencana uang untuk bulan ini.',
-        'Bahas kebiasaan mencatat pengeluaran dan menyiapkan anggaran sesuai kebutuhanmu.')
-    ) AS topic(id, title, specialties, scope, bio)
+      (professional_id, 'Arief Nugroho, S.Psi.', 'COUNSELOR',
+        '["Rutinitas harian", "Pencegahan kekambuhan", "Aktivitas produktif"]',
+        'Mendampingi penyusunan rutinitas harian yang stabil, rencana antisipasi saat dorongan muncul di malam hari, serta pengalihan kebiasaan ke aktivitas produktif.',
+        'Konselor pemulihan kebiasaan yang berfokus pada langkah praktis sehari-hari. Membantu klien membangun kembali ritme tidur, manajemen waktu luang, dan rencana darurat saat menghadapi hari berat. Sesi awal gratis 30 menit cocok untuk berkenalan, dilanjutkan sesi lanjutan 45 menit bagi yang ingin evaluasi mingguan.'),
+      ('f0600001-0000-4000-8000-000000000001'::uuid, 'Rani Kusuma, M.Psi.', 'PSYCHOLOGIST',
+        '["Kebiasaan digital", "Manajemen pemicu", "Regulasi emosi"]',
+        'Pendampingan terstruktur untuk mengenali pola pemicu dorongan, menyusun strategi jeda harian, dan membangun kembali kendali atas kebiasaan digital.',
+        'Psikolog pendamping yang berfokus pada pemulihan perilaku adiktif non-substansi dan kebiasaan digital pada orang dewasa. Pendekatan dilakukan secara bertahap dan non-menghakimi: sesi perkenalan 30 menit gratis untuk pemetaan situasi awal, serta sesi pendampingan mendalam 45 menit untuk menyusun rencana pengelolaan pemicu harian.'),
+      ('f0600001-0000-4000-8000-000000000002'::uuid, 'Dimas Pratama, CFP', 'FINANCIAL_ADVISOR',
+        '["Restrukturisasi cicilan", "Arus kas harian", "Dana darurat"]',
+        'Membantu memetakan utang dan pengeluaran pasca-kerugian, menyusun urutan prioritas cicilan yang realistis, serta menata arus kas bulanan tanpa pinjaman baru.',
+        'Perencana keuangan yang mendampingi pemulihan stabilitas finansial rumah tangga dan pekerja mandiri. Berpengalaman membantu klien keluar dari tekanan cicilan melalui pencatatan pengeluaran sederhana, prioritas kebutuhan pokok, dan tabungan darurat bertahap. Tersedia sesi evaluasi awal gratis 30 menit dan sesi penyusunan rencana keuangan 45 menit.'),
+      ('f0600001-0000-4000-8000-000000000003'::uuid, 'Nadia Larasati, M.Psi.', 'PSYCHOLOGIST',
+        '["Dukungan keluarga", "Pemulihan kepercayaan", "Komunikasi sehat"]',
+        'Mendampingi komunikasi terbuka dengan pasangan atau keluarga, memulihkan kepercayaan secara bertahap, dan membangun sistem dukungan yang sehat di rumah.',
+        'Psikolog pendamping relasi dan keluarga yang membantu proses pemulihan dampak emosional maupun konflik rumah tangga akibat kebiasaan judi online. Menyediakan ruang aman untuk menyusun batasan yang sehat bersama orang terdekat, baik lewat sesi perkenalan gratis 30 menit maupun sesi pendampingan keluarga 60 menit.')
+    ) AS topic(id, title, category, specialties, scope, bio)
    WHERE p.id = topic.id AND p.demo_only
      AND (p.id = professional_id OR p.user_id IS NULL);
 
@@ -84,6 +109,11 @@ BEGIN
   SELECT p.id INTO habits_professional_id
     FROM pulih_private.professionals p
    WHERE p.id = 'f0600001-0000-4000-8000-000000000001'
+     AND p.user_id IS NULL AND p.demo_only AND p.active AND p.verification_status = 'VERIFIED';
+
+  SELECT p.id INTO family_professional_id
+    FROM pulih_private.professionals p
+   WHERE p.id = 'f0600001-0000-4000-8000-000000000003'
      AND p.user_id IS NULL AND p.demo_only AND p.active AND p.verification_status = 'VERIFIED';
 
   INSERT INTO pulih_private.availability_slots AS target
@@ -124,17 +154,33 @@ BEGIN
          fixture.kind, fixture.fee, 'OPEN', true
     FROM (VALUES
       ('f1390002-0000-4000-8000-000000000010'::uuid, professional_id, (today + 3 + time '09:30') AT TIME ZONE 'Asia/Jakarta',
-        interval '20 minutes', 'FREE_INTRO'::pulih_private."AvailabilitySlotKind", 0),
+        interval '30 minutes', 'FREE_INTRO'::pulih_private."AvailabilitySlotKind", 0),
       ('f1390002-0000-4000-8000-000000000011', professional_id, (today + 5 + time '15:00') AT TIME ZONE 'Asia/Jakarta',
         interval '45 minutes', 'PAID_EXTERNAL', 120000),
+      ('f1390002-0000-4000-8000-000000000016', professional_id, (today + 6 + time '19:00') AT TIME ZONE 'Asia/Jakarta',
+        interval '45 minutes', 'PAID_EXTERNAL', 120000),
       ('f1390002-0000-4000-8000-000000000012', habits_professional_id, (today + 2 + time '11:00') AT TIME ZONE 'Asia/Jakarta',
-        interval '20 minutes', 'FREE_INTRO', 0),
+        interval '30 minutes', 'FREE_INTRO', 0),
+      ('f1390002-0000-4000-8000-000000000017', habits_professional_id, (today + 3 + time '15:30') AT TIME ZONE 'Asia/Jakarta',
+        interval '30 minutes', 'FREE_INTRO', 0),
       ('f1390002-0000-4000-8000-000000000013', habits_professional_id, (today + 4 + time '16:00') AT TIME ZONE 'Asia/Jakarta',
         interval '45 minutes', 'PAID_EXTERNAL', 150000),
+      ('f1390002-0000-4000-8000-000000000018', habits_professional_id, (today + 6 + time '14:00') AT TIME ZONE 'Asia/Jakarta',
+        interval '45 minutes', 'PAID_EXTERNAL', 150000),
       ('f1390002-0000-4000-8000-000000000014', finance_professional_id, (today + 4 + time '13:00') AT TIME ZONE 'Asia/Jakarta',
-        interval '20 minutes', 'FREE_INTRO', 0),
+        interval '30 minutes', 'FREE_INTRO', 0),
       ('f1390002-0000-4000-8000-000000000015', finance_professional_id, (today + 6 + time '10:30') AT TIME ZONE 'Asia/Jakarta',
-        interval '45 minutes', 'PAID_EXTERNAL', 100000)
+        interval '45 minutes', 'PAID_EXTERNAL', 100000),
+      ('f1390002-0000-4000-8000-000000000019', finance_professional_id, (today + 7 + time '16:00') AT TIME ZONE 'Asia/Jakarta',
+        interval '45 minutes', 'PAID_EXTERNAL', 100000),
+      ('f1390002-0000-4000-8000-000000000020', family_professional_id, (today + 2 + time '13:30') AT TIME ZONE 'Asia/Jakarta',
+        interval '30 minutes', 'FREE_INTRO', 0),
+      ('f1390002-0000-4000-8000-000000000021', family_professional_id, (today + 4 + time '10:00') AT TIME ZONE 'Asia/Jakarta',
+        interval '30 minutes', 'FREE_INTRO', 0),
+      ('f1390002-0000-4000-8000-000000000022', family_professional_id, (today + 5 + time '16:30') AT TIME ZONE 'Asia/Jakarta',
+        interval '60 minutes', 'PAID_EXTERNAL', 175000),
+      ('f1390002-0000-4000-8000-000000000023', family_professional_id, (today + 7 + time '19:00') AT TIME ZONE 'Asia/Jakarta',
+        interval '60 minutes', 'PAID_EXTERNAL', 175000)
     ) AS fixture(id, owner_id, starts_at, duration, kind, fee)
    WHERE fixture.owner_id IS NOT NULL
      AND NOT EXISTS (
@@ -144,7 +190,7 @@ BEGIN
          AND s.starts_at < fixture.starts_at + fixture.duration AND s.ends_at > fixture.starts_at
      )
   ON CONFLICT (id) DO UPDATE
-  SET starts_at = EXCLUDED.starts_at, ends_at = EXCLUDED.ends_at, updated_at = now()
+  SET starts_at = EXCLUDED.starts_at, ends_at = EXCLUDED.ends_at, fee_idr = EXCLUDED.fee_idr, updated_at = now()
   WHERE target.professional_id = EXCLUDED.professional_id AND target.demo_only
     AND target.status = 'OPEN' AND target.ends_at <= now()
     AND NOT EXISTS (SELECT 1 FROM pulih_private.appointments a WHERE a.slot_id = target.id);
