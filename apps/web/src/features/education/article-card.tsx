@@ -109,9 +109,14 @@ export function ArticleCard({ article, featured = false }: ArticleCardProps) {
 
   if (featured) {
     return (
-      <article className="group grid overflow-hidden rounded-xl border border-border/80 bg-card shadow-[var(--card-shadow)] transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[var(--card-shadow-hover)] md:grid-cols-12">
-        <div className="flex flex-col gap-4 p-6 sm:p-8 md:col-span-7">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <article className="group grid overflow-hidden rounded-2xl border border-border/80 bg-card shadow-[var(--card-shadow)] transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[var(--card-shadow-hover)] md:grid-cols-12">
+        <ArticleCover
+          slug={article.slug}
+          sizes="(min-width: 768px) 42vw, 100vw"
+          className="aspect-[16/9] border-b border-border md:order-2 md:col-span-5 md:aspect-auto md:min-h-full md:border-b-0 md:border-l"
+        />
+        <div className="flex flex-col gap-3 p-4 sm:gap-4 sm:p-8 md:order-1 md:col-span-7">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
             <span className={CATEGORY_EYEBROW_CLASS}>
               {article.category.name}
             </span>
@@ -120,7 +125,7 @@ export function ArticleCard({ article, featured = false }: ArticleCardProps) {
             </span>
             <span className={KIND_LABEL_CLASS}>{kindLabel}</span>
           </div>
-          <h2 className="text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl">
+          <h2 className="text-lg font-bold leading-snug tracking-tight text-foreground sm:text-3xl sm:leading-tight">
             <Link
               href={`/edukasi/${article.slug}`}
               className="hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -128,35 +133,30 @@ export function ArticleCard({ article, featured = false }: ArticleCardProps) {
               {article.title}
             </Link>
           </h2>
-          <p className="max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+          <p className="line-clamp-2 max-w-xl text-xs leading-relaxed text-muted-foreground sm:line-clamp-none sm:text-base">
             {article.summary}
           </p>
           <CardLink slug={article.slug} label="Baca selengkapnya" />
         </div>
-        <ArticleCover
-          slug={article.slug}
-          sizes="(min-width: 768px) 42vw, 100vw"
-          className="min-h-48 border-t border-border md:col-span-5 md:min-h-full md:border-l md:border-t-0"
-        />
       </article>
     );
   }
 
   return (
-    <article className="group flex h-full flex-col rounded-xl border border-border/80 bg-card p-5 shadow-[var(--card-shadow)] transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[var(--card-shadow-hover)] sm:p-6">
+    <article className="group flex h-full flex-row items-center gap-3.5 rounded-2xl border border-border/80 bg-card p-3.5 shadow-[var(--card-shadow)] transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[var(--card-shadow-hover)] sm:flex-col sm:items-stretch sm:gap-0 sm:p-6">
       <ArticleCover
         slug={article.slug}
-        sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-        className="aspect-[16/10] rounded-md"
+        sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 96px"
+        className="size-24 shrink-0 rounded-xl sm:aspect-[16/10] sm:h-auto sm:w-full"
       />
-      <div className="mt-5 flex flex-1 flex-col gap-3">
-        <div className="flex items-center justify-between gap-3">
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:mt-5 sm:gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
           <span className={CATEGORY_EYEBROW_CLASS}>
             {article.category.name}
           </span>
           <span className={KIND_LABEL_CLASS}>{kindLabel}</span>
         </div>
-        <h3 className="text-lg font-bold leading-snug tracking-tight text-foreground">
+        <h3 className="line-clamp-2 text-sm font-bold leading-snug tracking-tight text-foreground sm:line-clamp-none sm:text-lg">
           <Link
             href={`/edukasi/${article.slug}`}
             className="hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -164,10 +164,10 @@ export function ArticleCard({ article, featured = false }: ArticleCardProps) {
             {article.title}
           </Link>
         </h3>
-        <p className="line-clamp-3 text-sm leading-relaxed text-muted-foreground">
+        <p className="hidden line-clamp-3 text-sm leading-relaxed text-muted-foreground sm:block">
           {article.summary}
         </p>
-        <div className="mt-auto pt-1">
+        <div className="pt-0.5 sm:mt-auto sm:pt-1">
           <CardLink slug={article.slug} label="Baca selengkapnya" />
         </div>
       </div>

@@ -37,7 +37,7 @@ export default async function EdukasiPage({ searchParams }: EdukasiPageProps) {
     ]);
   } catch {
     return (
-      <div className="flex flex-col gap-10 sm:gap-12">
+      <div className="flex flex-col gap-7 sm:gap-12">
         <PageHeading />
         <ErrorState
           title="Artikel belum bisa dimuat"
@@ -54,7 +54,7 @@ export default async function EdukasiPage({ searchParams }: EdukasiPageProps) {
   const [featuredArticle, ...restArticles] = page.articles;
 
   return (
-    <div className="flex flex-col gap-10 sm:gap-12">
+    <div className="flex flex-col gap-7 sm:gap-12">
       <PageHeading />
 
       <Reveal>
@@ -90,7 +90,7 @@ export default async function EdukasiPage({ searchParams }: EdukasiPageProps) {
           </Reveal>
 
           {restArticles.length > 0 ? (
-            <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid gap-3.5 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
               {restArticles.map((article, index) => (
                 <Reveal key={article.slug} as="li" delayMs={(index % 3) * 70}>
                   <ArticleCard article={article} />
@@ -114,12 +114,12 @@ export default async function EdukasiPage({ searchParams }: EdukasiPageProps) {
 
 function PageHeading() {
   return (
-    <section className="hero-stagger-1 flex flex-col gap-5 border-b border-border pb-10">
+    <section className="hero-stagger-1 flex flex-col gap-3.5 border-b border-border pb-7 sm:gap-5 sm:pb-10">
       <SectionLabel>Pustaka edukasi</SectionLabel>
-      <h1 className="font-display text-[2rem] font-bold leading-[1.08] tracking-[-0.025em] text-foreground sm:text-[3.25rem] sm:leading-[1.05] lg:text-[3.5rem]">
+      <h1 className="font-display text-[1.75rem] font-bold leading-[1.12] tracking-[-0.025em] text-foreground sm:text-[3.25rem] sm:leading-[1.05] lg:text-[3.5rem]">
         Bacaan tenang untuk memahami kebiasaan dan pemulihan
       </h1>
-      <p className="max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+      <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-lg">
         Panduan praktis untuk memahami dorongan, menata ulang keuangan, dan
         membangun ritme harian tanpa menghakimi. Semua bisa dibaca tanpa akun.
       </p>

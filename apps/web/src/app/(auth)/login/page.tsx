@@ -37,7 +37,7 @@ export default function LoginPage() {
 
       {/* "Buka Jeda" lives in the header, so the footer keeps only the two
           links that move the person forward. */}
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-border/70 pt-3 text-sm">
+      <div className="flex flex-col gap-1 border-t border-border/70 pt-3 text-sm sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-4">
         <p className="inline-flex min-h-11 items-center gap-1 text-muted-foreground">
           <span>Belum punya akun?</span>
           <Link
@@ -49,7 +49,7 @@ export default function LoginPage() {
         </p>
         <Link
           href="/lupa-password"
-          className="inline-flex min-h-11 items-center rounded-sm px-1 font-medium text-foreground underline underline-offset-4 transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="inline-flex min-h-11 w-fit items-center rounded-sm px-1 font-medium text-foreground underline underline-offset-4 transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           Lupa kata sandi?
         </Link>

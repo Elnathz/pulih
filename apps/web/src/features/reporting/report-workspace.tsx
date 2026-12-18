@@ -170,14 +170,14 @@ export function ReportWorkspace() {
   }
 
   return (
-    <div className="flex flex-col gap-10 sm:gap-12">
-      <header className="hero-stagger-1 flex flex-col gap-5 border-b border-border pb-8 sm:flex-row sm:items-end sm:justify-between sm:pb-10">
-        <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-7 sm:gap-12">
+      <header className="hero-stagger-1 flex flex-col gap-4 border-b border-border pb-7 sm:flex-row sm:items-end sm:justify-between sm:gap-5 sm:pb-10">
+        <div className="flex flex-col gap-3 sm:gap-4">
           <SectionLabel>Tanpa perlu akun</SectionLabel>
-          <h1 className="font-display text-[2rem] font-bold leading-[1.08] tracking-[-0.025em] text-foreground sm:text-[3.25rem] sm:leading-[1.05] lg:text-[3.5rem]">
+          <h1 className="font-display text-[1.75rem] font-bold leading-[1.12] tracking-[-0.025em] text-foreground sm:text-[3.25rem] sm:leading-[1.05] lg:text-[3.5rem]">
             Lapor Judol
           </h1>
-          <p className="max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+          <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-lg">
             Laporkan situs, akun, atau rekening yang mempromosikan judi online.
             Kami catat laporanmu, lalu kamu meneruskan ke kanal resmi pemerintah
             lewat tautan yang kami sediakan.
@@ -276,6 +276,7 @@ export function ReportWorkspace() {
                   <Input
                     id="report-observed-at"
                     type="datetime-local"
+                    className="min-w-0 max-w-full"
                     {...register("observedAt")}
                   />
                 </FormField>
@@ -305,7 +306,7 @@ export function ReportWorkspace() {
                   </Alert>
                 ) : null}
 
-                <Button type="submit" disabled={busy} className="min-h-11 sm:w-fit sm:px-6">
+                <Button type="submit" disabled={busy} className="min-h-11 w-full rounded-xl sm:w-fit sm:px-6">
                   {busy ? "Mengirim…" : "Kirim laporan"}
                 </Button>
               </form>
@@ -617,8 +618,8 @@ function ReportReceipt({
         </CardContent>
       </Card>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <Button type="button" onClick={onReset}>
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+        <Button type="button" className="min-h-11 w-full rounded-xl sm:w-auto" onClick={onReset}>
           Buat laporan lagi
         </Button>
         {result.reporterType === "USER" ? (

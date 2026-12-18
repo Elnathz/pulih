@@ -77,13 +77,13 @@ export function PublicHeader() {
       >
         Langsung ke konten utama
       </a>
-      <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-2.5 px-4 sm:h-[72px] sm:gap-4 sm:px-8">
+      <div className="mx-auto flex h-14 max-w-[1280px] items-center justify-between gap-2 px-4 sm:h-[72px] sm:gap-4 sm:px-8">
         <Link
           href="/"
-          className="inline-flex min-h-11 shrink-0 items-center gap-2.5 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:gap-3"
+          className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:gap-3"
         >
           <PulihMark className="size-7 sm:size-8" />
-          <span className="text-xl font-semibold tracking-tight text-primary sm:text-2xl">
+          <span className="text-lg font-semibold tracking-tight text-primary sm:text-2xl">
             Pulih
           </span>
         </Link>
@@ -137,7 +137,7 @@ export function PublicHeader() {
           )}
           <HelpCta
             label="Butuh Jeda"
-            className="min-h-11 whitespace-nowrap rounded-full px-3.5 text-xs sm:px-5 sm:text-sm"
+            className="min-h-11 whitespace-nowrap rounded-full px-3 text-xs sm:px-5 sm:text-sm"
           />
 
           <Sheet open={open} onOpenChange={setOpen}>
@@ -145,14 +145,17 @@ export function PublicHeader() {
               <Button
                 type="button"
                 variant="outline"
-                size="icon"
-                className="min-h-11 min-w-11 shrink-0 lg:hidden"
+                className="min-h-11 shrink-0 gap-1.5 rounded-full px-3 text-xs font-semibold lg:hidden"
                 aria-label="Buka menu navigasi"
               >
-                <Menu className="h-5 w-5" aria-hidden="true" />
+                <Menu className="h-4 w-4" aria-hidden="true" />
+                <span>Menu</span>
               </Button>
             </SheetTrigger>
-            <SheetContent side="right" className="overflow-y-auto">
+            <SheetContent
+              side="right"
+              className="overflow-y-auto pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
+            >
               <SheetHeader>
                 <SheetTitle>Menu Pulih</SheetTitle>
                 <SheetDescription>
