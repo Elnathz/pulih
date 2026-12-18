@@ -620,7 +620,7 @@ export class MessagingService {
           occurredAt: now,
         } });
         return { row: next, changed: true };
-      }),
+      }, { timeout: 15_000 }),
     );
     if (result.changed) {
       await this.messagingSocket.publishPending(conversationId).catch(() => undefined);
@@ -774,7 +774,7 @@ export class MessagingService {
           });
         }
         return { dto: toMessageDto(created, actor.profileId), fresh: true };
-      }, photo ? { timeout: 15_000 } : undefined),
+      }, { timeout: 15_000 }),
     ).catch(async (error: unknown) => {
       const key = uploadedKey;
       if (key) {
