@@ -162,7 +162,7 @@ export default function HeroPhone3D({
 
     const width = Math.max(100, container.clientWidth || 420);
     const height = Math.max(180, container.clientHeight || 560);
-    const maxDpr = window.innerWidth < 768 ? 1.25 : 1.5;
+    const maxDpr = window.innerWidth < 768 ? 1.75 : 2;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
     renderer.setSize(width, height, false);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -358,13 +358,61 @@ export default function HeroPhone3D({
     rig.add(volUp, volDown, powerBtn);
     disposables.push(sideBtnMat, volUpGeo, volDownGeo, powerGeo);
 
-    // 5. High-res rounded static app screen
+    // 5. High-res rounded 2-frame scroll-triggered app screen (GPU UV slide, zero autoplay)
     const screenShape = createRoundedRectShape(SCREEN_W, SCREEN_H, SCREEN_R);
     const screenGeo = new THREE.ShapeGeometry(screenShape, 14);
     normalizeShapeUVs(screenGeo, SCREEN_W, SCREEN_H);
-    const screenMat = new THREE.MeshBasicMaterial({
-      color: 0xfcf9f2,
+    const screenUniforms = {
+      uTex1: { value: null as THREE.Texture | null },
+      uTex2: { value: null as THREE.Texture | null },
+      uHasTex1: { value: 0 },
+      uHasTex2: { value: 0 },
+      uScroll: { value: 0 },
+    };
+    const screenMat = new THREE.ShaderMaterial({
+      uniforms: screenUniforms,
       toneMapped: false,
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D uTex1;
+        uniform sampler2D uTex2;
+        uniform float uHasTex1;
+        uniform float uHasTex2;
+        uniform float uScroll;
+        varying vec2 vUv;
+
+        void main() {
+          if (uHasTex1 < 0.5) {
+            gl_FragColor = vec4(0.988, 0.976, 0.949, 1.0);
+            return;
+          }
+          const float topBar = 0.916;
+          const float bottomBar = 0.078;
+          const float span = topBar - bottomBar;
+
+          if (vUv.y >= topBar || vUv.y <= bottomBar || uHasTex2 < 0.5 || uScroll <= 0.001) {
+            gl_FragColor = texture2D(uTex1, vUv);
+            return;
+          }
+
+          float t = (vUv.y - bottomBar) / span;
+          float p = clamp(uScroll, 0.0, 1.0);
+          float shifted = t - p;
+          if (shifted >= 0.0) {
+            vec2 uv1 = vec2(vUv.x, bottomBar + shifted * span);
+            gl_FragColor = texture2D(uTex1, uv1);
+          } else {
+            vec2 uv2 = vec2(vUv.x, bottomBar + (shifted + 1.0) * span);
+            gl_FragColor = texture2D(uTex2, uv2);
+          }
+        }
+      `,
     });
     const screenMesh = new THREE.Mesh(screenGeo, screenMat);
     screenMesh.position.z = BODY_D / 2 + BEVEL + 0.006;
@@ -422,12 +470,14 @@ export default function HeroPhone3D({
     scene.add(shadowMesh);
     disposables.push(shadowTex, shadowGeo, shadowMat);
 
-    // On-demand render scheduler: 0 GPU frames when idle or outside viewport.
+    // Cinematic in-viewport 3D motion (60fps while visible, hard-stopped with
+    // 0 WebGL draw calls as soon as Hero leaves the viewport or tab is hidden).
     let cancelled = false;
     let rafId = 0;
     let returnTimerId: number | undefined;
     let isInViewport = true;
     let isTabVisible = !document.hidden;
+    const startedAt = performance.now();
 
     let isDragging = false;
     let lastX = 0;
@@ -438,6 +488,8 @@ export default function HeroPhone3D({
     let hoverX = 0;
     let hoverY = 0;
     let scrollRatio = 0;
+    let screenScrollTarget = 0;
+    let screenScrollCurrent = 0;
 
     rig.rotation.set(BASE_ROT_X, BASE_ROT_Y, BASE_ROT_Z);
 
@@ -448,13 +500,15 @@ export default function HeroPhone3D({
       }
     }
 
-    function renderStep() {
+    function renderStep(now: number) {
       rafId = 0;
       if (cancelled || !isInViewport || !isTabVisible) return;
 
+      const elapsed = (now - startedAt) * 0.001;
+
       if (!isDragging && returningToRest) {
-        dragOffsetX *= 0.9;
-        dragOffsetY *= 0.9;
+        dragOffsetX *= 0.94;
+        dragOffsetY *= 0.94;
         if (Math.abs(dragOffsetX) < 0.0008 && Math.abs(dragOffsetY) < 0.0008) {
           dragOffsetX = 0;
           dragOffsetY = 0;
@@ -462,34 +516,43 @@ export default function HeroPhone3D({
         }
       }
 
-      const scrollRotY = scrollRatio * 0.55;
-      const scrollRotX = -scrollRatio * 0.08;
+      const idleFloat = Math.sin(elapsed * 1.05) * 0.1;
+      const idleSwayY = Math.sin(elapsed * 0.65) * 0.11;
+      const idleSwayX = Math.cos(elapsed * 0.48) * 0.032;
 
-      const targetX = BASE_ROT_X + hoverX + dragOffsetX + scrollRotX;
-      const targetY = BASE_ROT_Y + hoverY + dragOffsetY + scrollRotY;
-      const targetZ = BASE_ROT_Z - scrollRatio * 0.03;
-      const targetCamZ = baseCamZ + scrollRatio * 0.22;
+      const scrollRotY = scrollRatio * 0.85;
+      const scrollRotX = -scrollRatio * 0.16;
 
-      rig.rotation.x += (targetX - rig.rotation.x) * 0.14;
-      rig.rotation.y += (targetY - rig.rotation.y) * 0.14;
-      rig.rotation.z += (targetZ - rig.rotation.z) * 0.14;
-      camera.position.z += (targetCamZ - camera.position.z) * 0.14;
+      const targetX = BASE_ROT_X + idleSwayX + hoverX + dragOffsetX + scrollRotX;
+      const targetY = BASE_ROT_Y + idleSwayY + hoverY + dragOffsetY + scrollRotY;
+      const targetCamZ = baseCamZ - scrollRatio * 0.65;
 
-      sageRing.position.y = 1.38 + scrollRatio * 0.2;
-      sageRing.rotation.z = 0.2 + scrollRatio * 0.45;
-      terracottaOrb.position.y = -1.25 - scrollRatio * 0.16;
+      const ease = isDragging ? 0.22 : 0.09;
+      rig.rotation.x += (targetX - rig.rotation.x) * ease;
+      rig.rotation.y += (targetY - rig.rotation.y) * ease;
+      rig.rotation.z =
+        BASE_ROT_Z + Math.sin(elapsed * 0.55) * 0.014 - scrollRatio * 0.04;
+      rig.position.y = idleFloat - scrollRatio * 0.18;
+      camera.position.z += (targetCamZ - camera.position.z) * 0.08;
+
+      sageRing.position.y =
+        1.38 + Math.sin(elapsed * 0.8 + 0.8) * 0.1 + scrollRatio * 0.65;
+      sageRing.rotation.z = 0.2 + elapsed * 0.12 + scrollRatio * 0.7;
+      terracottaOrb.position.y =
+        -1.25 + Math.cos(elapsed * 0.9) * 0.09 - scrollRatio * 0.52;
+
+      const shadowScale = 1 - idleFloat * 0.4;
+      shadowMesh.scale.set(shadowScale, shadowScale, 1);
+
+      screenScrollCurrent += (screenScrollTarget - screenScrollCurrent) * 0.14;
+      if (Math.abs(screenScrollTarget - screenScrollCurrent) < 0.0005) {
+        screenScrollCurrent = screenScrollTarget;
+      }
+      screenUniforms.uScroll.value = screenScrollCurrent;
 
       renderer.render(scene, camera);
 
-      const settled =
-        !isDragging &&
-        !returningToRest &&
-        Math.abs(targetX - rig.rotation.x) < 0.0006 &&
-        Math.abs(targetY - rig.rotation.y) < 0.0006 &&
-        Math.abs(targetZ - rig.rotation.z) < 0.0006 &&
-        Math.abs(targetCamZ - camera.position.z) < 0.001;
-
-      if (!settled) {
+      if (!cancelled && isInViewport && isTabVisible) {
         rafId = window.requestAnimationFrame(renderStep);
       }
     }
@@ -501,26 +564,39 @@ export default function HeroPhone3D({
       }
     }
 
-    // Load single crisp static screen preview (zero autoplay, zero per-frame texture uploads).
+    // Load 2 crisp 1440x3072 HD screen frames (static default, scroll-triggered GPU slide).
     const loader = new THREE.TextureLoader();
+    const configureScreenTexture = (texture: THREE.Texture) => {
+      texture.colorSpace = THREE.NoColorSpace;
+      texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      texture.minFilter = THREE.LinearMipmapLinearFilter;
+      texture.magFilter = THREE.LinearFilter;
+      disposables.push(texture);
+    };
+
     loader.load(
-      "/illustrations/app-screen.png?v=6",
+      "/illustrations/app-screen.png?v=7",
       (texture) => {
         if (cancelled) {
           texture.dispose();
           return;
         }
-        texture.colorSpace = THREE.SRGBColorSpace;
-        texture.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
-        texture.minFilter = THREE.LinearMipmapLinearFilter;
-        texture.magFilter = THREE.LinearFilter;
-        disposables.push(texture);
-
-        screenMat.map = texture;
-        screenMat.color.setHex(0xffffff);
-        screenMat.needsUpdate = true;
+        configureScreenTexture(texture);
+        screenUniforms.uTex1.value = texture;
+        screenUniforms.uHasTex1.value = 1;
         onReady?.();
         requestRender();
+
+        loader.load("/illustrations/app-screen-2.jpg?v=1", (tex2) => {
+          if (cancelled) {
+            tex2.dispose();
+            return;
+          }
+          configureScreenTexture(tex2);
+          screenUniforms.uTex2.value = tex2;
+          screenUniforms.uHasTex2.value = 1;
+          requestRender();
+        });
       },
       undefined,
       () => {
@@ -605,7 +681,7 @@ export default function HeroPhone3D({
       baseCamZ = computeBaseCamZ(camera.aspect);
       camera.updateProjectionMatrix();
       renderer.setPixelRatio(
-        Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1.25 : 1.5),
+        Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1.75 : 2),
       );
       renderer.setSize(w, h, false);
       requestRender();
@@ -641,6 +717,10 @@ export default function HeroPhone3D({
 
     function syncScrollRatio() {
       if (!isInViewport) return;
+      const nextScreenScroll = Math.max(
+        0,
+        Math.min(1, window.scrollY / Math.max(240, window.innerHeight * 0.4)),
+      );
       const nextRatio =
         window.innerWidth < 768
           ? 0
@@ -648,8 +728,12 @@ export default function HeroPhone3D({
               0,
               Math.min(1, window.scrollY / Math.max(420, window.innerHeight * 0.85)),
             );
-      if (Math.abs(nextRatio - scrollRatio) > 0.002) {
+      if (
+        Math.abs(nextRatio - scrollRatio) > 0.002 ||
+        Math.abs(nextScreenScroll - screenScrollTarget) > 0.002
+      ) {
         scrollRatio = nextRatio;
+        screenScrollTarget = nextScreenScroll;
         requestRender();
       }
     }

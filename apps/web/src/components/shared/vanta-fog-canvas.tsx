@@ -17,14 +17,16 @@ export function VantaFogCanvas({
   className,
 }: VantaFogCanvasProps) {
   const clamped = Math.max(0.25, Math.min(1, intensity));
+  const mistPrimary = Math.round(62 * clamped);
+  const mistMid = Math.round(44 * clamped);
+  const mistAccent = Math.round(11 * clamped);
 
   const style: React.CSSProperties = {
-    opacity: clamped,
     background: [
-      "radial-gradient(62% 72% at 16% 18%, color-mix(in srgb, var(--accent) 26%, transparent) 0%, transparent 66%)",
-      "radial-gradient(54% 64% at 86% 24%, color-mix(in srgb, var(--warm-cta) 24%, transparent) 0%, transparent 68%)",
-      "radial-gradient(70% 80% at 54% 96%, color-mix(in srgb, var(--accent) 18%, transparent) 0%, transparent 64%)",
-      "linear-gradient(135deg, var(--primary) 0%, color-mix(in srgb, var(--primary) 86%, var(--accent)) 54%, var(--primary) 100%)",
+      `radial-gradient(56% 64% at 14% 72%, color-mix(in srgb, var(--primary) ${mistPrimary}%, transparent) 0%, transparent 68%)`,
+      `radial-gradient(52% 60% at 74% 38%, color-mix(in srgb, var(--primary) ${mistMid}%, transparent) 0%, transparent 66%)`,
+      `radial-gradient(46% 54% at 88% 84%, color-mix(in srgb, var(--accent) ${mistAccent}%, transparent) 0%, transparent 64%)`,
+      "linear-gradient(145deg, color-mix(in srgb, var(--primary) 34%, #020b07) 0%, color-mix(in srgb, var(--primary) 54%, #04140d) 50%, color-mix(in srgb, var(--primary) 36%, #020b07) 100%)",
     ].join(", "),
   };
 
