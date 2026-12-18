@@ -118,7 +118,7 @@ Tampilan halaman beranda Pulih.
 
 ### Masuk dengan akun demo
 
-<p align="justify" style="text-align: justify;">Buka <a href="https://mulaipulih.my.id/login">halaman masuk Pulih</a>. Pilih akun sesuai alur yang ingin diuji, lalu masuk dengan email di bawah dan kata sandi penjurian dari tim. Pengujian dilakukan langsung di peramban.</p>
+<p align="justify" style="text-align: justify;">Buka <a href="https://mulaipulih.my.id/login">halaman masuk Pulih</a>. Pilih akun sesuai alur yang ingin diuji, lalu masuk dengan email di bawah dan kata sandi penjurian dari tim. Pengujian dilakukan langsung di peramban. Password yang digunakan adalah: <b/>Demopulih123*</b></p>
 
 | Peran                   | Email masuk                  | Nama pengguna | Yang bisa dicoba                                                            |
 | ----------------------- | ---------------------------- | ------------- | --------------------------------------------------------------------------- |
