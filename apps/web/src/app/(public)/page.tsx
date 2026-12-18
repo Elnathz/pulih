@@ -1,7 +1,8 @@
 import { Suspense } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
-import { ChevronRight, Plus } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { HelpCta } from "@/components/shared/help-cta";
 import { LottieAnimation } from "@/components/shared/lottie-animation";
 import pulihJedaBreath from "@/components/shared/lottie-assets/pulih-jeda-breath.json";
@@ -12,9 +13,11 @@ import { SectionLabel } from "@/components/shared/section-label";
 import { Button } from "@/components/ui/button";
 import { ArticleCard } from "@/features/education/article-card";
 import { HeroDevice } from "@/features/public/hero-device";
+import { HeroHeadlineTypewriter } from "@/features/public/hero-headline";
 import {
   LandingInteractiveCalculator,
   LandingPillarsExplorer,
+  PublicFaqAccordion,
 } from "@/features/public/landing-interactive";
 import { PUBLIC_FAQ_ITEMS } from "@/features/public/official-help";
 import { getArticles, type PublicArticleSummary } from "@/lib/api/education";
@@ -122,60 +125,37 @@ async function LatestEducationSection() {
 
 export default function HomePage() {
   return (
-    <div className="flex flex-col gap-16 sm:gap-20">
-      <section className="grid items-center gap-8 border-b border-border/80 pb-10 sm:gap-12 sm:pb-12 lg:grid-cols-12">
-        <div className="flex flex-col gap-6 sm:gap-8 lg:col-span-6">
-          <div className="flex flex-col gap-4 sm:gap-5">
-            <h1 className="font-display text-[2.125rem] font-bold leading-[1.08] tracking-[-0.03em] text-foreground sm:text-[3.25rem] sm:leading-[1.05] lg:text-[3.625rem]">
-              <span className="hero-line-clip">
-                <span className="hero-line-1">
-                  Masa depan{" "}
-                  <RoughHighlight
-                    type="underline"
-                    colorVar="--warm-cta"
-                    strokeWidth={3}
-                    padding={2}
-                    delayMs={460}
-                  >
-                    bukan taruhan
-                  </RoughHighlight>
-                  .{" "}
-                </span>
-              </span>
-              <span className="hero-line-clip">
-                <span className="hero-line-2">
-                  Pulih tenang, satu langkah setiap hari.
-                </span>
-              </span>
-            </h1>
-            <p className="hero-stagger-1 max-w-lg text-base leading-relaxed text-muted-foreground sm:text-lg">
-              Pendamping harian tanpa penghakiman untuk berhenti dari judi
-              online, merapikan keuangan, dan kembali produktif.
-            </p>
-          </div>
-
-          <div className="hero-stagger-2 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-            <Button
-              asChild
-              className="min-h-12 w-full rounded-xl px-6 font-semibold sm:w-auto"
-            >
-              <Link href="/register">Mulai Pulih Gratis</Link>
-            </Button>
-            <HelpCta
-              label="Butuh Jeda sekarang"
-              variant="outline"
-              className="min-h-12 w-full rounded-xl px-5 sm:w-auto"
-            />
-          </div>
+    <div className="flex flex-col gap-11 sm:gap-20">
+      <section className="grid grid-cols-12 items-center gap-x-3 gap-y-5 border-b border-border/80 pb-8 sm:gap-x-8 sm:gap-y-8 sm:pb-12 lg:gap-x-12">
+        <div className="col-span-7 flex min-w-0 flex-col gap-2.5 sm:gap-5 lg:col-span-6 lg:self-end">
+          <HeroHeadlineTypewriter />
+          <p className="hero-subtitle max-w-lg text-xs leading-relaxed text-muted-foreground sm:text-base lg:text-lg">
+            Pendamping harian tanpa penghakiman untuk berhenti dari judi online,
+            merapikan keuangan, dan kembali produktif.
+          </p>
         </div>
 
-        <div className="lg:col-span-6">
+        <div className="col-span-5 lg:col-span-6 lg:row-span-2">
           <HeroDevice />
+        </div>
+
+        <div className="hero-actions col-span-12 grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:gap-3 lg:col-span-6 lg:self-start">
+          <Button
+            asChild
+            className="min-h-11 w-full rounded-xl px-4 text-xs font-semibold motion-safe:transition-transform motion-safe:active:scale-[0.98] sm:min-h-12 sm:w-auto sm:px-6 sm:text-sm"
+          >
+            <Link href="/register">Mulai Pulih</Link>
+          </Button>
+          <HelpCta
+            label="Butuh Jeda sekarang"
+            variant="outline"
+            className="min-h-11 w-full rounded-xl px-2.5 text-[11px] motion-safe:transition-transform motion-safe:active:scale-[0.98] sm:min-h-12 sm:w-auto sm:px-5 sm:text-sm"
+          />
         </div>
       </section>
 
       <Reveal as="section" aria-labelledby="apa-itu-jeda">
-        <div className="flex flex-col gap-5 rounded-2xl border border-border/80 bg-card p-6 shadow-[var(--card-shadow)] sm:flex-row sm:items-center sm:justify-between sm:gap-8 sm:p-7">
+        <div className="flex flex-col gap-4 rounded-2xl border border-border/80 bg-card p-5 shadow-[var(--card-shadow)] sm:flex-row sm:items-center sm:justify-between sm:gap-8 sm:p-7">
           <div className="flex items-start gap-4 sm:items-center sm:gap-5">
             <LottieAnimation
               animationData={pulihJedaBreath}
@@ -211,7 +191,7 @@ export default function HomePage() {
           <Button
             asChild
             variant="outline"
-            className="min-h-11 w-full shrink-0 px-5 sm:w-auto"
+            className="min-h-11 w-full shrink-0 rounded-xl px-5 sm:w-auto"
           >
             <Link
               href="/jeda"
@@ -235,13 +215,13 @@ export default function HomePage() {
           </h2>
         </Reveal>
 
-        <ol className="grid gap-5 sm:gap-6 md:grid-cols-3">
+        <ol className="grid gap-4 sm:gap-6 md:grid-cols-3">
           {RECOVERY_STAGES.map((stage, index) => (
             <Reveal
               key={stage.number}
               as="li"
               delayMs={index * 90}
-              className="flex flex-col gap-4 rounded-2xl border border-border/80 bg-card p-6 shadow-[var(--card-shadow)] transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-[var(--card-shadow-hover)]"
+              className="flex flex-col gap-3 rounded-2xl border border-border/80 bg-card p-5 shadow-[var(--card-shadow)] transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-[var(--card-shadow-hover)] sm:gap-4 sm:p-6"
             >
               <span className="font-display tabular-nums-idr text-3xl font-bold tracking-tight text-warm-cta">
                 {stage.number}
@@ -288,7 +268,7 @@ export default function HomePage() {
 
       <section
         aria-labelledby="privasi-etika"
-        className="grid gap-8 rounded-2xl border border-border/80 bg-card p-6 shadow-[var(--card-shadow)] sm:p-8 lg:grid-cols-12 lg:gap-10 lg:p-10"
+        className="grid gap-6 rounded-2xl border border-border/80 bg-card p-5 shadow-[var(--card-shadow)] sm:gap-8 sm:p-8 lg:grid-cols-12 lg:gap-10 lg:p-10"
       >
         <Reveal className="flex flex-col gap-3 lg:col-span-5">
           <SectionLabel>Privasi dan etika</SectionLabel>
@@ -330,37 +310,35 @@ export default function HomePage() {
       <section
         id="faq"
         aria-labelledby="faq-judul"
-        className="mx-auto flex w-full max-w-3xl flex-col gap-6 pb-2 sm:gap-8 sm:pb-6"
+        className="grid gap-8 pb-2 sm:pb-6 lg:grid-cols-12 lg:items-start lg:gap-12"
       >
-        <Reveal className="flex flex-col items-center gap-2.5 text-center">
-          <h2
-            id="faq-judul"
-            className="text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl"
-          >
-            Pertanyaan yang sering diajukan
-          </h2>
-          <p className="max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-            Ringkasan singkat mengenai privasi, cara kerja fitur, dan batasan
-            layanan Pulih.
-          </p>
+        <Reveal className="flex flex-col items-center gap-4 text-center lg:col-span-5 lg:items-start lg:text-left">
+          <div className="flex flex-col gap-2.5">
+            <SectionLabel>Pertanyaan umum</SectionLabel>
+            <h2
+              id="faq-judul"
+              className="text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl"
+            >
+              Pertanyaan yang sering diajukan
+            </h2>
+            <p className="max-w-md text-sm leading-relaxed text-muted-foreground sm:text-base">
+              Ringkasan singkat mengenai privasi, cara kerja fitur, dan batasan
+              layanan Pulih.
+            </p>
+          </div>
+          <Image
+            src="/illustrations/pulih-mascot-404.svg"
+            alt=""
+            width={532}
+            height={498}
+            unoptimized
+            aria-hidden="true"
+            className="mt-1 h-auto w-36 select-none sm:w-52 lg:mt-3 lg:w-64"
+          />
         </Reveal>
 
-        <Reveal delayMs={80} className="divide-y divide-border/80 border-y border-border/80">
-          {PUBLIC_FAQ_ITEMS.map((item) => (
-            <details key={item.id} className="group">
-              <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 py-5 text-left text-base font-semibold text-foreground transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-                <span>{item.question}</span>
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground transition-[background-color,border-color,color,transform] duration-200 group-open:rotate-45 group-open:border-primary group-open:bg-primary group-open:text-primary-foreground">
-                  <Plus className="size-4" aria-hidden="true" />
-                </span>
-              </summary>
-              <div className="faq-answer pb-5 pr-10">
-                <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-[15px]">
-                  {item.answer}
-                </p>
-              </div>
-            </details>
-          ))}
+        <Reveal delayMs={80} className="lg:col-span-7">
+          <PublicFaqAccordion items={PUBLIC_FAQ_ITEMS} />
         </Reveal>
       </section>
     </div>

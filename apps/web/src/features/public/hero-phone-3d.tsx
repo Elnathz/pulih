@@ -163,8 +163,8 @@ export default function HeroPhone3D({
       return;
     }
 
-    const width = container.clientWidth || 420;
-    const height = container.clientHeight || 560;
+    const width = Math.max(100, container.clientWidth || 420);
+    const height = Math.max(180, container.clientHeight || 560);
     // Supersample at >= 2x so UI typography stays razor sharp on 100%/125% displays.
     renderer.setPixelRatio(
       Math.min(Math.max(window.devicePixelRatio || 1, 2), 2.5),
@@ -180,7 +180,12 @@ export default function HeroPhone3D({
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(32, width / height, 0.1, 50);
-    camera.position.set(0, 0.05, 8.9);
+    const computeBaseCamZ = (aspect: number) => {
+      const minAspect = 0.62;
+      return aspect < minAspect ? 8.9 * (minAspect / Math.max(aspect, 0.36)) : 8.9;
+    };
+    let baseCamZ = computeBaseCamZ(width / height);
+    camera.position.set(0, 0.05, baseCamZ);
 
     // Studio lighting tuned to Pulih palette: warm cream key + sage rim + terracotta bounce.
     const ambient = new THREE.AmbientLight(0xfffdf8, 1.35);
@@ -442,34 +447,169 @@ export default function HeroPhone3D({
     scene.add(shadowMesh);
     disposables.push(shadowTex, shadowGeo, shadowMat);
 
-    // Load real app screen texture
+    // Load real mobile UI captures and composite a live scrolling CanvasTexture
+    // (pinned top header + pinned bottom nav + smoothly auto-scrolling dashboard feed).
     let cancelled = false;
-    const loader = new THREE.TextureLoader();
-    loader.load(
-      "/illustrations/app-screen.png?v=5",
-      (texture) => {
-        if (cancelled) {
-          texture.dispose();
-          return;
-        }
-        texture.colorSpace = THREE.SRGBColorSpace;
-        texture.anisotropy = Math.min(
-          renderer.capabilities.getMaxAnisotropy(),
-          16,
-        );
-        texture.minFilter = THREE.LinearMipmapLinearFilter;
-        texture.magFilter = THREE.LinearFilter;
-        screenMat.map = texture;
-        screenMat.color.setHex(0xffffff);
-        screenMat.needsUpdate = true;
-        disposables.push(texture);
-        onReady?.();
-      },
-      undefined,
-      () => {
-        if (!cancelled) onUnavailable?.();
-      },
+    const CANVAS_W = 960;
+    const CANVAS_H = 2048;
+    const TOP_CHROME_H = 176;
+    const BOTTOM_CHROME_H = 148;
+    const VIEWPORT_H = CANVAS_H - TOP_CHROME_H - BOTTOM_CHROME_H;
+
+    const screenCanvas = document.createElement("canvas");
+    screenCanvas.width = CANVAS_W;
+    screenCanvas.height = CANVAS_H;
+    const screenCtx = screenCanvas.getContext("2d");
+
+    const canvasTexture = new THREE.CanvasTexture(screenCanvas);
+    canvasTexture.colorSpace = THREE.SRGBColorSpace;
+    canvasTexture.anisotropy = Math.min(
+      renderer.capabilities.getMaxAnisotropy(),
+      16,
     );
+    canvasTexture.minFilter = THREE.LinearMipmapLinearFilter;
+    canvasTexture.magFilter = THREE.LinearFilter;
+    disposables.push(canvasTexture);
+
+    let chromeImg: HTMLImageElement | null = null;
+    let feedImg: HTMLImageElement | null = null;
+    let lastScreenDrawMs = -1000;
+
+    function easeInOutCubic(t: number): number {
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    function computeScrollProgress(elapsedSec: number): {
+      ratio: number;
+      moving: boolean;
+    } {
+      const cycle = elapsedSec % 13.0;
+      if (cycle < 3.2) return { ratio: 0, moving: false };
+      if (cycle < 6.4) {
+        return { ratio: easeInOutCubic((cycle - 3.2) / 3.2), moving: true };
+      }
+      if (cycle < 9.6) return { ratio: 1, moving: false };
+      return { ratio: 1 - easeInOutCubic((cycle - 9.6) / 3.4), moving: true };
+    }
+
+    function drawLiveScreen(elapsedSec: number) {
+      if (!screenCtx || !chromeImg) return;
+
+      if (!feedImg) {
+        screenCtx.drawImage(chromeImg, 0, 0, CANVAS_W, CANVAS_H);
+        canvasTexture.needsUpdate = true;
+        return;
+      }
+
+      const maxScroll = Math.max(0, feedImg.naturalHeight - VIEWPORT_H);
+      const { ratio, moving } = computeScrollProgress(elapsedSec);
+      const scrollY = ratio * maxScroll;
+
+      screenCtx.fillStyle = "#f6f7f5";
+      screenCtx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+      // Scrollable dashboard body clipped strictly between top bar and bottom nav.
+      screenCtx.save();
+      screenCtx.beginPath();
+      screenCtx.rect(0, TOP_CHROME_H, CANVAS_W, VIEWPORT_H);
+      screenCtx.clip();
+      screenCtx.drawImage(
+        feedImg,
+        0,
+        scrollY,
+        feedImg.naturalWidth,
+        VIEWPORT_H,
+        0,
+        TOP_CHROME_H,
+        CANVAS_W,
+        VIEWPORT_H,
+      );
+
+      // Calm breathing pulse ring on today's Nyala tile ("Jum 18") while top is visible.
+      if (scrollY < 260) {
+        const pulse = 0.5 + 0.5 * Math.sin(elapsedSec * 2.6);
+        const tileX = 806;
+        const tileY = TOP_CHROME_H + 828 - scrollY;
+        screenCtx.strokeStyle = `rgba(24, 71, 53, ${(0.18 + pulse * 0.28).toFixed(3)})`;
+        screenCtx.lineWidth = 4 + pulse * 2.5;
+        screenCtx.beginPath();
+        screenCtx.roundRect(tileX - 6, tileY - 6, 108, 148, 26);
+        screenCtx.stroke();
+      }
+
+      // Subtle right-edge scroll thumb while auto-scrolling.
+      if (moving && maxScroll > 0) {
+        const trackTop = TOP_CHROME_H + 24;
+        const trackH = VIEWPORT_H - 48;
+        const thumbH = Math.max(120, (VIEWPORT_H / feedImg.naturalHeight) * trackH);
+        const thumbY = trackTop + ratio * (trackH - thumbH);
+        screenCtx.fillStyle = "rgba(24, 71, 53, 0.24)";
+        screenCtx.beginPath();
+        screenCtx.roundRect(CANVAS_W - 16, thumbY, 6, thumbH, 3);
+        screenCtx.fill();
+      }
+      screenCtx.restore();
+
+      // Pinned Top App Bar + subtle drop edge when scrolled.
+      screenCtx.drawImage(
+        chromeImg,
+        0,
+        0,
+        chromeImg.naturalWidth,
+        TOP_CHROME_H,
+        0,
+        0,
+        CANVAS_W,
+        TOP_CHROME_H,
+      );
+      if (scrollY > 8) {
+        const grad = screenCtx.createLinearGradient(0, TOP_CHROME_H, 0, TOP_CHROME_H + 22);
+        grad.addColorStop(0, "rgba(24, 71, 53, 0.1)");
+        grad.addColorStop(1, "rgba(24, 71, 53, 0)");
+        screenCtx.fillStyle = grad;
+        screenCtx.fillRect(0, TOP_CHROME_H, CANVAS_W, 22);
+      }
+
+      // Pinned Bottom Mobile Navigation.
+      screenCtx.drawImage(
+        chromeImg,
+        0,
+        chromeImg.naturalHeight - BOTTOM_CHROME_H,
+        chromeImg.naturalWidth,
+        BOTTOM_CHROME_H,
+        0,
+        CANVAS_H - BOTTOM_CHROME_H,
+        CANVAS_W,
+        BOTTOM_CHROME_H,
+      );
+
+      canvasTexture.needsUpdate = true;
+    }
+
+    const baseImg = new window.Image();
+    baseImg.decoding = "async";
+    baseImg.onload = () => {
+      if (cancelled) return;
+      chromeImg = baseImg;
+      drawLiveScreen(0);
+      screenMat.map = canvasTexture;
+      screenMat.color.setHex(0xffffff);
+      screenMat.needsUpdate = true;
+      onReady?.();
+    };
+    baseImg.onerror = () => {
+      if (!cancelled) onUnavailable?.();
+    };
+    baseImg.src = "/illustrations/app-screen.png?v=6";
+
+    const scrollFeedImg = new window.Image();
+    scrollFeedImg.decoding = "async";
+    scrollFeedImg.onload = () => {
+      if (cancelled) return;
+      feedImg = scrollFeedImg;
+      drawLiveScreen(0);
+    };
+    scrollFeedImg.src = "/illustrations/app-screen-scroll.png?v=6";
 
     // Interaction state: hover tilt + smooth drag-to-orbit with gentle spring return
     let isDragging = false;
@@ -540,9 +680,10 @@ export default function HeroPhone3D({
     const resizeObserver = new ResizeObserver((entries) => {
       const entry = entries[0];
       if (!entry) return;
-      const w = Math.max(240, Math.round(entry.contentRect.width));
-      const h = Math.max(360, Math.round(entry.contentRect.height));
+      const w = Math.max(100, Math.round(entry.contentRect.width));
+      const h = Math.max(180, Math.round(entry.contentRect.height));
       camera.aspect = w / h;
+      baseCamZ = computeBaseCamZ(camera.aspect);
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
     });
@@ -550,7 +691,6 @@ export default function HeroPhone3D({
 
     let rafId = 0;
     const startTime = performance.now();
-    const BASE_CAM_Z = 8.9;
     let scrollRatio = 0;
 
     function syncScrollRatio() {
@@ -580,27 +720,33 @@ export default function HeroPhone3D({
       const idleSwayY = Math.sin(elapsed * 0.55) * 0.06;
       const idleSwayX = Math.cos(elapsed * 0.45) * 0.025;
 
-      const scrollRotY = scrollRatio * 0.85;
-      const scrollRotX = -scrollRatio * 0.16;
+      const scrollRotY = scrollRatio * 0.65;
+      const scrollRotX = -scrollRatio * 0.1;
 
       const targetX = BASE_ROT_X + idleSwayX + hoverX + dragOffsetX + scrollRotX;
       const targetY = BASE_ROT_Y + idleSwayY + hoverY + dragOffsetY + scrollRotY;
-      const targetCamZ = BASE_CAM_Z - scrollRatio * 0.65;
+      const targetCamZ = baseCamZ + scrollRatio * 0.25;
 
       rig.rotation.x += (targetX - rig.rotation.x) * 0.09;
       rig.rotation.y += (targetY - rig.rotation.y) * 0.09;
-      rig.rotation.z = BASE_ROT_Z + Math.sin(elapsed * 0.55) * 0.012 - scrollRatio * 0.04;
-      rig.position.y = idleFloat - scrollRatio * 0.18;
+      rig.rotation.z = BASE_ROT_Z + Math.sin(elapsed * 0.55) * 0.012 - scrollRatio * 0.03;
+      rig.position.y = idleFloat;
       camera.position.z += (targetCamZ - camera.position.z) * 0.08;
 
       sageRing.position.y =
-        1.38 + Math.sin(elapsed * 0.8 + 0.8) * 0.08 + scrollRatio * 0.65;
-      sageRing.rotation.z = 0.2 + elapsed * 0.12 + scrollRatio * 0.7;
+        1.38 + Math.sin(elapsed * 0.8 + 0.8) * 0.08 + scrollRatio * 0.22;
+      sageRing.rotation.z = 0.2 + elapsed * 0.12 + scrollRatio * 0.5;
       terracottaOrb.position.y =
-        -1.25 + Math.cos(elapsed * 0.9) * 0.07 - scrollRatio * 0.52;
+        -1.25 + Math.cos(elapsed * 0.9) * 0.07 - scrollRatio * 0.18;
 
       const shadowScale = 1 - idleFloat * 0.4;
       shadowMesh.scale.set(shadowScale, shadowScale, 1);
+
+      // Update live scrolling screen canvas at ~30fps for smooth motion with low GPU cost.
+      if (chromeImg && feedImg && now - lastScreenDrawMs >= 33) {
+        lastScreenDrawMs = now;
+        drawLiveScreen(elapsed);
+      }
 
       renderer.render(scene, camera);
     }
