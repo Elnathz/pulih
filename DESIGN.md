@@ -33,3 +33,8 @@ Warna pada tabel adalah acuan desain. Token yang sedang dipakai aplikasi ada di 
 - Periksa tampilan pada 360, 768, dan 1440 px, serta navigasi keyboard, fokus, kontras WCAG AA, dan target sentuh utama 44 × 44 px.
 - Gerak singkat boleh menandai perubahan tahap atau pembukaan panel. Hormati `prefers-reduced-motion`. Hindari autoplay, hitung mundur wajib, dan efek yang menyerupai perjudian.
 - Jalankan audit [Anti-Slop](https://github.com/miqdadbadjuber/anti-slop) saat mengerjakan dan meninjau UI. Gunakan [UI/UX Brief](docs/UI-UX-Brief.md) untuk kebutuhan desain lengkap dan [PRD Pulih](docs/PRD.md) untuk perilaku produk.
+
+## Motion dan penekanan visual
+
+- Pakai `LottieAnimation` (`lottie-web`) untuk konfirmasi, keadaan kosong, atau visual napas Jeda sesuai kebutuhan. Gunakan animasi `pulih-success-check.json`, `pulih-empty-calm.json`, dan `pulih-jeda-breath.json` yang sudah dicatat di [ASSETS.md](docs/design/ASSETS.md).
+- Pakai `RoughHighlight` (`rough-notation`) untuk penekanan teks yang membantu pemindaian. Pakai `ParallaxLayer`, `ScrollScrub`, dan `VantaFogCanvas` pada bagian yang sesuai dengan gerak tersebut dan hormati reduced motion. Label, status, dan tindakan utama tetap terbaca tanpa animasi.

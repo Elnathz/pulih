@@ -34,7 +34,7 @@ Pulih **bukan** layanan medis, **bukan** alat diagnosis/terapi, **bukan** dompet
 | F09 | Kenali Diri (`/skrining`) | Refleksi diri anonim 100% di sisi klien (`REFLECTION_ONLY`, `D-032`) tanpa skor klinis dan disertai rujukan resmi. |
 | F10 | Dashboard (`/dashboard`) | Agregasi otoritatif `RepeatableRead` untuk ringkasan Nyala, pola pemicu (minimal 7 catatan), Jeda, aksi harian deterministik, dan status modul jujur (`D-028`). |
 | F11 | Jeda (`/jeda`) | Panduan bantu diri deterministik tanpa AI (`NON_CLINICAL_SELF_HELP`, `D-026`) berbasis pemicu dan intensitas dorongan, rujukan krisis otomatis saat distres tinggi, dan fallback luring. |
-| F14 | Moderation Center (`/moderation`, `/admin`) | Antrean FIFO post/komentar/laporan, keputusan teraudit dengan 13 kode alasan resmi, sanksi & pencabutan, dan kendali kill switch komunitas. |
+| F14 | Pusat Moderasi di Panel Admin (`/admin/moderasi`) | Antrean FIFO post/komentar/laporan, keputusan teraudit dengan 13 kode alasan resmi, sanksi & pencabutan, dan kendali kill switch komunitas. |
 
 Enam item P1 berat (`WBS 5.1`, `5.3`, `5.4`, `5.7`, `5.9`, `5.11`) dibekukan di luar submission 18 Desember 2026 (`D-033`) agar fokus penuh pada stabilitas P0, dengan pengecualian khusus `D-034` untuk opsi masuk Google (`#35`) yang telah teruji live di staging dan produksi.
 
@@ -102,9 +102,10 @@ Akun ini memakai data sintetis di Supabase `pulih-development`. Gunakan kata san
 | Pengguna untuk percobaan baru | `uat.sari@pulih-uat.example.com` | `/dashboard`, `/karya`, `/konsultasi` |
 | Mitra | `uat.mitra@pulih-uat.example.com` | `/partner` |
 | Profesional | `uat.professional@pulih-uat.example.com` | `/professional` |
-| Moderator | `uat.mod@pulih-uat.example.com` | `/moderation` |
-| Admin pertama | `uat.admin1@pulih-uat.example.com` | `/admin` |
+| Admin pertama | `uat.admin1@pulih-uat.example.com` | `/admin`, lalu **Pusat Moderasi** (`/admin/moderasi`) |
 | Admin kedua | `uat.admin2@pulih-uat.example.com` | `/admin`, untuk skenario review dua admin |
+
+Setelah rilis D-041 terpasang, pengujian moderasi memakai **Admin pertama**. Pusat Moderasi hanya dapat diakses oleh akun `ADMIN`. Migrasi mencabut peran `MODERATOR` dari akun lama dan mempertahankan peran lain yang sudah dimiliki akun tersebut. [Log keputusan D-041](docs/decisions.md)
 
 Untuk menyiapkan staging, gunakan konfigurasi `apps/api/.env` dari Supabase dev yang sudah dimigrasi. Jalankan `db:seed` pada database dev jika role dasar belum ada. Seeder demo memerlukan `SUPABASE_SERVICE_ROLE_KEY`, `CONSENT_CURRENT_VERSIONS` dari konfigurasi API staging, dan `DEMO_ACCOUNT_PASSWORD` dari kanal privat tim. Masukkan rahasia lewat konfigurasi lokal yang diabaikan Git atau pengelola rahasia. Dari root repo, jalankan:
 
@@ -132,8 +133,8 @@ Seeder menyediakan pekerjaan dan tugas Karya sandbox, slot dan riwayat Konsultas
 | `pnpm --filter @pulih/web test:e2e` | Menjalankan 39 tes Playwright Chromium terhadap `PLAYWRIGHT_BASE_URL` (default staging; tes bersesi butuh `E2E_USER_EMAIL`/`E2E_USER_PASSWORD`) |
 | `pnpm build` | Build `@pulih/contracts`, `@pulih/api`, dan `@pulih/web` |
 | `pnpm --filter @pulih/api contracts:check` | Memastikan `@pulih/contracts` sinkron dengan OpenAPI DTO |
-| `pnpm --filter @pulih/api db:migrate` | Menerapkan 15 migrasi Prisma via `DIRECT_URL` |
-| `pnpm --filter @pulih/api db:seed` | Seed 5 role dasar (`USER`, `PARTNER`, `PROFESSIONAL`, `MODERATOR`, `ADMIN`) secara idempoten |
+| `pnpm --filter @pulih/api db:migrate` | Menerapkan migrasi Prisma yang masih tertunda via `DIRECT_URL` |
+| `pnpm --filter @pulih/api db:seed` | Seed 4 role dasar (`USER`, `PARTNER`, `PROFESSIONAL`, `ADMIN`) secara idempoten |
 | `pnpm --filter @pulih/api db:status` | Mengecek status migrasi database |
 
 Tes integrasi & beban lanjutan (opt-in, hanya untuk database `dev`, bukan produksi — lihat [docs/SETUP.md](docs/SETUP.md)):

@@ -165,24 +165,25 @@ Aturan lingkungan:
 
 ### 3.1 Role matrix
 
-| Resource atau aksi | Guest | User | Partner | Professional | Moderator | Admin |
-|---|---|---|---|---|---|---|
-| Edukasi terbit, Jeda, skrining anonim | R | R | R | R | R | R |
-| Editorial Kenali Judol | Tidak | Kiriman sendiri saat P1 aktif | Hanya lewat role User | Hanya lewat role User | Tidak | Kelola antrean, tinjau naskah yang tidak ikut dikerjakan |
-| Skrining, check-in, dan keuangan sendiri | Tidak | CRUD milik sendiri | Tidak | Tidak (lihat catatan) | Tidak | Tidak |
-| Post komunitas | Tidak bisa menulis | Tulis sendiri, baca yang disetujui | Hanya lewat role User | Hanya lewat role User | Review | Kelola kebijakan |
-| Daftar Karya | Publik terbatas | Baca dan klaim | CRUD pekerjaan sendiri | Tidak | Hanya antrean laporan | Verifikasi pekerjaan |
-| Submission dan pembayaran | Tidak | Submit, konfirmasi, dan sengketa milik sendiri | Review dan bukti bayar untuk pekerjaan sendiri | Tidak | Tidak | Metadata sengketa dan reviewer yang ditugaskan |
-| Appointment | Tidak | Minta dan baca milik sendiri | Tidak | Slot dan appointment sendiri | Tidak | Verifikasi dan metadata |
-| Conversation pekerjaan | Tidak | Anggota | Anggota | Tidak | Hanya kutipan yang dilaporkan | Khusus kasus tertentu |
-| Koordinasi konsultasi | Tidak | Anggota | Tidak | Anggota | Tidak | Tanpa akses menyeluruh |
-| Laporan judol | Submit terbatas | Milik sendiri | Tidak | Tidak | Review | Kelola status resmi |
-| Konfigurasi admin, role, audit | Tidak | Tidak | Tidak | Tidak | Terbatas | Berwenang |
+| Resource atau aksi | Guest | User | Partner | Professional | Admin |
+|---|---|---|---|---|---|
+| Edukasi terbit, Jeda, skrining anonim | R | R | R | R | R |
+| Editorial Kenali Judol | Tidak | Kiriman sendiri saat P1 aktif | Hanya lewat role User | Hanya lewat role User | Kelola antrean, tinjau naskah yang tidak ikut dikerjakan |
+| Skrining, check-in, dan keuangan sendiri | Tidak | CRUD milik sendiri | Tidak | Tidak (lihat catatan) | Tidak |
+| Post komunitas | Tidak bisa menulis | Tulis sendiri, baca yang disetujui | Hanya lewat role User | Hanya lewat role User | Tinjau antrean dan kelola kebijakan |
+| Daftar Karya | Publik terbatas | Baca dan klaim | CRUD pekerjaan sendiri | Tidak | Verifikasi pekerjaan |
+| Submission dan pembayaran | Tidak | Submit, konfirmasi, dan sengketa milik sendiri | Review dan bukti bayar untuk pekerjaan sendiri | Tidak | Metadata sengketa dan reviewer yang ditugaskan |
+| Appointment | Tidak | Minta dan baca milik sendiri | Tidak | Slot dan appointment sendiri | Verifikasi dan metadata |
+| Conversation pekerjaan | Tidak | Anggota | Anggota | Tidak | Khusus kasus tertentu |
+| Koordinasi konsultasi | Tidak | Anggota | Tidak | Anggota | Tanpa akses menyeluruh |
+| Laporan judol | Submit terbatas | Milik sendiri | Tidak | Tidak | Tinjau laporan dan kelola status resmi |
+| Konfigurasi admin, role, audit | Tidak | Tidak | Tidak | Tidak | Berwenang |
 
 Catatan:
 
 - Profesional hanya boleh melihat ringkasan yang diberikan user untuk appointment tertentu lewat persetujuan eksplisit, bukan seluruh catatan.
 - Role operasional boleh digabung dengan role USER.
+- D-041: Pusat Moderasi memakai role `ADMIN`. Migrasi menghapus grant `MODERATOR` dan entri role tersebut. Grant lain serta referensi profil pada riwayat audit tetap utuh.
 - Pemberian role dicatat di audit, dikendalikan server, dan dicabut seketika. Akun yang disuspend kehilangan akses tulis.
 - Untuk feed publik, user harus login. Guest hanya melihat konten edukasi.
 - Jangan pernah mengandalkan guard frontend saja atau `user_metadata` di JWT Supabase untuk role.
@@ -530,9 +531,11 @@ Alur pesan:
 
 1. REST `POST /conversations/:id/messages` dengan `clientMessageId`.
 2. Server memverifikasi keanggotaan dan status tulis, memvalidasi teks, lalu menyimpan pesan terenkripsi, satu baris `pulih_private.messaging_outbox` bertipe `MESSAGE_NEW`, dan notifikasi netral dalam satu transaksi.
-3. Setelah commit, service memicu drain outbox. Socket menyiarkan `message:new` ke room `conversation:{id}`. Payload adalah DTO pesan lengkap yang sudah diotorisasi (`id`, `conversationId`, `senderId`, `senderUsername`, `clientMessageId`, `text`, `createdAt`). `isMine` tidak dikirim karena satu frame yang sama diterima semua anggota room; klien menurunkannya dari `senderId` miliknya.
+3. Setelah commit, service memicu drain outbox. Socket menyiarkan `message:new` ke room `conversation:{id}`. Payload memuat `id`, `conversationId`, `senderId`, `senderUsername`, `clientMessageId`, `text`, `createdAt`, serta `editedAt` dan metadata `photo` jika tersedia. Klien menurunkan `isMine` dari `senderId`.
 4. Client memperlakukan event sebagai petunjuk, mengambil riwayat lewat REST yang terotorisasi saat connect atau reconnect, dan menghapus duplikat berdasarkan id. Baca pesan memicu `message:read` langsung setelah update commit.
 5. Pengiriman bersifat at-least-once, bukan exactly-once. Baris outbox baru ditandai `published_at` setelah emit dipanggil, jadi proses yang mati sebelum drain akan menyapu sisa baris itu saat start atau join berikutnya. Baris yang gagal diproses 5 kali (misalnya ciphertext tidak bisa dibaca) ditandai published supaya tidak menyumbat batch; riwayat REST tetap menjadi acuan.
+6. Pada conversation `OPEN`, pengirim dapat mengedit teks atau menarik pesan untuk kedua peserta. Mutasi menulis audit tanpa isi pesan dan baris `MESSAGE_CHANGED` dalam transaksi yang sama. Socket mengirim `message:changed` berisi `conversationId` dan `messageId` supaya klien dapat mengambil keadaan terbaru dari REST. Pesan yang ditarik tetap di posisi semula sebagai penanda kosong. Penanda baca tetap dapat merujuk ke posisi itu.
+7. Pada conversation `JOB` yang `OPEN`, anggota boleh mengirim JPEG atau PNG berukuran maksimal 5 MiB, dengan keterangan opsional. Server memvalidasi jenis dan struktur file, memilih object key, dan menyimpan foto di bucket privat. Anggota aktif dapat meminta tautan unduhan 60 detik selama pesan masih terlihat. Penarikan menghentikan penerbitan tautan dan memicu penghapusan objek. Jenis berkas lain tetap melalui penyerahan hasil Karya.
 
 Pengamanan socket (D-039):
 
@@ -627,32 +630,39 @@ Path relatif terhadap `/api/v1`.
 | POST /community/reports | User aktif | Header `Idempotency-Key` UUID, body `targetType` (`POST`/`COMMENT`), `targetId`, `reasonCode`, `note?` (dienkripsi AES-256-GCM). Cegah laporan `OPEN` ganda (`409`) |
 | GET /community/circles | User | Daftar Recovery Circles aktif (`id`, `slug`, `title`, `description`, `rules`, `memberCount`, `joined`, `D-037`, `no-store`) |
 | POST dan DELETE /community/circles/:id/join | User | Gabung (`POST`) atau keluar (`DELETE`) circle aktif secara idempotent (`404` bila circle tidak ditemukan/nonaktif), mengembalikan ringkasan circle terbaru (`D-037`) |
-| GET /moderation/queue | Moderator atau Admin | Query `scope` (`POST`/`COMMENT`/`REPORT`), `status?`, `cursor?`, `limit` (1–50), urutan FIFO. `COMMENT` menyertakan konteks post/komentar induk (`targetBody`, `parentBody`); `REPORT` mendekripsi catatan tanpa `reporterId`/`reporterUsername` |
-| POST /moderation/cases/:targetId/decision | Moderator atau Admin | Header `Idempotency-Key` UUID, body `targetType`, `decision` (`APPROVE`/`HOLD`/`REJECT`/`REMOVE`), `reasonCode` (katalog enum resmi), `note?`, `reportId?`. Kunci baris, tolak self-moderation (`403`) & konflik (`409`), tutup laporan `OPEN` saat `REJECT`/`REMOVE` |
-| POST /moderation/reports/:id/dismiss | Moderator atau Admin | Header `Idempotency-Key` UUID, body `reasonCode`, `note?`. Menutup laporan `OPEN` menjadi `DISMISSED` tanpa menghapus konten; tolak self-dismissal terhadap konten sendiri (`403`) |
-| GET, POST /moderation/sanctions dan POST /moderation/sanctions/:id/revoke | Moderator atau Admin | Daftar sanksi (`userId?`, `activeOnly?`), terbitkan `WARN` atau `SUSPEND` (wajib `durationHours` 1–720, tolak self-sanction `422` dan moderator pada admin `403`), serta cabut sanksi aktif (`Idempotency-Key` + audit) |
-| GET dan PUT /moderation/feature-flags/community-write | Moderator atau Admin | Membaca dan mengubah kill switch `community_write_enabled` (`enabled`, `reasonCode`, `Idempotency-Key`) dengan audit `oldEnabled`/`newEnabled` |
-| GET /moderation/audit-logs | Moderator atau Admin | Paginasi cursor `(occurredAt DESC, id DESC)` khusus entitas moderasi (`post`, `comment`, `content_report`, `sanction`, `feature_flag`), metadata minimal tanpa teks sensitif |
+| GET /moderation/queue | Admin | Query `scope` (`POST`/`COMMENT`/`REPORT`), `status?`, `cursor?`, `limit` (1–50), urutan FIFO. `COMMENT` menyertakan konteks post/komentar induk (`targetBody`, `parentBody`); `REPORT` mendekripsi catatan tanpa `reporterId`/`reporterUsername` |
+| POST /moderation/cases/:targetId/decision | Admin | Header `Idempotency-Key` UUID, body `targetType`, `decision` (`APPROVE`/`HOLD`/`REJECT`/`REMOVE`), `reasonCode` (katalog enum resmi), `note?`, `reportId?`. Kunci baris, tolak self-moderation (`403`) & konflik (`409`), tutup laporan `OPEN` saat `REJECT`/`REMOVE` |
+| POST /moderation/reports/:id/dismiss | Admin | Header `Idempotency-Key` UUID, body `reasonCode`, `note?`. Menutup laporan `OPEN` menjadi `DISMISSED` tanpa menghapus konten; tolak self-dismissal terhadap konten sendiri (`403`) |
+| GET, POST /moderation/sanctions dan POST /moderation/sanctions/:id/revoke | Admin | Daftar sanksi (`userId?`, `activeOnly?`), terbitkan `WARN` atau `SUSPEND` (wajib `durationHours` 1–720, tolak self-sanction `422`), serta cabut sanksi aktif (`Idempotency-Key` + audit) |
+| GET dan PUT /moderation/feature-flags/community-write | Admin | Membaca dan mengubah kill switch `community_write_enabled` (`enabled`, `reasonCode`, `Idempotency-Key`) dengan audit `oldEnabled`/`newEnabled` |
+| GET /moderation/audit-logs | Admin | Paginasi cursor `(occurredAt DESC, id DESC)` khusus entitas moderasi (`post`, `comment`, `content_report`, `sanction`, `feature_flag`), metadata minimal tanpa teks sensitif |
 | GET /karya/skills | User, Partner, Admin | Daftar kompetensi aktif untuk filter Karya dan form editor mitra |
+| GET /admin/karya/skill-catalog | Admin | Daftar kategori dan keterampilan aktif maupun nonaktif |
+| PUT /admin/karya/skill-categories/:code | Admin | Tambah atau ubah nama kategori. Kode tetap dan perubahan diaudit |
+| PUT /admin/karya/skills/:code | Admin | Tambah atau sunting keterampilan, kategori, dan status aktif. Penautan lama tetap tersedia dan perubahan diaudit |
+| GET /karya/earnings | User | Jumlah pembayaran riil milik pengguna yang penerimaannya sudah dikonfirmasi. `confirmedIncomeIdr` berupa string IDR, termasuk `"0"` saat belum ada pembayaran |
 | GET /karya/my-skills | User aktif | Daftar keterampilan milik pengguna sendiri (`skillCode`, `skillName`, `level` 1–4, `source`, `verifiedAt`, `updatedAt`, `D-036`, `no-store`) |
 | PUT /karya/my-skills/:skillCode | User aktif | Body `{ level }` (`1..2` untuk `SELF_DECLARED`, `422` bila `level` di luar `1..2`, `404` bila skill tidak ditemukan/tidak aktif; tolak menimpa `VERIFIED_WORK`/`ADMIN_VERIFIED` `409`) |
 | DELETE /karya/my-skills/:skillCode | User aktif | Hapus keterampilan `SELF_DECLARED` milik sendiri (`409` bila `VERIFIED_WORK` atau `ADMIN_VERIFIED`, `404` bila belum dimiliki) |
-| GET /karya/jobs | User | Query `q?`, `skillCode?`, `demoOnly?`, `cursor?`, `limit` (1–50). Hanya job `OPEN`, mitra `VERIFIED`, `fundingStatus` `CONFIRMED`/`SANDBOX_FUNDED`, `deadlineAt > now`, beserta `remainingSlots`, `fundingLabel`, `nonEscrowNotice`, dan ringkasan non-blocking `skillMatch` (`D-036`, `no-store`) |
+| GET /karya/jobs | User | Query `q?`, `skillCode?`, `demoOnly?`, `sort?`, `cursor?`, `limit` (1–50). Default sesuai tenggat terdekat. Urutan opsional memakai waktu terbit, tarif, atau estimasi durasi. Pekerjaan tanpa pembayaran diletakkan setelah pekerjaan berbayar pada urutan tarif. Cursor terikat pada urutannya. Hanya job `OPEN`, mitra `VERIFIED`, `fundingStatus` `CONFIRMED`/`SANDBOX_FUNDED`, `deadlineAt > now`, beserta `remainingSlots`, `fundingLabel`, `nonEscrowNotice`, dan ringkasan non-blocking `skillMatch` (`D-036`, `no-store`) |
 | POST /partner/images | User atau mitra | Multipart kind PARTNER_LOGO atau JOB_COVER dan file JPEG/PNG, maksimum 2 MiB. API membatasi ukuran dan memeriksa signature sebelum menyimpan ke bucket privat. Sampul hanya untuk mitra terverifikasi. Kunci objek acak terikat ke pemilik dan tujuan. |
 | GET /partner/profile/logo | Pemilik akun mitra | Signed URL maksimum 5 menit. Profil tanpa logo mengembalikan 404. |
 | PATCH /partner/profile/logo | Pemilik akun mitra | Body logoObjectKey. Backend memeriksa pemilik, tujuan, ukuran, MIME, dan signature. Perubahan diaudit. |
 | GET /karya/jobs/:id/cover | Mitra pemilik, Admin, atau pengguna untuk pekerjaan tayang | Signed URL maksimum 5 menit, 404 bila tak punya akses atau sampul kosong. |
 | GET /karya/jobs/:id | User | Ketentuan, persyaratan, label pendanaan, `demoOnly`, `rewardIdr` string integer, dan ringkasan non-blocking `skillMatch` (`D-036`); selain job tayang -> `404` |
 | GET dan POST /partner/profile | User / Partner | Lihat profil mitra sendiri atau ajukan profil mitra baru (`Idempotency-Key`, status awal `PENDING`, tidak bisa self-verify) |
-| GET /partner/jobs dan GET /partner/jobs/:id | Partner pemilik | Daftar dan detail semua job milik mitra sendiri (termasuk `reviewReasonCode`/`reviewNote`) |
+| GET /partner/summary | Partner pemilik | Hitungan tanpa paginasi untuk mitra sendiri: `totalJobs` semua status, `openJobs` status `OPEN`, `inProgressAssignments` status `ASSIGNED`, `IN_PROGRESS`, atau `REVISION_REQUESTED`, dan `incomingAssignments` status `SUBMITTED` atau `UNDER_REVIEW`. `404` bila profil mitra tidak ada. `no-store`. |
+| GET /partner/jobs dan GET /partner/jobs/:id | Partner pemilik | Daftar dan detail job milik mitra sendiri, termasuk `reviewReasonCode` dan `reviewNote`. Daftar mendukung `status` opsional sebelum paginasi. |
 | POST /partner/jobs | Partner terverifikasi | Header `Idempotency-Key` UUID; buat `DRAFT` dengan validasi `rewardIdr` string integer dan filter anti-deposit/promosi judi (`422`). Mitra `demoOnly` dipaksa job `demoOnly` |
-| PATCH /partner/jobs/:id | Partner pemilik | Hanya field saat `status === DRAFT` dengan `revision` cocok (`409` jika sudah `REVIEW`/`OPEN` atau revisi usang) |
+| PATCH /partner/jobs/:id | Partner pemilik | Draf dan pekerjaan terbuka dapat disunting dengan `revision` terkini. Penyuntingan `OPEN` mengembalikan pekerjaan ke `DRAFT` dengan `UNFUNDED` untuk tinjauan ulang dan dicatat di audit. Penugasan yang sudah dibuat tetap memakai snapshot awal. Kuota minimal sama dengan jumlah penugasan yang sudah diambil. `409` untuk revisi usang atau status yang terkunci. |
 | POST /partner/jobs/:id/submit-review | Partner pemilik | Header `Idempotency-Key` UUID; validasi tenggat & mitra `VERIFIED`, transisi `DRAFT -> REVIEW` |
 | POST /partner/jobs/:id/close | Partner pemilik | Header `Idempotency-Key` UUID; tutup `OPEN -> CLOSED` atau batalkan `DRAFT`/`REVIEW -> CANCELLED` dengan `reasonCode` |
 | GET /admin/partners dan POST /admin/partners/:id/decision | Admin | Daftar mitra & keputusan `APPROVE` (`VERIFIED` + beri role `PARTNER` di `user_roles` secara atomik) atau `SUSPEND` (tutup seluruh job `OPEN` miliknya ke `CLOSED`). Tolak self-verification (`403`) |
 | GET /admin/jobs dan POST /admin/jobs/:id/decision | Admin | Daftar antrean job (default `REVIEW`) & keputusan `APPROVE` (wajib mitra `VERIFIED`, `deadlineAt > now`, dan kecocokan `SANDBOX_FUNDED`/`CONFIRMED`, dan `revision` yang sesuai jika ada sampul. Perubahan revisi menghasilkan `409`. Tolak self-approval `403`), `REQUEST_CHANGES` (`REVIEW -> DRAFT`), atau `CANCEL` |
-| POST /karya/jobs/:id/claim | User aktif | Header `Idempotency-Key` UUID; atomic conditional update kuota (`409 SLOT_UNAVAILABLE` bila penuh/tutup/kedaluwarsa, `404` bila `DRAFT`/`REVIEW`/`UNFUNDED`/mitra belum `VERIFIED`, `403` bila self-claim), menghasilkan assignment dengan snapshot immutable dan event `JOB_CLAIMED` |
-| GET /karya/assignments | User atau partner | Query `roleView?` (`WORKER`/`PARTNER`), `jobId?`, `status?`, `cursor?`, `limit` (1–50). Daftar assignment sesuai cakupan sendiri tanpa data kesehatan/keuangan pekerja |
+| POST /karya/jobs/:id/claim | User aktif | Header `Idempotency-Key` UUID; atomic conditional update kuota (`409 SLOT_UNAVAILABLE` bila penuh/tutup/kedaluwarsa, `404` bila `DRAFT`/`REVIEW`/`UNFUNDED`/mitra belum `VERIFIED`, `403` bila self-claim). Hitung hari check-in dalam transaksi dan batalkan transaksi dengan `403 KARYA_LEVEL_REQUIRED` bila belum memenuhi minimum atau batas tarif. Berhasil menghasilkan assignment dengan snapshot immutable dan event `JOB_CLAIMED`. |
+| GET /karya/level | User aktif, pemilik | Tingkat, hari check-in kumulatif, batas tarif IDR, sasaran berikutnya, dan pilihan tampil di Ruang Cerita. Satu tanggal dihitung sekali lewat constraint `daily_checkins`. |
+| PUT /karya/level/visibility | User aktif, pemilik | Simpan pilihan `showInCommunity`, bawaan false. Kiriman dan komentar menampilkan `authorKaryaLevel` hanya jika pemilik memilih dan tingkat sudah terbuka. |
+| GET /karya/assignments | User atau partner | Query `roleView?` (`WORKER`/`PARTNER`), `jobId?`, `status?`, `stage?` (`ACTIVE`/`REVIEW`/`COMPLETE`), `cursor?`, `limit` (1–50). Filter tahap diterapkan sebelum paginasi. `REVIEW` mencakup kiriman baru dan yang sedang ditinjau. Revisi dan pembayaran tertunda masih `ACTIVE`. Daftar assignment sesuai cakupan sendiri tanpa data kesehatan/keuangan pekerja. |
 | GET /karya/assignments/:id | Peserta | Detail workspace snapshot immutable + riwayat `events`, `submissions` (termasuk `files` dan `review`), ringkasan `payment`, dan `disputes`; peserta asing -> `404` |
 | POST /karya/assignments/:id/start | Worker pemilik | Header `Idempotency-Key` UUID; transisi `ASSIGNED -> IN_PROGRESS` dengan row lock (`422` bila lewat tenggat, `409` bila status bukan `ASSIGNED`) |
 | POST /karya/assignments/:id/submissions | Worker pemilik | Header `Idempotency-Key` UUID; body `textBody?`, `files?` (kunci privat `karya/assignments/:id/submissions/...`, allowlist `TDD 8`: PDF/JPEG/PNG/TXT/CSV, maks 10 MiB, verifikasi `Storage.info()` di luar transaksi DB atas keberadaan, ukuran aktual, dan kecocokan `contentType`+ekstensi, lihat `D-029`). Validasi `deliverableTypeSnapshot` & tenggat (`422`), membuat versi append-only baru, berpindah ke `SUBMITTED` |
@@ -691,16 +701,21 @@ Path relatif terhadap `/api/v1`.
 | GET /conversations | Peserta | Daftar conversation scoped (`JOB`/`CONSULTATION`) yang bisa diakses beserta `status`, `canWrite`, `unreadCount`, dan `participants` (tanpa DM antarpengguna, `D-038`, `no-store`) |
 | GET /conversations/:id/messages | Anggota aktif | Riwayat pesan terdekripsi milik conversation maks 50 (`404` bila bukan anggota/dicabut, `no-store`). Muatan awal tanpa `cursor`/`before` mengembalikan `limit` pesan terbaru dalam urutan kronologis (`ASC`) dengan `meta: { hasMore, prevCursor?, nextCursor? }`; `before` memuat riwayat lebih lama dan `cursor` melakukan polling pesan lebih baru (`400` bila keduanya dikirim bersamaan, `D-038`) |
 | POST /conversations/:id/messages | Anggota aktif | Body `clientMessageId` UUID (idempoten) dan `text` (1–1000, teks biasa non-HTML, dienkripsi AES-256-GCM). Tolak jika `READ_ONLY`/`CLOSED` (`409`), rate limit 20 pesan/menit per user per conversation (`429` + `Retry-After`, `D-038`) |
+| GET /conversations/:id/messages/:messageId | Anggota aktif | Mengambil satu pesan atau penanda pesan ditarik, dengan `404` untuk akses atau konteks yang salah |
+| PATCH /conversations/:id/messages/:messageId | Pengirim, anggota aktif | Body `text` (1–1000). Mengembalikan pesan dengan `editedAt` jika berubah. `409` bila pesan sudah ditarik atau conversation tidak `OPEN` |
+| DELETE /conversations/:id/messages/:messageId | Pengirim, anggota aktif | Menarik pesan dan mengembalikan penanda dengan `removedAt` dan teks kosong. `409` bila conversation tidak `OPEN` |
+| POST /conversations/:id/messages/photo | Anggota aktif `JOB` | Multipart `clientMessageId` UUID, `file` JPEG/PNG maksimal 5 MiB, dan `text` opsional. Memakai aturan status, idempotensi, dan batas kirim pesan teks. Response menambahkan `photo.mimeType` |
+| GET /conversations/:id/messages/:messageId/photo | Anggota aktif `JOB` | Mengembalikan `url` bertanda tangan dan `expiresIn` 60 detik. `404` bila foto, pesan, atau keanggotaan tidak tersedia |
 | POST /conversations/:id/read | Anggota aktif | Body `lastReadMessageId` UUID; memperbarui penanda baca secara idempoten (`404` bila pesan/room bukan miliknya, `D-038`) |
 | POST /uploads/sign | User atau Partner | Body `purpose` (`KARYA_SUBMISSION` PDF/JPEG/PNG/TXT/CSV maks 10 MiB / `KARYA_PAYMENT_PROOF` PDF/JPEG/PNG maks 5 MiB sesuai `D-029`), `assignmentId`, `fileName`, `mime`, `sizeBytes`. Rate limit 20/10 menit (`429`), validasi kepemilikan & status (`404`/`409`/`422`), kembalikan `{ objectKey, uploadUrl, token, expiresInSeconds, maxBytes }` (`expiresInSeconds` petunjuk UI; `503` bila Storage belum siap/gagal transport, tanpa log URL) |
 | POST /uploads/sign-download | Peserta atau Admin (sengketa `OPEN`) | Body `assignmentId` dan `objectKey` terdaftar pada `job_submission_files` atau `job_payments.proof_object_key` (`404` bila asing/tidak terdaftar/sengketa sudah `RESOLVED`). Kembalikan `{ objectKey, downloadUrl, expiresInSeconds: 300 }` (TTL maks 5 menit, tanpa query string) |
 | POST /reports/upload-sign | User aktif | Body `fileName`, `mime` (`application/pdf`, `image/jpeg`, `image/png`), `sizeBytes` (maks 5 MiB). Rate limit 20/10 menit (`429`), terpisah dari DTO Karya (`D-035`). Kembalikan `{ objectKey, uploadUrl, token, expiresInSeconds, maxBytes }` |
-| POST /reports/:id/evidences/:evidenceId/sign-download | Pemilik laporan atau Moderator/Admin | Memverifikasi kepemilikan atau peran moderasi (`404` bila asing/tidak ada), kembalikan `{ objectKey, downloadUrl, expiresInSeconds: 300 }` (tanpa query string, `no-store`) |
+| POST /reports/:id/evidences/:evidenceId/sign-download | Pemilik laporan atau Admin | Memverifikasi kepemilikan atau role `ADMIN` (`404` bila asing/tidak ada), kembalikan `{ objectKey, downloadUrl, expiresInSeconds: 300 }` (tanpa query string, `no-store`) |
 | POST /reports | Guest atau User aktif (`@OptionalAuth()`) | Header `Idempotency-Key` UUID; body `category` (`SITE_URL`/`SOCIAL_ACCOUNT`/`PROMO_CONTENT`/`BANK_OR_EWALLET_ACCOUNT`), `platform`, `target` (teks biasa non-klik, tolak HTML mentah, tanpa fetch/SSRF), `description?`, `observedAt`, `enableTracking?` (Guest), `evidences?` (khusus User aktif, maks 3, diverifikasi `Storage.info()`, ditolak `422` untuk Guest). Rate limit Guest 5/jam/IP, User 10/jam/profil (`429` + `Retry-After`). Kembalikan tanda terima, `safeSummary` non-klik, `officialChannel`, dan `guestTrackingToken` sekali saja bila Guest mengaktifkan pelacakan |
 | GET /reports/mine | User aktif | Daftar laporan milik sendiri (cursor pagination maks 50, urutan `(createdAt, id)`), `no-store` |
-| GET /reports/:id | Pemilik, Moderator/Admin, atau Guest via header `X-Report-Token` | Status, riwayat status, `safeSummary` non-klik, dan `officialChannel` sesuai cakupan tanpa membuka pelapor lain. Brute force token Guest dibatasi `(IP + reportId)` 10/15 menit & IP 30/15 menit (`429` + `Retry-After`), ID tidak ada atau token salah sama-sama `404` |
-| GET /moderation/gambling-reports | Moderator atau Admin | Antrean laporan judol filter `status?`, cursor pagination maks 50; menyertakan `duplicateCount` internal berbasis `target_hash` tanpa membuka identitas/isi pelapor lain |
-| POST /moderation/gambling-reports/:id/transition | Moderator atau Admin | Header `Idempotency-Key` UUID; body `revision`, `toStatus`, `reasonCode`, `forwardingChannel?`, `officialReference?` (wajib non-kosong pada `FORWARDED`/`EXTERNAL_UPDATE`). Tolak self-moderation (`403`), konflik revisi (`409`), dan transisi ilegal (`422`) |
+| GET /reports/:id | Pemilik, Admin, atau Guest via header `X-Report-Token` | Status, riwayat status, `safeSummary` non-klik, dan `officialChannel` sesuai cakupan tanpa membuka pelapor lain. Brute force token Guest dibatasi `(IP + reportId)` 10/15 menit & IP 30/15 menit (`429` + `Retry-After`), ID tidak ada atau token salah sama-sama `404` |
+| GET /moderation/gambling-reports | Admin | Antrean laporan judol filter `status?`, cursor pagination maks 50; menyertakan `duplicateCount` internal berbasis `target_hash` tanpa membuka identitas/isi pelapor lain |
+| POST /moderation/gambling-reports/:id/transition | Admin | Header `Idempotency-Key` UUID; body `revision`, `toStatus`, `reasonCode`, `forwardingChannel?`, `officialReference?` (wajib non-kosong pada `FORWARDED`/`EXTERNAL_UPDATE`). Tolak self-moderation (`403`), konflik revisi (`409`), dan transisi ilegal (`422`) |
 | GET /notifications | Auth | Daftar notifikasi privat netral milik sendiri (urutan `(createdAt DESC, id DESC)`, maks 50, filter `unreadOnly?`, `meta: { unreadCount, hasMore, nextCursor? }`, tanpa isi sensitif, `WBS 5.5`, `no-store`) |
 | POST /notifications/:id/read | Pemilik | Menandai satu notifikasi sebagai terbaca secara idempoten (`404` bila milik pengguna lain atau tidak ada, `WBS 5.5`) |
 | POST /notifications/read-all | Auth | Menandai seluruh notifikasi belum terbaca milik sendiri sekaligus secara idempoten (`WBS 5.5`) |
@@ -781,7 +796,8 @@ Aturan umum:
 | `/keuangan` | Ledger, utang, dan tujuan milik sendiri, anggaran negatif, estimasi terpisah |
 | `/konsultasi`, `/professional` | Rujukan sebagai default, slot terverifikasi bila aktif, konflik booking |
 | `/lapor`, `/laporan-saya` | Bukti privat, target tidak bisa diklik, catatan status eksternal |
-| `/moderation`, `/admin` | Antrean, verifikasi, alasan, audit, flag |
+| `/admin` | Verifikasi mitra dan pekerjaan, sengketa, kurasi artikel, tautan Pusat Moderasi |
+| `/admin/moderasi` | Antrean, laporan judol, sanksi, audit, flag. `/moderation` mengarah ke rute ini |
 
 ## 8. Keamanan, privasi, dan batas klinis
 
@@ -896,7 +912,7 @@ Monitoring:
 |---|---|---|
 | T00 | F00, NFR-01 | A mengakses resource dan room socket milik B menghasilkan 403 atau 404. JWT palsu atau kedaluwarsa menghasilkan 401. User tidak bisa memberi role |
 | T01 | F01 | Hanya artikel terbit muncul di daftar dan detail. Tolak publish tanpa sumber, peninjauan sendiri, dan panduan klinis tanpa tinjauan. Dua keputusan serentak menghasilkan satu transisi dan satu audit. Artikel diarsipkan hilang dari daftar/detail. Kalkulator 50 ribu kali 15 sama dengan 750 ribu, input salah ditolak |
-| T02 | F02, F07, F14 | Tautan, kontak, dan post pending tersembunyi. Block saling menyaring. Moderator tidak bisa mengakses keuangan privat. Suspend user berfungsi |
+| T02 | F02, F07, F14 | Tautan, kontak, dan post pending tersembunyi. Block saling menyaring. Role `ADMIN` tidak memberi akses ke keuangan privat pengguna lain. Suspend user berfungsi |
 | T03 | F03 | Upsert paralel pada hari yang sama menghasilkan satu baris. Kasus NO, YES, SKIP, jeda hari, dan batas zona waktu. Milestone tidak ganda |
 | T04 | F04 | 10 klaim paralel pada slot terakhir menghasilkan tepat satu sukses. Review usang 409. Bukti tidak valid tidak jadi paid. Sengketa mengunci status |
 | T05 | F05 | Pembayaran utang atomik, hanya pokok yang mengurangi saldo. Impor ulang pembayaran yang sama hanya sekali. Nominal negatif dan defisit ditangani |

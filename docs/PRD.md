@@ -65,8 +65,7 @@ Jangan menggeneralisasi bahwa semua orang berjudi karena ingin uang cepat.
 | User dewasa | Rencana pribadi, mengelola dorongan dan uang | Check-in, rekomendasi, aktivitas produktif, bantuan |
 | Mitra Karya | Hasil pekerjaan dengan tarif dan kriteria jelas | Menerbitkan pekerjaan terverifikasi, meninjau hasil, membayar |
 | Profesional | Membantu sesuai kompetensi dan jadwal | Direktori, booking, koordinasi dengan pengguna terkait |
-| Moderator | Menekan spam, promosi judol, dan penyalahgunaan | Antrean review dan tindakan yang dapat diaudit |
-| Admin | Mengelola konten, mitra, konfigurasi, dan operasional | Sistem stabil tanpa akses bebas ke data privat |
+| Admin | Mengelola konten, moderasi, mitra, konfigurasi, dan operasional | Antrean tindakan yang dapat diaudit dan akses terbatas ke data yang diperlukan |
 
 Persona ilustratif: Andi, 27 tahun, ingin berhenti, berpenghasilan tidak tetap, dan punya utang. Ia mencari bantuan tanpa membuka identitas, memilih pemicu, menyusun alokasi uang, melakukan check-in, lalu membuka Jeda saat dorongan muncul. Ketika siap bekerja, ia memilih Karya sesuai keterampilannya. Seluruh angka dan persona demo adalah data sintetis.
 
@@ -106,7 +105,7 @@ P0 wajib ada agar demo koheren. P1 dikerjakan setelah P0 lulus. P2 setelah kompe
 | F09 | Skrining | P0 bersyarat: anonim atau personal jika instrumen disetujui. Jika belum, edukasi dan rujukan tanpa skor klinis |
 | F10 | Dashboard | P0: ringkasan, rencana, tindakan berikutnya |
 | F11 | Jeda | P0: alur bantuan berbasis pemicu dan rujukan, tanpa login |
-| F12 | Progressive Benefits | P1: pelatihan dan milestone kumulatif, level Karya berbasis kemampuan |
+| F12 | Progressive Benefits | P1: pelatihan, tingkat Karya dari check-in kumulatif, dan keterampilan kerja |
 | F13 | Messaging | P1: chat pekerjaan, koordinasi konsultasi jika profesional tersedia |
 | F14 | Moderation Center | P0: review, laporan, block, sanksi. Wajib ada sebelum feed publik |
 
@@ -157,7 +156,7 @@ flowchart TD
 
 - Publik: `/`, `/edukasi`, `/skrining`, `/jeda`, `/bantuan`, `/lapor` (P1).
 - User: `/dashboard`, `/check-in`, `/recovery`, `/cerita`, `/karya`, `/karya/saya`, `/keuangan`, `/konsultasi`, `/notifikasi`, `/pengaturan`.
-- Workspace khusus: `/partner`, `/professional`, `/moderation`, `/admin`.
+- Workspace khusus: `/partner`, `/professional`, dan `/admin`. Pusat Moderasi ada di `/admin/moderasi`.
 
 Guard di Next.js hanya untuk kenyamanan UX. Akses sebenarnya diperiksa di NestJS. Halaman privat tidak boleh diindeks atau di-cache bersama. Semua menu harus punya tampilan kosong, memuat, galat, dan fitur belum tersedia.
 
@@ -203,7 +202,7 @@ Kriteria penerimaan:
 - Post pending tidak muncul di feed.
 - Block menyembunyikan konten dan interaksi kedua pihak.
 - Edit mengembalikan post ke review.
-- Moderator tidak bisa membaca jurnal, skrining, atau keuangan.
+- Panel Admin tidak memberi akses ke jurnal, skrining, atau keuangan pengguna.
 - Rate limit dan laporan penyalahgunaan diuji.
 - Bila moderator tidak siap, fitur tulis ditutup.
 
@@ -224,9 +223,9 @@ Kriteria penerimaan:
 ### F04. Karya (P0, level P1)
 
 Kebutuhan:
-- FR-04.1: Mitra terverifikasi menyusun pekerjaan berisi judul, deskripsi, kompetensi, kuota, tarif IDR tetap, estimasi waktu, tenggat, deliverable, kriteria penerimaan, batas revisi, dan komitmen pembayaran. Admin meninjau pekerjaan dan status pendanaan. Draft tidak dipublikasikan. Tidak ada deposit, referral berbayar, atau manipulasi ulasan.
-- FR-04.2: User melihat detail dan mengklaim jika pekerjaan masih terbuka dan kuota cukup. Assignment menyimpan salinan tarif, ketentuan, dan tenggat saat klaim. Kuota dipotong secara atomik. Satu assignment aktif per user per pekerjaan. Mitra tidak melihat profil kesehatan. Klaim gratis dan tidak bergantung pada streak atau skrining.
-- FR-04.2a: Nama organisasi mitra wajib. Logo organisasi dan sampul pekerjaan bersifat opsional. Profil lama tanpa logo memakai inisial, sementara pekerjaan tanpa sampul memakai gambar sesuai jenis hasil. Admin meninjau sampul bersama draf sebelum pekerjaan tampil di Karya.
+- FR-04.1: Mitra terverifikasi menyusun pekerjaan berisi judul, deskripsi, kompetensi, kuota, tarif IDR tetap, estimasi waktu, tenggat, deliverable, kriteria penerimaan, batas revisi, dan komitmen pembayaran. Admin mengelola katalog kategori dan keterampilan serta meninjau pekerjaan dan pendanaannya. Mitra dapat menutup pekerjaan yang tenggatnya lewat atau menyimpan tenggat baru ke draf untuk diajukan ulang. Tenggat baru berlaku untuk klaim berikutnya. Draf tidak dipublikasikan. Tidak ada deposit, referral berbayar, atau manipulasi ulasan.
+- FR-04.2: User bisa melihat katalog dan detail sebelum tingkat pertamanya. Klaim gratis tersedia setelah check-in pada 3 hari berbeda, dengan batas tarif berbayar per pekerjaan sesuai FR-12.1. Klaim juga memerlukan pekerjaan terbuka dan kuota yang cukup. Assignment menyimpan salinan tarif, ketentuan, dan tenggat saat klaim. Kuota dipotong secara atomik. Satu assignment aktif per user per pekerjaan. Mitra tidak melihat riwayat check-in atau profil kesehatan. Klaim independen dari streak, jawaban check-in, dan skrining.
+- FR-04.2a: Nama organisasi mitra wajib. Logo organisasi dan sampul pekerjaan bersifat opsional. Profil lama tanpa logo memakai inisial, sementara pekerjaan tanpa sampul memakai gambar sesuai jenis hasil. Admin meninjau sampul bersama draf sebelum pekerjaan tampil di Karya. Mitra dapat mengirim perubahan sampul dan deskripsi pekerjaan terbuka untuk ditinjau ulang. Penugasan yang sudah diambil tetap mengikuti ketentuan saat klaim.
 - FR-04.3: Workspace berisi instruksi, submission file privat atau teks, review, revisi terbatas, serta approval atau sengketa. Mitra mengunggah bukti pembayaran langsung, lalu pekerja mengonfirmasi penerimaan atau membuka sengketa. Status Paid bukan saldo platform dan tidak ada penarikan. Rencana SLA (usulan, harus disepakati mitra): review 2 hari, pembayaran 3 hari setelah approval.
 - FR-04.4: Setelah pembayaran diterima, user bisa mencatat pendapatan itu satu kali ke keuangan. Portofolio hanya dibuka atas persetujuan dan tidak mengungkap riwayat judi.
 
@@ -267,7 +266,7 @@ Kriteria penerimaan:
 - Satu slot tidak bisa dipesan ganda.
 - Slot yang sudah lewat ditolak.
 - Hanya peserta terkait yang melihat jadwal.
-- Moderator tidak bisa membaca percakapan konsultasi.
+- Panel Admin tidak memberi akses ke percakapan konsultasi.
 - Ada rujukan cadangan jika mitra belum tersedia.
 
 Usulan pilot P1:
@@ -281,7 +280,7 @@ Usulan pilot P1:
 
 Kebutuhan:
 - FR-08.1: Guest atau user menyiapkan laporan situs, akun, konten, atau rekening yang diduga terkait. Target dimasukkan sebagai teks yang tidak bisa diklik, bersama platform, waktu pengamatan, deskripsi, dan bukti opsional yang privat. Pengguna tidak diminta mengunjungi situs judi. Sistem tidak mengambil URL target untuk mencegah SSRF dan paparan konten.
-- FR-08.2: Target dinormalisasi untuk deduplikasi internal. Moderator memeriksa kelengkapan, bukan menyatakan bersalah. Sistem membuat ringkasan aman dan tautan ke kanal resmi AduanKonten atau CekRekening [R10]. Status submitted, review, ready, forwarded, dan external_update hanya berdasarkan bukti. Guest menerima kode acak yang tidak bisa ditebak jika pelacakan diaktifkan. Tidak ada daftar URL publik.
+- FR-08.2: Target dinormalisasi untuk deduplikasi internal. Admin memeriksa kelengkapan laporan dan mencatat status berdasarkan bukti. Sistem membuat ringkasan aman dan tautan ke kanal resmi AduanKonten atau CekRekening [R10]. Status submitted, review, ready, forwarded, dan external_update hanya berdasarkan bukti. Guest menerima kode acak yang tidak bisa ditebak jika pelacakan diaktifkan. Tidak ada daftar URL publik.
 
 Kriteria penerimaan:
 - Target tidak menjadi hyperlink.
@@ -329,7 +328,7 @@ Kriteria penerimaan:
 ### F12. Progressive Benefits (P1)
 
 Kebutuhan:
-- FR-12.1: Milestone check-in kumulatif membuka rekomendasi pelatihan, penanda pencapaian, dan mentor jika tersedia. Manfaat dasar dan akses pekerjaan tidak dikunci berdasarkan abstinensi. Penghargaan bersifat permanen dan deterministik. User boleh menyembunyikan streak.
+- FR-12.1: Milestone check-in kumulatif membuka rekomendasi pelatihan, penanda pencapaian, dan mentor jika tersedia. Tingkat Karya mengikuti jumlah hari check-in kumulatif, dengan tingkat 1 (3–49 hari, Rp50.000), tingkat 2 (50–99 hari, Rp100.000), dan tingkat 3 (100 hari ke atas, Rp500.000). Tarif di atas batas hanya membatasi klaim baru. Hari kosong, jawaban check-in, dan kekambuhan tidak menurunkan tingkat. Tingkat bersifat privat dan boleh ditampilkan di Ruang Cerita atas pilihan pengguna. Jumlah hari, jawaban check-in, dan batas tarif tetap privat. Tingkat lanjutan memerlukan keputusan pendanaan dan belum masuk lingkup ini.
 - FR-12.2: Level Karya dihitung dari kompetensi terverifikasi (latihan, portofolio, hasil kerja). Pengguna berpengalaman boleh langsung mengikuti verifikasi. Tarif mengikuti cakupan pekerjaan, bukan kondisi kesehatan. Sponsor masuk P2 jika pendanaan dan review tersedia. Bantuan kebutuhan pokok tidak dicabut karena kekambuhan.
 
 Kriteria penerimaan:
@@ -340,8 +339,8 @@ Kriteria penerimaan:
 ### F13. Context-based Messaging (P1)
 
 Kebutuhan:
-- FR-13.1: Satu conversation per assignment, hanya antara mitra terkait dan pekerja, untuk koordinasi pekerjaan. Pesan persisten, riwayat berbasis cursor, tanda baca sederhana. Setelah Paid atau Cancelled, percakapan menjadi baca saja kecuali ada sengketa aktif. Tidak ada pencarian akun dan tidak ada DM umum.
-- FR-13.2: Conversation konsultasi hanya untuk appointment yang sudah dikonfirmasi dan hanya untuk koordinasi administratif. Chat klinis langsung ditunda sampai gate privasi dan profesional terpenuhi. Tiket dukungan untuk moderator, bukan kotak masuk bebas. MVP hanya teks, file lewat workspace.
+- FR-13.1: Satu conversation per assignment, hanya antara mitra terkait dan pekerja, untuk koordinasi pekerjaan. Pengiriman ditampilkan segera dengan tanda jam, centang satu setelah tersimpan, dan centang dua setelah dibaca lawan bicara. Chat tetap aktif selama menunggu pembayaran. Penugasan Paid, Cancelled, dan Expired dapat dibuka sebagai riwayat baca saja. Selama aktif, pengirim boleh menyunting atau menarik pesan sendiri. Pesan yang ditarik menyisakan tanda pada kedua sisi. Foto JPEG dan PNG privat bisa dipertukarkan di chat Karya. Berkas hasil kerja tetap diserahkan lewat alur tinjauan. Tidak ada pencarian akun dan tidak ada DM umum.
+- FR-13.2: Conversation konsultasi hanya untuk appointment yang sudah dikonfirmasi dan hanya untuk koordinasi administratif. Chat klinis langsung ditunda sampai gate privasi dan profesional terpenuhi. Tiket dukungan untuk moderator, bukan kotak masuk bebas. Percakapan konsultasi hanya teks.
 
 Kriteria penerimaan:
 - REST menyimpan pesan sebelum disiarkan.
@@ -354,11 +353,11 @@ Kriteria penerimaan:
 
 Kebutuhan:
 - FR-14.1: Antrean post, komentar, dan laporan. Normalisasi Unicode dan spasi, filter URL, kontak, dan indikasi spam, lalu pemeriksaan manual. Tautan promosi dan tawaran deposit ditolak. Tidak ada ban otomatis karena kata kunci pengalaman pemulihan. Chat Karya bisa dilaporkan. Konsultasi tidak masuk antrean sosial umum.
-- FR-14.2: Keputusan approve, hold, reject, dan remove disertai alasan, peringatan, dan suspend yang bisa ditinjau. User bisa melapor atau banding lewat tiket. Moderator hanya mengakses konten yang diperlukan. Audit tidak memuat isi kesehatan atau keuangan privat.
+- FR-14.2: Keputusan approve, hold, reject, dan remove disertai alasan, peringatan, dan suspend yang bisa ditinjau. User bisa melapor atau banding lewat tiket. Pusat Moderasi hanya bisa diakses akun `ADMIN`. Admin hanya mengakses konten yang diperlukan. Audit tidak memuat isi kesehatan atau keuangan privat.
 
 Kriteria penerimaan:
 - Tautan uji ditahan atau disamarkan.
-- Tindakan moderator tercatat.
+- Tindakan admin di Pusat Moderasi tercatat.
 - User yang dibanned tidak bisa menulis.
 - Laporan penyalahgunaan tidak membuka identitas pelapor.
 - Fitur sosial nonaktif jika tidak ada petugas moderasi.
