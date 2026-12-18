@@ -87,7 +87,7 @@ Tampilan halaman beranda Pulih.
 
 ### Dukungan komunitas dan pendamping
 
-<p align="justify" style="text-align: justify;">Di Ruang Cerita, kamu bisa membaca pengalaman orang lain atau menulis ceritamu sendiri. Ada ruang umum dan empat kelompok bertema pemulihan, keluarga, keuangan, dan produktivitas. Admin memeriksa kiriman sebelum tayang. Kamu juga bisa memberi dukungan, menyimpan kiriman, memblokir akun, atau melapor jika ada konten yang mengganggu.</p>
+<p align="justify" style="text-align: justify;">Di Ruang Cerita, kamu bisa membaca pengalaman orang lain atau menulis ceritamu sendiri. Ada ruang umum dan empat kelompok bertema pemulihan, keluarga, keuangan, dan produktivitas. Moderator memeriksa kiriman sebelum tayang. Kamu juga bisa memberi dukungan, menyimpan kiriman, memblokir akun, atau melapor jika ada konten yang mengganggu.</p>
 
 <p align="justify" style="text-align: justify;">Kalau ingin mencari pendamping, halaman Konsultasi menampilkan profil dan pilihan jadwal. Kamu bisa membedakan sesi perkenalan gratis dari sesi pendampingan berbayar di luar aplikasi. Profil dan jadwal demo bertanda simulasi. Halaman Bantuan juga menyediakan jalur ke layanan resmi. <a href="https://healing119.id/">Healing119</a>, <a href="https://sikapiuangmu.ojk.go.id/">Sikapi Uangmu</a>.</p>
 
