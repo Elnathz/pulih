@@ -42,15 +42,17 @@ function shouldRetryQuery(failureCount: number, error: unknown): boolean {
   return failureCount < 1;
 }
 
+export type KaryaJobSort = "NEWEST" | "OLDEST" | "PRICE_ASC" | "PRICE_DESC" | "DURATION_ASC" | "DURATION_DESC";
+
 export interface KaryaJobFilters {
   q?: string;
   skillCode?: string;
-  demoOnly?: boolean;
+  sort?: KaryaJobSort;
 }
 
 export function karyaFilterKey(filters: KaryaJobFilters): string {
   return `${filters.q ?? ""}:${filters.skillCode ?? "all"}:${
-    filters.demoOnly ? "demo" : "all"
+    filters.sort ?? "deadline"
   }`;
 }
 
@@ -65,6 +67,48 @@ export function useKaryaSkills(userId: string | null, enabled = true) {
         accessToken: await accessToken(),
       });
       return response.data;
+    },
+  });
+}
+
+export function useKaryaEarnings(userId: string | null, enabled: boolean) {
+  return useQuery({
+    queryKey: ["user", userId, "karya", "earnings"],
+    enabled: Boolean(userId) && enabled,
+    retry: shouldRetryQuery,
+    queryFn: async () => (await apiRequest<components["schemas"]["KaryaEarningsDto"]>("/karya/earnings", {
+      accessToken: await accessToken(),
+    })).data,
+  });
+}
+
+type KaryaLevel = components["schemas"]["KaryaLevelDto"];
+const karyaLevelKey = (userId: string | null) => ["user", userId, "karya", "level"] as const;
+
+export function useKaryaLevel(userId: string | null, enabled = true) {
+  return useQuery({
+    queryKey: karyaLevelKey(userId),
+    enabled: Boolean(userId) && enabled,
+    retry: shouldRetryQuery,
+    queryFn: async () => (await apiRequest<KaryaLevel>("/karya/level", {
+      accessToken: await accessToken(),
+    })).data,
+  });
+}
+
+export function useKaryaLevelVisibility(userId: string | null) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (showInCommunity: boolean) => (await apiRequest<KaryaLevel>("/karya/level/visibility", {
+      method: "PUT",
+      accessToken: await accessToken(),
+      body: { showInCommunity },
+    })).data,
+    onSuccess: async (level) => {
+      queryClient.setQueryData(karyaLevelKey(userId), level);
+      await queryClient.invalidateQueries({
+        predicate: ({ queryKey }) => queryKey[0] === "community" || queryKey.includes("community"),
+      });
     },
   });
 }
@@ -157,7 +201,7 @@ export function useKaryaJobs(
       const params = new URLSearchParams({ limit: String(JOB_PAGE_SIZE) });
       if (filters.q) params.set("q", filters.q);
       if (filters.skillCode) params.set("skillCode", filters.skillCode);
-      if (filters.demoOnly) params.set("demoOnly", "true");
+      if (filters.sort) params.set("sort", filters.sort);
       if (pageParam) params.set("cursor", pageParam);
 
       const response = await apiRequest<JobListBody>(
@@ -232,6 +276,9 @@ export function karyaErrorMessage(error: unknown): string {
   if (error instanceof ApiClientError) {
     if (error.code === "SLOT_UNAVAILABLE") {
       return "Kuota pekerjaan ini sudah penuh atau sudah tidak tersedia. Muat ulang untuk melihat pekerjaan lain.";
+    }
+    if (error.code === "KARYA_LEVEL_REQUIRED") {
+      return "Tingkat Karyamu belum memenuhi syarat pekerjaan ini.";
     }
     if (error.status === 403) {
       return "Kamu tidak bisa mengambil pekerjaan milik mitra yang juga terhubung dengan akunmu.";

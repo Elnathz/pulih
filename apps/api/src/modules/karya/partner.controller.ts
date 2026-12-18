@@ -34,7 +34,8 @@ import {
   CreatePartnerJobDto,
   KaryaJobEnvelopeDto,
   KaryaJobListEnvelopeDto,
-  KaryaPageQueryDto,
+  PartnerDashboardSummaryEnvelopeDto,
+  PartnerJobsQueryDto,
   PartnerProfileEnvelopeDto,
   SignedDownloadEnvelopeDto,
   KaryaImageUploadEnvelopeDto,
@@ -160,12 +161,21 @@ export class PartnerController {
     return { data };
   }
 
+  @Get('summary')
+  @Roles('PARTNER')
+  @ApiOkResponse({ type: PartnerDashboardSummaryEnvelopeDto })
+  async getPartnerSummary(
+    @Req() request: KaryaRequest,
+  ): Promise<PartnerDashboardSummaryEnvelopeDto> {
+    return { data: await this.karya.getPartnerSummary(actorOf(request).profileId) };
+  }
+
   @Get('jobs')
   @Roles('PARTNER')
   @ApiOkResponse({ type: KaryaJobListEnvelopeDto })
   listPartnerJobs(
     @Req() request: KaryaRequest,
-    @Query() query: KaryaPageQueryDto,
+    @Query() query: PartnerJobsQueryDto,
   ): Promise<KaryaJobListEnvelopeDto> {
     return this.karya.listPartnerJobs(actorOf(request).profileId, query);
   }

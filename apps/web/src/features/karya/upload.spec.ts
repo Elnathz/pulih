@@ -39,6 +39,19 @@ afterEach(() => {
 });
 
 describe("upload validation", () => {
+  it("accepts only MP4 files for video submissions", () => {
+    const mp4 = makeFile("hasil.MP4", "video/mp4");
+    expect(uploadValidationError("KARYA_SUBMISSION", mp4, "VIDEO")).toBeNull();
+    expect(uploadValidationError("KARYA_SUBMISSION", mp4)).not.toBeNull();
+    expect(uploadValidationError("KARYA_PAYMENT_PROOF", mp4, "VIDEO")).not.toBeNull();
+    expect(uploadValidationError(
+      "KARYA_SUBMISSION", makeFile("hasil.pdf", "video/mp4"), "VIDEO",
+    )).not.toBeNull();
+    expect(uploadValidationError(
+      "KARYA_SUBMISSION", makeFile("hasil.pdf", "application/pdf"), "VIDEO",
+    )).not.toBeNull();
+  });
+
   it("rejects types outside the submission allowlist", () => {
     const file = makeFile("hasil.exe", "application/x-msdownload");
     expect(uploadValidationError("KARYA_SUBMISSION", file)).toMatch(

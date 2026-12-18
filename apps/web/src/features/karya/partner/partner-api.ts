@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { components } from "@pulih/contracts";
 import { apiRequest, ApiClientError } from "@/lib/api/client";
 import { safeErrorMessage } from "@/lib/api/error-copy";
@@ -12,6 +12,7 @@ import type {
   CreatePartnerJobInput,
   KaryaAssignment,
   KaryaJob,
+  KaryaJobStatus,
   KaryaReasonCode,
   KaryaReviewDecision,
   PartnerProfile,
@@ -19,6 +20,28 @@ import type {
 } from "../constants";
 
 type ApplyPartnerInput = components["schemas"]["ApplyPartnerProfileDto"];
+
+interface PartnerJobPageCursor {
+  cursor: string;
+  filterOnClient: boolean;
+}
+
+type PartnerSummary = components["schemas"]["PartnerDashboardSummaryDto"];
+
+export function usePartnerSummary(userId: string | null) {
+  return useQuery({
+    queryKey: ["user", userId, "partner", "summary"],
+    enabled: Boolean(userId),
+    retry: shouldRetryQuery,
+    queryFn: async ({ signal }) => {
+      const { data } = await apiRequest<PartnerSummary>("/partner/summary", {
+        accessToken: await accessToken(),
+        signal,
+      });
+      return data;
+    },
+  });
+}
 
 async function accessToken(): Promise<string | undefined> {
   const supabase = getSupabaseBrowserClient();
@@ -91,17 +114,42 @@ export function useApplyPartner(userId: string | null) {
   });
 }
 
-export function usePartnerJobs(userId: string | null, enabled = true) {
-  return useQuery({
-    queryKey: queryKeys.partnerJobs(userId ?? "anonymous"),
+export function usePartnerJobs(
+  userId: string | null,
+  enabled = true,
+  status?: KaryaJobStatus,
+) {
+  return useInfiniteQuery({
+    queryKey: [...queryKeys.partnerJobs(userId ?? "anonymous"), status ?? "all"],
     enabled: Boolean(userId) && enabled,
     retry: shouldRetryQuery,
-    queryFn: async () => {
-      const response = await apiRequest<KaryaJob[]>("/partner/jobs", {
-        accessToken: await accessToken(),
-      });
-      return response.data;
+    initialPageParam: undefined as PartnerJobPageCursor | undefined,
+    queryFn: async ({ pageParam, signal }) => {
+      let cursor = pageParam?.cursor;
+      let filterOnClient = pageParam?.filterOnClient ?? false;
+      const token = await accessToken();
+      // The previous API accepts cursor but rejects status as an unknown field.
+      for (;;) {
+        const filters = new URLSearchParams();
+        if (cursor) filters.set("cursor", cursor);
+        if (status && !filterOnClient) filters.set("status", status);
+        const path = filters.size ? `/partner/jobs?${filters}` : "/partner/jobs";
+        try {
+          const { data, meta } = await apiRequest<KaryaJob[]>(path, { accessToken: token, signal });
+          const items = filterOnClient ? data.filter((job) => job.status === status) : data;
+          const nextCursor = meta?.nextCursor;
+          if (items.length || !nextCursor || !filterOnClient || nextCursor === cursor) {
+            return { items, nextCursor: nextCursor === cursor ? undefined : nextCursor, filterOnClient };
+          }
+          cursor = nextCursor;
+        } catch (error) {
+          if (!status || filterOnClient || !(error instanceof ApiClientError) || error.status !== 400 ||
+              !error.fields?.some(({ field }) => field === "_form")) throw error;
+          filterOnClient = true;
+        }
+      }
     },
+    getNextPageParam: (last) => last.nextCursor ? { cursor: last.nextCursor, filterOnClient: last.filterOnClient } : undefined,
   });
 }
 

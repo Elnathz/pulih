@@ -8,6 +8,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
   Query,
   Req,
 } from '@nestjs/common';
@@ -35,6 +36,9 @@ import {
   PartnerListEnvelopeDto,
   PartnerProfileEnvelopeDto,
   ResolveDisputeDto,
+  SaveKaryaSkillDto,
+  SaveSkillCategoryDto,
+  SkillCatalogEnvelopeDto,
 } from './karya.dto.js';
 import { KaryaService, type KaryaActor } from './karya.service.js';
 
@@ -67,6 +71,26 @@ function requireIdempotencyKey(value: string | undefined): string {
 @Controller('admin')
 export class AdminKaryaController {
   constructor(private readonly karya: KaryaService) {}
+
+  @Get('karya/skill-catalog')
+  @ApiOkResponse({ type: SkillCatalogEnvelopeDto })
+  async getSkillCatalog(): Promise<SkillCatalogEnvelopeDto> {
+    return { data: await this.karya.getSkillCatalog() };
+  }
+
+  @Put('karya/skill-categories/:code')
+  @ApiOkResponse({ type: SkillCatalogEnvelopeDto })
+  async saveSkillCategory(@Param('code') code: string, @Body() body: SaveSkillCategoryDto, @Req() request: KaryaRequest): Promise<SkillCatalogEnvelopeDto> {
+    await this.karya.saveSkillCategory(code, body, actorOf(request));
+    return this.getSkillCatalog();
+  }
+
+  @Put('karya/skills/:code')
+  @ApiOkResponse({ type: SkillCatalogEnvelopeDto })
+  async saveSkill(@Param('code') code: string, @Body() body: SaveKaryaSkillDto, @Req() request: KaryaRequest): Promise<SkillCatalogEnvelopeDto> {
+    await this.karya.saveSkill(code, body, actorOf(request));
+    return this.getSkillCatalog();
+  }
 
   @Get('partners')
   @ApiOkResponse({ type: PartnerListEnvelopeDto })

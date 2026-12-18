@@ -12,12 +12,16 @@ export const KARYA_DELIVERABLE_COVERS: Record<string, string> = {
 };
 
 const FIXTURE_COVERS: Record<string, string> = {
-  "f1390001-0000-4000-8000-000000000002": "/illustrations/karya-seed-copydesk.webp",
-  "f1390001-0000-4000-8000-000000000003": KARYA_DELIVERABLE_COVERS.TEXT,
-  "f1390001-0000-4000-8000-000000000004": "/illustrations/karya-seed-library.webp",
-  "f1390001-0000-4000-8000-000000000005": KARYA_DELIVERABLE_COVERS.TEXT_AND_FILE,
-  "f1390001-0000-4000-8000-000000000006": KARYA_DELIVERABLE_COVERS.FILE,
+  "f1390001-0000-4000-8000-000000000002": "/illustrations/karya-seed-copydesk-photo.webp",
+  "f1390001-0000-4000-8000-000000000003": "/illustrations/karya-seed-dashboard-photo.webp",
+  "f1390001-0000-4000-8000-000000000004": "/illustrations/karya-seed-library-photo.webp",
+  "f1390001-0000-4000-8000-000000000005": "/illustrations/karya-seed-energy-photo.webp",
+  "f1390001-0000-4000-8000-000000000006": "/illustrations/karya-seed-schedule-photo.webp",
 };
+
+export function fallbackJobCover({ id, deliverableType }: { id: string; deliverableType: string }) {
+  return FIXTURE_COVERS[id] ?? KARYA_DELIVERABLE_COVERS[deliverableType] ?? KARYA_DELIVERABLE_COVERS.TEXT;
+}
 
 export function JobCover({
   job,
@@ -34,8 +38,7 @@ export function JobCover({
   const [failedCover, setFailedCover] = useState<string>();
   const retriedJob = useRef<string | undefined>(undefined);
   const uploaded = query.data !== failedCover ? query.data : undefined;
-  const src = uploaded ?? FIXTURE_COVERS[job.id] ??
-    KARYA_DELIVERABLE_COVERS[job.deliverableType] ?? KARYA_DELIVERABLE_COVERS.TEXT;
+  const src = uploaded ?? fallbackJobCover(job);
 
   return (
     <Image

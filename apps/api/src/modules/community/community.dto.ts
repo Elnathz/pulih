@@ -174,6 +174,7 @@ export class PostItemDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ format: 'uuid' }) authorId!: string;
   @ApiProperty() authorUsername!: string;
+  @ApiPropertyOptional({ type: Number, minimum: 1 }) authorKaryaLevel?: number;
   @ApiProperty({ enum: PostCategory }) category!: PostCategory;
   @ApiPropertyOptional({ type: CircleSummaryDto, nullable: true }) circle?: CircleSummaryDto | null;
   @ApiProperty() body!: string;
@@ -213,6 +214,7 @@ export class CommentItemDto {
   @ApiProperty({ format: 'uuid' }) postId!: string;
   @ApiProperty({ format: 'uuid' }) authorId!: string;
   @ApiProperty() authorUsername!: string;
+  @ApiPropertyOptional({ type: Number, minimum: 1 }) authorKaryaLevel?: number;
   @ApiProperty({ type: String, format: 'uuid', nullable: true }) parentId!: string | null;
   @ApiProperty() body!: string;
   @ApiProperty({ enum: ContentStatus }) status!: ContentStatus;

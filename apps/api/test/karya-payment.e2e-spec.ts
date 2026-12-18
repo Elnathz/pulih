@@ -38,7 +38,7 @@ describe('Karya signed private upload, payment proof, and worker confirmation (W
   let app: INestApplication<App>;
   let activeActor: 'WORKER' | 'FOREIGN' | 'PARTNER' | 'ADMIN' = 'WORKER';
   let assignmentStatus: AssignmentStatus = 'IN_PROGRESS';
-  let deliverableType: 'TEXT' | 'FILE' | 'TEXT_AND_FILE' = 'TEXT_AND_FILE';
+  let deliverableType: 'TEXT' | 'FILE' | 'TEXT_AND_FILE' | 'VIDEO' = 'TEXT_AND_FILE';
   let assignmentWorkerId = workerId;
   let paymentStatus: 'AWAITING' | 'PROOF_SUBMITTED' | 'CONFIRMED' | 'DISPUTED' = 'AWAITING';
   let proofObjectKey: string | null = null;
@@ -454,6 +454,50 @@ describe('Karya signed private upload, payment proof, and worker confirmation (W
         sizeBytes: 1024,
       })
       .expect(429);
+  });
+
+  it('accepts private MP4 submissions only for video assignments', async () => {
+    const mp4 = { fileName: 'hasil.mp4', mime: 'video/mp4', sizeBytes: 2048 };
+    const sign = (file: typeof mp4, purpose = 'KARYA_SUBMISSION') =>
+      request(app.getHttpServer())
+        .post('/api/v1/uploads/sign')
+        .set('Authorization', 'Bearer token')
+        .send({ assignmentId, purpose, ...file });
+    const submit = (files: Array<{ objectKey: string; mime: string; sizeBytes: number }> = []) =>
+      request(app.getHttpServer())
+        .post(`/api/v1/karya/assignments/${assignmentId}/submissions`)
+        .set('Authorization', 'Bearer token')
+        .set('Idempotency-Key', 'b0000000-b000-4000-8000-000000000005')
+        .send({ files });
+
+    await sign(mp4).expect(422);
+    deliverableType = 'VIDEO';
+    await sign({ ...mp4, fileName: 'hasil.pdf', mime: 'application/pdf' }).expect(422);
+    await sign({ ...mp4, fileName: 'hasil.pdf' }).expect(422);
+    await sign({ ...mp4, sizeBytes: 10_485_761 }).expect(400);
+    await submit().expect(422);
+
+    const signed = await sign(mp4).expect(201);
+    const objectKey = signed.body.data.objectKey as string;
+    const files = [{ objectKey, mime: mp4.mime, sizeBytes: mp4.sizeBytes }];
+    expect(objectKey).toMatch(/\/submissions\/[0-9a-f-]+-hasil\.mp4$/);
+    expect(signed.body.data.maxBytes).toBe(10_485_760);
+    await submit(files).expect(422);
+    existingObjects.set(objectKey, { mime: 'application/pdf', sizeBytes: mp4.sizeBytes });
+    await submit(files).expect(422);
+    existingObjects.set(objectKey, { mime: mp4.mime, sizeBytes: 10_485_761 });
+    await submit(files).expect(422);
+
+    existingObjects.set(objectKey, { mime: mp4.mime, sizeBytes: mp4.sizeBytes });
+    deliverableType = 'FILE';
+    await submit(files).expect(422);
+    deliverableType = 'VIDEO';
+    await submit(files).expect(201);
+    expect(submissionFileKeys).toEqual([objectKey]);
+
+    activeActor = 'PARTNER';
+    assignmentStatus = 'AWAITING_PAYMENT';
+    await sign(mp4, 'KARYA_PAYMENT_PROOF').expect(422);
   });
 
   it('runs payment-proof upload -> PROOF_SUBMITTED (not PAID) -> worker confirm-payment -> PAID + CONFIRMED', async () => {

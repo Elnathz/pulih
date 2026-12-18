@@ -96,6 +96,11 @@ export function CommentThread({
               <span className="text-sm font-medium text-foreground">
                 {comment.authorUsername}
               </span>
+              {comment.authorKaryaLevel && (
+                <span className="border-l border-border pl-2 text-xs font-medium text-primary">
+                  Karya tingkat {comment.authorKaryaLevel}
+                </span>
+              )}
               <time
                 dateTime={comment.createdAt}
                 className="text-xs text-muted-foreground"
@@ -134,6 +139,11 @@ export function CommentThread({
                     <span className="text-sm font-medium text-foreground">
                       {reply.authorUsername}
                     </span>
+                    {reply.authorKaryaLevel && (
+                      <span className="border-l border-border pl-2 text-xs font-medium text-primary">
+                        Karya tingkat {reply.authorKaryaLevel}
+                      </span>
+                    )}
                     <time
                       dateTime={reply.createdAt}
                       className="text-xs text-muted-foreground"

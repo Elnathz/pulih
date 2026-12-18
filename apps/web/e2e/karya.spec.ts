@@ -3,8 +3,7 @@ import { hasE2ECredentials, login } from "./helpers";
 
 /**
  * Smoke for the Karya listing (`WBS 4.5.1`, PRD F04). Runs against staging so
- * the real session, API, and seeded partner jobs are exercised; the sandbox and
- * non-escrow labels are asserted because AGENTS 9 forbids implying a wallet.
+ * the real session, API, catalog filters, and payment disclosure are exercised.
  */
 test.describe("Karya privat", () => {
   test.beforeEach(() => {
@@ -14,7 +13,7 @@ test.describe("Karya privat", () => {
     );
   });
 
-  test("daftar pekerjaan, keterampilan, dan filter tampil tanpa klaim dompet", async ({
+  test("daftar pekerjaan menampilkan filter dan cara pembayaran", async ({
     page,
   }) => {
     await login(page);
@@ -22,7 +21,6 @@ test.describe("Karya privat", () => {
 
     await expect(page.getByRole("heading", { level: 1, name: "Karya" })).toBeVisible();
 
-    // The self-declared skills panel sits above the listing (D-036 frontend).
     await expect(
       page.getByRole("region", { name: "Keterampilan saya" }),
     ).toBeVisible();
@@ -32,8 +30,10 @@ test.describe("Karya privat", () => {
       page.getByLabel("Keterampilan", { exact: true }),
     ).toBeVisible();
 
-    // AGENTS 9: payment happens outside Pulih, never through an in-app wallet.
-    const body = await page.locator("body").innerText();
-    expect(body).toMatch(/tidak ada dompet atau escrow/i);
+    const sort = page.getByRole("combobox", { name: "Urutkan" });
+    await expect(sort).toHaveValue("NEWEST");
+    await sort.selectOption("DURATION_ASC");
+    await expect(sort).toHaveValue("DURATION_ASC");
+    await expect(page.getByText(/Mitra membayar langsung di luar Pulih/)).toBeVisible();
   });
 });

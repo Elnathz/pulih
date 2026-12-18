@@ -53,24 +53,13 @@ export function KaryaWorkspace() {
   }
 
   const hasFilters =
-    Boolean(filters.q) || Boolean(filters.skillCode) || Boolean(filters.demoOnly);
-
-  function resetFilters() {
-    setQuery("");
-    setFilters({});
-  }
+    Boolean(filters.q || filters.skillCode);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title="Karya"
-        description="Pekerjaan sah dari mitra terverifikasi dengan tarif tetap. Pembayaran langsung di luar Pulih, tanpa dompet atau escrow."
-      />
-
-      <KaryaSkillsPanel
-        userId={userId}
-        skills={skillsQuery.data ?? []}
-        enabled={enabled}
+        description="Pekerjaan dari mitra terverifikasi. Mitra membayar langsung di luar Pulih untuk pekerjaan berbayar."
       />
 
       <JobFilters
@@ -79,7 +68,7 @@ export function KaryaWorkspace() {
         query={query}
         onQueryChange={setQuery}
         onChange={setFilters}
-        disabled={jobsQuery.isFetching && jobs.length === 0}
+        skillsDisabled={skillsQuery.isPending || skillsQuery.isError}
       />
 
       {skillsQuery.isError ? (
@@ -87,8 +76,7 @@ export function KaryaWorkspace() {
           className="rounded-md border border-border bg-muted px-3 py-2 text-sm text-muted-foreground"
           role="status"
         >
-          Daftar keterampilan gagal dimuat, jadi filter keterampilan belum bisa
-          dipakai. Pekerjaan tetap bisa dilihat.
+          Daftar keterampilan gagal dimuat.
         </p>
       ) : null}
 
@@ -106,24 +94,12 @@ export function KaryaWorkspace() {
           title={hasFilters ? "Tidak ada pekerjaan yang cocok" : "Belum ada pekerjaan"}
           description={
             hasFilters
-              ? "Coba kata kunci lain, keterampilan lain, atau matikan filter pembayaran."
-              : "Pekerjaan tampil setelah mitra terverifikasi dan pendanaannya jelas. Cek lagi nanti."
-          }
-          action={
-            hasFilters ? (
-              <Button
-                type="button"
-                variant="outline"
-                className="min-h-11"
-                onClick={resetFilters}
-              >
-                Hapus filter
-              </Button>
-            ) : undefined
+              ? "Coba kata kunci atau keterampilan lain."
+              : "Cek lagi nanti untuk pekerjaan baru."
           }
         />
       ) : (
-        <ul className="grid list-none gap-4 md:grid-cols-2">
+        <ul className="grid list-none gap-3 xl:grid-cols-2">
           {jobs.map((job) => (
             <li key={job.id} className="min-w-0">
               <JobCard job={job} />
@@ -144,12 +120,11 @@ export function KaryaWorkspace() {
         </Button>
       ) : null}
 
-      {jobs.length > 0 ? (
-        <p className="border-t border-border pt-4 text-xs leading-relaxed text-muted-foreground">
-          Pembayaran dilakukan di luar Pulih, bukan escrow. Pulih tidak
-          menyimpan saldo dompet digital.
-        </p>
-      ) : null}
+      <KaryaSkillsPanel
+        userId={userId}
+        skills={skillsQuery.data ?? []}
+        enabled={enabled}
+      />
     </div>
   );
 }

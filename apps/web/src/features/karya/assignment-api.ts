@@ -23,10 +23,12 @@ type AssignmentListBody = KaryaAssignment[];
 export const ASSIGNMENT_PAGE_SIZE = 20;
 
 export type AssignmentRoleView = "WORKER" | "PARTNER";
+export type AssignmentStage = "ACTIVE" | "REVIEW" | "COMPLETE";
 
 export interface AssignmentFilters {
   roleView: AssignmentRoleView;
   status?: KaryaAssignmentStatus;
+  stage?: AssignmentStage;
   jobId?: string;
 }
 
@@ -54,7 +56,7 @@ function shouldRetryQuery(failureCount: number, error: unknown): boolean {
 }
 
 export function assignmentFilterKey(filters: AssignmentFilters): string {
-  return `${filters.roleView}:${filters.status ?? "all"}:${filters.jobId ?? "all"}`;
+  return `${filters.roleView}:${filters.status ?? "all"}:${filters.jobId ?? "all"}${filters.stage ? `:${filters.stage}` : ""}`;
 }
 
 function invalidateAssignments(
@@ -97,6 +99,7 @@ export function useKaryaAssignments(
         limit: String(ASSIGNMENT_PAGE_SIZE),
       });
       if (filters.status) params.set("status", filters.status);
+      if (filters.stage) params.set("stage", filters.stage);
       if (filters.jobId) params.set("jobId", filters.jobId);
       if (pageParam) params.set("cursor", pageParam);
 
@@ -226,6 +229,7 @@ export function useConfirmPayment(userId: string | null) {
       // A confirmed payment can promote skills to VERIFIED_WORK, so the skill
       // panel and every job match summary must be refetched (`D-036`).
       await invalidateSkillConsumers(queryClient, userId);
+      await queryClient.invalidateQueries({ queryKey: ["user", userId, "karya", "earnings"] });
     },
   });
 }

@@ -44,7 +44,7 @@ export const jobFormSchema = z.object({
     .trim()
     .min(JOB_LIMITS.instructionsMin, `Instruksi minimal ${JOB_LIMITS.instructionsMin} karakter.`)
     .max(JOB_LIMITS.instructionsMax, `Instruksi maksimal ${JOB_LIMITS.instructionsMax} karakter.`),
-  deliverableType: z.enum(["TEXT", "FILE", "TEXT_AND_FILE"]),
+  deliverableType: z.enum(["TEXT", "FILE", "TEXT_AND_FILE", "VIDEO"]),
   acceptanceCriteria: z
     .string()
     .trim()

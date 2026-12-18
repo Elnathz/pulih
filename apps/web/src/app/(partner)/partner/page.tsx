@@ -1,14 +1,11 @@
 import type { Metadata } from "next";
-import { PartnerWorkspace } from "@/features/karya/partner/partner-workspace";
 
 export const metadata: Metadata = {
-  title: "Workspace Mitra Karya — Pulih",
-  description:
-    "Pembuatan draf pekerjaan, gerbang review admin dan pendanaan, serta status pekerjaan mitra.",
-  robots: { index: false, follow: false },
+  title: "Dashboard Mitra | Pulih",
+  description: "Ringkasan pekerjaan dan kiriman yang perlu ditinjau.",
 };
 
-/** Protected partner workspace route (`WBS 4.5.2`, PRD F04). */
+// The shared layout renders the active view so draft inputs survive route changes.
 export default function PartnerPage() {
-  return <PartnerWorkspace />;
+  return null;
 }
