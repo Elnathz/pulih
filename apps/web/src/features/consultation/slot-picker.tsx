@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { Check, Clock, Sparkles, Wallet } from "lucide-react";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
 import { formatDateTimeId, formatIdr } from "@/lib/format";
@@ -87,40 +86,25 @@ export function SlotPicker({
             )}
             aria-label={label}
           >
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div className="flex min-w-0 items-start gap-2.5">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h4 className="text-sm font-semibold text-foreground">{label}</h4>
                 <span
-                  aria-hidden="true"
                   className={cn(
-                    "mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg",
+                    "inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold",
                     isFree
                       ? "bg-primary text-primary-foreground"
-                      : "bg-warm-cta/12 text-warm-cta",
+                      : "border border-warm-cta/30 bg-warm-cta/10 text-warm-cta",
                   )}
                 >
-                  {isFree ? <Sparkles className="size-4" /> : <Wallet className="size-4" />}
+                  {isFree ? "Gratis · Rp 0" : "Berbayar"}
                 </span>
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h4 className="text-sm font-semibold text-foreground">{label}</h4>
-                    <span
-                      className={cn(
-                        "inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold",
-                        isFree
-                          ? "bg-primary text-primary-foreground"
-                          : "border border-warm-cta/30 bg-warm-cta/10 text-warm-cta",
-                      )}
-                    >
-                      {isFree ? "Gratis · Rp 0" : "Berbayar"}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                    {isFree
-                      ? "Tanpa biaya untuk pemetaan awal dan menentukan langkah pendampingan yang sesuai."
-                      : "Sesi pendampingan lanjutan dengan tarif sesuai jadwal. Pembayaran diselesaikan langsung di luar Pulih."}
-                  </p>
-                </div>
               </div>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                {isFree
+                  ? "Tanpa biaya untuk pemetaan awal dan menentukan langkah pendampingan yang sesuai."
+                  : "Sesi pendampingan lanjutan dengan tarif sesuai jadwal. Pembayaran diselesaikan langsung di luar Pulih."}
+              </p>
             </div>
 
             <ul
@@ -140,18 +124,14 @@ export function SlotPicker({
                     : "Tarif menyusul";
 
                 const inner = (
-                  <div className="flex w-full flex-col gap-2">
+                  <div className="flex w-full flex-col gap-1.5">
                     <div className="flex items-start justify-between gap-2">
-                      <span className="tabular-nums-idr flex items-center gap-1.5 text-sm font-semibold text-foreground">
-                        <Clock className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
-                        <span>{formatDateTimeId(slot.startsAt)}</span>
+                      <span className="tabular-nums-idr text-sm font-semibold text-foreground">
+                        {formatDateTimeId(slot.startsAt)}
                       </span>
                       {!readOnly && selected ? (
-                        <span
-                          aria-hidden="true"
-                          className="grid size-5 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"
-                        >
-                          <Check className="size-3" />
+                        <span className="shrink-0 text-xs font-semibold text-primary">
+                          Dipilih
                         </span>
                       ) : null}
                     </div>
@@ -188,7 +168,7 @@ export function SlotPicker({
                         className={cn(
                           "flex min-h-11 w-full rounded-xl px-3.5 py-3 text-left transition-[border-color,background-color,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                           selected
-                            ? "border-2 border-primary bg-card shadow-[var(--control-shadow)]"
+                            ? "border-2 border-primary bg-secondary/35 shadow-[var(--control-shadow)]"
                             : "border border-border bg-card hover:border-primary/45 hover:bg-background",
                         )}
                       >

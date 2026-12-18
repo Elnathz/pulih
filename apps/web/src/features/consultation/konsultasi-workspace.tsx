@@ -3,7 +3,7 @@
 import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Calendar } from "lucide-react";
+import { Calendar } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
@@ -182,12 +182,9 @@ function AppointmentCard({
       </div>
 
       <div className="flex flex-col gap-1 text-sm text-foreground">
-        <span className="flex flex-wrap items-center gap-2">
-          <Calendar className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-          <span>
-            {formatDateTimeId(appointment.slot.startsAt)} s.d.{" "}
-            {formatDateTimeId(appointment.slot.endsAt)}
-          </span>
+        <span className="tabular-nums-idr font-medium">
+          {formatDateTimeId(appointment.slot.startsAt)} s.d.{" "}
+          {formatDateTimeId(appointment.slot.endsAt)}
         </span>
         <span className="text-xs text-muted-foreground">
           {slotKindLabel(appointment.slot.kind)}
@@ -548,8 +545,7 @@ export function KonsultasiWorkspace() {
                       </span>
                       <Button asChild variant="outline" className="min-h-11">
                         <Link href={`/konsultasi/${encodeURIComponent(prof.id)}`}>
-                          <span>{hasUserRole ? "Lihat profil & jadwal" : "Lihat profil"}</span>
-                          <ArrowRight className="size-4" aria-hidden="true" />
+                          {hasUserRole ? "Lihat profil & jadwal" : "Lihat profil"}
                         </Link>
                       </Button>
                     </div>

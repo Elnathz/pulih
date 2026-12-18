@@ -3,15 +3,6 @@
 import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import {
-  ArrowLeft,
-  Calendar,
-  CheckCircle2,
-  Clock,
-  ShieldCheck,
-  Sparkles,
-  Wallet,
-} from "lucide-react";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
 import { SoftEntrance } from "@/components/shared/soft-entrance";
@@ -99,7 +90,7 @@ export function KonsultasiDetailWorkspace({
         />
         <Button asChild variant="outline" className="min-h-11 w-fit">
           <Link href="/konsultasi">
-            <ArrowLeft className="size-4" aria-hidden="true" />
+            <span aria-hidden="true">&lsaquo;</span>
             Kembali ke Direktori Pendamping
           </Link>
         </Button>
@@ -157,7 +148,7 @@ export function KonsultasiDetailWorkspace({
       <div>
         <Button asChild variant="ghost" className="-ml-2 min-h-11">
           <Link href="/konsultasi">
-            <ArrowLeft className="size-4" aria-hidden="true" />
+            <span aria-hidden="true">&lsaquo;</span>
             Kembali ke Direktori Pendamping
           </Link>
         </Button>
@@ -236,20 +227,17 @@ export function KonsultasiDetailWorkspace({
           className="flex flex-col gap-3 rounded-2xl border border-primary/25 bg-secondary/70 p-5"
           role="status"
         >
-          <div className="flex items-start gap-3">
-            <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
-            <div className="space-y-1">
-              <h2 className="text-base font-semibold text-foreground">
-                Permintaan jadwal tercatat
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                Jadwal {slotKindLabel(bookedSlot.kind).toLowerCase()} pada{" "}
-                <span className="font-medium text-foreground">
-                  {formatDateTimeId(bookedSlot.startsAt)}
-                </span>{" "}
-                bersama {prof.displayName} sudah diajukan.
-              </p>
-            </div>
+          <div className="space-y-1">
+            <h2 className="text-base font-semibold text-foreground">
+              Permintaan jadwal tercatat
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Jadwal {slotKindLabel(bookedSlot.kind).toLowerCase()} pada{" "}
+              <span className="font-medium text-foreground">
+                {formatDateTimeId(bookedSlot.startsAt)}
+              </span>{" "}
+              bersama {prof.displayName} sudah diajukan.
+            </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button asChild className="min-h-11">
@@ -317,12 +305,7 @@ export function KonsultasiDetailWorkspace({
                   )}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
-                      {selectedSlot.kind === "FREE_INTRO" ? (
-                        <Sparkles className="size-3.5 text-primary" aria-hidden="true" />
-                      ) : (
-                        <Wallet className="size-3.5 text-warm-cta" aria-hidden="true" />
-                      )}
+                    <span className="text-xs font-semibold text-foreground">
                       {slotKindLabel(selectedSlot.kind)}
                     </span>
                     <span
@@ -340,12 +323,10 @@ export function KonsultasiDetailWorkspace({
                           : "Berbayar"}
                     </span>
                   </div>
-                  <p className="tabular-nums-idr flex items-center gap-1.5 font-medium text-foreground">
-                    <Calendar className="size-4 text-primary" aria-hidden="true" />
+                  <p className="tabular-nums-idr font-medium text-foreground">
                     {formatDateTimeId(selectedSlot.startsAt)}
                   </p>
-                  <p className="tabular-nums-idr flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <Clock className="size-3.5" aria-hidden="true" />
+                  <p className="tabular-nums-idr text-xs text-muted-foreground">
                     s.d. {formatDateTimeId(selectedSlot.endsAt)}
                     {slotDurationMinutes(selectedSlot.startsAt, selectedSlot.endsAt)
                       ? ` · ${slotDurationMinutes(selectedSlot.startsAt, selectedSlot.endsAt)} menit`
@@ -405,15 +386,12 @@ export function KonsultasiDetailWorkspace({
                   : "Ajukan janji temu"}
               </Button>
 
-              <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
-                <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-                <span>
-                  Pulih bukan layanan medis darurat. Untuk bantuan krisis gratis 24 jam, buka{" "}
-                  <Link href="/bantuan" className="font-medium text-primary underline underline-offset-2">
-                    Bantuan Resmi (Healing119)
-                  </Link>
-                  .
-                </span>
+              <p className="border-t border-border/70 pt-3 text-xs leading-relaxed text-muted-foreground">
+                Pulih bukan layanan medis darurat. Untuk bantuan krisis gratis 24 jam, buka{" "}
+                <Link href="/bantuan" className="font-medium text-primary underline underline-offset-2">
+                  Bantuan Resmi (Healing119)
+                </Link>
+                .
               </p>
             </form>
           ) : (
