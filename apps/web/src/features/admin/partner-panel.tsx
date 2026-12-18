@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { FieldMessage } from "@/components/ui/field-message";
 import { Select } from "@/components/ui/select";
+import { partnerOrganizationName } from "@/features/karya/constants";
 import { formatDateTimeId } from "@/lib/format";
 import {
   adminErrorMessage,
@@ -80,12 +81,29 @@ export function PartnerPanel({ userId }: PartnerPanelProps) {
 
   return (
     <section className="flex flex-col gap-4" aria-label="Verifikasi mitra">
-      <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold text-foreground">Mitra</h2>
-        <p className="text-sm text-muted-foreground">
-          Setujui mitra sebelum pekerjaannya bisa tampil di Karya. Mitra yang
-          disuspend tidak bisa membuka pekerjaan baru.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
+        <div>
+          <h2 className="text-xl font-semibold tracking-tight text-foreground">Verifikasi mitra</h2>
+          <p className="mt-1 max-w-prose text-sm text-muted-foreground">
+            Tinjau pengajuan organisasi sebelum pekerjaan mereka bisa ditawarkan di Karya.
+          </p>
+        </div>
+        <div className="flex w-full flex-col gap-1.5 sm:w-52">
+          <label htmlFor="partner-status" className="text-sm font-medium text-foreground">
+            Status
+          </label>
+          <Select
+            id="partner-status"
+            value={status}
+            onChange={(event) => setStatus(event.target.value)}
+          >
+            {PARTNER_STATUS_OPTIONS.map((option) => (
+              <option key={option.value || "all"} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </Select>
+        </div>
       </div>
 
       {notice ? (
@@ -106,23 +124,6 @@ export function PartnerPanel({ userId }: PartnerPanelProps) {
         </div>
       ) : null}
 
-      <div className="flex flex-col gap-1.5 sm:max-w-xs">
-        <label htmlFor="partner-status" className="text-sm font-medium text-foreground">
-          Status
-        </label>
-        <Select
-          id="partner-status"
-          value={status}
-          onChange={(event) => setStatus(event.target.value)}
-        >
-          {PARTNER_STATUS_OPTIONS.map((option) => (
-            <option key={option.value || "all"} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </Select>
-      </div>
-
       {partners.isLoading ? (
         <LoadingState label="Memuat mitra..." rows={2} />
       ) : partners.isError ? (
@@ -141,13 +142,12 @@ export function PartnerPanel({ userId }: PartnerPanelProps) {
         <ul className="flex list-none flex-col gap-3">
           {items.map((partner) => (
             <li key={partner.id}>
-              <article className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4">
+              <article className="grid min-w-0 gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/45 focus-within:border-primary/55 motion-reduce:transition-none">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-medium text-foreground">
-                    {partner.displayName}
-                  </span>
+                  <h3 className="min-w-0 break-words font-semibold text-foreground">
+                    {partnerOrganizationName(partner)}
+                  </h3>
                   <Badge variant="outline">{partnerStatusLabel(partner.status)}</Badge>
-                  {partner.demoOnly ? <Badge variant="secondary">Demo</Badge> : null}
                   <span className="ml-auto text-xs text-muted-foreground">
                     {formatDateTimeId(partner.createdAt)}
                   </span>
@@ -259,7 +259,7 @@ function PartnerDecisionDialog({
           <DialogTitle>{suspendOnly ? "Suspend mitra" : "Tinjau mitra"}</DialogTitle>
           <DialogDescription>
             {partner
-              ? `${partner.displayName} · status sekarang ${partnerStatusLabel(partner.status)}. Keputusan tercatat di audit log.`
+              ? `${partner.displayName} · status sekarang ${partnerStatusLabel(partner.status)}. Keputusan ini akan masuk riwayat.`
               : "Pilih keputusan untuk mitra ini."}
           </DialogDescription>
         </div>

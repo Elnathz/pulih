@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 export interface TabItem {
   id: string;
   label: string;
+  count?: string;
 }
 
 interface TabsProps {
@@ -84,18 +85,30 @@ export function Tabs({
               type="button"
               role="tab"
               id={`${idPrefix}-tab-${item.id}`}
+              aria-label={item.count === undefined ? undefined : `${item.label} ${item.count}`}
               aria-selected={selected}
               aria-controls={`${idPrefix}-panel-${item.id}`}
               tabIndex={selected ? 0 : -1}
               onClick={() => onValueChange(item.id)}
               className={cn(
-                "min-h-11 shrink-0 rounded-t-md px-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-t-md px-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                 selected
                   ? "border-b-2 border-primary text-foreground"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
               {item.label}
+              {item.count !== undefined && (
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "min-w-6 rounded-full px-1.5 py-0.5 text-center text-xs font-semibold tabular-nums",
+                    selected ? "bg-secondary text-secondary-foreground" : "bg-muted text-muted-foreground",
+                  )}
+                >
+                  {item.count}
+                </span>
+              )}
             </button>
           );
         })}

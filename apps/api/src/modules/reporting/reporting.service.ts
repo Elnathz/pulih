@@ -173,11 +173,6 @@ function decodeCursor(raw?: string): { createdAt: Date; id: string } | null {
   }
 }
 
-function isModeratorOrAdmin(roles: string[] | undefined): boolean {
-  if (!roles) return false;
-  return roles.includes('MODERATOR') || roles.includes('ADMIN');
-}
-
 @Injectable()
 export class ReportingService {
   private readonly createBuckets = new Map<string, RateBucket>();
@@ -384,7 +379,7 @@ export class ReportingService {
       throw new NotFoundException();
     }
     const allowed =
-      report.reporterId === actor.profileId || isModeratorOrAdmin(actor.roles);
+      report.reporterId === actor.profileId || actor.roles?.includes('ADMIN') === true;
     if (!allowed) {
       throw new NotFoundException();
     }
@@ -694,7 +689,7 @@ export class ReportingService {
       }
       const allowed =
         report.reporterId === ctx.actor.profileId ||
-        isModeratorOrAdmin(ctx.actor.roles);
+        ctx.actor.roles?.includes('ADMIN') === true;
       if (!allowed) {
         throw new NotFoundException();
       }
@@ -762,7 +757,7 @@ export class ReportingService {
 
   async listModerationReports(
     query: ModerationReportsQueryDto,
-    moderator: ReportingActor,
+    actor: ReportingActor,
   ): Promise<ModerationGamblingReportListEnvelopeDto> {
     const cursor = decodeCursor(query.cursor);
     const prisma = this.database.getClient();
@@ -813,7 +808,7 @@ export class ReportingService {
     const data: ModerationGamblingReportItemDto[] = page.map((row) =>
       Object.assign(this.mapDetail(row), {
         duplicateCount: duplicateCounts.get(row.targetHash) ?? 1,
-        isOwnReport: row.reporterId === moderator.profileId,
+        isOwnReport: row.reporterId === actor.profileId,
       }),
     );
 
@@ -828,7 +823,7 @@ export class ReportingService {
   async transitionReport(
     reportId: string,
     input: TransitionGamblingReportDto,
-    moderator: ReportingActor,
+    actor: ReportingActor,
     idempotencyKey: string,
   ): Promise<GamblingReportDetailDto> {
     if (input.officialReference) {
@@ -862,7 +857,7 @@ export class ReportingService {
     const existingKey = await prisma.idempotencyKey.findUnique({
       where: {
         userId_operation_key: {
-          userId: moderator.profileId,
+          userId: actor.profileId,
           operation: 'reporting.transition',
           key: idempotencyKey,
         },
@@ -898,7 +893,7 @@ export class ReportingService {
       if (!current) {
         throw new NotFoundException();
       }
-      if (current.reporterId === moderator.profileId) {
+      if (current.reporterId === actor.profileId) {
         throw new ForbiddenException();
       }
       if (current.revision !== input.revision) {
@@ -935,7 +930,7 @@ export class ReportingService {
         data: {
           id: randomUUID(),
           reportId,
-          actorId: moderator.profileId,
+          actorId: actor.profileId,
           fromStatus: current.status,
           toStatus: input.toStatus,
           reasonCode: input.reasonCode,
@@ -946,7 +941,7 @@ export class ReportingService {
 
       await tx.idempotencyKey.create({
         data: {
-          userId: moderator.profileId,
+          userId: actor.profileId,
           operation: 'reporting.transition',
           key: idempotencyKey,
           requestHash,
@@ -959,11 +954,11 @@ export class ReportingService {
       await tx.auditLog.create({
         data: {
           id: randomUUID(),
-          actorId: moderator.profileId,
+          actorId: actor.profileId,
           action: 'report.status_changed',
           entityType: 'gambling_report',
           entityId: reportId,
-          requestId: moderator.requestId,
+          requestId: actor.requestId,
           occurredAt: now,
           metadata: {
             fromStatus: current.status,

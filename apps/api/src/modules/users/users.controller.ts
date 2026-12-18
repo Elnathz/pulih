@@ -31,7 +31,7 @@ export class UsersController {
   @Get()
   @AllowConsentSetup()
   @ReportProfileSetupRequired()
-  @Roles('USER', 'PARTNER', 'PROFESSIONAL', 'MODERATOR', 'ADMIN')
+  @Roles('USER', 'PARTNER', 'PROFESSIONAL', 'ADMIN')
   @ApiOkResponse({ type: ProfileEnvelopeDto })
   @ApiConflictResponse({
     description: 'PROFILE_SETUP_REQUIRED for a verified identity without a profile.',
@@ -43,7 +43,7 @@ export class UsersController {
   }
 
   @Patch()
-  @Roles('USER', 'PARTNER', 'PROFESSIONAL', 'MODERATOR', 'ADMIN')
+  @Roles('USER', 'PARTNER', 'PROFESSIONAL', 'ADMIN')
   @ApiBody({ type: UpdateProfileDto })
   @ApiOkResponse({ type: ProfileEnvelopeDto })
   async updateMe(

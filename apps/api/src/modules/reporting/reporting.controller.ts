@@ -102,7 +102,7 @@ export class ReportingController {
 
   @Post()
   @OptionalAuth()
-  @Roles('USER', 'MODERATOR', 'ADMIN')
+  @Roles('USER', 'ADMIN')
   @ApiBearerAuth()
   @ApiHeader({ name: 'Idempotency-Key', required: true, description: 'UUID v4' })
   @ApiCreatedResponse({ type: CreateGamblingReportEnvelopeDto })
@@ -136,7 +136,7 @@ export class ReportingController {
 
   @Get(':id')
   @OptionalAuth()
-  @Roles('USER', 'MODERATOR', 'ADMIN')
+  @Roles('USER', 'ADMIN')
   @ApiBearerAuth()
   @ApiHeader({
     name: 'X-Report-Token',
@@ -160,7 +160,7 @@ export class ReportingController {
 
   @Post(':id/evidences/:evidenceId/sign-download')
   @ApiBearerAuth()
-  @Roles('USER', 'MODERATOR', 'ADMIN')
+  @Roles('USER', 'ADMIN')
   @ApiCreatedResponse({ type: ReportSignedDownloadEnvelopeDto })
   async signEvidenceDownload(
     @Param('id', ParseUUIDPipe) id: string,

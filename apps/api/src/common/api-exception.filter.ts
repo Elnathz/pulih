@@ -4,6 +4,7 @@ import {
   BadRequestException,
   Catch,
   ConflictException,
+  ForbiddenException,
   HttpException,
   ServiceUnavailableException,
   type ExceptionFilter,
@@ -36,6 +37,8 @@ export class UsernameTakenException extends ConflictException {
 
 export class SlotUnavailableException extends ConflictException {}
 
+export class KaryaLevelRequiredException extends ForbiddenException {}
+
 export class CommunityWriteDisabledException extends ServiceUnavailableException {}
 
 export class TooManyRequestsException extends HttpException {
@@ -57,6 +60,8 @@ export class ApiExceptionFilter implements ExceptionFilter {
         ? { code: 'USERNAME_TAKEN', message: 'Username sudah dipakai.' }
         : exception instanceof SlotUnavailableException
           ? { code: 'SLOT_UNAVAILABLE', message: 'Kuota pekerjaan sudah penuh atau tidak lagi tersedia.' }
+          : exception instanceof KaryaLevelRequiredException
+            ? { code: 'KARYA_LEVEL_REQUIRED', message: 'Pekerjaan ini belum terbuka untuk tingkat Karyamu.' }
           : exception instanceof CommunityWriteDisabledException
             ? { code: 'COMMUNITY_WRITE_DISABLED', message: 'Fitur tulis Ruang Cerita sedang ditutup sementara.' }
             : messages[status] ?? { code: 'INTERNAL_ERROR', message: 'Terjadi kesalahan pada layanan.' };

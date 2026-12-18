@@ -8,14 +8,12 @@ export type AppRole =
   | "user"
   | "partner"
   | "professional"
-  | "moderator"
   | "admin";
 
 /** Maps the backend role list onto the shell vocabulary, highest privilege wins. */
 export function roleFromBackendRoles(roles: readonly string[]): AppRole {
   const upper = roles.map((role) => role.toUpperCase());
   if (upper.includes("ADMIN")) return "admin";
-  if (upper.includes("MODERATOR")) return "moderator";
   if (upper.includes("PROFESSIONAL")) return "professional";
   if (upper.includes("PARTNER")) return "partner";
   if (upper.includes("USER")) return "user";
