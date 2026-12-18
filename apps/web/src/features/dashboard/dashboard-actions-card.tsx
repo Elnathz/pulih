@@ -96,7 +96,7 @@ export function DashboardActionsCard({
       </div>
 
       {visibleActions.length > 0 ? (
-        <ol className="flex flex-1 flex-col gap-3">
+        <ol className="flex flex-col gap-2.5">
           {visibleActions.map((action, index) => {
             const visual = getActionBadgeVisual(action);
             const Icon = visual.icon;
@@ -104,25 +104,25 @@ export function DashboardActionsCard({
               <li
                 key={action.code}
                 style={{ "--dash-delay": `${90 + index * 55}ms` } as React.CSSProperties}
-                className="dash-card-enter group flex flex-1 items-center gap-3 rounded-2xl border border-border/65 bg-card px-3.5 py-3 shadow-[0_14px_32px_-12px_rgba(24,71,53,0.16),0_4px_12px_-3px_rgba(24,71,53,0.07)] transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-[0_20px_40px_-14px_rgba(24,71,53,0.22),0_6px_14px_-4px_rgba(24,71,53,0.1)]"
+                className="dash-card-enter group flex items-center gap-3 rounded-2xl border border-border/65 bg-card px-3.5 py-2.5 shadow-[0_14px_32px_-12px_rgba(24,71,53,0.16),0_4px_12px_-3px_rgba(24,71,53,0.07)] transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-[0_20px_40px_-14px_rgba(24,71,53,0.22),0_6px_14px_-4px_rgba(24,71,53,0.1)]"
               >
                 <span
                   className={cn(
-                    "flex size-10 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105",
+                    "flex size-9 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105",
                     visual.className,
                   )}
                 >
                   <Icon className="h-4 w-4" aria-hidden="true" />
                 </span>
 
-                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <Link
                     href={action.route}
                     className="rounded-sm text-sm font-semibold leading-snug text-foreground hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
                     {action.title}
                   </Link>
-                  <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                  <p className="line-clamp-1 text-xs leading-relaxed text-muted-foreground">
                     {action.description}
                   </p>
                   <Link

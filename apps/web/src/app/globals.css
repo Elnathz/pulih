@@ -457,6 +457,66 @@ body {
   animation: bar-grow-x 620ms var(--ease-pulih) 160ms both;
 }
 
+@keyframes fog-drift-a {
+  0% {
+    transform: translate3d(-6%, 4%, 0) scale(1);
+    opacity: 0.78;
+  }
+  50% {
+    transform: translate3d(8%, -6%, 0) scale(1.12);
+    opacity: 0.96;
+  }
+  100% {
+    transform: translate3d(-2%, -3%, 0) scale(1.04);
+    opacity: 0.84;
+  }
+}
+
+@keyframes fog-drift-b {
+  0% {
+    transform: translate3d(6%, -5%, 0) scale(1.04);
+    opacity: 0.65;
+  }
+  50% {
+    transform: translate3d(-9%, 6%, 0) scale(1.16);
+    opacity: 0.88;
+  }
+  100% {
+    transform: translate3d(4%, 3%, 0) scale(0.98);
+    opacity: 0.72;
+  }
+}
+
+@keyframes fog-drift-c {
+  0% {
+    transform: translate3d(4%, 6%, 0) scale(0.96);
+    opacity: 0.5;
+  }
+  50% {
+    transform: translate3d(-7%, -4%, 0) scale(1.14);
+    opacity: 0.76;
+  }
+  100% {
+    transform: translate3d(2%, -2%, 0) scale(1.02);
+    opacity: 0.58;
+  }
+}
+
+.fog-plume-a {
+  animation: fog-drift-a 16s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+.fog-plume-b {
+  animation: fog-drift-b 21s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+.fog-plume-c {
+  animation: fog-drift-c 18s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
 .page-enter {
   animation: pulih-enter 380ms var(--ease-pulih) both;
 }
@@ -567,6 +627,9 @@ details[open] > .faq-answer {
   .day-pop,
   .icon-flame-breathe,
   .bar-grow,
+  .fog-plume-a,
+  .fog-plume-b,
+  .fog-plume-c,
   .hero-glow,
   .breath-ring,
   .workspace-enter,
