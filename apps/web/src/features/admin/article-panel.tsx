@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { FileText, Plus } from "lucide-react";
+import Link from "next/link";
+import { ExternalLink, FileText, Plus } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
@@ -16,6 +17,8 @@ import {
 import { FieldMessage } from "@/components/ui/field-message";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { ArticleBody } from "@/features/education/article-body";
+import { ArticleCover } from "@/features/education/article-card";
 import { formatDateTimeId } from "@/lib/format";
 import {
   adminErrorMessage,
@@ -152,37 +155,61 @@ export function ArticlePanel({ userId }: ArticlePanelProps) {
         <ul className="flex list-none flex-col gap-3">
           {items.map((article) => (
             <li key={article.id}>
-              <article className="flex flex-col gap-2.5 rounded-2xl border border-border/65 bg-card p-4 shadow-[0_12px_26px_-14px_rgba(24,71,53,0.14)] sm:p-5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-display text-base font-bold text-foreground">
-                    {article.title}
-                  </span>
-                  <Badge variant="outline" className="rounded-full text-[11px]">
-                    {articleStatusLabel(article.status)}
-                  </Badge>
-                  <Badge variant="secondary" className="rounded-full text-[11px]">
-                    {articleKindLabel(article.kind)}
-                  </Badge>
-                  <span className="ml-auto text-xs text-muted-foreground">
-                    {formatDateTimeId(article.updatedAt)}
-                  </span>
+              <article className="group grid min-w-0 gap-4 rounded-2xl border border-border/65 bg-card p-4 shadow-[0_12px_26px_-14px_rgba(24,71,53,0.14)] transition-[border-color,box-shadow] duration-200 hover:border-primary/40 hover:shadow-[var(--card-shadow)] sm:p-5 lg:grid-cols-[8.5rem_minmax(0,1fr)]">
+                <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl border border-border/60 sm:aspect-[21/9] lg:aspect-auto lg:min-h-28">
+                  <ArticleCover
+                    slug={article.slug}
+                    sizes="(min-width: 1024px) 136px, 100vw"
+                    className="h-full w-full"
+                  />
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  {excerpt(article.summary)}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {article.category.name} · revisi {article.revision}
-                </p>
-                <div className="border-t border-border/65 pt-3">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    className="min-h-10 rounded-xl"
-                    onClick={() => setSelectedId(article.id)}
-                  >
-                    Buka artikel
-                  </Button>
+                <div className="flex min-w-0 flex-col gap-2.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-display text-base font-bold text-foreground">
+                      {article.title}
+                    </span>
+                    <Badge variant="outline" className="rounded-full text-[11px]">
+                      {articleStatusLabel(article.status)}
+                    </Badge>
+                    <Badge variant="secondary" className="rounded-full text-[11px]">
+                      {articleKindLabel(article.kind)}
+                    </Badge>
+                    <span className="ml-auto text-xs text-muted-foreground">
+                      {formatDateTimeId(article.updatedAt)}
+                    </span>
+                  </div>
+                  <p className="text-sm leading-relaxed text-muted-foreground">
+                    {excerpt(article.summary)}
+                  </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/65 pt-3">
+                    <span className="text-xs text-muted-foreground">
+                      {article.category.name} · revisi {article.revision}
+                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {article.status === "PUBLISHED" ? (
+                        <Button
+                          asChild
+                          size="sm"
+                          variant="ghost"
+                          className="min-h-10 gap-1.5 rounded-xl text-primary"
+                        >
+                          <Link href={`/edukasi/${article.slug}`} target="_blank">
+                            <span>Lihat publik</span>
+                            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                          </Link>
+                        </Button>
+                      ) : null}
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="min-h-10 rounded-xl"
+                        onClick={() => setSelectedId(article.id)}
+                      >
+                        Buka artikel
+                      </Button>
+                    </div>
+                  </div>
                 </div>
               </article>
             </li>
@@ -453,34 +480,76 @@ function ArticleDetailBody({
   const publishable = articlePublishable(article);
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="outline">{articleStatusLabel(article.status)}</Badge>
-        <Badge variant="secondary">{articleKindLabel(article.kind)}</Badge>
-        <span className="text-xs text-muted-foreground">
-          {article.category.name} · revisi {article.revision}
-        </span>
+    <div className="flex flex-col gap-5">
+      <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl border border-border/65 bg-secondary">
+        <ArticleCover
+          slug={article.slug}
+          sizes="(min-width: 768px) 620px, 100vw"
+          className="h-full w-full"
+        />
       </div>
 
-      <div className="flex flex-col gap-1">
-        <h3 className="text-base font-semibold text-foreground">{article.title}</h3>
-        <p className="text-sm text-muted-foreground">{article.summary}</p>
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="outline" className="rounded-full text-[11px]">
+            {articleStatusLabel(article.status)}
+          </Badge>
+          <Badge variant="secondary" className="rounded-full text-[11px]">
+            {articleKindLabel(article.kind)}
+          </Badge>
+          <span className="text-xs text-muted-foreground">
+            {article.category.name} · revisi {article.revision}
+          </span>
+          {article.status === "PUBLISHED" ? (
+            <Link
+              href={`/edukasi/${article.slug}`}
+              target="_blank"
+              className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-primary underline underline-offset-4 hover:text-primary/80"
+            >
+              <span>Lihat halaman publik</span>
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          ) : null}
+        </div>
+
+        <h3 className="font-display text-xl font-bold leading-snug tracking-tight text-foreground sm:text-2xl">
+          {article.title}
+        </h3>
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          {article.summary}
+        </p>
       </div>
 
-      <p className="whitespace-pre-wrap rounded-md border border-border bg-muted p-3 text-sm text-foreground">
-        {article.body}
-      </p>
+      <div className="rounded-xl border border-border/65 bg-background/75 p-4 text-sm leading-relaxed text-foreground sm:p-5">
+        <ArticleBody body={article.body} />
+      </div>
 
-      <div className="flex flex-col gap-1 text-xs text-muted-foreground">
+      <div className="flex flex-col gap-2 rounded-xl border border-border/60 bg-muted/35 p-3.5 text-xs text-muted-foreground">
         <span>Slug: {article.slug}</span>
-        <span>
-          Sumber:{" "}
-          {article.sources.length === 0
-            ? "belum ada"
-            : article.sources
-                .map((source) => `${source.publisher} (${source.title})`)
-                .join("; ")}
-        </span>
+        {article.sources.length === 0 ? (
+          <span>Sumber: belum ada</span>
+        ) : (
+          <div className="flex flex-col gap-1">
+            <span className="font-semibold text-foreground">Sumber rujukan</span>
+            <ul className="flex list-none flex-col gap-1">
+              {article.sources.map((source) => (
+                <li key={`${source.publisher}-${source.title}`}>
+                  <a
+                    href={source.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
+                  >
+                    <span>
+                      {source.publisher} ({source.title})
+                    </span>
+                    <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {article.requiresClinicalReview ? (
           <span className="text-destructive">
             Artikel ini ditandai butuh tinjauan klinis. Penerbitan diblokir sampai
