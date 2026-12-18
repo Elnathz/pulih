@@ -18,25 +18,29 @@ Pulih **bukan** layanan medis, **bukan** alat diagnosis/terapi, **bukan** dompet
 2. **Gate G02 — `REFLECTION_ONLY` (`D-032`)**: Tanpa tinjauan tertulis psikolog berizin, fitur skrining dikunci pada refleksi anonim lokal di memori peramban (`0` pengiriman jaringan, `0` penyimpanan) tanpa skor klinis.
 3. **Gate G03 — Karya Mode Sandbox Terlabel (`D-031`)**: Tanpa mitra eksternal berdana nyata, modul Karya berjalan dalam mode Sandbox terlabel (`demoOnly: true`, `SANDBOX_FUNDED`) tanpa dompet, tanpa escrow, dan impor pembayaran Sandbox ke buku catatan Keuangan ditolak (`422`).
 4. **Non-punitif**: Kekambuhan (*relapse*) tidak pernah mencabut milestone kumulatif, akses bantuan, atau hak atas upah pekerjaan Karya.
-5. **Privasi dan enkripsi**: 41 tabel bisnis disimpan pada schema `pulih_private` (default deny terhadap `anon`/`authenticated`), kredensial runtime `pulih_runtime` dipisah dari migrasi (`D-014`), catatan pribadi dan data sensitif dienkripsi tingkat aplikasi (AES-256-GCM, tanpa klaim E2EE), lampiran memakai bucket privat dengan signed URL berumur pendek, dan seluruh respons privat memakai `Cache-Control: no-store`.
+5. **Privasi dan enkripsi**: 59 tabel bisnis disimpan pada schema `pulih_private` (default deny terhadap `anon`/`authenticated`), kredensial runtime `pulih_runtime` dipisah dari migrasi (`D-014`), catatan pribadi dan data sensitif dienkripsi tingkat aplikasi (AES-256-GCM, tanpa klaim E2EE), lampiran memakai bucket privat dengan signed URL berumur pendek, dan seluruh respons privat memakai `Cache-Control: no-store`.
 
-## Modul P0 yang Dibangun
+## Modul P0 dan P1 yang Dibangun
 
 | ID | Modul | Ringkasan Fungsionalitas |
 |---|---|---|
-| F00 | Akun, Privasi, Consent | Registrasi anti-prefetch email (`POST /auth/callback`), opsi masuk Google (`D-034`), verifikasi JWT JWKS, RBAC berbasis DB, username unik, persetujuan Ketentuan (`2026-11-30-v1`) dan Privasi (`2026-12-07-v2`), audit log minimal. |
-| F01 | Kenali Judol (`/edukasi`) | Daftar & detail artikel editorial ber-slug, pencarian, filter kategori, kalkulator pengeluaran judi, alur editorial admin dual-review (`D-023`). |
+| F00 | Akun, Privasi, Consent | Registrasi anti-prefetch email (`POST /auth/callback`), opsi masuk Google (`D-034`), verifikasi JWT JWKS, RBAC berbasis DB, username unik, persetujuan Ketentuan (`2026-11-30-v1`) dan Privasi (`2026-12-07-v2`), audit log minimal, serta pengalihan otomatis ke workspace sesuai peran. |
+| F01 | Kenali Judol (`/edukasi`, `/kalkulator`) | Daftar & detail artikel editorial ber-slug, pencarian, filter kategori, kalkulator pengeluaran judi publik mandiri (`/kalkulator`), alur editorial admin dual-review (`D-023`). |
 | F02 | Ruang Cerita (`/cerita`) | Feed kronologis teks saja dengan moderasi pra-tayang, filter URL/kontak/promosi tersamarkan, komentar, dukungan, bookmark, blokir, laporan, dan kill switch fail-closed `community_write_enabled`. |
-| F03 | Nyala (`/check-in`) | Check-in harian berbasis tanggal lokal IANA, kalender riwayat, dua streak terpisah (streak check-in vs laporan mandiri bebas judi), koreksi dengan optimistic locking (`revision`) + idempotensi, dan milestone kumulatif permanen. |
-| F04 | Karya (`/karya`, `/karya/saya`, `/partner`) | Verifikasi mitra, penerbitan tugas dengan snapshot tarif/tenggat immutable, klaim kuota atomik (`FOR UPDATE`), submission berversi, review dan revisi terbatas, sengketa admin, unggahan privat bervalidasi server (`Storage.info()`), dan konfirmasi bayar eksternal. |
-| F05 | Keuangan (`/keuangan`) | Ledger transaksi IDR berbasis `BigInt` (tanpa floating point), void+replacement atomik, pencatatan utang terenkripsi, pembayaran utang atomik tanpa pengurangan ganda, kalkulator proyeksi jujur, tujuan dana, dan impor opsional pembayaran Karya terkonfirmasi (tolak Sandbox `422`). |
-| F06 | Rujukan Resmi (`/bantuan`) | Direktori bantuan dan pelaporan resmi (`Healing119`, `AduanKonten`, `CekRekening`, `Sikapi Uangmu`) tanpa klaim ketersediaan 24 jam palsu (`D-024`). |
+| F03 | Nyala (`/check-in`) | Check-in harian berbasis tanggal lokal IANA, kalender riwayat, dua streak terpisah (streak check-in vs laporan mandiri bebas judi), preferensi privasi `hideStreak`, koreksi dengan optimistic locking (`revision`) + idempotensi, dan milestone kumulatif permanen. |
+| F04 | Karya (`/karya`, `/karya/saya`, `/partner`) | Verifikasi mitra, logo mitra & sampul pekerjaan privat (`D-040`), penerbitan tugas dengan snapshot tarif/tenggat immutable, klaim kuota atomik (`FOR UPDATE`), submission teks/berkas/video MP4 privat berversi, review dan revisi terbatas, perpanjangan tenggat, sengketa admin, unggahan privat bervalidasi server (`Storage.info()`), dan konfirmasi bayar eksternal. |
+| F05 | Keuangan (`/keuangan`) | Ledger transaksi IDR berbasis `BigInt` (tanpa floating point), void+replacement atomik, pencatatan utang terenkripsi, pembayaran utang atomik tanpa pengurangan ganda, kalkulator proyeksi jujur, tujuan dana, Payday Checklist manual non-transfer (`D-036`), dan impor opsional pembayaran Karya terkonfirmasi (tolak Sandbox `422`). |
+| F06 | Rujukan Resmi & Konsultasi (`/bantuan`, `/konsultasi`, `/professional`) | Direktori bantuan dan pelaporan resmi (`Healing119`, `AduanKonten`, `CekRekening`, `Sikapi Uangmu`) tanpa klaim ketersediaan 24 jam palsu (`D-024`), direktori pendamping `/konsultasi` & halaman detail `/konsultasi/[id]` dengan pemisahan jadwal sesi perkenalan gratis vs sesi berbayar eksternal, ajukan/jadwalkan ulang/batalkan janji temu, serta Workspace Profesional `/professional` (`D-038`). |
+| F07 | Recovery Circles (`/circles`) | Empat circle komunitas bertema (`pemulihan`, `keluarga`, `keuangan`, `produktivitas`) dengan moderasi pra-tayang penuh (`D-037`). |
+| F08 | Lapor Judol (`/lapor`, `/laporan-saya`) | Pelaporan situs/rekening judi oleh tamu (token pelacakan satu kali via header `X-Report-Token`) maupun pengguna terdaftar dengan unggahan bukti privat, deteksi duplikat `HMAC-SHA256`, defanging target non-klik, dan rujukan kanal resmi (`D-035`). |
 | F09 | Kenali Diri (`/skrining`) | Refleksi diri anonim 100% di sisi klien (`REFLECTION_ONLY`, `D-032`) tanpa skor klinis dan disertai rujukan resmi. |
-| F10 | Dashboard (`/dashboard`) | Agregasi otoritatif `RepeatableRead` untuk ringkasan Nyala, pola pemicu (minimal 7 catatan), Jeda, aksi harian deterministik, dan status modul jujur (`D-028`). |
-| F11 | Jeda (`/jeda`) | Panduan bantu diri deterministik tanpa AI (`NON_CLINICAL_SELF_HELP`, `D-026`) berbasis pemicu dan intensitas dorongan, rujukan krisis otomatis saat distres tinggi, dan fallback luring. |
-| F14 | Pusat Moderasi di Panel Admin (`/admin/moderasi`) | Antrean FIFO post/komentar/laporan, keputusan teraudit dengan 13 kode alasan resmi, sanksi & pencabutan, dan kendali kill switch komunitas. |
+| F10 | Dashboard (`/dashboard`) | Agregasi otoritatif `RepeatableRead` untuk ringkasan Nyala 7 hari, pola pemicu (minimal 7 catatan), Jeda, ringkasan Keuangan/Karya/Konsultasi, aksi harian deterministik, dan status modul jujur (`D-028`). |
+| F11 | Jeda (`/jeda`) | Panduan bantu diri deterministik tanpa AI (`NON_CLINICAL_SELF_HELP`, `D-026`) berbasis pemicu dan intensitas dorongan, panduan napas interaktif, rujukan krisis otomatis saat distres tinggi, dan fallback luring. |
+| F12 | Progressive Benefits & Profil (`/profil`) | Keterampilan pengguna (`SELF_DECLARED` dan promosi otomatis `VERIFIED_WORK` pasca-pembayaran terkonfirmasi), katalog keterampilan berkategori, Tingkat Karya, dan visibilitas tingkat opsional di Ruang Cerita (`D-036`). |
+| F13 | Chat Karya Realtime (`/karya/saya?tab=chat`, `/partner/chat`) | Diskusi terikat penugasan Karya dengan Socket.IO + transactional outbox, enkripsi pesan tingkat aplikasi, pengiriman optimistis dengan tanda baca monotonik, sunting (`Diedit`), tarik pesan (`Pesan ditarik`), dan unggah foto privat JPEG/PNG (`D-039`). |
+| F14 | Pusat Moderasi & Notifikasi (`/admin`, `/admin/moderasi`, `/notifikasi`) | Panel Admin untuk mitra, pekerjaan, katalog keterampilan, sengketa, dan artikel; konsolidasi Pusat Moderasi di `/admin/moderasi` di bawah peran `ADMIN` (`D-041`) dengan antrean FIFO, 13 kode alasan teraudit, sanksi, kill switch komunitas, serta notifikasi in-app berteks netral (`/notifikasi`). |
 
-Enam item P1 berat (`WBS 5.1`, `5.3`, `5.4`, `5.7`, `5.9`, `5.11`) dibekukan di luar submission 18 Desember 2026 (`D-033`) agar fokus penuh pada stabilitas P0, dengan pengecualian khusus `D-034` untuk opsi masuk Google (`#35`) yang telah teruji live di staging dan produksi.
+Seluruh modul P0 dan P1 inti (`F00` sampai `F14`, keputusan `D-001` sampai `D-041`) telah terintegrasi di `develop` dengan batas produk non-klinis dan non-escrow yang terjaga.
 
 ## Arsitektur dan Struktur Monorepo
 
@@ -46,15 +50,16 @@ Stack utama: **pnpm monorepo** (ESM, TypeScript strict), **Next.js 16** (App Rou
 pulih/
 ├── apps/
 │   ├── api/                    Backend NestJS (@pulih/api, port 3001)
-│   │   ├── prisma/             schema.prisma, 15 migrasi SQL, seed role & dev
+│   │   ├── prisma/             schema.prisma (59 model), 28 migrasi SQL, seed role & dev
 │   │   ├── scripts/            OpenAPI generator & load-test-p0.mjs
 │   │   ├── src/modules/        auth, users, consent, education, recovery,
 │   │   │                       intervention, screening, community, moderation,
-│   │   │                       karya, finance, database
+│   │   │                       karya, finance, consultation, messaging,
+│   │   │                       reporting, notifications, database
 │   │   └── test/               Suite e2e, keamanan DB, & konkurensi PostgreSQL
 │   └── web/                    Frontend Next.js (@pulih/web, port 3000)
 │       ├── public/             Aset merek & ilustrasi (lisensi di docs/design/ASSETS.md)
-│       └── src/                app/(public|auth|user|partner|admin), features/, components/, lib/
+│       └── src/                app/(public|auth|user|partner|professional|admin), features/, components/, lib/
 ├── packages/
 │   └── contracts/              Tipe DTO & OpenAPI hasil generate (@pulih/contracts)
 ├── docs/                       PRD, TDD, SETUP, decisions.md, legal/, design/, performance/, release/
@@ -90,6 +95,13 @@ pnpm dev
 | Swagger OpenAPI (non-produksi) | http://localhost:3001/docs |
 
 Rincian lengkap variabel lingkungan (`DATABASE_URL`, `DIRECT_URL`, `SUPABASE_*`, `CONSENT_CURRENT_VERSIONS`, kunci enkripsi/HMAC, dan env tuning pool/cache WBS `6.5`) tersedia di [docs/SETUP.md](docs/SETUP.md) dan berkas `.env.example` masing-masing paket. Jangan pernah commit berkas `.env` atau kredensial ke repository.
+
+## Panduan Uji Cepat untuk Juri
+
+1. **Akses tanpa akun (Tamu)**: buka `/` untuk melihat ringkasan 5 pilar dan pratinjau aplikasi, lalu coba `/jeda` (panduan bantu diri instan tanpa login), `/edukasi`, `/kalkulator` (kalkulator pengeluaran lokal), `/skrining` (refleksi anonim non-klinis), `/lapor` (pelaporan situs/rekening judi), dan `/bantuan` (rujukan resmi `Healing119`, `AduanKonten`, `CekRekening`).
+2. **Daftar atau masuk akun baru**: buka `/register` (konfirmasi usia 18+) atau masuk dengan Google di `/login`, lalu lengkapi persetujuan Ketentuan dan Privasi di `/onboarding`.
+3. **Pemulihan harian**: di `/dashboard`, `/check-in` (Nyala), dan `/keuangan`, catat kondisi harian, tinjau riwayat 7 hari dan kalender bulanan, serta kelola pemasukan/pengeluaran, utang, target dana, dan Payday Checklist.
+4. **Recovery-to-Opportunity & Dukungan**: jelajahi `/karya` -> `/karya/saya` (termasuk ruang diskusi realtime `Chat`), buka `/konsultasi` -> `/konsultasi/[id]` untuk melihat jadwal sesi perkenalan gratis dan sesi berbayar di luar aplikasi, serta kunjungi `/cerita` dan `/circles`.
 
 ## Akun Demo di Staging
 
@@ -129,7 +141,7 @@ Seeder menyediakan pekerjaan dan tugas Karya sandbox, slot dan riwayat Konsultas
 | `pnpm lint` | Lint semua paket (`oxlint --type-aware` API, ESLint Web) |
 | `pnpm typecheck` | Typecheck TypeScript seluruh workspace |
 | `pnpm test` | Menjalankan seluruh unit test Vitest (`@pulih/api` & `@pulih/web`) |
-| `pnpm test:e2e` | Menjalankan 19 suite e2e HTTP API (termasuk boundary keamanan) |
+| `pnpm test:e2e` | Menjalankan 27 suite e2e HTTP API (termasuk boundary keamanan) |
 | `pnpm --filter @pulih/web test:e2e` | Menjalankan 39 tes Playwright Chromium terhadap `PLAYWRIGHT_BASE_URL` (default staging; tes bersesi butuh `E2E_USER_EMAIL`/`E2E_USER_PASSWORD`) |
 | `pnpm build` | Build `@pulih/contracts`, `@pulih/api`, dan `@pulih/web` |
 | `pnpm --filter @pulih/api contracts:check` | Memastikan `@pulih/contracts` sinkron dengan OpenAPI DTO |
@@ -138,7 +150,7 @@ Seeder menyediakan pekerjaan dan tugas Karya sandbox, slot dan riwayat Konsultas
 | `pnpm --filter @pulih/api db:status` | Mengecek status migrasi database |
 
 Tes integrasi & beban lanjutan (opt-in, hanya untuk database `dev`, bukan produksi — lihat [docs/SETUP.md](docs/SETUP.md)):
-- `WBS61_SECURITY_DB_TEST=1` (`test/security-database.integration.spec.ts`): audit hak akses `anon`/`authenticated`/`pulih_runtime` di seluruh 41 tabel `pulih_private`.
+- `WBS61_SECURITY_DB_TEST=1` (`test/security-database.integration.spec.ts`): audit hak akses `anon`/`authenticated`/`pulih_runtime` di seluruh tabel `pulih_private`.
 - `WBS61_CONCURRENCY_TEST=1` (`test/p0.concurrency.integration.spec.ts`): uji konkurensi PostgreSQL nyata (Nyala check-in, pembayaran utang `FOR UPDATE`, impor Karya).
 - `node apps/api/scripts/load-test-p0.mjs`: uji beban reproduktif 20 VU (laporan hasil sebelum/sesudah optimasi tercatat di [docs/performance/wbs-6-5-load-test-report.md](docs/performance/wbs-6-5-load-test-report.md)).
 
@@ -147,7 +159,7 @@ Tes integrasi & beban lanjutan (opt-in, hanya untuk database `dev`, bukan produk
 - Kebutuhan produk: [docs/PRD.md](docs/PRD.md)
 - Desain teknis & skema: [docs/TDD.md](docs/TDD.md)
 - Panduan setup & CI/CD: [docs/SETUP.md](docs/SETUP.md)
-- Log keputusan arsitektur (`D-001`..`D-034`): [docs/decisions.md](docs/decisions.md)
+- Log keputusan arsitektur (`D-001`..`D-041`): [docs/decisions.md](docs/decisions.md)
 - Lisensi & inventaris aset: [docs/design/ASSETS.md](docs/design/ASSETS.md)
 - Audit copy & Gate G02: [docs/design/copy-and-referral-review.md](docs/design/copy-and-referral-review.md)
 - SOP Sandbox Karya & Gate G03: [docs/design/karya-validation-sop.md](docs/design/karya-validation-sop.md)
