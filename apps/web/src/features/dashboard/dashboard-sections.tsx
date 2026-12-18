@@ -1,23 +1,25 @@
 "use client";
 
-import Image from "next/image";
+import type * as React from "react";
 import Link from "next/link";
 import {
+  Briefcase,
+  CalendarCheck2,
   Check,
   ChevronRight,
   CircleDot,
   Clock,
+  Compass,
+  Flame,
   Lock,
   Minus,
   ShieldCheck,
+  Stethoscope,
+  Wallet,
 } from "lucide-react";
+import { PulihMascotCalm } from "@/components/shared/pulih-mascot-calm";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import type {
   Debt,
   FinanceSummary,
@@ -30,24 +32,35 @@ import {
   partnerOrganizationName,
   type KaryaJob,
 } from "@/features/karya/constants";
-import { KARYA_DELIVERABLE_COVERS } from "@/features/karya/job-cover";
+import { JobCover } from "@/features/karya/job-cover";
 import {
   shiftIsoDate,
   type CheckinEntry,
 } from "@/features/recovery/constants";
 import { formatIdr } from "@/lib/format";
-import { formatGamblingStatusLabel } from "@/lib/recovery-labels";
+import {
+  formatGamblingStatusLabel,
+  formatTriggerLabel,
+} from "@/lib/recovery-labels";
 import { cn } from "@/lib/utils";
 import type {
   DashboardFinance,
+  DashboardJeda,
   DashboardKarya,
   DashboardRecovery,
+  DashboardTriggerPattern,
 } from "./constants";
 
 const DAY_SHORT_FORMATTER = new Intl.DateTimeFormat("id-ID", {
   weekday: "short",
   timeZone: "UTC",
 });
+
+const SOFT_CARD_SURFACE =
+  "rounded-2xl border border-border/65 bg-card shadow-[0_14px_32px_-12px_rgba(24,71,53,0.16),0_4px_12px_-3px_rgba(24,71,53,0.07)]";
+
+const INTERACTIVE_CARD_SURFACE =
+  "rounded-2xl border border-border/65 bg-card shadow-[0_14px_32px_-12px_rgba(24,71,53,0.16),0_4px_12px_-3px_rgba(24,71,53,0.07)] transition-[border-color,box-shadow,transform] duration-200 ease-[var(--ease-pulih)] hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-[0_20px_40px_-14px_rgba(24,71,53,0.22),0_6px_14px_-4px_rgba(24,71,53,0.1)]";
 
 function formatDayShort(isoDate: string): string {
   const parsed = new Date(`${isoDate}T00:00:00.000Z`);
@@ -98,12 +111,20 @@ export function getGreetingByTimezone(timeZone?: string | null): string {
 }
 
 interface NyalaHeroCardProps {
+  greetingTitle: string;
   recovery: DashboardRecovery;
   checkins?: readonly CheckinEntry[];
+  consultationAvailable: boolean;
+  consultationStatus: string;
 }
 
-// Forest Green hero card combining dual streaks, 7-day strip, and milestone progress.
-export function NyalaHeroCard({ recovery, checkins }: NyalaHeroCardProps) {
+export function NyalaHeroCard({
+  greetingTitle,
+  recovery,
+  checkins,
+  consultationAvailable,
+  consultationStatus,
+}: NyalaHeroCardProps) {
   const checkinMap = new Map<string, CheckinEntry>();
   if (Array.isArray(checkins)) {
     for (const entry of checkins) {
@@ -117,260 +138,306 @@ export function NyalaHeroCard({ recovery, checkins }: NyalaHeroCardProps) {
     shiftIsoDate(recovery.localToday, offset),
   );
 
-  const confirmedRatio =
-    recovery.totalCheckins > 0
-      ? Math.min(1, recovery.confirmedNoDays / recovery.totalCheckins)
-      : 0;
   const latestMilestone =
     recovery.milestones.length > 0
       ? recovery.milestones[recovery.milestones.length - 1]
       : null;
 
+  const quickLinks = [
+    {
+      label: "Check-in Nyala",
+      href: "/check-in",
+      icon: CalendarCheck2,
+      iconTint: "bg-secondary text-primary",
+      status: null,
+    },
+    {
+      label: "Keuangan",
+      href: "/keuangan",
+      icon: Wallet,
+      iconTint: "bg-warm-cta/12 text-warm-cta",
+      status: null,
+    },
+    {
+      label: "Jelajah Karya",
+      href: "/karya",
+      icon: Briefcase,
+      iconTint: "bg-secondary text-primary",
+      status: null,
+    },
+    {
+      label: "Konsultasi",
+      href: "/konsultasi",
+      icon: Stethoscope,
+      iconTint: "bg-muted text-foreground",
+      status: consultationStatus,
+    },
+  ] as const;
+
   return (
-    <Card className="flex h-full flex-col justify-between border-primary bg-primary text-primary-foreground shadow-[var(--card-elevated-shadow)] [--ring:var(--primary-foreground)] md:col-span-7">
-      <CardHeader className="gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-primary-foreground/85">
-            Nyala · Konsistensi harian
-          </span>
-          <span className="rounded-lg bg-primary-foreground/14 px-2.5 py-1 text-xs font-medium text-primary-foreground">
-            Hari ini: {formatGamblingStatusLabel(recovery.todayStatus)}
-          </span>
-        </div>
-
-        {recovery.hideStreak ? (
-          <div className="border-l-2 border-primary-foreground/40 py-1 pl-4 text-sm">
-            <p className="font-medium text-primary-foreground">
-              Angka streak disembunyikan
-            </p>
-            <p className="mt-1 text-xs leading-relaxed text-primary-foreground/80">
-              Catatan harian tetap dihitung.{" "}
-              <Link
-                href="/pengaturan"
-                className="rounded-sm font-medium text-primary-foreground underline decoration-primary-foreground/50 underline-offset-4 hover:decoration-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                Atur di Pengaturan
-              </Link>
-            </p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 gap-2.5 pt-1 sm:gap-4 sm:divide-x sm:divide-primary-foreground/20">
-            <div className="flex flex-col gap-1 rounded-lg bg-primary-foreground/10 p-3 sm:rounded-none sm:bg-transparent sm:p-0">
-              <p className="text-[11px] font-medium text-primary-foreground/75 sm:text-xs">
-                Streak check-in
-              </p>
-              <p className="font-display tabular-nums-idr text-2xl font-bold tracking-tight text-primary-foreground sm:text-4xl">
-                {recovery.checkinStreak}{" "}
-                <span className="text-sm font-medium text-primary-foreground/75 sm:text-base">
-                  hari
+    <section
+      aria-label="Sapaan dan ringkasan Nyala"
+      style={{ "--dash-delay": "40ms" } as React.CSSProperties}
+      className={cn(
+        SOFT_CARD_SURFACE,
+        "dash-card-enter relative flex flex-col gap-5 overflow-visible p-5 transition-[border-color,box-shadow] duration-200 hover:border-primary/30 hover:shadow-[0_18px_38px_-14px_rgba(24,71,53,0.2),0_6px_14px_-4px_rgba(24,71,53,0.08)] sm:p-6 lg:h-full lg:justify-between",
+      )}
+    >
+      <div className="grid items-center gap-4 sm:grid-cols-12 sm:gap-5">
+        <div className="flex min-w-0 flex-col gap-3.5 sm:col-span-7">
+          <div className="flex items-start justify-between gap-3 sm:block">
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <h1 className="font-display text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-[1.875rem]">
+                {greetingTitle}
+              </h1>
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                Status Nyala hari ini:{" "}
+                <span className="font-semibold text-foreground">
+                  {formatGamblingStatusLabel(recovery.todayStatus)}
                 </span>
+                .
               </p>
             </div>
-            <div className="flex flex-col gap-1 rounded-lg bg-primary-foreground/10 p-3 sm:rounded-none sm:bg-transparent sm:p-0 sm:pl-5">
-              <p className="inline-flex items-center gap-1.5 text-[11px] font-medium text-primary-foreground/75 sm:text-xs">
-                <ShieldCheck
-                  className="h-3.5 w-3.5 shrink-0 text-primary-foreground/90"
-                  aria-hidden="true"
-                />
-                <span className="truncate">Bebas judi (laporan sendiri)</span>
-              </p>
-              <p className="font-display tabular-nums-idr text-2xl font-bold tracking-tight text-primary-foreground sm:text-4xl">
-                {recovery.confirmedNoStreak}{" "}
-                <span className="text-sm font-medium text-primary-foreground/75 sm:text-base">
-                  hari
-                </span>
-              </p>
-            </div>
+            <PulihMascotCalm className="w-24 shrink-0 sm:hidden" />
           </div>
-        )}
 
-        <div className="flex flex-col gap-2 pt-1">
-          <ul
-            aria-label="Riwayat check-in 7 hari terakhir"
-            className="grid grid-cols-7 gap-1 sm:gap-1.5"
+          <nav
+            aria-label="Pintasan cepat ruang kerja"
+            className="grid grid-cols-2 gap-x-4 gap-y-2 pt-0.5"
           >
-            {weekDates.map((iso) => {
-              const entry = checkinMap.get(iso);
-              const isToday = iso === recovery.localToday;
-              const status = entry?.gamblingStatus ?? null;
-              const isClean = status === "NO";
-              const isRelapse = status === "YES";
-              const isSkip = status === "SKIP";
+            {quickLinks.map((item) => {
+              const Icon = item.icon;
               return (
-                <li
-                  key={iso}
-                  className={cn(
-                    "flex flex-col items-center justify-center gap-1 rounded-lg border py-1.5 text-center transition-colors",
-                    isClean
-                      ? "border-secondary bg-secondary text-primary shadow-xs"
-                      : isRelapse
-                        ? "border-warm-cta-foreground/25 bg-warm-cta text-warm-cta-foreground shadow-xs"
-                        : isSkip
-                          ? "border-primary-foreground/35 bg-primary-foreground/16 text-primary-foreground"
-                          : "border-dashed border-primary-foreground/35 bg-transparent text-primary-foreground/75",
-                    isToday
-                      ? "ring-2 ring-primary-foreground ring-offset-2 ring-offset-primary"
-                      : null,
-                  )}
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="group inline-flex min-h-11 items-center gap-2.5 rounded-xl text-xs font-medium text-foreground transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-h-9 sm:text-sm"
                 >
                   <span
                     className={cn(
-                      "text-[10px] font-medium",
-                      isClean
-                        ? "text-primary/80"
-                        : isRelapse
-                          ? "text-warm-cta-foreground/90"
-                          : isSkip
-                            ? "text-primary-foreground/85"
-                            : "text-primary-foreground/75",
+                      "flex size-7 shrink-0 items-center justify-center rounded-full transition-transform duration-150 group-hover:scale-105",
+                      item.iconTint,
                     )}
                   >
-                    {formatDayShort(iso)}
+                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                   </span>
-                  <span
-                    className={cn(
-                      "tabular-nums-idr text-xs font-bold",
-                      isClean
-                        ? "text-primary"
-                        : isRelapse
-                          ? "text-warm-cta-foreground"
-                          : isSkip
-                            ? "text-primary-foreground"
-                            : "text-primary-foreground/80",
-                    )}
-                  >
-                    {iso.slice(8, 10)}
-                  </span>
-                  <span
-                    aria-label={
-                      isClean
-                        ? "Bebas judi"
-                        : isRelapse
-                          ? "Kambuh tercatat"
-                          : isSkip
-                            ? "Dilewati"
-                            : "Belum diisi"
-                    }
-                    className="flex h-4 items-center justify-center"
-                  >
-                    {isClean ? (
-                      <span className="flex size-4 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                        <Check className="h-2.5 w-2.5 stroke-[3]" aria-hidden="true" />
+                  <span className="flex min-w-0 flex-col">
+                    <span className="truncate font-medium group-hover:underline group-hover:decoration-primary/40 group-hover:underline-offset-4">
+                      {item.label}
+                    </span>
+                    {item.status ? (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-normal text-muted-foreground">
+                        {!consultationAvailable ? (
+                          <Lock className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+                        ) : null}
+                        <span className="truncate">{item.status}</span>
                       </span>
-                    ) : isRelapse ? (
-                      <CircleDot
-                        className="h-3.5 w-3.5 text-warm-cta-foreground"
-                        aria-hidden="true"
-                      />
-                    ) : isSkip ? (
-                      <Minus
-                        className="h-3.5 w-3.5 text-primary-foreground/80"
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <span className="h-0.5 w-2.5 rounded-full bg-primary-foreground/30" />
-                    )}
+                    ) : null}
                   </span>
-                </li>
+                </Link>
               );
             })}
-          </ul>
-          <div
-            aria-hidden="true"
-            className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-primary-foreground/80"
-          >
-            <span className="inline-flex items-center gap-1.5">
-              <span className="inline-block size-2.5 rounded-xs bg-secondary" />
-              Bebas judi
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="inline-block size-2.5 rounded-xs bg-warm-cta ring-1 ring-primary-foreground/40" />
-              Berjudi (tercatat)
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="inline-block size-2.5 rounded-xs bg-primary-foreground/20" />
-              Dilewati
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="inline-block size-2.5 rounded-xs border border-dashed border-primary-foreground/50" />
-              Belum diisi
-            </span>
-          </div>
+          </nav>
         </div>
 
-        <div className="flex flex-col gap-1.5">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-primary-foreground/80">
-            <span>
-              {latestMilestone
-                ? `Pencapaian terbaru: ${latestMilestone.label}`
-                : "Isi hari pertamamu untuk membuka pencapaian"}
-            </span>
-            <span className="tabular-nums-idr font-medium">
-              {recovery.totalCheckins > 0
-                ? `${Math.round(confirmedRatio * 100)}% bebas judi`
-                : "Belum ada catatan"}
-            </span>
-          </div>
+        <div className="relative hidden justify-center sm:col-span-5 sm:flex sm:justify-end">
           <div
             aria-hidden="true"
-            className="h-1.5 w-full overflow-hidden rounded-full bg-primary-foreground/20"
-          >
-            <div
-              className="h-full w-full origin-left rounded-full bg-primary-foreground transition-transform duration-500 ease-[var(--ease-pulih)]"
-              style={{
-                transform: `scaleX(${recovery.totalCheckins > 0 ? Math.max(0.06, confirmedRatio) : 0})`,
-              }}
-            />
-          </div>
+            className="flame-glow pointer-events-none absolute right-4 top-1/2 h-36 w-36 -translate-y-1/2 rounded-full bg-secondary/85 blur-2xl lg:h-44 lg:w-44"
+          />
+          <PulihMascotCalm className="relative z-10 -mb-3 -mt-10 w-52 transition-transform duration-300 ease-[var(--ease-pulih)] hover:-rotate-1 hover:scale-[1.03] lg:-mb-4 lg:-mt-14 lg:w-60" />
         </div>
-      </CardHeader>
+      </div>
 
-      <CardContent className="flex flex-col gap-3.5 border-t border-primary-foreground/15 pt-4 text-xs text-primary-foreground/80 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-        <div className="flex flex-wrap gap-x-3.5 gap-y-1 tabular-nums-idr sm:gap-x-4">
-          <span>Total check-in: {recovery.totalCheckins}</span>
-          <span>Bebas judi: {recovery.confirmedNoDays}</span>
-          <span>Lewati: {recovery.skippedDays}</span>
-          <span>Kosong: {recovery.emptyDays}</span>
-          <span>Milestone: {recovery.milestones.length}</span>
+      <div className="flex flex-col gap-3 border-t border-border/60 pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="font-semibold text-primary">
+              Riwayat Nyala 7 hari terakhir
+            </span>
+            <span className="hidden items-center gap-2 text-[11px] text-muted-foreground sm:inline-flex">
+              <span className="inline-flex items-center gap-1">
+                <span className="size-2.5 rounded-full bg-primary" aria-hidden="true" />
+                Bebas judi
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="size-2.5 rounded-full bg-warm-cta" aria-hidden="true" />
+                Tercatat
+              </span>
+            </span>
+          </div>
+          <span className="text-muted-foreground">
+            {latestMilestone
+              ? `Pencapaian terbaru: ${latestMilestone.label}`
+              : "Isi check-in pertama untuk membuka pencapaian"}
+          </span>
         </div>
-        <Button
-          asChild
-          size="sm"
-          className="min-h-11 w-full bg-primary-foreground text-primary hover:bg-primary-foreground/90 sm:w-auto"
+
+        <ul
+          aria-label="Riwayat check-in 7 hari terakhir"
+          className="grid grid-cols-7 gap-1.5 sm:gap-2"
         >
-          <Link href="/check-in">Isi Check-in Hari Ini</Link>
-        </Button>
-      </CardContent>
-    </Card>
+          {weekDates.map((iso, index) => {
+            const entry = checkinMap.get(iso);
+            const isToday = iso === recovery.localToday;
+            const status = entry?.gamblingStatus ?? null;
+            const isClean = status === "NO";
+            const isRelapse = status === "YES";
+            const isSkip = status === "SKIP";
+            return (
+              <li
+                key={iso}
+                aria-current={isToday ? "date" : undefined}
+                style={{ "--day-delay": `${90 + index * 38}ms` } as React.CSSProperties}
+                className={cn(
+                  "day-pop flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-0.5 py-2.5 text-center transition-[transform,box-shadow,border-color,background-color] duration-200 ease-[var(--ease-pulih)] hover:-translate-y-1 hover:scale-[1.02] sm:gap-1.5 sm:px-1",
+                  isClean
+                    ? "border-primary bg-primary text-primary-foreground shadow-[0_10px_20px_-10px_rgba(24,71,53,0.55)]"
+                    : isRelapse
+                      ? "border-warm-cta bg-warm-cta text-warm-cta-foreground shadow-[0_10px_20px_-10px_rgba(142,74,31,0.5)]"
+                      : isSkip
+                        ? "border-border bg-muted text-foreground"
+                        : isToday
+                          ? "border-primary bg-secondary text-primary shadow-[0_8px_18px_-10px_rgba(24,71,53,0.28)]"
+                          : "border-border bg-background text-foreground",
+                  isToday &&
+                    (isRelapse
+                      ? "ring-2 ring-warm-cta ring-offset-2 ring-offset-card"
+                      : "ring-2 ring-primary ring-offset-2 ring-offset-card"),
+                )}
+              >
+                <span
+                  className={cn(
+                    "text-[10px] font-medium",
+                    isClean
+                      ? "text-primary-foreground/85"
+                      : isRelapse
+                        ? "text-warm-cta-foreground/85"
+                        : isToday
+                          ? "font-semibold text-primary"
+                          : "text-muted-foreground",
+                  )}
+                >
+                  {formatDayShort(iso)}
+                </span>
+                <span
+                  className={cn(
+                    "tabular-nums-idr text-xs font-bold",
+                    isClean
+                      ? "text-primary-foreground"
+                      : isRelapse
+                        ? "text-warm-cta-foreground"
+                        : isToday
+                          ? "text-primary"
+                          : "text-foreground",
+                  )}
+                >
+                  {iso.slice(8, 10)}
+                </span>
+                <span
+                  aria-label={
+                    isClean
+                      ? "Bebas judi"
+                      : isRelapse
+                        ? "Kambuh tercatat"
+                        : isSkip
+                          ? "Dilewati"
+                          : "Belum diisi"
+                  }
+                  className="flex h-5 items-center justify-center"
+                >
+                  {isClean ? (
+                    <span className="flex size-5 items-center justify-center rounded-full bg-primary-foreground/20 text-primary-foreground">
+                      <Check className="h-3 w-3 stroke-[3]" aria-hidden="true" />
+                    </span>
+                  ) : isRelapse ? (
+                    <span className="flex size-5 items-center justify-center rounded-full bg-warm-cta-foreground/20 text-warm-cta-foreground">
+                      <CircleDot
+                        className="h-3.5 w-3.5"
+                        aria-hidden="true"
+                      />
+                    </span>
+                  ) : isSkip ? (
+                    <span className="flex size-5 items-center justify-center rounded-full bg-card text-foreground shadow-[0_1px_2px_rgba(24,71,53,0.1)]">
+                      <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                    </span>
+                  ) : (
+                    <span
+                      className={cn(
+                        "size-2 rounded-full border",
+                        isToday
+                          ? "border-primary bg-primary"
+                          : "border-border bg-card",
+                      )}
+                    />
+                  )}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-xs tabular-nums-idr text-muted-foreground">
+          <div className="flex flex-wrap gap-1.5">
+            <span className="rounded-lg bg-muted px-2.5 py-0.5 font-medium text-foreground">
+              Total check-in: {recovery.totalCheckins}
+            </span>
+            <span className="rounded-lg bg-secondary px-2.5 py-0.5 font-semibold text-primary">
+              Bebas judi: {recovery.confirmedNoDays}
+            </span>
+            <span className="rounded-lg bg-muted px-2.5 py-0.5 text-muted-foreground">
+              Lewati: {recovery.skippedDays}
+            </span>
+            <span className="rounded-lg bg-muted px-2.5 py-0.5 text-muted-foreground">
+              Kosong: {recovery.emptyDays}
+            </span>
+            <span className="rounded-lg bg-muted px-2.5 py-0.5 font-medium text-foreground">
+              Milestone: {recovery.milestones.length}
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 
-interface FinanceSnapshotCardProps {
+interface HighlightMetricsRowProps {
+  recovery: DashboardRecovery;
   finance: DashboardFinance;
   summary?: FinanceSummary;
   debts?: readonly Debt[];
   goals?: readonly FinancialGoal[];
-  isLoading?: boolean;
+  isLoadingFinance?: boolean;
+  triggerPattern: DashboardTriggerPattern;
+  jeda: DashboardJeda;
+  windowDays: number;
 }
 
-// Manual-ledger finance snapshot; avoids fake Rp 0 when live data is unavailable.
-export function FinanceSnapshotCard({
+export function HighlightMetricsRow({
+  recovery,
   finance,
   summary,
   debts,
   goals,
-  isLoading = false,
-}: FinanceSnapshotCardProps) {
+  isLoadingFinance = false,
+  triggerPattern,
+  jeda,
+  windowDays,
+}: HighlightMetricsRowProps) {
+  const confirmedRatio =
+    recovery.totalCheckins > 0
+      ? Math.round((recovery.confirmedNoDays / recovery.totalCheckins) * 100)
+      : null;
+
   const validSummary =
     summary && typeof summary.totalIncomeIdr === "string" ? summary : null;
   const activeDebtIdr = sumActiveDebtPrincipal(debts);
   const liveGoals = sumGoalsAllocated(goals);
-  const isLive =
+  const isFinanceLive =
     finance.available ||
     validSummary !== null ||
     activeDebtIdr !== null ||
     liveGoals !== null;
-
   const goalsCount =
     finance.available && finance.goalsCount !== null
       ? finance.goalsCount
@@ -380,87 +447,283 @@ export function FinanceSnapshotCard({
       ? finance.actualGoalsTotalIdr
       : (liveGoals?.totalIdr ?? null);
 
+  const maxTriggerCount = triggerPattern.topTriggers.reduce(
+    (highest, item) => Math.max(highest, item.count),
+    0,
+  );
+  const triggerProgress =
+    triggerPattern.minRequired > 0
+      ? Math.min(1, triggerPattern.sampleSize / triggerPattern.minRequired)
+      : 0;
+
   return (
-    <Card className="flex h-full flex-col justify-between">
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 pb-3 sm:gap-3">
-        <CardTitle className="text-base font-semibold leading-snug">
-          Keuangan · Ringkasan bulan ini
-        </CardTitle>
-        {!isLive ? (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-            <Lock className="h-3 w-3" aria-hidden="true" />
-            <span>Belum tersedia</span>
+    <section
+      aria-label="Sorotan Nyala, Keuangan, dan Pemicu"
+      className="grid grid-cols-2 gap-3.5 sm:gap-4 xl:grid-cols-4 xl:gap-5"
+    >
+      {/* Card 1: Highlight NYALA — Streak check-in */}
+      <article
+        style={{ "--dash-delay": "120ms" } as React.CSSProperties}
+        className={cn(
+          INTERACTIVE_CARD_SURFACE,
+          "dash-card-enter group flex flex-col justify-between gap-4 p-4 sm:p-5",
+        )}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span className="flex size-10 items-center justify-center rounded-xl bg-secondary text-primary transition-transform duration-200 group-hover:scale-105">
+            <Flame className="icon-flame-breathe h-5 w-5" aria-hidden="true" />
           </span>
-        ) : (
           <Link
-            href="/keuangan"
-            className="inline-flex min-h-11 items-center text-xs font-semibold text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-h-9"
+            href="/check-in"
+            className="text-xs font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
-            Buka Keuangan
+            Nyala
           </Link>
-        )}
-      </CardHeader>
+        </div>
 
-      <CardContent className="flex flex-col gap-4 pt-0">
-        {!isLive ? (
-          <p className="border-t border-border pt-3 text-sm text-muted-foreground">
-            {isLoading
-              ? "Memuat ringkasan keuangan..."
-              : "Catatan Keuangan belum aktif. Buku catatan pemasukan, pokok utang, dan tujuan menabung manual akan tampil otomatis di sini."}
-          </p>
+        {recovery.hideStreak ? (
+          <div className="flex flex-col gap-1">
+            <p className="text-xs text-muted-foreground">Streak check-in</p>
+            <p className="text-sm font-semibold text-foreground">
+              Angka streak disembunyikan
+            </p>
+            <Link
+              href="/pengaturan"
+              className="mt-0.5 text-xs font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              Atur di Pengaturan
+            </Link>
+          </div>
         ) : (
-          <>
-            <dl className="divide-y divide-border border-y border-border">
-              <div className="flex items-center justify-between gap-4 py-3">
-                <dt className="text-sm text-muted-foreground">
-                  Pemasukan tercatat bulan ini
-                </dt>
-                <dd className="font-display tabular-nums-idr text-base font-semibold text-primary">
-                  {validSummary ? formatIdr(validSummary.totalIncomeIdr) : "-"}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-4 py-3">
-                <dt className="text-sm text-muted-foreground">
-                  Sisa kewajiban pokok aktif
-                </dt>
-                <dd className="font-display tabular-nums-idr text-base font-semibold text-foreground">
-                  {activeDebtIdr !== null ? formatIdr(activeDebtIdr) : "-"}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-4 py-3">
-                <dt className="text-sm text-muted-foreground">
-                  Alokasi tujuan menabung ({goalsCount} tujuan)
-                </dt>
-                <dd className="font-display tabular-nums-idr text-base font-semibold text-foreground">
-                  {goalsTotalIdr !== null ? formatIdr(goalsTotalIdr) : "-"}
-                </dd>
-              </div>
-            </dl>
-
-            <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
-              <Button asChild size="sm" className="min-h-11 w-full sm:w-auto">
-                <Link href="/keuangan">Catat Transaksi</Link>
-              </Button>
-              <Button asChild size="sm" variant="outline" className="min-h-11 w-full sm:w-auto">
-                <Link href="/keuangan">Kelola Utang &amp; Tujuan</Link>
-              </Button>
-            </div>
-          </>
+          <div className="flex flex-col gap-1">
+            <p className="text-xs text-muted-foreground">Streak check-in</p>
+            <p
+              style={{ "--pop-delay": "150ms" } as React.CSSProperties}
+              className="metric-pop font-display tabular-nums-idr text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
+            >
+              {recovery.checkinStreak} hari
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Konsistensi catatan harian
+            </p>
+          </div>
         )}
-      </CardContent>
-    </Card>
+      </article>
+
+      {/* Card 2: Highlight NYALA — Bebas judi */}
+      <article
+        style={{ "--dash-delay": "175ms" } as React.CSSProperties}
+        className={cn(
+          INTERACTIVE_CARD_SURFACE,
+          "dash-card-enter group flex flex-col justify-between gap-4 p-4 sm:p-5",
+        )}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span className="flex size-10 items-center justify-center rounded-xl bg-secondary text-primary transition-transform duration-200 group-hover:scale-105">
+            <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <span className="tabular-nums-idr text-xs font-semibold text-primary">
+            {confirmedRatio !== null ? `${confirmedRatio}%` : "Baru mulai"}
+          </span>
+        </div>
+
+        {recovery.hideStreak ? (
+          <div className="flex flex-col gap-1">
+            <p className="text-xs text-muted-foreground">
+              Bebas judi (laporan sendiri)
+            </p>
+            <p className="text-sm font-semibold text-foreground">
+              Mode tenang aktif
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Milestone tersimpan permanen
+            </p>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-1">
+            <p className="text-xs text-muted-foreground">
+              Bebas judi (laporan sendiri)
+            </p>
+            <p
+              style={{ "--pop-delay": "210ms" } as React.CSSProperties}
+              className="metric-pop font-display tabular-nums-idr text-2xl font-bold tracking-tight text-primary sm:text-3xl"
+            >
+              {recovery.confirmedNoStreak} hari
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Beruntun tanpa berjudi
+            </p>
+          </div>
+        )}
+      </article>
+
+      {/* Card 3: Keuangan bulan ini */}
+      <article
+        style={{ "--dash-delay": "230ms" } as React.CSSProperties}
+        className={cn(
+          INTERACTIVE_CARD_SURFACE,
+          "dash-card-enter group col-span-2 flex flex-col justify-between gap-4 p-4 sm:col-span-1 sm:p-5",
+        )}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span className="flex size-10 items-center justify-center rounded-xl bg-warm-cta/12 text-warm-cta transition-transform duration-200 group-hover:scale-105">
+            <Wallet className="h-5 w-5" aria-hidden="true" />
+          </span>
+          {isFinanceLive ? (
+            <Link
+              href="/keuangan"
+              className="text-xs font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              Buka
+            </Link>
+          ) : (
+            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+              <Lock className="h-3 w-3" aria-hidden="true" />
+              <span>Belum tersedia</span>
+            </span>
+          )}
+        </div>
+
+        {!isFinanceLive ? (
+          <div className="flex flex-col gap-1">
+            <p className="text-xs text-muted-foreground">Keuangan bulan ini</p>
+            <p className="text-sm font-semibold text-foreground">
+              {isLoadingFinance ? "Memuat..." : "Catatan manual belum aktif"}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Pemasukan, utang, dan tujuan menabung
+            </p>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-1.5">
+            <p className="text-xs text-muted-foreground">
+              {validSummary
+                ? "Pemasukan bulan ini"
+                : `Tujuan menabung (${goalsCount})`}
+            </p>
+            <p className="font-display tabular-nums-idr text-2xl font-bold tracking-tight text-foreground">
+              {validSummary
+                ? formatIdr(validSummary.totalIncomeIdr)
+                : goalsTotalIdr !== null
+                  ? formatIdr(goalsTotalIdr)
+                  : "-"}
+            </p>
+            <div className="flex flex-col gap-1 border-t border-border/60 pt-2 text-[11px] tabular-nums-idr text-muted-foreground">
+              {activeDebtIdr !== null ? (
+                <div className="flex items-center justify-between gap-2">
+                  <span>Pokok utang</span>
+                  <span className="font-semibold text-foreground">
+                    {formatIdr(activeDebtIdr)}
+                  </span>
+                </div>
+              ) : null}
+              {validSummary && goalsTotalIdr !== null ? (
+                <div className="flex items-center justify-between gap-2">
+                  <span>Tujuan ({goalsCount})</span>
+                  <span className="font-semibold text-foreground">
+                    {formatIdr(goalsTotalIdr)}
+                  </span>
+                </div>
+              ) : null}
+            </div>
+          </div>
+        )}
+      </article>
+
+      {/* Card 4: Pola pemicu & ringkasan Jeda */}
+      <article
+        style={{ "--dash-delay": "285ms" } as React.CSSProperties}
+        className={cn(
+          INTERACTIVE_CARD_SURFACE,
+          "dash-card-enter group col-span-2 flex flex-col justify-between gap-3 p-4 sm:col-span-1 sm:p-5",
+        )}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span className="flex size-10 items-center justify-center rounded-xl bg-muted text-foreground transition-transform duration-200 group-hover:scale-105">
+            <Compass className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <span className="tabular-nums-idr text-[11px] font-medium text-muted-foreground">
+            Jeda: {jeda.sessionsInWindow} sesi ({windowDays} hari)
+          </span>
+        </div>
+
+        {!triggerPattern.sufficientData ||
+        triggerPattern.topTriggers.length === 0 ? (
+          <div className="flex flex-col gap-2">
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="text-xs font-semibold text-foreground">
+                Data pemicu belum cukup
+              </p>
+              <span className="tabular-nums-idr text-[11px] font-semibold text-primary">
+                {triggerPattern.sampleSize}/{triggerPattern.minRequired}
+              </span>
+            </div>
+            <div
+              aria-hidden="true"
+              className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
+            >
+              <div
+                className="bar-grow h-full w-full origin-left rounded-full bg-primary transition-transform duration-500 ease-[var(--ease-pulih)]"
+                style={{
+                  transform: `scaleX(${triggerPattern.sampleSize > 0 ? Math.max(0.06, triggerProgress) : 0})`,
+                }}
+              />
+            </div>
+            <p className="text-[11px] leading-relaxed text-muted-foreground">
+              Tercatat {triggerPattern.sampleSize} dari minimal{" "}
+              {triggerPattern.minRequired} hari berpemicu ({triggerPattern.windowDays}{" "}
+              hari).
+            </p>
+          </div>
+        ) : (
+          <ul
+            aria-label="Daftar frekuensi pemicu berdasarkan laporan mandiri"
+            className="flex flex-col gap-2"
+          >
+            {triggerPattern.topTriggers.slice(0, 2).map((item) => {
+              const ratio =
+                maxTriggerCount > 0
+                  ? Math.max(0.1, item.count / maxTriggerCount)
+                  : 0.1;
+              return (
+                <li key={item.trigger} className="flex flex-col gap-1">
+                  <div className="flex items-baseline justify-between gap-2 text-xs">
+                    <span className="truncate font-medium text-foreground">
+                      {formatTriggerLabel(item.trigger)}
+                    </span>
+                    <span className="shrink-0 tabular-nums-idr text-[11px] text-muted-foreground">
+                      {item.count} kali tercatat
+                    </span>
+                  </div>
+                  <div
+                    aria-hidden="true"
+                    className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
+                  >
+                    <div
+                      className="bar-grow h-full w-full origin-left rounded-full bg-primary"
+                      style={{ transform: `scaleX(${ratio})` }}
+                    />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </article>
+    </section>
   );
 }
 
 interface KaryaPreviewSectionProps {
+  userId: string | null;
   karya: DashboardKarya;
   jobs?: readonly KaryaJob[];
   hasLiveJobs?: boolean;
   isLoadingJobs?: boolean;
 }
 
-// Full-width Karya preview section showing up to 3 open tasks without nested boxes.
 export function KaryaPreviewSection({
+  userId,
   karya,
   jobs,
   hasLiveJobs = false,
@@ -472,7 +735,11 @@ export function KaryaPreviewSection({
   const isLive = karya.available || hasLiveJobs;
 
   return (
-    <section aria-labelledby="karya-preview-judul" className="flex flex-col gap-4">
+    <section
+      aria-labelledby="karya-preview-judul"
+      style={{ "--dash-delay": "320ms" } as React.CSSProperties}
+      className="dash-card-enter flex flex-col gap-4"
+    >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2.5">
           <h2
@@ -482,9 +749,9 @@ export function KaryaPreviewSection({
             Pekerjaan Sah Terverifikasi (Karya)
           </h2>
           {karya.available && karya.confirmedIncomeIdr !== null ? (
-            <span className="inline-flex items-center gap-1 rounded-md bg-secondary px-2.5 py-0.5 text-xs font-medium text-secondary-foreground">
-              <span>Pendapatan terkonfirmasi:</span>
-              <span className="tabular-nums-idr font-semibold">
+            <span className="inline-flex items-center gap-1 rounded-full border border-border/70 bg-card px-3 py-0.5 text-xs font-medium text-foreground">
+              <span className="text-muted-foreground">Pendapatan:</span>
+              <span className="tabular-nums-idr font-semibold text-primary">
                 {formatIdr(karya.confirmedIncomeIdr)}
               </span>
             </span>
@@ -494,7 +761,7 @@ export function KaryaPreviewSection({
               <span>Belum tersedia</span>
             </span>
           ) : hasLiveJobs ? (
-            <span className="tabular-nums-idr rounded-md bg-secondary px-2.5 py-0.5 text-xs font-medium text-secondary-foreground">
+            <span className="tabular-nums-idr rounded-full border border-border/70 bg-card px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
               {visibleJobs.length > 0
                 ? `${visibleJobs.length} tugas terbuka`
                 : "Terbuka"}
@@ -503,59 +770,57 @@ export function KaryaPreviewSection({
         </div>
 
         {isLive ? (
-          <Button asChild size="sm" variant="outline" className="min-h-11 w-full sm:w-fit">
+          <Button
+            asChild
+            size="sm"
+            variant="outline"
+            className="min-h-11 w-full rounded-xl sm:w-fit"
+          >
             <Link href="/karya">Lihat Semua Tugas</Link>
           </Button>
         ) : null}
       </div>
 
-      {isLoadingJobs && !isLive ? (
-        <Card className="p-5">
+      {isLoadingJobs ? (
+        <Card className={cn(SOFT_CARD_SURFACE, "p-5")}>
           <p className="text-sm text-muted-foreground">
-            Memuat daftar pekerjaan terbuka…
+            Memuat daftar pekerjaan terbuka...
           </p>
         </Card>
       ) : !isLive ? (
-        <Card className="p-5">
+        <Card className={cn(SOFT_CARD_SURFACE, "p-5")}>
           <p className="text-sm text-muted-foreground">
             Modul Karya belum aktif. Pekerjaan sah terverifikasi dan ringkasan
             pendapatan akan tampil otomatis di sini.
           </p>
         </Card>
-      ) : isLoadingJobs ? (
-        <Card className="p-5">
-          <p className="text-sm text-muted-foreground">
-            Memuat daftar pekerjaan terbuka…
-          </p>
-        </Card>
       ) : visibleJobs.length === 0 ? (
-        <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
+        <Card className={cn(SOFT_CARD_SURFACE, "flex flex-wrap items-center justify-between gap-3 p-5")}>
           <p className="text-sm text-muted-foreground">
             Belum ada pekerjaan terbuka saat ini.{" "}
             {karya.activeAssignmentsCount ?? 0} tugas sedang berjalan.
           </p>
-          <Button asChild size="sm" variant="outline" className="min-h-11">
+          <Button asChild size="sm" variant="outline" className="min-h-11 rounded-xl">
             <Link href="/karya">Buka Karya</Link>
           </Button>
         </Card>
       ) : visibleJobs.length === 1 ? (
         (() => {
           const job = visibleJobs[0]!;
-          const coverSrc =
-            KARYA_DELIVERABLE_COVERS[job.deliverableType] ??
-            "/illustrations/karya-cover-text.jpg";
           return (
             <Link
               href={`/karya/${job.id}`}
-              className="group flex flex-col overflow-hidden rounded-2xl border border-border/80 bg-card shadow-[var(--card-shadow)] transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[var(--card-shadow-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:flex-row"
+              className={cn(
+                SOFT_CARD_SURFACE,
+                "group flex flex-col overflow-hidden transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[var(--card-shadow-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:flex-row",
+              )}
             >
-              <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden bg-secondary sm:aspect-auto sm:w-60">
-                <Image
-                  src={coverSrc}
-                  alt=""
-                  fill
-                  sizes="(min-width: 640px) 240px, 100vw"
-                  className="object-cover transition-transform duration-500 ease-[var(--ease-pulih)] group-hover:scale-[1.03]"
+              <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden bg-muted sm:aspect-auto sm:w-64">
+                <JobCover
+                  job={job}
+                  userId={userId}
+                  sizes="(min-width: 640px) 256px, 100vw"
+                  className="transition-transform duration-500 ease-[var(--ease-pulih)] group-hover:scale-[1.03]"
                 />
               </div>
               <div className="flex min-w-0 flex-1 flex-col justify-between gap-3 p-5">
@@ -588,7 +853,7 @@ export function KaryaPreviewSection({
                   ) : null}
                 </div>
 
-                <div className="flex items-center justify-between gap-3 border-t border-border/70 pt-3">
+                <div className="flex items-center justify-between gap-3 border-t border-border/60 pt-3">
                   <span className="font-display tabular-nums-idr text-lg font-bold text-primary">
                     {formatIdr(job.rewardIdr)}
                   </span>
@@ -607,7 +872,7 @@ export function KaryaPreviewSection({
       ) : (
         <ul
           className={cn(
-            "grid list-none grid-cols-1 gap-4",
+            "grid list-none grid-cols-1 gap-4 sm:gap-5",
             visibleJobs.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3",
           )}
         >
@@ -615,37 +880,54 @@ export function KaryaPreviewSection({
             <li key={job.id} className="min-w-0">
               <Link
                 href={`/karya/${job.id}`}
-                className="group flex h-full flex-col justify-between gap-3 rounded-2xl border border-border/80 bg-card p-5 shadow-[var(--card-shadow)] transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[var(--card-shadow-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className={cn(
+                  SOFT_CARD_SURFACE,
+                  "group flex h-full flex-col overflow-hidden transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[var(--card-shadow-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                )}
               >
-                <div className="flex flex-col gap-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                    <span className="font-medium text-primary">
-                      Sisa {job.remainingSlots}/{job.quota} kuota
+                <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-border/60 bg-muted">
+                  <JobCover
+                    job={job}
+                    userId={userId}
+                    sizes={
+                      visibleJobs.length === 2
+                        ? "(min-width: 768px) 50vw, 100vw"
+                        : "(min-width: 768px) 33vw, 100vw"
+                    }
+                    className="transition-transform duration-500 ease-[var(--ease-pulih)] group-hover:scale-[1.03]"
+                  />
+                </div>
+                <div className="flex flex-1 flex-col justify-between gap-3 p-4 sm:p-5">
+                  <div className="flex flex-col gap-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                      <span className="font-medium text-primary">
+                        Sisa {job.remainingSlots}/{job.quota} kuota
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="h-3 w-3" aria-hidden="true" />
+                        {formatDeadline(job.deadlineAt)}
+                      </span>
+                    </div>
+                    <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-foreground group-hover:text-primary">
+                      {job.title}
+                    </h3>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {partnerOrganizationName(job.partner)}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-3">
+                    <span className="font-display tabular-nums-idr text-base font-bold text-primary">
+                      {formatIdr(job.rewardIdr)}
                     </span>
-                    <span className="inline-flex items-center gap-1">
-                      <Clock className="h-3 w-3" aria-hidden="true" />
-                      {formatDeadline(job.deadlineAt)}
+                    <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-foreground group-hover:text-primary">
+                      <span>Detail</span>
+                      <ChevronRight
+                        className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5"
+                        aria-hidden="true"
+                      />
                     </span>
                   </div>
-                  <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-foreground group-hover:text-primary">
-                    {job.title}
-                  </h3>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {partnerOrganizationName(job.partner)}
-                  </p>
-                </div>
-
-                <div className="flex items-center justify-between gap-2 border-t border-border/70 pt-3">
-                  <span className="font-display tabular-nums-idr text-base font-bold text-primary">
-                    {formatIdr(job.rewardIdr)}
-                  </span>
-                  <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-foreground group-hover:text-primary">
-                    <span>Detail</span>
-                    <ChevronRight
-                      className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5"
-                      aria-hidden="true"
-                    />
-                  </span>
                 </div>
               </Link>
             </li>

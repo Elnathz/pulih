@@ -106,12 +106,12 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
     <div className="flex min-h-screen flex-col bg-background text-foreground md:flex-row">
       <aside
         aria-label="Navigasi samping"
-        className="hidden w-64 shrink-0 flex-col justify-between border-r border-border bg-card px-3.5 py-3.5 md:sticky md:top-0 md:flex md:min-h-dvh md:max-h-dvh md:overflow-y-auto"
+        className="hidden w-64 shrink-0 flex-col justify-between border-r border-border bg-card px-3.5 py-3 md:sticky md:top-0 md:flex md:h-dvh md:overflow-hidden"
       >
-        <div className="flex flex-col gap-3">
+        <div className="flex min-h-0 flex-col gap-2.5">
           <Link
             href="/"
-            className="inline-flex h-10 items-center gap-2.5 rounded-md px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="inline-flex h-9 items-center gap-2.5 rounded-md px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <PulihMark className="size-7" />
             <span className="text-lg font-bold tracking-tight text-primary">
@@ -120,24 +120,24 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
           </Link>
 
           {role === "partner" ? (
-            <div className="flex min-w-0 items-center gap-2.5 rounded-lg border border-border bg-muted/55 px-2.5 py-2.5">
-              {logo ? <Image src={logo} alt="" width={36} height={36} unoptimized referrerPolicy="no-referrer" className="size-9 shrink-0 rounded-md bg-card object-contain" /> : (
-              <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-md bg-secondary text-xs font-semibold text-primary">
+            <div className="flex min-w-0 items-center gap-2.5 rounded-lg border border-border bg-muted/55 px-2.5 py-2">
+              {logo ? <Image src={logo} alt="" width={34} height={34} unoptimized referrerPolicy="no-referrer" className="size-8 shrink-0 rounded-md bg-card object-contain" /> : (
+              <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-md bg-secondary text-xs font-semibold text-primary">
                 {organization?.split(/\s+/).slice(0, 2).map((word) => Array.from(word)[0]).join("").toUpperCase() || "M"}
               </span>
               )}
               <div className="min-w-0">
-                <p className="break-words text-sm font-semibold text-foreground">{organization ?? "Mitra Karya"}</p>
+                <p className="truncate text-sm font-semibold text-foreground">{organization ?? "Mitra Karya"}</p>
                 {organization && <p className="text-xs text-muted-foreground">Mitra Karya</p>}
               </div>
             </div>
           ) : (
           <div className="flex items-center justify-between gap-2 rounded-lg bg-muted/70 px-3 py-2">
             <div className="min-w-0">
-              <p className="text-[11px] font-medium text-muted-foreground">
+              <p className="text-[11px] font-medium leading-tight text-muted-foreground">
                 {workspaceTitle}
               </p>
-              <p className="truncate text-xs font-semibold text-foreground">
+              <p className="truncate text-xs font-semibold leading-snug text-foreground">
                 {pseudonym ? `@${pseudonym}` : signedIn ? "Sesi aktif" : "Tamu"}
               </p>
             </div>
@@ -167,8 +167,8 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
                   {showGroupLabel ? (
                     <p
                       className={cn(
-                        "px-3 pb-1 text-[11px] font-semibold text-muted-foreground",
-                        index > 0 ? "mt-3 border-t border-border/60 pt-3" : "pt-1",
+                        "px-3 pb-0.5 text-[11px] font-semibold text-muted-foreground/90",
+                        index > 0 ? "mt-2 border-t border-border/60 pt-2" : "pt-0.5",
                       )}
                     >
                       {item.section}
@@ -183,13 +183,13 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm transition-[background-color,color,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                      "flex h-9 items-center gap-3 rounded-xl px-3 text-sm transition-[background-color,color,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                       active
                         ? "bg-primary font-semibold text-primary-foreground shadow-[var(--control-shadow)]"
                         : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
                     )}
                   >
-                    <NavIcon iconKey={item.iconKey} />
+                    <NavIcon iconKey={item.iconKey} className="h-4 w-4 shrink-0" />
                     <span className="truncate">{item.label}</span>
                   </Link>
                 </React.Fragment>
@@ -211,13 +211,13 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm transition-[background-color,color,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                      "flex h-9 items-center gap-3 rounded-xl px-3 text-sm transition-[background-color,color,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                       active
                         ? "bg-primary font-semibold text-primary-foreground shadow-[var(--control-shadow)]"
                         : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
                     )}
                   >
-                    <NavIcon iconKey={item.iconKey} />
+                    <NavIcon iconKey={item.iconKey} className="h-4 w-4 shrink-0" />
                     <span className="truncate">{item.label}</span>
                   </Link>
                 );
@@ -226,12 +226,12 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
           ) : null}
         </div>
 
-        <div className="flex flex-col gap-2 border-t border-border pt-2.5">
+        <div className="flex shrink-0 flex-col gap-1.5 border-t border-border/80 pt-2.5">
           <Link
             href="/bantuan"
-            className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium text-muted-foreground transition-[background-color,color] duration-150 hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="flex h-9 items-center gap-3 rounded-xl px-3 text-sm font-medium text-muted-foreground transition-[background-color,color] duration-150 hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
-            <NavIcon iconKey="heart" />
+            <NavIcon iconKey="heart" className="h-4 w-4 shrink-0" />
             <span>Bantuan Resmi</span>
           </Link>
           <SessionControls

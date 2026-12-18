@@ -90,6 +90,7 @@ export function SessionControls({
       ) : null}
       <Button
         variant="outline"
+        size={hideIdentity ? "sm" : "default"}
         className="w-full"
         disabled={signingOut}
         onClick={() => void signOut()}
