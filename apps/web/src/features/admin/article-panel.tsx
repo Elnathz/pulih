@@ -73,31 +73,52 @@ export function ArticlePanel({ userId }: ArticlePanelProps) {
 
   return (
     <section className="flex flex-col gap-4" aria-label="Editorial artikel">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-lg font-semibold text-foreground">Artikel</h2>
-          <p className="text-sm text-muted-foreground">
-            Tulis, tinjau, terbitkan, dan arsipkan artikel edukasi. Artikel baru
-            berstatus draf sampai diajukan dan disetujui.
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-0.5">
+          <h2 className="font-display text-base font-bold text-foreground sm:text-lg">
+            Artikel edukasi
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            Tulis, tinjau, terbitkan, dan arsipkan artikel edukasi Pulih.
           </p>
         </div>
-        <Button
-          type="button"
-          className="min-h-11 gap-2"
-          onClick={() => {
-            createArticle.reset();
-            setDraftSeed(undefined);
-            setCreating(true);
-          }}
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          Tulis artikel
-        </Button>
+
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+          <div className="flex w-full flex-col gap-1 sm:w-48">
+            <label htmlFor="article-status" className="text-xs font-medium text-muted-foreground">
+              Status
+            </label>
+            <Select
+              id="article-status"
+              value={status}
+              onChange={(event) => setStatus(event.target.value)}
+            >
+              {ARTICLE_STATUS_OPTIONS.map((option) => (
+                <option key={option.value || "all"} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </Select>
+          </div>
+
+          <Button
+            type="button"
+            className="min-h-11 w-full gap-2 rounded-xl font-semibold shadow-[var(--control-shadow)] sm:w-auto"
+            onClick={() => {
+              createArticle.reset();
+              setDraftSeed(undefined);
+              setCreating(true);
+            }}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Tulis artikel
+          </Button>
+        </div>
       </div>
 
       {notice ? (
         <div
-          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-secondary p-4 text-sm text-secondary-foreground"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/25 bg-secondary px-4 py-3 text-sm text-secondary-foreground"
           role="status"
         >
           <span>{notice}</span>
@@ -105,30 +126,13 @@ export function ArticlePanel({ userId }: ArticlePanelProps) {
             type="button"
             variant="ghost"
             size="sm"
-            className="min-h-11"
+            className="min-h-10"
             onClick={() => setNotice(null)}
           >
             Tutup
           </Button>
         </div>
       ) : null}
-
-      <div className="flex flex-col gap-1.5 sm:max-w-xs">
-        <label htmlFor="article-status" className="text-sm font-medium text-foreground">
-          Status
-        </label>
-        <Select
-          id="article-status"
-          value={status}
-          onChange={(event) => setStatus(event.target.value)}
-        >
-          {ARTICLE_STATUS_OPTIONS.map((option) => (
-            <option key={option.value || "all"} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </Select>
-      </div>
 
       {articles.isLoading ? (
         <LoadingState label="Memuat artikel..." rows={2} />
@@ -148,13 +152,17 @@ export function ArticlePanel({ userId }: ArticlePanelProps) {
         <ul className="flex list-none flex-col gap-3">
           {items.map((article) => (
             <li key={article.id}>
-              <article className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4">
+              <article className="flex flex-col gap-2.5 rounded-2xl border border-border/65 bg-card p-4 shadow-[0_12px_26px_-14px_rgba(24,71,53,0.14)] sm:p-5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-medium text-foreground">
+                  <span className="font-display text-base font-bold text-foreground">
                     {article.title}
                   </span>
-                  <Badge variant="outline">{articleStatusLabel(article.status)}</Badge>
-                  <Badge variant="secondary">{articleKindLabel(article.kind)}</Badge>
+                  <Badge variant="outline" className="rounded-full text-[11px]">
+                    {articleStatusLabel(article.status)}
+                  </Badge>
+                  <Badge variant="secondary" className="rounded-full text-[11px]">
+                    {articleKindLabel(article.kind)}
+                  </Badge>
                   <span className="ml-auto text-xs text-muted-foreground">
                     {formatDateTimeId(article.updatedAt)}
                   </span>
@@ -163,15 +171,14 @@ export function ArticlePanel({ userId }: ArticlePanelProps) {
                   {excerpt(article.summary)}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {article.category.name} · revisi {article.revision} · slug{" "}
-                  <span className="font-mono">{article.slug}</span>
+                  {article.category.name} · revisi {article.revision}
                 </p>
-                <div className="border-t border-border pt-3">
+                <div className="border-t border-border/65 pt-3">
                   <Button
                     type="button"
                     size="sm"
                     variant="outline"
-                    className="min-h-11"
+                    className="min-h-10 rounded-xl"
                     onClick={() => setSelectedId(article.id)}
                   >
                     Buka artikel

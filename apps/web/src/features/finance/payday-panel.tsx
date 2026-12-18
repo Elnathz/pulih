@@ -19,6 +19,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
 import { formatDateId, formatIdr } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import {
   MAX_PAYDAY_ITEMS,
   PAYDAY_MANUAL_FALLBACK_NOTICE,
@@ -390,21 +391,26 @@ export function PaydayPanel({
     );
   }
 
+  const completionRatio =
+    data.totalActiveCount > 0
+      ? Math.round((data.completedCount / data.totalActiveCount) * 100)
+      : 0;
+
   return (
-    <section className="flex flex-col gap-5" aria-label="Checklist hari gajian">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h3 className="text-lg font-semibold text-foreground">
+    <section className="flex flex-col gap-4" aria-label="Checklist hari gajian">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-0.5">
+          <h3 className="font-display text-base font-bold text-foreground sm:text-lg">
             Checklist hari gajian
           </h3>
-          <p className="max-w-2xl text-sm text-muted-foreground">
+          <p className="max-w-2xl text-xs text-muted-foreground">
             {data.disclaimer || PAYDAY_MANUAL_FALLBACK_NOTICE}
           </p>
         </div>
 
         <Button
           type="button"
-          className="min-h-11"
+          className="min-h-11 w-full shrink-0 rounded-xl font-semibold shadow-[var(--control-shadow)] sm:w-auto"
           onClick={() => setDialogOpen(true)}
         >
           {data.hasPlan ? "Ubah rencana gajian" : "Atur checklist gajian"}
@@ -418,19 +424,21 @@ export function PaydayPanel({
           description="Catat tanggal gajian dan pos alokasi prioritasmu supaya uang masuk langsung terarah ke kebutuhan pokok, cicilan, dan dana cadangan."
         />
       ) : (
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-4">
+        <div className="flex flex-col gap-4 rounded-2xl border border-border/65 bg-card p-4 shadow-[0_14px_32px_-12px_rgba(24,71,53,0.14),0_4px_12px_-3px_rgba(24,71,53,0.06)] sm:p-5">
+          <div className="flex flex-col gap-3 border-b border-border/65 pb-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-col gap-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-semibold text-foreground">
+                <span className="font-display text-base font-bold text-foreground">
                   Siklus {data.cycleMonth}
                 </span>
                 {data.isPaydayWindow ? (
-                  <Badge variant="secondary">Masa gajian (H-1 s.d. H+2)</Badge>
+                  <Badge variant="secondary" className="rounded-full text-[11px]">
+                    Masa gajian (H-1 s.d. H+2)
+                  </Badge>
                 ) : null}
               </div>
               <p className="text-xs text-muted-foreground">
-                Jadwal gajian bulan ini:{" "}
+                Jadwal gajian:{" "}
                 {data.effectivePaydayDate
                   ? formatDateId(data.effectivePaydayDate)
                   : `Tanggal ${data.paydayDay}`}
@@ -442,7 +450,7 @@ export function PaydayPanel({
                 type="button"
                 variant="outline"
                 size="icon"
-                className="min-h-11 min-w-11"
+                className="min-h-10 min-w-10 rounded-xl"
                 aria-label="Bulan gajian sebelumnya"
                 onClick={() => setSelectedCycle(shiftMonthKey(activeCycle, -1))}
               >
@@ -452,7 +460,7 @@ export function PaydayPanel({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="min-h-11"
+                className="min-h-10 flex-1 rounded-xl sm:flex-initial"
                 onClick={() => setSelectedCycle(undefined)}
               >
                 Bulan ini
@@ -461,7 +469,7 @@ export function PaydayPanel({
                 type="button"
                 variant="outline"
                 size="icon"
-                className="min-h-11 min-w-11"
+                className="min-h-10 min-w-10 rounded-xl"
                 aria-label="Bulan gajian berikutnya"
                 onClick={() => setSelectedCycle(shiftMonthKey(activeCycle, 1))}
               >
@@ -470,18 +478,29 @@ export function PaydayPanel({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-lg border border-border bg-muted/30 px-4 py-3 text-sm">
-            <span className="tabular-nums-idr font-medium text-foreground">
-              {data.completedCount} dari {data.totalActiveCount} pos selesai
-            </span>
-            <span className="tabular-nums-idr text-xs text-muted-foreground">
-              Tercapai {formatIdr(data.completedTargetIdr)} dari{" "}
-              {formatIdr(data.totalTargetIdr)}
-            </span>
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
+              <span className="tabular-nums-idr font-semibold text-foreground">
+                {data.completedCount} dari {data.totalActiveCount} pos selesai
+              </span>
+              <span className="tabular-nums-idr text-muted-foreground">
+                {formatIdr(data.completedTargetIdr)} /{" "}
+                {formatIdr(data.totalTargetIdr)}
+              </span>
+            </div>
+            <div
+              aria-hidden="true"
+              className="h-2 w-full overflow-hidden rounded-full bg-muted"
+            >
+              <div
+                className="h-full rounded-full bg-primary transition-[width] duration-300"
+                style={{ width: `${completionRatio}%` }}
+              />
+            </div>
           </div>
 
           {data.note ? (
-            <p className="whitespace-pre-line break-words rounded-lg border border-border bg-muted/20 px-4 py-3 text-sm text-foreground">
+            <p className="whitespace-pre-line break-words rounded-xl bg-background/75 px-3.5 py-2.5 text-xs text-foreground ring-1 ring-border/55">
               {data.note}
             </p>
           ) : null}
@@ -492,13 +511,18 @@ export function PaydayPanel({
             </Alert>
           ) : null}
 
-          <ul className="flex list-none flex-col gap-2.5">
+          <ul className="flex list-none flex-col gap-2">
             {activeItems.map((item) => {
               const checkboxId = `payday-check-${item.id}`;
               return (
                 <li
                   key={item.id}
-                  className="rounded-lg border border-border bg-card p-3.5"
+                  className={cn(
+                    "rounded-xl border p-3.5 transition-colors",
+                    item.checked
+                      ? "border-primary/35 bg-secondary/45"
+                      : "border-border/70 bg-background/60 hover:border-primary/30 hover:bg-card",
+                  )}
                 >
                   <label
                     htmlFor={checkboxId}
@@ -513,11 +537,18 @@ export function PaydayPanel({
                           handleToggle(item.id, event.target.checked)
                         }
                       />
-                      <span className="break-words text-sm font-medium text-foreground">
+                      <span
+                        className={cn(
+                          "break-words text-sm font-medium",
+                          item.checked
+                            ? "text-primary"
+                            : "text-foreground",
+                        )}
+                      >
                         {item.label}
                       </span>
                     </span>
-                    <span className="tabular-nums-idr shrink-0 text-sm text-muted-foreground">
+                    <span className="tabular-nums-idr shrink-0 text-sm font-semibold text-foreground">
                       {formatIdr(item.targetIdr)}
                     </span>
                   </label>
@@ -527,18 +558,18 @@ export function PaydayPanel({
           </ul>
 
           {archivedCheckedItems.length > 0 ? (
-            <div className="flex flex-col gap-2 border-t border-border pt-3">
+            <div className="flex flex-col gap-2 border-t border-border/65 pt-3">
               <p className="text-xs font-medium text-muted-foreground">
-                Riwayat pos yang sudah selesai sebelum perubahan rencana
+                Riwayat pos selesai sebelum perubahan rencana
               </p>
-              <ul className="flex list-none flex-col gap-2">
+              <ul className="flex list-none flex-col gap-1.5">
                 {archivedCheckedItems.map((item) => (
                   <li
                     key={item.id}
-                    className="flex items-center justify-between gap-3 rounded-md border border-border bg-muted/20 px-3.5 py-2.5 text-sm text-muted-foreground"
+                    className="flex items-center justify-between gap-3 rounded-lg bg-background/60 px-3 py-2 text-xs text-muted-foreground"
                   >
                     <span className="break-words">{item.label}</span>
-                    <span className="tabular-nums-idr shrink-0 text-xs">
+                    <span className="tabular-nums-idr shrink-0">
                       {formatIdr(item.targetIdr)}
                     </span>
                   </li>

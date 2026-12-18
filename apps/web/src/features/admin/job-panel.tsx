@@ -139,7 +139,7 @@ export function JobPanel({ userId }: { userId: string | null }) {
         <ul className="grid gap-3">
           {items.map((job) => (
             <li key={job.id}>
-              <article className="group grid min-w-0 gap-4 rounded-xl border border-border bg-card p-3.5 transition-[border-color,box-shadow] duration-200 hover:border-primary/45 hover:shadow-[var(--card-shadow)] focus-within:border-primary/55 motion-reduce:transition-none lg:grid-cols-[8rem_minmax(0,1fr)] lg:p-4">
+              <article className="group grid min-w-0 gap-4 rounded-2xl border border-border/65 bg-card p-4 shadow-[0_12px_26px_-14px_rgba(24,71,53,0.14)] transition-[border-color,box-shadow] duration-200 hover:border-primary/40 hover:shadow-[var(--card-shadow)] focus-within:border-primary/55 motion-reduce:transition-none lg:grid-cols-[8rem_minmax(0,1fr)] lg:p-5">
                 <div className="flex min-w-0 items-start gap-3 lg:contents">
                   <div className="relative h-12 w-[4.5rem] shrink-0 overflow-hidden rounded-md bg-secondary sm:h-16 sm:w-24 lg:row-span-2 lg:h-full lg:min-h-24 lg:w-full">
                     <JobCover job={job} userId={userId} sizes="(min-width: 1024px) 128px, 96px"
