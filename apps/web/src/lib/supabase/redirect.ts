@@ -28,7 +28,6 @@ export function resolveDefaultHomeForRoles(
 ): string {
   const normalized = new Set((roles ?? []).map((role) => role.toUpperCase()));
   if (normalized.has("ADMIN")) return "/admin";
-  if (normalized.has("MODERATOR")) return "/moderation";
   if (normalized.has("PROFESSIONAL")) return "/professional";
   if (normalized.has("PARTNER")) return "/partner";
   return "/dashboard";

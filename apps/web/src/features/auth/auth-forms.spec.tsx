@@ -105,7 +105,7 @@ describe("LoginForm", () => {
     );
     expect(resolveDefaultHomeForRoles(["USER", "PARTNER"])).toBe("/partner");
     expect(resolveDefaultHomeForRoles(["USER", "MODERATOR"])).toBe(
-      "/moderation",
+      "/dashboard",
     );
     expect(resolveDefaultHomeForRoles(["USER"])).toBe("/dashboard");
 

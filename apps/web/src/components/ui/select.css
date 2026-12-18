@@ -3,6 +3,9 @@
     appearance: base-select;
     align-items: center;
     gap: 0.5rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 
     &::picker(select) {
       appearance: base-select;
@@ -20,6 +23,8 @@
     }
 
     &::picker-icon {
+      margin-inline-start: auto;
+      flex-shrink: 0;
       color: var(--muted-foreground);
     }
 
@@ -31,6 +36,7 @@
       border-radius: var(--radius-sm);
       background: transparent;
       color: inherit;
+      white-space: normal;
       overflow-wrap: anywhere;
     }
 
