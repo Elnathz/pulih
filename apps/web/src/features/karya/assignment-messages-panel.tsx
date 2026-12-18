@@ -1,30 +1,35 @@
 "use client";
 
 import * as React from "react";
-import { MessageSquare, Send } from "lucide-react";
+import { Ellipsis, ImagePlus, MessageSquare, Send, X } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FieldMessage } from "@/components/ui/field-message";
 import { Textarea } from "@/components/ui/textarea";
-import { formatDateTimeId } from "@/lib/format";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 import type { KaryaAssignmentStatus } from "./constants";
+import { ConversationPhoto, LocalPhoto, MessageBubble } from "./assignment-message-bubble";
+import { useMessagingRealtime } from "./use-messaging-realtime";
 import {
   MESSAGE_MAX_LENGTH,
   MESSAGE_PAGE_LIMIT,
   MESSAGE_POLL_INTERVAL_MS,
   fetchConversationMessagesPage,
+  fetchConversationMessage,
   messagingErrorMessage,
   useAssignmentConversation,
   useConversationInitialMessages,
   useMarkConversationRead,
   useSendConversationMessage,
+  useChangeConversationMessage,
   validateMessageDraft,
   type ConversationItem,
   type MessageItem,
   type MessageListMeta,
+  type OutgoingMessage,
 } from "./messaging-api";
 
 interface AssignmentMessagesPanelProps {
@@ -33,9 +38,16 @@ interface AssignmentMessagesPanelProps {
   userId: string | null;
   enabled?: boolean;
   headingLevel?: "h2" | "h3" | "h4";
+  viewerProfileId?: string | null;
+  embedded?: boolean;
 }
 
 const READ_RETRY_DELAY_MS = 10_000;
+const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+const CHAT_DATE = new Intl.DateTimeFormat("id-ID", {
+  timeZone: "Asia/Jakarta", day: "numeric", month: "long", year: "numeric",
+});
+type PendingMessage = OutgoingMessage & { createdAt: string; error?: string };
 
 function isTerminalAssignmentStatus(status?: KaryaAssignmentStatus): boolean {
   return status === "PAID" || status === "CANCELLED" || status === "EXPIRED";
@@ -44,6 +56,9 @@ function isTerminalAssignmentStatus(status?: KaryaAssignmentStatus): boolean {
 function mergeChronologicalMessages(items: MessageItem[]): MessageItem[] {
   const seen = new Map<string, MessageItem>();
   for (const item of items) {
+    const previous = seen.get(item.id);
+    if (previous?.removedAt && !item.removedAt) continue;
+    if (!item.removedAt && previous?.editedAt && previous.editedAt > (item.editedAt ?? "")) continue;
     seen.set(item.id, item);
   }
   return [...seen.values()].sort((a, b) => {
@@ -81,12 +96,21 @@ function readOnlyReason(
   return "Diskusi ini berstatus hanya-baca. Riwayat pesan tetap dapat dibaca.";
 }
 
+function formatPhotoSize(bytes: number): string {
+  if (bytes < 1024 * 1024) {
+    return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  }
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 export function AssignmentMessagesPanel({
   assignmentId,
   assignmentStatus,
   userId,
   enabled = true,
   headingLevel = "h2",
+  viewerProfileId,
+  embedded = false,
 }: AssignmentMessagesPanelProps) {
   const conversationQuery = useAssignmentConversation(
     userId,
@@ -122,6 +146,9 @@ export function AssignmentMessagesPanel({
       userId={userId}
       enabled={enabled}
       headingLevel={headingLevel}
+      viewerProfileId={viewerProfileId}
+      embedded={embedded}
+      refetchConversation={conversationQuery.refetch}
     />
   );
 }
@@ -133,6 +160,9 @@ function AssignmentMessagesThread({
   userId,
   enabled,
   headingLevel,
+  viewerProfileId,
+  embedded,
+  refetchConversation,
 }: {
   assignmentId: string;
   assignmentStatus?: KaryaAssignmentStatus;
@@ -140,6 +170,9 @@ function AssignmentMessagesThread({
   userId: string | null;
   enabled: boolean;
   headingLevel: "h2" | "h3" | "h4";
+  viewerProfileId?: string | null;
+  embedded: boolean;
+  refetchConversation: () => Promise<unknown>;
 }) {
   const HeadingTag = headingLevel;
   const headingId = `diskusi-tugas-${assignmentId}`;
@@ -153,11 +186,22 @@ function AssignmentMessagesThread({
 
   const [newerItems, setNewerItems] = React.useState<MessageItem[]>([]);
   const [draft, setDraft] = React.useState("");
+  const [photo, setPhoto] = React.useState<File>();
+  const [queue, setQueue] = React.useState<PendingMessage[]>([]);
+  const [editingMessage, setEditingMessage] = React.useState<MessageItem | null>(null);
+  const editingId = editingMessage?.id ?? null;
+  const [menuMessage, setMenuMessage] = React.useState<MessageItem | null>(null);
+  const [retracting, setRetracting] = React.useState<MessageItem | null>(null);
   const [clientError, setClientError] = React.useState<string | null>(null);
   const [readRetryTick, setReadRetryTick] = React.useState(0);
 
   const latestCursorRef = React.useRef<string | null>(null);
   const pollInFlightRef = React.useRef(false);
+  const catchUpRef = React.useRef<() => Promise<void>>(async () => {});
+  const messagesRef = React.useRef<HTMLUListElement>(null);
+  const inputRef = React.useRef<HTMLTextAreaElement>(null);
+  const fileRef = React.useRef<HTMLInputElement>(null);
+  const keepAtEndRef = React.useRef(true);
   const acknowledgedReadIdRef = React.useRef<string | null>(null);
   const readInFlightRef = React.useRef<string | null>(null);
   const mountedRef = React.useRef(true);
@@ -196,10 +240,39 @@ function AssignmentMessagesThread({
     conversationId,
     (sent) => {
       setNewerItems((prev) => mergeChronologicalMessages([...prev, sent]));
-      setDraft("");
-      setClientError(null);
+      setQueue((prev) => prev.filter(({ clientMessageId }) => clientMessageId !== sent.clientMessageId));
     },
   );
+  const changeMessage = useChangeConversationMessage(conversationId);
+
+  function receiveMessage(message: MessageItem) {
+    setNewerItems((previous) => mergeChronologicalMessages([...previous, message]));
+    if (message.isMine) {
+      setQueue((previous) => previous.filter(({ clientMessageId }) => clientMessageId !== message.clientMessageId));
+    }
+  }
+
+  useMessagingRealtime(enabled ? conversationId : null, {
+    onConnected: () => {
+      void refetchInitialRef.current();
+      void catchUpRef.current();
+      void refetchConversation();
+    },
+    onMessage: (event) => {
+      if (viewerProfileId) receiveMessage({ ...event, isMine: event.senderId === viewerProfileId });
+      else void catchUpRef.current();
+    },
+    onChanged: (messageId) => {
+      void fetchConversationMessage(conversationId, messageId).then(receiveMessage).catch(() => {
+        void refetchInitialRef.current();
+      });
+    },
+    onRead: (event) => {
+      if (!viewerProfileId || !event.userId || event.userId !== viewerProfileId) {
+        void refetchConversation();
+      }
+    },
+  });
 
   const markRead = useMarkConversationRead(userId, assignmentId, conversationId);
   const markReadMutateAsyncRef = React.useRef(markRead.mutateAsync);
@@ -217,13 +290,10 @@ function AssignmentMessagesThread({
     [olderItems, messagesQuery.data?.items, newerItems],
   );
 
-  const roleByUserId = React.useMemo(() => {
-    const map = new Map<string, string>();
-    for (const participant of conversation.participants ?? []) {
-      map.set(participant.userId, participant.roleLabel);
-    }
-    return map;
-  }, [conversation.participants]);
+  React.useEffect(() => {
+    const list = messagesRef.current;
+    if (list && keepAtEndRef.current) list.scrollTop = list.scrollHeight;
+  }, [messages.length, queue.length]);
 
   // Light REST polling while mounted and visible. Dependencies stay strictly on
   // conversation identity so typing in the draft never resets the 10s interval,
@@ -269,14 +339,18 @@ function AssignmentMessagesThread({
       void pollOnce();
     }, MESSAGE_POLL_INTERVAL_MS);
 
-    return () => window.clearInterval(timer);
+    catchUpRef.current = pollOnce;
+    return () => {
+      window.clearInterval(timer);
+      catchUpRef.current = async () => {};
+    };
   }, [enabled, userId, conversationId]);
 
   // Pick the newest incoming message (even if followed by the caller's own
   // message), record its id only after POST /read succeeds, and back off on failure.
   const latestIncomingMessage = React.useMemo(() => {
     for (let i = messages.length - 1; i >= 0; i -= 1) {
-      if (!messages[i].isMine) {
+      if (!messages[i].isMine && !messages[i].removedAt) {
         return messages[i];
       }
     }
@@ -285,6 +359,7 @@ function AssignmentMessagesThread({
 
   React.useEffect(() => {
     if (!enabled || !conversationId || !latestIncomingMessage) return;
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
     const targetId = latestIncomingMessage.id;
     if (acknowledgedReadIdRef.current === targetId) return;
     // Serialize all POST /read requests: if another read receipt is in flight
@@ -340,6 +415,12 @@ function AssignmentMessagesThread({
     readRetryTick,
   ]);
 
+  React.useEffect(() => {
+    function checkUnread() { setReadRetryTick((tick) => tick + 1); }
+    document.addEventListener("visibilitychange", checkUnread);
+    return () => document.removeEventListener("visibilitychange", checkUnread);
+  }, []);
+
   const effectiveMeta = olderMeta ?? messagesQuery.data?.meta;
   const hasOlder = Boolean(effectiveMeta?.hasMore && effectiveMeta.prevCursor);
   const prevCursor = effectiveMeta?.prevCursor;
@@ -364,14 +445,44 @@ function AssignmentMessagesThread({
     }
   }
 
+  function post(message: PendingMessage) {
+    setQueue((previous) => [
+      ...previous.filter(({ clientMessageId }) => clientMessageId !== message.clientMessageId),
+      { ...message, error: undefined },
+    ]);
+    void sendMessage.mutateAsync(message).catch((error: unknown) => {
+      setQueue((previous) => previous.map((item) => item.clientMessageId === message.clientMessageId
+        ? { ...item, error: messagingErrorMessage(error) }
+        : item));
+    });
+  }
+
   function submitDraft() {
-    const validationError = validateMessageDraft(draft);
+    if (!canWrite) return;
+    const validationError = photo && !draft.trim() ? null : validateMessageDraft(draft);
     if (validationError) {
       setClientError(validationError);
       return;
     }
     setClientError(null);
-    sendMessage.mutate(draft);
+    if (editingId) {
+      changeMessage.mutate({ id: editingId, text: draft }, {
+        onSuccess: (message) => {
+          receiveMessage(message);
+          setEditingMessage(null);
+          setDraft("");
+        },
+        onError: (error) => setClientError(messagingErrorMessage(error)),
+      });
+      return;
+    }
+    const outgoing: PendingMessage = {
+      text: draft, photo, createdAt: new Date().toISOString(), clientMessageId: crypto.randomUUID(),
+    };
+    keepAtEndRef.current = true;
+    post(outgoing);
+    setDraft("");
+    setPhoto(undefined);
   }
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -380,200 +491,263 @@ function AssignmentMessagesThread({
   }
 
   function handleKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
-    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+    if (event.key === "Escape" && editingId) {
       event.preventDefault();
-      if (canWrite && !sendMessage.isPending) {
+      setEditingMessage(null);
+      setDraft("");
+      setClientError(null);
+      return;
+    }
+    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      if (canWrite && !changeMessage.isPending) {
         submitDraft();
       }
     }
   }
 
-  const participants = conversation.participants ?? [];
   const canWrite =
     conversation.canWrite && !isTerminalAssignmentStatus(assignmentStatus);
-  const submitError =
-    clientError ??
-    (sendMessage.isError ? messagingErrorMessage(sendMessage.error) : null);
+  const peerRead = conversation.peerReadThrough;
+
+  const rendered = messages.reduce<React.ReactNode[]>((rows, message, index) => {
+    const date = CHAT_DATE.format(new Date(message.createdAt));
+    const prior = messages[index - 1];
+    if (!prior || CHAT_DATE.format(new Date(prior.createdAt)) !== date) {
+      rows.push(
+        <li
+          key={`date-${message.id}`}
+          className="my-1 self-center rounded-full border border-border/70 bg-card/90 px-3 py-0.5 text-[11px] font-medium text-muted-foreground shadow-2xs"
+        >
+          {date}
+        </li>,
+      );
+    }
+    const read = peerRead && (message.createdAt < peerRead.createdAt
+      || (message.createdAt === peerRead.createdAt && message.id <= peerRead.messageId));
+    rows.push(
+      <MessageBubble
+        key={message.id}
+        text={message.text}
+        date={message.createdAt}
+        outgoing={message.isMine}
+        status={message.isMine ? (read ? "read" : "sent") : undefined}
+        edited={Boolean(message.editedAt)}
+        removed={Boolean(message.removedAt)}
+        actions={canWrite && message.isMine && !message.removedAt ? (
+          <Button
+            type="button"
+            variant="ghost"
+            aria-label="Opsi pesan"
+            className="size-11 shrink-0 rounded-full p-0 text-muted-foreground opacity-100 transition-opacity hover:text-foreground focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
+            onClick={() => setMenuMessage(message)}
+          >
+            <Ellipsis aria-hidden="true" className="size-4" />
+          </Button>
+        ) : undefined}
+      >
+        {message.photo && !message.removedAt && (
+          <ConversationPhoto userId={userId} conversationId={conversationId} messageId={message.id} />
+        )}
+      </MessageBubble>,
+    );
+    return rows;
+  }, []);
+  const unsavedMessages = queue.filter((queued) => !messages.some((message) =>
+    message.isMine && message.clientMessageId === queued.clientMessageId,
+  ));
 
   return (
     <section
-      className="flex min-w-0 flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:p-5"
+      className={cn(
+        "flex min-h-0 min-w-0 flex-col overflow-hidden bg-card",
+        embedded ? "flex-1" : "rounded-2xl border border-border shadow-[var(--card-shadow)]",
+      )}
       aria-labelledby={headingId}
     >
-      <header className="flex flex-wrap items-start justify-between gap-2">
-        <div className="flex min-w-0 flex-col gap-1">
-          <HeadingTag
-            id={headingId}
-            className="text-lg font-semibold text-foreground"
-          >
-            Diskusi tugas
-          </HeadingTag>
-          <p className="text-sm text-muted-foreground">
-            Ruang koordinasi khusus untuk pekerjaan ini, bukan pesan pribadi
-            antarpengguna.
-          </p>
-        </div>
-        <Badge variant={canWrite ? "secondary" : "outline"}>
-          {conversationStatusLabel(conversation, canWrite)}
-        </Badge>
-      </header>
-
-      {participants.length > 0 ? (
-        <ul
-          className="flex list-none flex-wrap gap-2"
-          aria-label="Pihak dalam diskusi"
-        >
-          {participants.map((participant) => (
-            <li
-              key={participant.userId}
-              className="rounded-md border border-border bg-background px-2.5 py-1 text-xs text-muted-foreground"
-            >
-              <span className="font-medium text-foreground">
-                {participant.roleLabel}
-              </span>{" "}
-              <span>@{participant.username}</span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-
-      {messagesQuery.isLoading ? (
-        <LoadingState label="Memuat riwayat pesan..." rows={3} />
-      ) : messagesQuery.isError ? (
-        <ErrorState
-          title="Riwayat pesan gagal dimuat"
-          description={messagingErrorMessage(messagesQuery.error)}
-          onRetry={() => void messagesQuery.refetch()}
-        />
-      ) : (
-        <div className="flex flex-col gap-3">
-          {hasOlder ? (
-            <div className="flex flex-col gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="min-h-11 w-fit"
-                disabled={loadingOlder}
-                onClick={() => void loadOlderMessages()}
-              >
-                {loadingOlder ? "Memuat pesan lama..." : "Muat pesan sebelumnya"}
-              </Button>
-              {olderError ? (
-                <FieldMessage invalid role="alert">
-                  {olderError}
-                </FieldMessage>
-              ) : null}
-            </div>
-          ) : null}
-
-          {messages.length === 0 ? (
-            <EmptyState
-              icon={<MessageSquare className="h-5 w-5" aria-hidden="true" />}
-              title="Belum ada pesan"
-              description={
-                canWrite
-                  ? "Gunakan ruang ini untuk menanyakan rincian hasil atau jadwal penyerahan tugas."
-                  : "Tidak ada riwayat pesan pada diskusi tugas ini."
-              }
-            />
-          ) : (
-            <ul
-              className="flex max-h-96 list-none flex-col gap-2.5 overflow-y-auto overscroll-contain rounded-md border border-border bg-background p-3"
-              role="log"
-              aria-live="polite"
-              aria-label="Riwayat pesan diskusi"
-            >
-              {messages.map((message) => {
-                const senderRole = roleByUserId.get(message.senderId);
-                return (
-                  <li
-                    key={message.id}
-                    className={
-                      message.isMine
-                        ? "flex max-w-[85%] min-w-0 flex-col gap-1 self-end rounded-lg border border-border bg-secondary px-3.5 py-2.5 text-secondary-foreground"
-                        : "flex max-w-[85%] min-w-0 flex-col gap-1 self-start rounded-lg border border-border bg-muted px-3.5 py-2.5 text-foreground"
-                    }
-                  >
-                    <div className="flex flex-wrap items-baseline gap-2 text-xs text-muted-foreground">
-                      <span className="font-medium text-foreground">
-                        {message.isMine
-                          ? "Kamu"
-                          : senderRole
-                            ? `${senderRole} (@${message.senderUsername})`
-                            : `@${message.senderUsername}`}
-                      </span>
-                      <span>{formatDateTimeId(message.createdAt)}</span>
-                    </div>
-                    <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">
-                      {message.text}
-                    </p>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+      <HeadingTag id={headingId} className="sr-only">Pesan</HeadingTag>
+      {hasOlder && (
+        <div className="flex flex-col items-center border-b border-border bg-card/90 px-3 py-2">
+          <Button type="button" variant="outline" size="sm" className="min-h-11 rounded-full px-4" disabled={loadingOlder}
+            onClick={() => { keepAtEndRef.current = false; void loadOlderMessages(); }}>
+            {loadingOlder ? "Memuat..." : "Muat pesan sebelumnya"}
+          </Button>
+          {olderError && <FieldMessage invalid role="alert">{olderError}</FieldMessage>}
         </div>
       )}
-
+      <div className={cn("flex min-h-0 flex-1 flex-col bg-muted/45")}>
+        {messagesQuery.isLoading && rendered.length === 0 && unsavedMessages.length === 0 ? (
+          <div className="p-4"><LoadingState label="Memuat pesan..." rows={2} /></div>
+        ) : messagesQuery.isError && rendered.length === 0 && unsavedMessages.length === 0 ? (
+          <div className="p-4"><ErrorState
+            title="Pesan gagal dimuat"
+            description={messagingErrorMessage(messagesQuery.error)}
+            onRetry={() => void messagesQuery.refetch()}
+          /></div>
+        ) : rendered.length === 0 && unsavedMessages.length === 0 ? (
+          <div className="flex flex-1 items-center justify-center p-4">
+            <EmptyState icon={<MessageSquare aria-hidden="true" />} title="Belum ada pesan"
+              description={canWrite ? "Mulai percakapan tentang pekerjaan ini." : "Belum ada pesan tersimpan untuk tugas ini."} />
+          </div>
+        ) : (
+          <ul
+            ref={messagesRef}
+            role="log"
+            aria-live="polite"
+            aria-label="Riwayat pesan diskusi"
+            className={cn(
+              "flex list-none flex-col gap-2 overflow-y-auto overscroll-contain px-3 py-3 sm:px-4 sm:py-4",
+              embedded ? "min-h-0 flex-1" : "max-h-[min(56dvh,38rem)] min-h-52",
+            )}
+            onScroll={(event) => {
+              const list = event.currentTarget;
+              keepAtEndRef.current = list.scrollHeight - list.clientHeight - list.scrollTop < 56;
+            }}
+          >
+            {rendered}
+            {unsavedMessages.map((item) => (
+              <MessageBubble key={item.clientMessageId} text={item.text} date={item.createdAt} outgoing
+                status={item.error ? "failed" : "sending"} onRetry={canWrite ? () => post(item) : undefined}>
+                {item.photo && <LocalPhoto file={item.photo} />}
+                {item.error && <p className="mt-1 text-xs text-destructive" role="alert">{item.error}</p>}
+              </MessageBubble>
+            ))}
+          </ul>
+        )}
+      </div>
       {!canWrite ? (
-        <div
-          className="rounded-md border border-border bg-muted px-3.5 py-3 text-sm text-muted-foreground"
-          role="status"
-        >
-          {readOnlyReason(conversation, assignmentStatus)}
-        </div>
-      ) : null}
-
-      <form className="flex flex-col gap-2" onSubmit={handleSubmit} noValidate>
-        <div className="flex items-center justify-between gap-2">
-          <label
-            htmlFor={inputId}
-            className="text-sm font-medium text-foreground"
-          >
-            Tulis pesan
-          </label>
-          <span className="text-xs text-muted-foreground">
-            {draft.length}/{MESSAGE_MAX_LENGTH}
+        <div className="flex flex-wrap items-center gap-2 border-t border-border bg-muted/35 px-4 py-3 text-xs text-muted-foreground sm:text-sm" role="status">
+          <span className="rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-semibold text-foreground">
+            {conversationStatusLabel(conversation, false)}
           </span>
+          <span>{readOnlyReason(conversation, assignmentStatus)}</span>
         </div>
-        <Textarea
-          id={inputId}
-          rows={3}
-          maxLength={MESSAGE_MAX_LENGTH}
-          value={draft}
-          disabled={!canWrite || sendMessage.isPending}
-          aria-invalid={Boolean(submitError)}
-          placeholder={
-            canWrite
-              ? "Tulis pertanyaan atau pembaruan tugas..."
-              : "Kolom kirim dinonaktifkan karena diskusi hanya-baca."
-          }
-          onChange={(event) => {
-            setDraft(event.target.value);
-            if (clientError) setClientError(null);
-          }}
-          onKeyDown={handleKeyDown}
-        />
-        {submitError ? (
-          <FieldMessage invalid role="alert">
-            {submitError}
-          </FieldMessage>
-        ) : null}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <p className="text-xs text-muted-foreground">
-            Tanpa karakter &lt; atau &gt;. Tekan Ctrl+Enter untuk mengirim cepat.
-          </p>
-          <Button
-            type="submit"
-            className="min-h-11 gap-2"
-            disabled={!canWrite || sendMessage.isPending}
-          >
-            <Send className="h-4 w-4" aria-hidden="true" />
-            {sendMessage.isPending ? "Mengirim..." : "Kirim pesan"}
-          </Button>
-        </div>
-      </form>
+      ) : (
+        <form className="space-y-2 border-t border-border bg-card px-2.5 py-2.5 sm:px-3.5 sm:py-3" onSubmit={handleSubmit} noValidate>
+          {editingMessage && (
+            <div className="flex items-center justify-between gap-2 rounded-xl border-l-2 border-primary bg-secondary/75 px-3 py-1.5 text-xs sm:text-sm">
+              <div className="min-w-0">
+                <p className="font-semibold text-primary">Menyunting pesan</p>
+                <p className="truncate text-xs text-muted-foreground">
+                  {editingMessage.text || "Tambahkan keterangan untuk foto"}
+                </p>
+              </div>
+              <Button type="button" variant="ghost" aria-label="Batal menyunting pesan" className="size-11 shrink-0 rounded-full p-0"
+                onClick={() => { setEditingMessage(null); setDraft(""); setClientError(null); }}>
+                <X aria-hidden="true" className="size-4" />
+              </Button>
+            </div>
+          )}
+          {photo && (
+            <div className="flex items-start gap-3 rounded-xl border border-border bg-muted/60 p-2.5">
+              <LocalPhoto file={photo} className="mb-0 max-h-24 w-auto shrink-0" />
+              <div className="min-w-0 flex-1 space-y-1 text-xs">
+                <p className="truncate font-medium text-foreground">{photo.name}</p>
+                <p className="text-muted-foreground tabular-nums">{formatPhotoSize(photo.size)}</p>
+                <p className="text-muted-foreground">
+                  Berkas hasil tugas (PDF/dokumen) tetap dikirim lewat halaman detail tugas.
+                </p>
+              </div>
+              <Button type="button" variant="ghost" aria-label="Batalkan foto" className="size-11 shrink-0 rounded-full p-0" onClick={() => setPhoto(undefined)}>
+                <X aria-hidden="true" className="size-4" />
+              </Button>
+            </div>
+          )}
+          <div className="flex items-end gap-1.5 sm:gap-2">
+            {!editingId && (
+              <>
+                <input type="file" ref={fileRef} hidden accept="image/jpeg,image/png" onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = "";
+                  if (!file) return;
+                  if (!["image/jpeg", "image/png"].includes(file.type) || file.size === 0 || file.size > PHOTO_MAX_BYTES) {
+                    setClientError("Pilih foto JPEG atau PNG dengan ukuran maksimal 5 MB.");
+                    return;
+                  }
+                  setClientError(null);
+                  setPhoto(file);
+                }} />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  aria-label="Tambah foto"
+                  title="Kirim foto JPEG/PNG (maks. 5 MB)"
+                  className="size-11 shrink-0 rounded-full p-0 text-muted-foreground hover:bg-secondary hover:text-primary"
+                  onClick={() => fileRef.current?.click()}
+                >
+                  <ImagePlus aria-hidden="true" className="size-5" />
+                </Button>
+              </>
+            )}
+            <label htmlFor={inputId} className="sr-only">Tulis pesan</label>
+            <Textarea
+              ref={inputRef}
+              id={inputId}
+              rows={1}
+              maxLength={MESSAGE_MAX_LENGTH}
+              value={draft}
+              aria-invalid={Boolean(clientError)}
+              placeholder={photo ? "Tambahkan keterangan foto (opsional)..." : "Tulis pesan..."}
+              className="field-sizing-content max-h-28 min-h-11 min-w-0 resize-none rounded-2xl border-border/90 bg-muted/40 px-3.5 py-2.5 focus-visible:bg-card"
+              onChange={(event) => { setDraft(event.target.value); if (clientError) setClientError(null); }}
+              onKeyDown={handleKeyDown}
+            />
+            <Button
+              type="submit"
+              aria-label={editingId ? "Simpan suntingan" : "Kirim pesan"}
+              title={editingId ? "Simpan suntingan" : "Kirim pesan"}
+              className="size-11 shrink-0 rounded-full p-0 shadow-[var(--control-shadow)]"
+              disabled={changeMessage.isPending}
+            >
+              <Send aria-hidden="true" className="size-4" />
+            </Button>
+          </div>
+          {draft.length >= 750 && (
+            <p className="text-right text-[11px] text-muted-foreground tabular-nums">
+              {draft.length.toLocaleString("id-ID")}/{MESSAGE_MAX_LENGTH.toLocaleString("id-ID")} karakter
+            </p>
+          )}
+          {clientError && <FieldMessage invalid role="alert">{clientError}</FieldMessage>}
+        </form>
+      )}
+      <Dialog open={Boolean(menuMessage)} onOpenChange={(open) => { if (!open) setMenuMessage(null); }}>
+        <DialogContent>
+          <DialogTitle>Opsi pesan</DialogTitle>
+          <DialogDescription>Pilih tindakan untuk pesan yang kamu kirim.</DialogDescription>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" className="min-h-11" disabled={!canWrite} onClick={() => {
+              if (!menuMessage) return;
+              setPhoto(undefined);
+              setClientError(null);
+              setDraft(menuMessage.text);
+              setEditingMessage(menuMessage);
+              setMenuMessage(null);
+              requestAnimationFrame(() => inputRef.current?.focus());
+            }}>Sunting</Button>
+            <Button type="button" variant="ghost" className="min-h-11 text-destructive" disabled={!canWrite} onClick={() => {
+              changeMessage.reset();
+              setRetracting(menuMessage);
+              setMenuMessage(null);
+            }}>Tarik pesan</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={Boolean(retracting)} onOpenChange={(open) => { if (!open && !changeMessage.isPending) setRetracting(null); }}>
+        <DialogContent>
+          <DialogTitle>Tarik pesan?</DialogTitle>
+          <DialogDescription>Isi pesan akan diganti tanda “Pesan ditarik” di kedua sisi percakapan.</DialogDescription>
+          {changeMessage.isError && <FieldMessage invalid role="alert">{messagingErrorMessage(changeMessage.error)}</FieldMessage>}
+          <div className="flex justify-end gap-2">
+            <DialogClose asChild><Button type="button" variant="outline" disabled={changeMessage.isPending}>Batal</Button></DialogClose>
+            <Button type="button" variant="destructive" disabled={changeMessage.isPending || !canWrite} onClick={() => {
+              if (!retracting) return;
+              changeMessage.mutate({ id: retracting.id }, {
+                onSuccess: (message) => { receiveMessage(message); setRetracting(null); },
+              });
+            }}>Tarik pesan</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

@@ -44,16 +44,30 @@ export class ListMessagesQueryDto {
   before?: string;
 }
 
-export class SendMessageDto {
-  @ApiProperty({ format: 'uuid' })
-  @IsUUID()
-  clientMessageId!: string;
-
+export class EditMessageDto {
   @ApiProperty({ minLength: 1, maxLength: 1000 })
   @IsString()
   @MinLength(1)
   @MaxLength(1000)
   text!: string;
+}
+
+export class SendMessageDto extends EditMessageDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  clientMessageId!: string;
+}
+
+export class SendMessagePhotoDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  clientMessageId!: string;
+
+  @ApiPropertyOptional({ maxLength: 1000 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  text?: string;
 }
 
 export class MarkConversationReadDto {
@@ -71,6 +85,11 @@ export class ConversationParticipantDto {
 
   @ApiProperty()
   roleLabel!: string;
+}
+
+export class ConversationReadAnchorDto {
+  @ApiProperty({ format: 'uuid' }) messageId!: string;
+  @ApiProperty({ format: 'date-time' }) createdAt!: string;
 }
 
 export class ConversationItemDto {
@@ -104,6 +123,9 @@ export class ConversationItemDto {
   @ApiProperty({ type: [ConversationParticipantDto] })
   participants!: ConversationParticipantDto[];
 
+  @ApiPropertyOptional({ type: ConversationReadAnchorDto })
+  peerReadThrough?: ConversationReadAnchorDto;
+
   @ApiProperty()
   createdAt!: string;
 
@@ -119,6 +141,13 @@ export class ConversationEnvelopeDto {
 export class ConversationListEnvelopeDto {
   @ApiProperty({ type: [ConversationItemDto] })
   data!: ConversationItemDto[];
+}
+
+export const MESSAGE_PHOTO_MIME_TYPES = ['image/jpeg', 'image/png'] as const;
+
+export class MessagePhotoDto {
+  @ApiProperty({ enum: MESSAGE_PHOTO_MIME_TYPES })
+  mimeType!: (typeof MESSAGE_PHOTO_MIME_TYPES)[number];
 }
 
 export class MessageItemDto {
@@ -145,11 +174,33 @@ export class MessageItemDto {
 
   @ApiProperty()
   createdAt!: string;
+
+  @ApiPropertyOptional({ format: 'date-time' })
+  editedAt?: string;
+
+  @ApiPropertyOptional({ format: 'date-time' })
+  removedAt?: string;
+
+  @ApiPropertyOptional({ type: MessagePhotoDto })
+  photo?: MessagePhotoDto;
 }
 
 export class MessageEnvelopeDto {
   @ApiProperty({ type: MessageItemDto })
   data!: MessageItemDto;
+}
+
+export class MessagePhotoUrlDto {
+  @ApiProperty({ format: 'uri' })
+  url!: string;
+
+  @ApiProperty()
+  expiresIn!: number;
+}
+
+export class MessagePhotoUrlEnvelopeDto {
+  @ApiProperty({ type: MessagePhotoUrlDto })
+  data!: MessagePhotoUrlDto;
 }
 
 export class MessageListMetaDto {

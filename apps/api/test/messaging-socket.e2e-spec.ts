@@ -39,6 +39,7 @@ interface FakeMessage {
   clientMessageId: string;
   bodyCiphertext: string;
   createdAt: Date;
+  editedAt?: Date;
   removedAt: Date | null;
 }
 
@@ -46,7 +47,7 @@ interface FakeOutboxRow {
   id: string;
   conversationId: string;
   messageId: string;
-  eventType: 'MESSAGE_NEW';
+  eventType: 'MESSAGE_NEW' | 'MESSAGE_CHANGED';
   attempts: number;
   createdAt: Date;
   publishedAt: Date | null;
@@ -125,17 +126,28 @@ function makeInMemoryMessagingPrisma() {
         async ({
           where,
         }: {
-          where: { id: string; conversationId: string; removedAt: null };
+          where: { id: string; conversationId: string; senderId?: string; removedAt?: null };
         }) => {
           const row = messages.find(
             (m) =>
               m.id === where.id &&
               m.conversationId === where.conversationId &&
-              m.removedAt === null,
+              (where.senderId === undefined || m.senderId === where.senderId) &&
+              (where.removedAt === undefined || m.removedAt === where.removedAt),
           );
-          return row ? { id: row.id, createdAt: row.createdAt } : null;
+          return row ? withSender(row) : null;
         },
       ),
+      update: vi.fn(async ({ where, data }: {
+        where: { id: string; conversationId: string; senderId: string; removedAt: null };
+        data: Partial<FakeMessage>;
+      }) => {
+        const row = messages.find((m) => m.id === where.id && m.conversationId === where.conversationId &&
+          m.senderId === where.senderId && m.removedAt === where.removedAt);
+        if (!row) throw new Error('missing editable message');
+        Object.assign(row, data);
+        return withSender(row);
+      }),
       count: vi.fn(
         async ({
           where,
@@ -186,7 +198,6 @@ function makeInMemoryMessagingPrisma() {
         }: {
           where: {
             publishedAt: null;
-            eventType: 'MESSAGE_NEW';
             conversationId?: string;
           };
           orderBy?: unknown;
@@ -197,7 +208,6 @@ function makeInMemoryMessagingPrisma() {
             .filter(
               (row) =>
                 row.publishedAt === null &&
-                row.eventType === where.eventType &&
                 (!where.conversationId ||
                   row.conversationId === where.conversationId),
             )
@@ -207,6 +217,7 @@ function makeInMemoryMessagingPrisma() {
               return {
                 id: row.id,
                 conversationId: row.conversationId,
+                eventType: row.eventType,
                 attempts: row.attempts,
                 message: message
                   ? withSender(message)
@@ -592,6 +603,25 @@ describe('F13 Messaging socket E2E (TDD 5.5, D-039)', () => {
     expect(await eventWithin(worker, 'message:read')).toBe(false);
 
     await close(worker);
+  });
+
+  it('broadcasts only the message identifier to room members on each edit and retraction', async () => {
+    const partner = await open('partner');
+    const stranger = await open('stranger');
+    expect(await join(partner, CONVERSATION_ID)).toEqual({ ok: true });
+    const url = `/api/v1/conversations/${CONVERSATION_ID}/messages/${firstMessageId}`;
+    const expected = { conversationId: CONVERSATION_ID, messageId: firstMessageId };
+    const outsiderEvent = eventWithin(stranger, 'message:changed');
+    const edit = nextEvent(partner, 'message:changed');
+    await http.patch(url).set('Authorization', 'Bearer worker').send({ text: 'Draf diperbaiki.' }).expect(200);
+    expect(await edit).toEqual(expected);
+
+    const retraction = nextEvent(partner, 'message:changed');
+    await http.delete(url).set('Authorization', 'Bearer worker').expect(200);
+    expect(await retraction).toEqual(expected);
+    expect(await outsiderEvent).toBe(false);
+    await close(stranger);
+    await close(partner);
   });
 
   it('disconnects the socket when the token expires', async () => {
