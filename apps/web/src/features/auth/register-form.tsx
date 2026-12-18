@@ -22,7 +22,7 @@ import {
 } from "./schema";
 
 const CONSENT_LABEL_CLASS =
-  "flex items-start gap-3 text-sm text-foreground";
+  "flex min-h-11 cursor-pointer items-center gap-3 text-sm text-foreground";
 
 const FIELDS = [
   "pseudonym",
@@ -282,14 +282,14 @@ export function RegisterForm() {
           bantuan resmi bisa dipakai tanpa membuat akun, tanpa menyimpan data
           pribadi.
         </p>
-        <ul className="mt-3 flex flex-wrap gap-2 text-xs">
+        <ul className="mt-3 grid grid-cols-2 gap-2 text-xs sm:flex sm:flex-wrap">
           {UNDERAGE_LINKS.map((item) => (
             <li key={item.href}>
               <a
                 href={item.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-11 items-center rounded-full border border-border/80 bg-background px-3 py-1.5 font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-accent/50 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-h-9"
+                className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-border/80 bg-background px-3 py-1.5 text-center font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-accent/50 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-h-9 sm:w-auto"
               >
                 {item.label}
               </a>

@@ -5,11 +5,10 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { MoreHorizontal } from "lucide-react";
+import { ArrowLeftRight, Check, ChevronDown, MoreHorizontal } from "lucide-react";
 import type { UserProfile } from "@pulih/contracts";
 import { HelpCta } from "@/components/shared/help-cta";
 import { PulihMark } from "@/components/shared/pulih-mark";
-import { SectionLabel } from "@/components/shared/section-label";
 import { MobileWorkspaceNav, mobileNavItemClass } from "@/components/shell/mobile-workspace-nav";
 import { NavIcon } from "@/components/shell/nav-icon";
 import { SessionControls } from "@/features/auth/session-controls";
@@ -65,10 +64,48 @@ function useShellProfile() {
   return { profile: query.data ?? null, signedIn: Boolean(userId), loading, userId };
 }
 
+function roleOptionLabel(href: string, fallback: string): string {
+  if (href === "/dashboard") return "Pengguna";
+  if (href === "/admin") return "Admin";
+  if (href === "/professional") return "Profesional";
+  if (href === "/partner") return "Mitra Karya";
+  return fallback;
+}
+
+function roleIconKey(role: AppRole): Parameters<typeof NavIcon>[0]["iconKey"] {
+  if (role === "admin") return "shield-check";
+  if (role === "professional") return "stethoscope";
+  if (role === "partner") return "briefcase";
+  return "dashboard";
+}
+
 // Shared role-aware application shell (desktop sidebar + mobile 360px bottom nav).
 export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = React.useState(false);
+  const [roleMenuOpen, setRoleMenuOpen] = React.useState(false);
+  const roleMenuRef = React.useRef<HTMLDivElement | null>(null);
+
+  React.useEffect(() => {
+    if (!roleMenuOpen) return;
+    function onPointerDown(event: MouseEvent) {
+      if (
+        roleMenuRef.current &&
+        !roleMenuRef.current.contains(event.target as Node)
+      ) {
+        setRoleMenuOpen(false);
+      }
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setRoleMenuOpen(false);
+    }
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [roleMenuOpen]);
   const { profile, signedIn, loading, userId } = useShellProfile();
   const partnerProfile = usePartnerProfile(userId, role === "partner");
   const partner = role === "partner" ? partnerProfile.data : null;
@@ -109,12 +146,12 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
     <div className="flex min-h-screen flex-col bg-background text-foreground md:flex-row">
       <aside
         aria-label="Navigasi samping"
-        className="hidden w-64 shrink-0 flex-col justify-between border-r border-border bg-card px-3.5 py-3.5 md:sticky md:top-0 md:flex md:min-h-dvh md:max-h-dvh md:overflow-y-auto"
+        className="hidden w-64 shrink-0 flex-col justify-between gap-3 border-r border-border bg-card px-3.5 py-3 md:sticky md:top-0 md:flex md:h-dvh md:overflow-y-auto md:overscroll-contain"
       >
-        <div className="flex flex-col gap-3">
+        <div className="flex shrink-0 flex-col gap-2.5">
           <Link
             href="/"
-            className="inline-flex h-10 items-center gap-2.5 rounded-md px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="inline-flex h-9 items-center gap-2.5 rounded-md px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <PulihMark className="size-7" />
             <span className="text-lg font-bold tracking-tight text-primary">
@@ -122,34 +159,168 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
             </span>
           </Link>
 
-          {role === "partner" ? (
-            <div className="flex min-w-0 items-center gap-2.5 rounded-lg border border-border bg-muted/55 px-2.5 py-2.5">
-              {logo ? <Image src={logo} alt="" width={36} height={36} unoptimized referrerPolicy="no-referrer" className="size-9 shrink-0 rounded-md bg-card object-contain" /> : (
-              <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-md bg-secondary text-xs font-semibold text-primary">
-                {organization?.split(/\s+/).slice(0, 2).map((word) => Array.from(word)[0]).join("").toUpperCase() || "M"}
-              </span>
-              )}
-              <div className="min-w-0">
-                <p className="break-words text-sm font-semibold text-foreground">{organization ?? "Mitra Karya"}</p>
-                {organization && <p className="text-xs text-muted-foreground">Mitra Karya</p>}
-              </div>
-            </div>
-          ) : (
-          <div className="flex items-center justify-between gap-2 rounded-lg bg-muted/70 px-3 py-2">
-            <div className="min-w-0">
-              <p className="text-[11px] font-medium text-muted-foreground">
-                {workspaceTitle}
-              </p>
-              <p className="truncate text-xs font-semibold text-foreground">
-                {pseudonym ? `@${pseudonym}` : signedIn ? "Sesi aktif" : "Tamu"}
-              </p>
-            </div>
-            <Badge variant="outline" className="shrink-0 bg-card text-[11px]">
-              {roleLabel}
-            </Badge>
-          </div>
+          <div ref={roleMenuRef} className="relative">
+            {crossWorkspace.length > 0 ? (
+              <>
+                <button
+                  type="button"
+                  aria-expanded={roleMenuOpen}
+                  aria-haspopup="menu"
+                  aria-label={`Ganti peran, aktif: ${roleLabel}`}
+                  onClick={() => setRoleMenuOpen((open) => !open)}
+                  className={cn(
+                    "flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition-[background-color,border-color,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                    roleMenuOpen
+                      ? "border-primary/40 bg-secondary/50 shadow-[0_6px_16px_-10px_rgba(24,71,53,0.28)]"
+                      : "border-transparent bg-muted/70 hover:border-primary/25 hover:bg-muted",
+                  )}
+                >
+                  {role === "partner" ? (
+                    <div className="flex min-w-0 items-center gap-2">
+                      {logo ? (
+                        <Image
+                          src={logo}
+                          alt=""
+                          width={32}
+                          height={32}
+                          unoptimized
+                          referrerPolicy="no-referrer"
+                          className="size-7 shrink-0 rounded-md bg-card object-contain"
+                        />
+                      ) : (
+                        <span
+                          aria-hidden="true"
+                          className="grid size-7 shrink-0 place-items-center rounded-md bg-secondary text-[11px] font-semibold text-primary"
+                        >
+                          {organization
+                            ?.split(/\s+/)
+                            .slice(0, 2)
+                            .map((word) => Array.from(word)[0])
+                            .join("")
+                            .toUpperCase() || "M"}
+                        </span>
+                      )}
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-semibold leading-snug text-foreground">
+                          {organization ?? "Mitra Karya"}
+                        </p>
+                        <p className="text-[11px] leading-tight text-muted-foreground">
+                          Mitra Karya
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-medium leading-tight text-muted-foreground">
+                        {workspaceTitle}
+                      </p>
+                      <p className="truncate text-xs font-semibold leading-snug text-foreground">
+                        {pseudonym ? `@${pseudonym}` : signedIn ? "Sesi aktif" : "Tamu"}
+                      </p>
+                    </div>
+                  )}
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border/80 bg-card px-2.5 py-0.5 text-[11px] font-semibold text-foreground shadow-[0_1px_2px_rgba(24,71,53,0.06)]">
+                    <span>{role === "partner" ? "Mitra" : roleLabel}</span>
+                    <ChevronDown
+                      className={cn(
+                        "h-3 w-3 text-muted-foreground transition-transform duration-150",
+                        roleMenuOpen && "rotate-180 text-primary",
+                      )}
+                      aria-hidden="true"
+                    />
+                  </span>
+                </button>
 
-          )}
+                {roleMenuOpen ? (
+                  <div
+                    role="menu"
+                    aria-label="Pilih peran workspace"
+                    className="absolute inset-x-0 top-full z-40 mt-1.5 flex flex-col gap-0.5 rounded-xl border border-border/80 bg-card p-1.5 shadow-[0_16px_32px_-12px_rgba(24,71,53,0.24),0_4px_12px_-3px_rgba(24,71,53,0.08)]"
+                  >
+                    <div
+                      role="menuitem"
+                      aria-current="page"
+                      className="flex h-9 items-center justify-between gap-2 rounded-lg bg-secondary/65 px-2.5 text-xs font-semibold text-primary"
+                    >
+                      <span className="flex min-w-0 items-center gap-2">
+                        <NavIcon
+                          iconKey={roleIconKey(role)}
+                          className="h-3.5 w-3.5 shrink-0 text-primary"
+                        />
+                        <span className="truncate">{roleLabel}</span>
+                      </span>
+                      <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    </div>
+                    {crossWorkspace.map((item) => (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        role="menuitem"
+                        onClick={() => setRoleMenuOpen(false)}
+                        className="flex h-9 items-center gap-2 rounded-lg px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      >
+                        <NavIcon
+                          iconKey={item.iconKey}
+                          className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
+                        />
+                        <span className="truncate">
+                          {roleOptionLabel(item.href, item.label)}
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                ) : null}
+              </>
+            ) : role === "partner" ? (
+              <div className="flex min-w-0 items-center gap-2.5 rounded-lg border border-border bg-muted/55 px-2.5 py-2">
+                {logo ? (
+                  <Image
+                    src={logo}
+                    alt=""
+                    width={34}
+                    height={34}
+                    unoptimized
+                    referrerPolicy="no-referrer"
+                    className="size-8 shrink-0 rounded-md bg-card object-contain"
+                  />
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className="grid size-8 shrink-0 place-items-center rounded-md bg-secondary text-xs font-semibold text-primary"
+                  >
+                    {organization
+                      ?.split(/\s+/)
+                      .slice(0, 2)
+                      .map((word) => Array.from(word)[0])
+                      .join("")
+                      .toUpperCase() || "M"}
+                  </span>
+                )}
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-foreground">
+                    {organization ?? "Mitra Karya"}
+                  </p>
+                  {organization ? (
+                    <p className="text-xs text-muted-foreground">Mitra Karya</p>
+                  ) : null}
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center justify-between gap-2 rounded-lg bg-muted/70 px-3 py-2">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-medium leading-tight text-muted-foreground">
+                    {workspaceTitle}
+                  </p>
+                  <p className="truncate text-xs font-semibold leading-snug text-foreground">
+                    {pseudonym ? `@${pseudonym}` : signedIn ? "Sesi aktif" : "Tamu"}
+                  </p>
+                </div>
+                <Badge variant="outline" className="shrink-0 bg-card text-[11px]">
+                  {roleLabel}
+                </Badge>
+              </div>
+            )}
+          </div>
 
           <nav aria-label="Menu workspace" className="flex flex-col gap-0.5">
             {navItems.map((item, index) => {
@@ -166,8 +337,8 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
                   {showGroupLabel ? (
                     <p
                       className={cn(
-                        "px-3 pb-1 text-[11px] font-semibold text-muted-foreground",
-                        index > 0 ? "mt-3 border-t border-border/60 pt-3" : "pt-1",
+                        "px-3 pb-0.5 text-[11px] font-semibold text-muted-foreground/90",
+                        index > 0 ? "mt-2 border-t border-border/60 pt-2" : "pt-0.5",
                       )}
                     >
                       {item.section}
@@ -182,55 +353,27 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm transition-[background-color,color,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                      "flex h-9 items-center gap-3 rounded-xl px-3 text-sm transition-[background-color,color,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                       active
                         ? "bg-primary font-semibold text-primary-foreground shadow-[var(--control-shadow)]"
                         : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
                     )}
                   >
-                    <NavIcon iconKey={item.iconKey} />
+                    <NavIcon iconKey={item.iconKey} className="h-4 w-4 shrink-0" />
                     <span className="truncate">{item.label}</span>
                   </Link>
                 </React.Fragment>
               );
             })}
           </nav>
-
-          {crossWorkspace.length > 0 ? (
-            <nav
-              aria-label="Workspace lain"
-              className="flex flex-col gap-0.5 border-t border-border/60 pt-2"
-            >
-              <SectionLabel className="px-3 pb-0.5">Workspace lain</SectionLabel>
-              {crossWorkspace.map((item) => {
-                const active = pathname === item.href;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    aria-current={active ? "page" : undefined}
-                    className={cn(
-                      "flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm transition-[background-color,color,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                      active
-                        ? "bg-primary font-semibold text-primary-foreground shadow-[var(--control-shadow)]"
-                        : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
-                    )}
-                  >
-                    <NavIcon iconKey={item.iconKey} />
-                    <span className="truncate">{item.label}</span>
-                  </Link>
-                );
-              })}
-            </nav>
-          ) : null}
         </div>
 
-        <div className="flex flex-col gap-2 border-t border-border pt-2.5">
+        <div className="flex shrink-0 flex-col gap-1.5 border-t border-border/80 pt-2.5">
           <Link
             href="/bantuan"
-            className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium text-muted-foreground transition-[background-color,color] duration-150 hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="flex h-9 items-center gap-3 rounded-xl px-3 text-sm font-medium text-muted-foreground transition-[background-color,color] duration-150 hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
-            <NavIcon iconKey="heart" />
+            <NavIcon iconKey="heart" className="h-4 w-4 shrink-0" />
             <span>Bantuan Resmi</span>
           </Link>
           <SessionControls
@@ -287,7 +430,7 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
                 className={cn(mobileNavItemClass, moreActive && "font-semibold text-primary")}
               >
                 <MoreHorizontal className="size-[18px] shrink-0" aria-hidden="true" />
-                  <span className={moreActive ? "min-w-0 truncate" : "sr-only"}>Lainnya</span>
+                <span className={moreActive ? "min-w-0 truncate" : "sr-only"}>Lainnya</span>
               </button>
             </SheetTrigger>
             <SheetContent side="bottom" className="max-h-[82dvh] overflow-y-auto rounded-t-3xl pb-[max(1.25rem,env(safe-area-inset-bottom))]">
@@ -299,6 +442,36 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
                 </SheetDescription>
               </SheetHeader>
               <nav aria-label="Menu tambahan mobile" className="mt-2 flex flex-col gap-1">
+                {mobileCrossOverflow.length > 0 ? (
+                  <div className="mb-2 flex flex-col gap-1.5 rounded-xl border border-primary/20 bg-secondary/45 p-2.5">
+                    <span className="inline-flex items-center gap-1.5 px-1 text-[11px] font-semibold text-primary">
+                      <ArrowLeftRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>Ganti peran</span>
+                    </span>
+                    <div
+                      aria-current="page"
+                      className="flex min-h-11 items-center justify-between gap-3 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground"
+                    >
+                      <span className="flex min-w-0 items-center gap-3">
+                        <NavIcon iconKey={roleIconKey(role)} className="h-4 w-4 shrink-0" />
+                        <span className="truncate">{roleLabel}</span>
+                      </span>
+                      <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    </div>
+                    {mobileCrossOverflow.map((item) => (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setDrawerOpen(false)}
+                        className="flex min-h-11 items-center gap-3 rounded-lg bg-card px-3 text-sm font-medium text-foreground ring-1 ring-border/60 transition-[background-color,color] duration-150 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      >
+                        <NavIcon iconKey={item.iconKey} className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        <span className="truncate">{roleOptionLabel(item.href, item.label)}</span>
+                      </Link>
+                    ))}
+                  </div>
+                ) : null}
+
                 {mobileNavOverflow.map((item) => {
                   const active = isWorkspaceNavActive(pathname, item.href);
                   return (
@@ -319,34 +492,6 @@ export function AppShell({ role, workspaceTitle, children }: AppShellProps) {
                     </Link>
                   );
                 })}
-
-                {mobileCrossOverflow.length > 0 ? (
-                  <div className="mt-2 flex flex-col gap-1 border-t border-border pt-3">
-                    <SectionLabel className="px-3 pb-0.5">
-                      Workspace lain
-                    </SectionLabel>
-                    {mobileCrossOverflow.map((item) => {
-                      const active = pathname === item.href;
-                      return (
-                        <Link
-                          key={item.href}
-                          href={item.href}
-                          onClick={() => setDrawerOpen(false)}
-                          aria-current={active ? "page" : undefined}
-                          className={cn(
-                            "flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm transition-[background-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                            active
-                              ? "bg-primary font-semibold text-primary-foreground"
-                              : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
-                          )}
-                        >
-                          <NavIcon iconKey={item.iconKey} />
-                          <span>{item.label}</span>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                ) : null}
 
                 <div className="mt-2 flex flex-col gap-1 border-t border-border pt-3">
                   <Link

@@ -82,7 +82,11 @@ function CreateGoalDialog({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <Button type="button" className="min-h-11 w-fit" onClick={() => setOpen(true)}>
+      <Button
+        type="button"
+        className="min-h-11 w-full rounded-xl font-semibold shadow-[var(--control-shadow)] sm:w-fit"
+        onClick={() => setOpen(true)}
+      >
         <Plus className="h-4 w-4" aria-hidden="true" />
         Buat tujuan
       </Button>
@@ -287,113 +291,127 @@ function GoalCard({
   const activeAllocations = goal.allocations.filter((item) => !item.voidedAt);
 
   return (
-    <li className="flex flex-col gap-4 px-4 py-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-semibold text-foreground">
-              {goal.name}
+    <li className="flex flex-col justify-between gap-4 rounded-2xl border border-border/65 bg-card p-4 shadow-[0_14px_32px_-12px_rgba(24,71,53,0.14),0_4px_12px_-3px_rgba(24,71,53,0.06)] sm:p-5">
+      <div className="flex flex-col gap-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 flex-col gap-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-display text-base font-bold text-foreground">
+                {goal.name}
+              </span>
+              {goal.status === "ARCHIVED" ? (
+                <Badge variant="outline" className="rounded-full text-[11px]">
+                  Diarsipkan
+                </Badge>
+              ) : null}
+              {goal.isTargetReached ? (
+                <Badge variant="secondary" className="rounded-full text-[11px]">
+                  Target tercapai
+                </Badge>
+              ) : null}
+            </div>
+            <span className="tabular-nums-idr text-xs text-muted-foreground">
+              {formatIdr(goal.allocatedTotalIdr)} dari{" "}
+              {formatIdr(goal.targetIdr)} · sisa {formatIdr(goal.remainingIdr)}
             </span>
-            {goal.status === "ARCHIVED" ? (
-              <Badge variant="outline">Diarsipkan</Badge>
-            ) : null}
-            {goal.isTargetReached ? (
-              <Badge variant="secondary">Target tercapai</Badge>
-            ) : null}
           </div>
-          <span className="text-xs text-muted-foreground">
-            Terkumpul {formatIdr(goal.allocatedTotalIdr)} dari{" "}
-            {formatIdr(goal.targetIdr)} · sisa {formatIdr(goal.remainingIdr)}
+          <span className="font-display tabular-nums-idr shrink-0 text-lg font-extrabold text-primary">
+            {goal.displayPercent}%
           </span>
         </div>
-      </div>
 
-      <div className="flex flex-col gap-1">
-        <div
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={goal.displayPercent}
-          aria-label={`Progres ${goal.name}`}
-          className="h-2.5 w-full overflow-hidden rounded-full bg-muted"
-        >
+        <div className="flex flex-col gap-1.5">
           <div
-            className="h-full rounded-full bg-primary"
-            style={{ width: `${goal.displayPercent}%` }}
-          />
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={goal.displayPercent}
+            aria-label={`Progres ${goal.name}`}
+            className="h-2.5 w-full overflow-hidden rounded-full bg-muted"
+          >
+            <div
+              className="h-full rounded-full bg-primary transition-[width] duration-300"
+              style={{ width: `${goal.displayPercent}%` }}
+            />
+          </div>
+          {goal.rawPercent !== goal.displayPercent ? (
+            <span className="tabular-nums-idr text-[11px] text-muted-foreground">
+              Aktual {goal.rawPercent}% dari target
+            </span>
+          ) : null}
         </div>
-        <span className="tabular-nums-idr text-xs text-muted-foreground">
-          Progres {goal.displayPercent}% (tertampil) · {goal.rawPercent}%
-          (mentah)
-        </span>
+
+        {activeAllocations.length > 0 ? (
+          <ul className="flex list-none flex-col divide-y divide-border/60 rounded-xl bg-background/75 px-3.5 py-1 ring-1 ring-border/55">
+            {activeAllocations.map((allocation) => (
+              <li
+                key={allocation.id}
+                className="flex flex-wrap items-center justify-between gap-2 py-2 text-xs"
+              >
+                <span className="tabular-nums-idr text-muted-foreground">
+                  {formatDateId(allocation.allocatedOn)} ·{" "}
+                  {formatIdr(allocation.amountIdr)}
+                </span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="min-h-9 rounded-lg px-2.5 text-xs text-muted-foreground hover:text-destructive"
+                  onClick={() => setVoidingAllocation(allocation)}
+                >
+                  Batalkan
+                </Button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </div>
 
-      {activeAllocations.length > 0 ? (
-        <ul className="flex list-none flex-col gap-2 rounded-md border border-border bg-muted/30 p-3">
-          {activeAllocations.map((allocation) => (
-            <li
-              key={allocation.id}
-              className="flex flex-wrap items-center justify-between gap-2 text-xs"
+      <div className="flex flex-col gap-3">
+        <p className="text-[11px] text-muted-foreground">{goal.disclaimer}</p>
+
+        {error ? (
+          <FieldMessage invalid role="alert">
+            {error}
+          </FieldMessage>
+        ) : null}
+
+        {goal.status === "ACTIVE" ? (
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11 flex-1 rounded-xl sm:flex-initial"
+              onClick={() => setAllocating(true)}
             >
-              <span className="text-muted-foreground">
-                {formatDateId(allocation.allocatedOn)} ·{" "}
-                {formatIdr(allocation.amountIdr)}
-              </span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="min-h-11"
-                onClick={() => setVoidingAllocation(allocation)}
-              >
-                Batalkan
-              </Button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-
-      <p className="text-xs text-muted-foreground">{goal.disclaimer}</p>
-
-      {error ? (
-        <FieldMessage invalid role="alert">
-          {error}
-        </FieldMessage>
-      ) : null}
-
-      {goal.status === "ACTIVE" ? (
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-11"
-            onClick={() => setAllocating(true)}
-          >
-            <Target className="h-4 w-4" aria-hidden="true" />
-            Catat alokasi
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            className="min-h-11"
-            disabled={updateGoal.isPending}
-            onClick={() =>
-              updateGoal.mutate(
-                { goalId: goal.id, payload: { status: "ARCHIVED" } },
-                {
-                  onSuccess: () =>
-                    onNotice("Tujuan diarsipkan. Riwayat alokasinya tetap tersimpan."),
-                  onError: (mutationError) =>
-                    setError(financeErrorMessage(mutationError)),
-                },
-              )
-            }
-          >
-            <Archive className="h-4 w-4" aria-hidden="true" />
-            Arsipkan
-          </Button>
-        </div>
-      ) : null}
+              <Target className="h-4 w-4" aria-hidden="true" />
+              Catat alokasi
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              className="min-h-11 rounded-xl text-muted-foreground hover:text-foreground"
+              disabled={updateGoal.isPending}
+              onClick={() =>
+                updateGoal.mutate(
+                  { goalId: goal.id, payload: { status: "ARCHIVED" } },
+                  {
+                    onSuccess: () =>
+                      onNotice(
+                        "Tujuan diarsipkan. Riwayat alokasinya tetap tersimpan.",
+                      ),
+                    onError: (mutationError) =>
+                      setError(financeErrorMessage(mutationError)),
+                  },
+                )
+              }
+            >
+              <Archive className="h-4 w-4" aria-hidden="true" />
+              Arsipkan
+            </Button>
+          </div>
+        ) : null}
+      </div>
 
       {allocating ? (
         <AllocationDialog
@@ -472,7 +490,7 @@ export function GoalPanel({ userId, localToday, onNotice }: GoalPanelProps) {
           description="Buat tujuan seperti dana darurat atau biaya berobat, lalu catat alokasi aktualnya dari waktu ke waktu."
         />
       ) : (
-        <ul className="flex list-none flex-col divide-y divide-border rounded-lg border border-border">
+        <ul className="grid list-none gap-4 lg:grid-cols-2">
           {goals.map((goal) => (
             <GoalCard
               key={goal.id}

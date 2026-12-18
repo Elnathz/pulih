@@ -16,6 +16,7 @@ interface RoughHighlightProps {
   animationDuration?: number;
   delayMs?: number;
   multiline?: boolean;
+  when?: boolean;
   className?: string;
 }
 
@@ -44,13 +45,14 @@ export function RoughHighlight({
   animationDuration = 680,
   delayMs = 280,
   multiline = true,
+  when = true,
   className,
 }: RoughHighlightProps) {
   const ref = React.useRef<HTMLSpanElement | null>(null);
 
   React.useEffect(() => {
     const node = ref.current;
-    if (!node || typeof window === "undefined") return;
+    if (!when || !node || typeof window === "undefined") return;
 
     const reducedMotion =
       typeof window.matchMedia === "function" &&
@@ -130,6 +132,7 @@ export function RoughHighlight({
     padding,
     strokeWidth,
     type,
+    when,
   ]);
 
   return (

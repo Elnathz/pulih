@@ -16,16 +16,56 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { useSession } from "@/features/auth/use-session";
+import type { UserProfile } from "@pulih/contracts";
+import { apiRequest } from "@/lib/api/client";
 import { PUBLIC_NAV_ITEMS } from "@/lib/navigation";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { resolveDefaultHomeForRoles } from "@/lib/supabase/redirect";
 import { cn } from "@/lib/utils";
 
 export function PublicHeader() {
   const pathname = usePathname();
   const [open, setOpen] = React.useState(false);
   const [scrolled, setScrolled] = React.useState(false);
+  const [resolvedHome, setResolvedHome] = React.useState<{
+    userId: string;
+    href: string;
+  } | null>(null);
   const progressRef = React.useRef<HTMLSpanElement | null>(null);
   const session = useSession();
   const signedIn = session.status === "masuk";
+  const homeHref =
+    signedIn && session.userId && resolvedHome?.userId === session.userId
+      ? resolvedHome.href
+      : "/dashboard";
+
+  React.useEffect(() => {
+    const userId = session.userId;
+    if (!signedIn || !userId) return;
+    let active = true;
+    async function loadHomeHref(currentUserId: string) {
+      try {
+        const supabase = getSupabaseBrowserClient();
+        const token = supabase
+          ? (await supabase.auth.getSession()).data.session?.access_token
+          : undefined;
+        if (!token) return;
+        const me = await apiRequest<UserProfile>("/me", { accessToken: token });
+        if (active) {
+          setResolvedHome({
+            userId: currentUserId,
+            href: resolveDefaultHomeForRoles(me.data.roles),
+          });
+        }
+      } catch {
+        // Keep /dashboard fallback if profile lookup is unavailable.
+      }
+    }
+    void loadHomeHref(userId);
+    return () => {
+      active = false;
+    };
+  }, [signedIn, session.userId]);
 
   React.useEffect(() => {
     if (typeof window === "undefined") return;
@@ -77,13 +117,13 @@ export function PublicHeader() {
       >
         Langsung ke konten utama
       </a>
-      <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-2.5 px-4 sm:h-[72px] sm:gap-4 sm:px-8">
+      <div className="mx-auto flex h-14 max-w-[1280px] items-center justify-between gap-2 px-4 sm:h-[72px] sm:gap-4 sm:px-8">
         <Link
           href="/"
-          className="inline-flex min-h-11 shrink-0 items-center gap-2.5 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:gap-3"
+          className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:gap-3"
         >
           <PulihMark className="size-7 sm:size-8" />
-          <span className="text-xl font-semibold tracking-tight text-primary sm:text-2xl">
+          <span className="text-lg font-semibold tracking-tight text-primary sm:text-2xl">
             Pulih
           </span>
         </Link>
@@ -124,7 +164,7 @@ export function PublicHeader() {
               variant="outline"
               className="hidden min-h-11 rounded-full bg-card px-4 font-medium text-foreground hover:bg-muted lg:inline-flex"
             >
-              <Link href="/dashboard">Buka Dashboard</Link>
+              <Link href={homeHref}>Buka Dashboard</Link>
             </Button>
           ) : (
             <Button
@@ -137,7 +177,7 @@ export function PublicHeader() {
           )}
           <HelpCta
             label="Butuh Jeda"
-            className="min-h-11 whitespace-nowrap rounded-full px-3.5 text-xs sm:px-5 sm:text-sm"
+            className="min-h-11 whitespace-nowrap rounded-full px-3 text-xs sm:px-5 sm:text-sm"
           />
 
           <Sheet open={open} onOpenChange={setOpen}>
@@ -145,14 +185,17 @@ export function PublicHeader() {
               <Button
                 type="button"
                 variant="outline"
-                size="icon"
-                className="min-h-11 min-w-11 shrink-0 lg:hidden"
+                className="min-h-11 shrink-0 gap-1.5 rounded-full px-3 text-xs font-semibold lg:hidden"
                 aria-label="Buka menu navigasi"
               >
-                <Menu className="h-5 w-5" aria-hidden="true" />
+                <Menu className="h-4 w-4" aria-hidden="true" />
+                <span>Menu</span>
               </Button>
             </SheetTrigger>
-            <SheetContent side="right" className="overflow-y-auto">
+            <SheetContent
+              side="right"
+              className="overflow-y-auto pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
+            >
               <SheetHeader>
                 <SheetTitle>Menu Pulih</SheetTitle>
                 <SheetDescription>
@@ -204,7 +247,7 @@ export function PublicHeader() {
                   />
                 ) : signedIn ? (
                   <Button asChild className="min-h-11 w-full">
-                    <Link href="/dashboard" onClick={() => setOpen(false)}>
+                    <Link href={homeHref} onClick={() => setOpen(false)}>
                       Buka Dashboard
                     </Link>
                   </Button>

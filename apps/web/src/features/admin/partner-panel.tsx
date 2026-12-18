@@ -81,15 +81,17 @@ export function PartnerPanel({ userId }: PartnerPanelProps) {
 
   return (
     <section className="flex flex-col gap-4" aria-label="Verifikasi mitra">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
-        <div>
-          <h2 className="text-xl font-semibold tracking-tight text-foreground">Verifikasi mitra</h2>
-          <p className="mt-1 max-w-prose text-sm text-muted-foreground">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border/70 pb-4">
+        <div className="flex flex-col gap-0.5">
+          <h2 className="font-display text-base font-bold text-foreground sm:text-lg">
+            Verifikasi mitra
+          </h2>
+          <p className="max-w-prose text-xs text-muted-foreground sm:text-sm">
             Tinjau pengajuan organisasi sebelum pekerjaan mereka bisa ditawarkan di Karya.
           </p>
         </div>
-        <div className="flex w-full flex-col gap-1.5 sm:w-52">
-          <label htmlFor="partner-status" className="text-sm font-medium text-foreground">
+        <div className="flex w-full flex-col gap-1 sm:w-52">
+          <label htmlFor="partner-status" className="text-xs font-medium text-muted-foreground">
             Status
           </label>
           <Select
@@ -108,7 +110,7 @@ export function PartnerPanel({ userId }: PartnerPanelProps) {
 
       {notice ? (
         <div
-          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-secondary p-4 text-sm text-secondary-foreground"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/25 bg-secondary px-4 py-3 text-sm text-secondary-foreground"
           role="status"
         >
           <span>{notice}</span>
@@ -116,7 +118,7 @@ export function PartnerPanel({ userId }: PartnerPanelProps) {
             type="button"
             variant="ghost"
             size="sm"
-            className="min-h-11"
+            className="min-h-10"
             onClick={() => setNotice(null)}
           >
             Tutup
@@ -142,20 +144,21 @@ export function PartnerPanel({ userId }: PartnerPanelProps) {
         <ul className="flex list-none flex-col gap-3">
           {items.map((partner) => (
             <li key={partner.id}>
-              <article className="grid min-w-0 gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/45 focus-within:border-primary/55 motion-reduce:transition-none">
+              <article className="grid min-w-0 gap-3 rounded-2xl border border-border/65 bg-card p-4 shadow-[0_12px_26px_-14px_rgba(24,71,53,0.14)] transition-colors hover:border-primary/45 focus-within:border-primary/55 motion-reduce:transition-none sm:p-5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="min-w-0 break-words font-semibold text-foreground">
+                  <h3 className="min-w-0 break-words font-display text-base font-bold text-foreground">
                     {partnerOrganizationName(partner)}
                   </h3>
-                  <Badge variant="outline">{partnerStatusLabel(partner.status)}</Badge>
+                  <Badge variant="outline" className="rounded-full text-[11px]">
+                    {partnerStatusLabel(partner.status)}
+                  </Badge>
                   <span className="ml-auto text-xs text-muted-foreground">
                     {formatDateTimeId(partner.createdAt)}
                   </span>
                 </div>
                 <p className="text-sm text-muted-foreground">{partner.description}</p>
                 <p className="text-xs text-muted-foreground">
-                  Pemilik: {partner.ownerUsername} · ID mitra:{" "}
-                  <span className="font-mono">{partner.id}</span>
+                  Pemilik: @{partner.ownerUsername}
                 </p>
                 {partner.reviewReasonCode ? (
                   <p className="text-xs text-muted-foreground">
@@ -259,7 +262,7 @@ function PartnerDecisionDialog({
           <DialogTitle>{suspendOnly ? "Suspend mitra" : "Tinjau mitra"}</DialogTitle>
           <DialogDescription>
             {partner
-              ? `${partner.displayName} · status sekarang ${partnerStatusLabel(partner.status)}. Keputusan ini akan masuk riwayat.`
+              ? `${partnerOrganizationName(partner)} · status sekarang ${partnerStatusLabel(partner.status)}. Keputusan ini akan masuk riwayat.`
               : "Pilih keputusan untuk mitra ini."}
           </DialogDescription>
         </div>

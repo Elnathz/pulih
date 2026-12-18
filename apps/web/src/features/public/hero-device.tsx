@@ -1,10 +1,14 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { MoveHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
-import HeroPhone3D from "./hero-phone-3d";
+
+const HeroPhone3D = dynamic(() => import("./hero-phone-3d"), {
+  ssr: false,
+});
 
 type HeroStageMode = "pending" | "3d" | "fallback";
 
@@ -68,11 +72,11 @@ export function HeroDevice({ className }: HeroDeviceProps) {
         className,
       )}
     >
-      <div className="relative flex h-[470px] w-full items-center justify-center sm:h-[580px]">
+      <div className="relative flex h-[230px] w-full items-center justify-center sm:h-[420px] lg:h-[580px]">
         {showFallback ? (
           <div className="hero-enter relative flex justify-center">
             <div className="relative">
-              <div className="relative w-[228px] rounded-[32px] bg-device-shell p-[5px] drop-shadow-[0_24px_40px_var(--device-shadow)] ring-1 ring-primary-foreground/15 sm:w-[274px] sm:rounded-[36px]">
+              <div className="relative w-[108px] rounded-[20px] bg-device-shell p-[4px] drop-shadow-[0_18px_28px_var(--device-shadow)] ring-1 ring-primary-foreground/15 sm:w-[220px] sm:rounded-[32px] sm:p-[5px] lg:w-[274px] lg:rounded-[36px]">
                 <div
                   aria-hidden="true"
                   className="absolute -left-[3px] top-[82px] h-6 w-[3px] rounded-l-sm bg-device-button"
@@ -88,7 +92,7 @@ export function HeroDevice({ className }: HeroDeviceProps) {
 
                 <div className="relative overflow-hidden rounded-[27px] bg-device-shell sm:rounded-[31px]">
                   <Image
-                    src="/illustrations/app-screen.png"
+                    src="/illustrations/app-screen.png?v=8"
                     alt="Tampilan aplikasi Pulih di ponsel: Nyala, Jeda, dan ringkasan pemulihan."
                     width={300}
                     height={640}
@@ -110,7 +114,7 @@ export function HeroDevice({ className }: HeroDeviceProps) {
         {!showFallback && !active3d ? (
           <div
             aria-hidden="true"
-            className="h-[420px] w-[210px] rounded-[32px] border border-border/60 bg-muted/60 sm:h-[500px] sm:w-[248px] sm:rounded-[36px]"
+            className="h-[206px] w-[104px] rounded-[20px] border border-border/60 bg-muted/60 sm:h-[400px] sm:w-[205px] sm:rounded-[32px] lg:h-[500px] lg:w-[248px] lg:rounded-[36px]"
           />
         ) : null}
 
@@ -130,7 +134,7 @@ export function HeroDevice({ className }: HeroDeviceProps) {
       </div>
 
       {active3d ? (
-        <p className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+        <p className="hidden items-center gap-1.5 text-xs font-medium text-muted-foreground sm:inline-flex">
           <MoveHorizontal className="size-3.5 text-primary" aria-hidden="true" />
           <span>Geser untuk memutar tampilan 3D</span>
         </p>

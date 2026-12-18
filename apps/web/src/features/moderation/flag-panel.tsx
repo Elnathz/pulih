@@ -94,14 +94,14 @@ export function FlagPanel({ userId }: FlagPanelProps) {
         </div>
       ) : null}
 
-      <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
+      <div className="flex flex-col gap-3.5 rounded-2xl border border-border/65 bg-card p-5 shadow-[0_12px_26px_-14px_rgba(24,71,53,0.14)]">
         <div className="flex flex-wrap items-center gap-2">
           {enabled ? (
-            <ShieldCheck className="h-5 w-5 text-foreground" aria-hidden="true" />
+            <ShieldCheck className="h-5 w-5 text-primary" aria-hidden="true" />
           ) : (
-            <ShieldAlert className="h-5 w-5 text-foreground" aria-hidden="true" />
+            <ShieldAlert className="h-5 w-5 text-warm-cta" aria-hidden="true" />
           )}
-          <Badge variant={enabled ? "default" : "secondary"}>
+          <Badge variant={enabled ? "default" : "secondary"} className="rounded-full">
             {enabled ? "Tulis dibuka" : "Mode baca-saja"}
           </Badge>
           {flag.data ? (
@@ -120,8 +120,12 @@ export function FlagPanel({ userId }: FlagPanelProps) {
         <div>
           <Button
             type="button"
-            variant={enabled ? "destructive" : "default"}
-            className="min-h-11"
+            variant={enabled ? "outline" : "default"}
+            className={
+              enabled
+                ? "min-h-11 rounded-xl border-warm-cta/45 bg-warm-cta/10 font-semibold text-warm-cta hover:bg-warm-cta/15 hover:text-warm-cta"
+                : "min-h-11 rounded-xl font-semibold"
+            }
             disabled={update.isPending}
             onClick={() => {
               update.reset();
@@ -207,8 +211,12 @@ export function FlagPanel({ userId }: FlagPanelProps) {
               </Button>
               <Button
                 type="submit"
-                variant={nextEnabled ? "default" : "destructive"}
-                className="min-h-11"
+                variant="default"
+                className={
+                  nextEnabled
+                    ? "min-h-11 rounded-xl font-semibold"
+                    : "min-h-11 rounded-xl bg-warm-cta font-semibold text-white hover:bg-warm-cta/90"
+                }
                 disabled={update.isPending}
               >
                 {update.isPending

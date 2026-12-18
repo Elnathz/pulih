@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ChevronLeft } from "lucide-react";
 import { CalculatorPanel } from "@/features/education/calculator-panel";
 
 export const metadata: Metadata = {
@@ -11,13 +10,14 @@ export const metadata: Metadata = {
 
 export default function KalkulatorPage() {
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-5">
-      <Button asChild variant="link" className="min-h-11 self-start px-0 text-primary underline">
-        <Link href="/edukasi">
-          <ArrowLeft aria-hidden="true" />
-          Kembali ke artikel
-        </Link>
-      </Button>
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+      <Link
+        href="/edukasi"
+        className="inline-flex min-h-11 w-fit items-center gap-1 text-sm font-medium text-primary underline-offset-4 transition-colors hover:text-primary/80 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        <ChevronLeft className="size-4" aria-hidden="true" />
+        <span>Kembali ke artikel</span>
+      </Link>
       <CalculatorPanel />
     </div>
   );

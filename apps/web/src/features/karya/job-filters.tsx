@@ -55,11 +55,11 @@ export function JobFilters({
 
   return (
     <form
-      className="grid grid-cols-2 items-end gap-x-3 gap-y-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]"
+      className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]"
       onSubmit={submitSearch}
       role="search"
     >
-      <div className="col-span-2 flex min-w-0 flex-col gap-1.5 lg:col-span-1">
+      <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2 lg:col-span-1">
         <label htmlFor="karya-search" className="text-sm font-medium text-foreground">
           Cari pekerjaan
         </label>

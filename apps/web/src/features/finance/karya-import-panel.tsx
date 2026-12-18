@@ -15,7 +15,6 @@ import {
 import { FieldMessage } from "@/components/ui/field-message";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
 import { formatDateTimeId, formatIdr } from "@/lib/format";
@@ -157,17 +156,25 @@ export function KaryaImportPanel({
   const items = importsQuery.data ?? [];
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center gap-2">
-        <Briefcase className="h-4 w-4 text-primary" aria-hidden="true" />
-        <h3 className="text-sm font-medium text-foreground">
-          Pendapatan Karya
-        </h3>
+    <section
+      aria-label="Pendapatan Karya"
+      className="flex flex-col gap-3 rounded-2xl border border-border/65 bg-card p-4 shadow-[0_12px_26px_-12px_rgba(24,71,53,0.12),0_3px_10px_-3px_rgba(24,71,53,0.05)] sm:p-5"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
+            <Briefcase className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <div>
+            <h3 className="text-sm font-semibold text-foreground">
+              Impor pendapatan Karya
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              Opsional, satu kali per pembayaran terkonfirmasi.
+            </p>
+          </div>
+        </div>
       </div>
-      <p className="text-xs text-muted-foreground">
-        Impor pembayaran Karya terkonfirmasi ke catatan keuangan bersifat
-        opsional dan hanya sekali per pembayaran.
-      </p>
 
       {importsQuery.isLoading ? (
         <LoadingState label="Memuat pendapatan Karya..." rows={2} />
@@ -178,12 +185,12 @@ export function KaryaImportPanel({
           onRetry={() => void importsQuery.refetch()}
         />
       ) : items.length === 0 ? (
-        <EmptyState
-          title="Belum ada pendapatan Karya untuk diimpor"
-          description="Setelah kamu mengonfirmasi penerimaan pembayaran Karya, itemnya muncul di sini untuk diimpor secara opsional."
-        />
+        <p className="rounded-xl bg-background/75 px-3.5 py-3 text-xs leading-relaxed text-muted-foreground">
+          Setelah kamu mengonfirmasi penerimaan pembayaran Karya, itemnya muncul
+          di sini untuk diimpor secara opsional.
+        </p>
       ) : (
-        <ul className="flex list-none flex-col divide-y divide-border rounded-lg border border-border">
+        <ul className="flex list-none flex-col divide-y divide-border/65">
           {items.map((item) => {
             const alreadyImported = Boolean(item.importedTransactionId);
             const sandbox = item.demoOnlySnapshot;
@@ -191,21 +198,25 @@ export function KaryaImportPanel({
             return (
               <li
                 key={item.paymentId}
-                className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+                className="flex flex-col gap-2.5 py-3 first:pt-1 last:pb-1 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="flex min-w-0 flex-col gap-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="truncate text-sm font-medium text-foreground">
+                    <span className="truncate text-sm font-semibold text-foreground">
                       {item.titleSnapshot}
                     </span>
                     {sandbox ? (
-                      <Badge variant="outline">Sandbox · tidak diimpor</Badge>
+                      <Badge variant="outline" className="rounded-full text-[11px]">
+                        Sandbox · tidak diimpor
+                      </Badge>
                     ) : null}
                     {alreadyImported ? (
-                      <Badge variant="secondary">Sudah diimpor</Badge>
+                      <Badge variant="secondary" className="rounded-full text-[11px]">
+                        Sudah diimpor
+                      </Badge>
                     ) : null}
                   </div>
-                  <span className="text-xs text-muted-foreground">
+                  <span className="tabular-nums-idr text-xs text-muted-foreground">
                     {formatIdr(item.amountIdr)} · dikonfirmasi{" "}
                     {formatDateTimeId(item.confirmedAt)}
                   </span>
@@ -213,7 +224,7 @@ export function KaryaImportPanel({
                 <Button
                   type="button"
                   variant="outline"
-                  className="min-h-11"
+                  className="min-h-10 w-full shrink-0 rounded-xl sm:w-auto"
                   disabled={disabled}
                   onClick={() => setImporting(item)}
                 >
@@ -240,6 +251,6 @@ export function KaryaImportPanel({
           onNotice={onNotice}
         />
       ) : null}
-    </div>
+    </section>
   );
 }

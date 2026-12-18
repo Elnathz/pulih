@@ -79,14 +79,14 @@ const INLINE_LINK_CLASS =
 
 function NyalaWeekPreview() {
   return (
-    <div className="rounded-2xl border border-border/80 bg-card p-5 shadow-[var(--card-shadow)] sm:p-6">
+    <div className="rounded-2xl border border-border/80 bg-card p-4 shadow-[var(--card-shadow)] sm:p-6">
       <div className="mb-4 flex items-center justify-between gap-3 text-xs text-muted-foreground">
         <span className="font-medium text-foreground">Ritme 7 hari terakhir</span>
         <span className="rounded-full bg-secondary px-2.5 py-0.5 font-medium text-primary">
           Laporan sendiri
         </span>
       </div>
-      <ul className="grid grid-cols-7 gap-1.5">
+      <ul className="grid grid-cols-7 gap-1 sm:gap-1.5">
         {NYALA_DAYS.map((item) => (
           <li
             key={item.date}
@@ -135,12 +135,12 @@ function NyalaWeekPreview() {
 
 export default function FiturPage() {
   return (
-    <div className="flex flex-col gap-16 sm:gap-20">
-      <section className="grid items-end gap-10 border-b border-border pb-12 sm:pb-16 lg:grid-cols-12 lg:gap-12">
-        <div className="hero-stagger-1 flex flex-col gap-6 lg:col-span-7">
-          <div className="flex flex-col gap-4 sm:gap-5">
+    <div className="flex flex-col gap-11 sm:gap-20">
+      <section className="grid items-end gap-8 border-b border-border pb-8 sm:gap-10 sm:pb-12 lg:grid-cols-12 lg:gap-12">
+        <div className="hero-stagger-1 flex flex-col gap-5 sm:gap-6 lg:col-span-7">
+          <div className="flex flex-col gap-3.5 sm:gap-5">
             <SectionLabel>Fitur dan alat pemulihan</SectionLabel>
-            <h1 className="font-display text-[2rem] font-bold leading-[1.08] tracking-[-0.025em] text-foreground sm:text-[3.25rem] sm:leading-[1.05] lg:text-[3.5rem]">
+            <h1 className="font-display text-[1.75rem] font-bold leading-[1.12] tracking-[-0.025em] text-foreground sm:text-[3.25rem] sm:leading-[1.05] lg:text-[3.5rem]">
               Ruang kerja tenang untuk menata ulang kendali diri.
             </h1>
             <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
@@ -150,13 +150,13 @@ export default function FiturPage() {
             </p>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-            <Button asChild className="min-h-11 w-full px-6 sm:w-auto">
+            <Button asChild className="min-h-11 w-full rounded-xl px-6 sm:w-auto">
               <a href="#ekosistem">Jelajahi ekosistem</a>
             </Button>
             <Button
               asChild
               variant="outline"
-              className="min-h-11 w-full px-6 sm:w-auto"
+              className="min-h-11 w-full rounded-xl px-6 sm:w-auto"
             >
               <Link href="/bantuan">Buka Bantuan Resmi</Link>
             </Button>
@@ -189,7 +189,7 @@ export default function FiturPage() {
         <ScrollExpandStage>
           <div
             aria-labelledby="jeda"
-            className="relative grid items-stretch gap-8 overflow-hidden rounded-2xl bg-primary p-6 text-primary-foreground shadow-[var(--card-elevated-shadow)] ring-1 ring-primary-foreground/10 [--ring:var(--primary-foreground)] sm:gap-10 sm:p-10 lg:grid-cols-12"
+            className="relative grid items-stretch gap-6 overflow-hidden rounded-2xl bg-primary p-5 text-primary-foreground shadow-[var(--card-elevated-shadow)] ring-1 ring-primary-foreground/10 [--ring:var(--primary-foreground)] sm:gap-10 sm:p-10 lg:grid-cols-12"
           >
             <VantaFogCanvas intensity={0.8} />
             <div className="relative flex flex-col justify-between gap-8 lg:col-span-6 lg:py-1">
@@ -213,7 +213,7 @@ export default function FiturPage() {
                 melihat langkah yang bisa dicoba. Kamu bisa mulai tanpa akun.
               </p>
               <div>
-                <HelpCta label="Coba Jeda" className="min-h-11 w-full px-5 sm:w-auto" />
+                <HelpCta label="Coba Jeda" className="min-h-11 w-full rounded-xl px-5 sm:w-auto" />
               </div>
             </div>
 
@@ -251,7 +251,7 @@ export default function FiturPage() {
       <section
         id="ekosistem"
         aria-label="Alat inti"
-        className="flex flex-col gap-12 scroll-mt-24 sm:gap-16"
+        className="flex flex-col gap-10 scroll-mt-24 sm:gap-16"
       >
         <Reveal className="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
           <div className="flex flex-col gap-4 lg:col-span-5">
@@ -277,7 +277,7 @@ export default function FiturPage() {
         </Reveal>
 
         <Reveal
-          className="grid items-center gap-8 border-t border-border pt-12 lg:grid-cols-12 lg:gap-12 sm:pt-16"
+          className="grid items-center gap-6 border-t border-border pt-10 sm:gap-8 sm:pt-16 lg:grid-cols-12 lg:gap-12"
         >
           <div
             id="keuangan"
@@ -340,7 +340,7 @@ export default function FiturPage() {
           </div>
         </Reveal>
 
-        <Reveal className="grid items-center gap-8 border-t border-border pt-12 lg:grid-cols-12 lg:gap-12 sm:pt-16">
+        <Reveal className="grid items-center gap-6 border-t border-border pt-10 sm:gap-8 sm:pt-16 lg:grid-cols-12 lg:gap-12">
           <div className="flex flex-col gap-4 lg:col-span-5">
             <p className="tabular-nums-idr text-xs font-semibold text-warm-cta">
               04 / Karya
@@ -407,7 +407,7 @@ export default function FiturPage() {
 
       <section
         aria-labelledby="dukungan-lanjutan"
-        className="flex flex-col gap-8 border-t border-border pt-12 sm:pt-14"
+        className="flex flex-col gap-6 border-t border-border pt-10 sm:gap-8 sm:pt-14"
       >
         <Reveal className="flex flex-col gap-3">
           <SectionLabel>Dukungan lanjutan</SectionLabel>

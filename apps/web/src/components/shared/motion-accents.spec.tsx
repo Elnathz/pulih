@@ -6,6 +6,7 @@ import pulihJedaBreath from "./lottie-assets/pulih-jeda-breath.json";
 import pulihSuccessCheck from "./lottie-assets/pulih-success-check.json";
 import { RoughHighlight } from "./rough-highlight";
 import { VantaFogCanvas } from "./vanta-fog-canvas";
+import { HeroHeadlineTypewriter } from "@/features/public/hero-headline";
 
 afterEach(() => {
   cleanup();
@@ -39,5 +40,13 @@ describe("Motion accents (RoughHighlight, LottieAnimation, VantaFogCanvas)", () 
     const host = container.firstElementChild;
     expect(host?.getAttribute("aria-hidden")).toBe("true");
     expect(host?.className).toContain("pointer-events-none");
+  });
+
+  it("renders the full HeroHeadlineTypewriter heading immediately without hiding text", () => {
+    const { container } = render(<HeroHeadlineTypewriter />);
+    const heading = screen.getByRole("heading", { level: 1 });
+    expect(heading.textContent).toContain("Masa depan bukan taruhan.");
+    expect(heading.textContent).toContain("Pulih tenang, satu langkah setiap hari.");
+    expect(container.querySelector(".opacity-0")).toBeNull();
   });
 });

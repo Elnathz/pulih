@@ -55,11 +55,13 @@ export function KeuanganWorkspace() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Keuangan · Buku Catatan Privat"
-        description="Catat pemasukan dan pengeluaranmu sendiri, pantau sisa pokok utang, dan atur tujuan dana. Ini buku catatan manual, bukan saldo bank atau dompet digital."
-      />
+    <div className="flex flex-col gap-5 sm:gap-6">
+      <div className="dash-card-enter">
+        <PageHeader
+          title="Keuangan · Buku Catatan Privat"
+          description="Catat pemasukan dan pengeluaranmu sendiri, pantau cicilan utang, dan atur tujuan dana."
+        />
+      </div>
 
       <FinanceSummaryPanel
         userId={session.userId}
@@ -91,7 +93,7 @@ export function KeuanganWorkspace() {
         idPrefix="keuangan"
       >
         <div {...getTabPanelProps("keuangan", "catatan", tab === "catatan")}>
-          <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-5">
             <TransactionPanel
               userId={session.userId}
               localToday={localToday}

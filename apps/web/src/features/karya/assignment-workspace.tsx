@@ -18,6 +18,7 @@ import {
   assignmentStatusLabel,
   formatDeadline,
   formatIdr,
+  partnerOrganizationName,
   type KaryaAssignmentStatus,
 } from "./constants";
 import {
@@ -171,7 +172,10 @@ export function AssignmentWorkspace({
                       {assignment.titleSnapshot}
                     </h2>
                     <p className="text-sm text-muted-foreground">
-                      {assignment.partner.displayName}
+                      {partnerOrganizationName({
+                        displayName: assignment.partner.displayName,
+                        demoOnly: assignment.demoOnlySnapshot,
+                      })}
                     </p>
                   </div>
                   <Badge variant="secondary">
@@ -190,10 +194,11 @@ export function AssignmentWorkspace({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="outline">{assignment.fundingLabel}</Badge>
-                  {assignment.demoOnlySnapshot ? (
-                    <Badge variant="outline">Sandbox demo</Badge>
-                  ) : null}
+                  <Badge variant="secondary">
+                    {assignment.demoOnlySnapshot
+                      ? "Nominal tidak dibayarkan"
+                      : assignment.fundingLabel}
+                  </Badge>
                 </div>
 
                 <div className="flex flex-wrap gap-2">

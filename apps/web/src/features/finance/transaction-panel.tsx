@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Ban, PencilLine, Plus } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Ban, PencilLine, Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -108,7 +108,7 @@ function CreateTransactionDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       <Button
         type="button"
-        className="min-h-11 w-fit"
+        className="min-h-11 w-full rounded-xl font-semibold shadow-[var(--control-shadow)] sm:w-fit"
         onClick={() => setOpen(true)}
       >
         <Plus className="h-4 w-4" aria-hidden="true" />
@@ -169,45 +169,50 @@ export function TransactionPanel({
   );
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <CreateTransactionDialog
-          userId={userId}
-          localToday={localToday}
-          onNotice={onNotice}
-        />
-        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-muted-foreground">
+    <div className="flex flex-col gap-4 rounded-2xl border border-border/65 bg-card p-4 shadow-[0_14px_32px_-12px_rgba(24,71,53,0.14),0_4px_12px_-3px_rgba(24,71,53,0.06)] sm:p-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+          <CreateTransactionDialog
+            userId={userId}
+            localToday={localToday}
+            onNotice={onNotice}
+          />
+          <div
+            className="grid grid-cols-3 gap-1 rounded-xl bg-background p-1 ring-1 ring-border/70 sm:inline-flex"
+            role="group"
+            aria-label="Saring berdasarkan jenis"
+          >
+            {DIRECTION_FILTERS.map((filter) => {
+              const active = directionFilter === filter.value;
+              return (
+                <button
+                  key={filter.value}
+                  type="button"
+                  className={cn(
+                    "min-h-9 rounded-lg px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-[13px]",
+                    active
+                      ? "bg-primary text-primary-foreground shadow-[var(--control-shadow)]"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                  aria-pressed={active}
+                  onClick={() => setDirectionFilter(filter.value)}
+                >
+                  {filter.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <label className="flex min-h-10 cursor-pointer items-center gap-2 text-xs font-medium text-muted-foreground hover:text-foreground">
           <input
             type="checkbox"
-            className="size-5 rounded border-input accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="size-4 rounded border-input accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             checked={includeVoided}
             onChange={(event) => setIncludeVoided(event.target.checked)}
           />
           Tampilkan yang dibatalkan
         </label>
-      </div>
-
-      <div
-        className="flex flex-wrap gap-2"
-        role="group"
-        aria-label="Saring berdasarkan jenis"
-      >
-        {DIRECTION_FILTERS.map((filter) => {
-          const active = directionFilter === filter.value;
-          return (
-            <Button
-              key={filter.value}
-              type="button"
-              size="sm"
-              variant={active ? "default" : "outline"}
-              className="min-h-11"
-              aria-pressed={active}
-              onClick={() => setDirectionFilter(filter.value)}
-            >
-              {filter.label}
-            </Button>
-          );
-        })}
       </div>
 
       {transactionsQuery.isLoading ? (
@@ -224,48 +229,73 @@ export function TransactionPanel({
           description="Catat pemasukan atau pengeluaran pertama agar ringkasan dan tujuan danamu terisi."
         />
       ) : (
-        <ul className="flex list-none flex-col divide-y divide-border rounded-lg border border-border">
+        <ul className="flex list-none flex-col divide-y divide-border/65">
           {transactions.map((transaction) => {
             const income = transaction.direction === "INCOME";
             const voided = Boolean(transaction.voidedAt);
+            const showSourceBadge = transaction.sourceType !== "MANUAL";
             return (
               <li
                 key={transaction.id}
-                className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-2.5 py-3.5 first:pt-1 last:pb-1 sm:flex-row sm:items-center sm:justify-between"
               >
-                <div className="flex min-w-0 flex-col gap-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span
-                      className={cn(
-                        "text-sm font-medium text-foreground",
-                        voided && "line-through",
-                      )}
-                    >
-                      {transaction.category.label}
-                    </span>
-                    <Badge variant="outline">
-                      {SOURCE_TYPE_LABELS[transaction.sourceType]}
-                    </Badge>
-                    {voided ? (
-                      <Badge variant="destructive">Dibatalkan</Badge>
-                    ) : null}
-                  </div>
-                  {transaction.note ? (
-                    <span className="line-clamp-2 text-xs text-muted-foreground">
-                      {transaction.note}
-                    </span>
-                  ) : null}
-                  <span className="text-xs text-muted-foreground">
-                    {formatDateId(transaction.occurredOn)} ·{" "}
-                    {DIRECTION_LABELS[transaction.direction]}
+                <div className="flex min-w-0 items-start gap-3">
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl",
+                      voided
+                        ? "bg-muted text-muted-foreground"
+                        : income
+                          ? "bg-secondary text-primary"
+                          : "bg-warm-cta/12 text-warm-cta",
+                    )}
+                  >
+                    {income ? (
+                      <ArrowDownLeft className="h-4 w-4" />
+                    ) : (
+                      <ArrowUpRight className="h-4 w-4" />
+                    )}
                   </span>
+
+                  <div className="flex min-w-0 flex-col gap-0.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span
+                        className={cn(
+                          "text-sm font-semibold text-foreground",
+                          voided && "text-muted-foreground line-through",
+                        )}
+                      >
+                        {transaction.category.label}
+                      </span>
+                      {showSourceBadge ? (
+                        <Badge variant="outline" className="rounded-full text-[11px]">
+                          {SOURCE_TYPE_LABELS[transaction.sourceType]}
+                        </Badge>
+                      ) : null}
+                      {voided ? (
+                        <Badge variant="destructive" className="rounded-full text-[11px]">
+                          Dibatalkan
+                        </Badge>
+                      ) : null}
+                    </div>
+                    {transaction.note ? (
+                      <span className="line-clamp-1 text-xs text-muted-foreground">
+                        {transaction.note}
+                      </span>
+                    ) : null}
+                    <span className="text-[11px] text-muted-foreground">
+                      {formatDateId(transaction.occurredOn)} ·{" "}
+                      {DIRECTION_LABELS[transaction.direction]}
+                    </span>
+                  </div>
                 </div>
 
-                <div className="flex items-center justify-between gap-3 sm:justify-end">
+                <div className="flex items-center justify-between gap-2 pl-12 sm:justify-end sm:gap-3 sm:pl-0">
                   <span
                     className={cn(
-                      "tabular-nums-idr text-sm font-semibold",
-                      income ? "text-primary" : "text-destructive",
+                      "tabular-nums-idr text-sm font-bold sm:text-[15px]",
+                      income ? "text-primary" : "text-foreground",
                       voided && "text-muted-foreground line-through",
                     )}
                   >
@@ -273,16 +303,16 @@ export function TransactionPanel({
                     {formatIdr(transaction.amountIdr)}
                   </span>
                   {!voided ? (
-                    <div className="flex gap-1">
+                    <div className="flex items-center gap-1">
                       {transaction.sourceType === "MANUAL" ? (
                         <Button
                           type="button"
                           variant="ghost"
                           size="sm"
-                          className="min-h-11"
+                          className="min-h-10 rounded-lg px-2.5 text-xs text-muted-foreground hover:text-foreground"
                           onClick={() => setCorrecting(transaction)}
                         >
-                          <PencilLine className="h-4 w-4" aria-hidden="true" />
+                          <PencilLine className="h-3.5 w-3.5" aria-hidden="true" />
                           Koreksi
                         </Button>
                       ) : null}
@@ -291,10 +321,10 @@ export function TransactionPanel({
                           type="button"
                           variant="ghost"
                           size="sm"
-                          className="min-h-11"
+                          className="min-h-10 rounded-lg px-2.5 text-xs text-muted-foreground hover:text-destructive"
                           onClick={() => setVoiding(transaction)}
                         >
-                          <Ban className="h-4 w-4" aria-hidden="true" />
+                          <Ban className="h-3.5 w-3.5" aria-hidden="true" />
                           Batalkan
                         </Button>
                       ) : null}

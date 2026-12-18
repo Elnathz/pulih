@@ -63,7 +63,7 @@ export function ArticleSearch({
 
       <nav
         aria-label="Filter kategori artikel"
-        className="flex flex-wrap gap-2 lg:justify-end"
+        className="flex flex-wrap gap-1.5 sm:gap-2 lg:justify-end"
       >
         <CategoryChip
           href={categoryHref(null, activeSearch)}
@@ -97,7 +97,7 @@ function CategoryChip({
       href={href}
       aria-current={active ? "true" : undefined}
       className={cn(
-        "inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+        "inline-flex min-h-9 items-center whitespace-nowrap rounded-full border px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-h-10 sm:px-4 sm:text-sm",
         active
           ? "border-primary bg-primary text-primary-foreground"
           : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground",

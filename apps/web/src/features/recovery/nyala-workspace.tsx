@@ -47,7 +47,7 @@ function ReadOnlyCheckinCard({
   onBackToToday: () => void;
 }) {
   return (
-    <Card>
+    <Card className="dash-card-enter rounded-2xl border-border/65 bg-card shadow-[0_14px_32px_-12px_rgba(24,71,53,0.16),0_4px_12px_-3px_rgba(24,71,53,0.07)]">
       <CardHeader className="gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="outline">
@@ -256,19 +256,21 @@ export function NyalaWorkspace() {
     conflictNotice?.localDate === selectedDate ? conflictNotice.message : null;
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Nyala · Check-in Harian"
-        description="Catat rutinitas, pemicu harian, dan pencapaian kumulatifmu tanpa hukuman saat kekambuhan."
-      />
+    <div className="flex flex-col gap-5 sm:gap-6">
+      <div className="dash-card-enter">
+        <PageHeader
+          title="Nyala · Check-in Harian"
+          description="Catat rutinitas, pemicu harian, dan pencapaian kumulatifmu tanpa hukuman saat kekambuhan."
+        />
+      </div>
 
       <StreakSummary
         summary={summary}
         hideStreak={Boolean(profileQuery.data?.hideStreak)}
       />
 
-      <div className="grid min-w-0 gap-6 lg:grid-cols-12 lg:items-start">
-        <div className="flex min-w-0 flex-col gap-6 lg:col-span-7">
+      <div className="grid min-w-0 gap-5 sm:gap-6 lg:grid-cols-12 lg:items-start">
+        <div className="order-2 flex min-w-0 flex-col lg:order-none lg:col-span-7">
           {canEditSelected ? (
             editWindowQuery.isLoading ? (
               <LoadingState label="Memuat catatan 7 hari terakhir..." />
@@ -331,12 +333,13 @@ export function NyalaWorkspace() {
           )}
         </div>
 
-        <div className="flex min-w-0 flex-col gap-6 lg:col-span-5">
+        <div className="order-1 flex min-w-0 flex-col lg:order-none lg:sticky lg:top-20 lg:col-span-5">
           <RecoveryCalendar
             monthKey={activeMonthKey}
             localToday={localToday}
             selectedDate={selectedDate}
             entriesByDate={entriesByDate}
+            summary={summary}
             isLoading={monthCheckinsQuery.isLoading || editWindowQuery.isLoading}
             errorMessage={
               monthCheckinsQuery.isError
@@ -347,12 +350,13 @@ export function NyalaWorkspace() {
             onSelectDate={handleSelectDate}
             onChangeMonth={setMonthKeyOverride}
           />
-          <MilestonesPanel
-            milestones={summary.milestones}
-            totalCheckins={summary.totalCheckins}
-          />
         </div>
       </div>
+
+      <MilestonesPanel
+        milestones={summary.milestones}
+        totalCheckins={summary.totalCheckins}
+      />
     </div>
   );
 }

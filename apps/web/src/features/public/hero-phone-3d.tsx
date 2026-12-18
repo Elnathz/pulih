@@ -63,7 +63,6 @@ function createPulihBackLogoTexture(): THREE.CanvasTexture {
   if (ctx) {
     ctx.clearRect(0, 0, 512, 512);
 
-    // Soft Sage rounded tile outline/fill matching Pulih inverse mark
     const tileX = 166;
     const tileY = 92;
     const tileSize = 180;
@@ -77,7 +76,6 @@ function createPulihBackLogoTexture(): THREE.CanvasTexture {
     ctx.fill();
     ctx.stroke();
 
-    // Two rounded vertical pause bars ("Jeda")
     ctx.fillStyle = "#e3f0eb";
     ctx.beginPath();
     ctx.roundRect(216, 134, 28, 76, 14);
@@ -87,7 +85,6 @@ function createPulihBackLogoTexture(): THREE.CanvasTexture {
     ctx.roundRect(268, 134, 28, 76, 14);
     ctx.fill();
 
-    // Calm curved breath arc underneath
     ctx.strokeStyle = "#e3f0eb";
     ctx.lineWidth = 10;
     ctx.lineCap = "round";
@@ -96,9 +93,9 @@ function createPulihBackLogoTexture(): THREE.CanvasTexture {
     ctx.quadraticCurveTo(256, 254, 300, 232);
     ctx.stroke();
 
-    // Clean "Pulih" wordmark below
     ctx.fillStyle = "#e3f0eb";
-    ctx.font = '600 62px "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctx.font =
+      '600 62px "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText("Pulih", 256, 336);
@@ -111,16 +108,16 @@ function createPulihBackLogoTexture(): THREE.CanvasTexture {
 
 function createSoftShadowTexture(): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 256;
+  canvas.width = 128;
+  canvas.height = 128;
   const ctx = canvas.getContext("2d");
   if (ctx) {
-    const grad = ctx.createRadialGradient(128, 128, 12, 128, 128, 120);
-    grad.addColorStop(0, "rgba(24, 71, 53, 0.26)");
-    grad.addColorStop(0.55, "rgba(24, 71, 53, 0.1)");
+    const grad = ctx.createRadialGradient(64, 64, 6, 64, 64, 60);
+    grad.addColorStop(0, "rgba(24, 71, 53, 0.24)");
+    grad.addColorStop(0.55, "rgba(24, 71, 53, 0.09)");
     grad.addColorStop(1, "rgba(24, 71, 53, 0)");
     ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 256, 256);
+    ctx.fillRect(0, 0, 128, 128);
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.needsUpdate = true;
@@ -128,9 +125,9 @@ function createSoftShadowTexture(): THREE.CanvasTexture {
 }
 
 /**
- * Interactive Three.js 3D smartphone displaying `/illustrations/app-screen.png`.
- * Supports pointer hover tilt and drag-to-orbit inspection while staying
- * lightweight (lazy-loaded client-only, full resource disposal on unmount).
+ * Interactive Three.js 3D smartphone displaying static `/illustrations/app-screen.png`.
+ * Renders on demand only during user interaction (hover, drag-to-orbit, or in-view
+ * scroll tilt) with zero autoplay and complete pause once settled or scrolled offscreen.
  */
 export default function HeroPhone3D({
   onReady,
@@ -156,19 +153,17 @@ export default function HeroPhone3D({
       renderer = new THREE.WebGLRenderer({
         antialias: true,
         alpha: true,
-        powerPreference: "high-performance",
+        powerPreference: "default",
       });
     } catch {
       onUnavailable?.();
       return;
     }
 
-    const width = container.clientWidth || 420;
-    const height = container.clientHeight || 560;
-    // Supersample at >= 2x so UI typography stays razor sharp on 100%/125% displays.
-    renderer.setPixelRatio(
-      Math.min(Math.max(window.devicePixelRatio || 1, 2), 2.5),
-    );
+    const width = Math.max(100, container.clientWidth || 420);
+    const height = Math.max(180, container.clientHeight || 560);
+    const targetDpr = Math.min(Math.max(window.devicePixelRatio || 1, 2), 2.5);
+    renderer.setPixelRatio(targetDpr);
     renderer.setSize(width, height, false);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
@@ -180,7 +175,12 @@ export default function HeroPhone3D({
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(32, width / height, 0.1, 50);
-    camera.position.set(0, 0.05, 8.9);
+    const computeBaseCamZ = (aspect: number) => {
+      const minAspect = 0.62;
+      return aspect < minAspect ? 8.9 * (minAspect / Math.max(aspect, 0.36)) : 8.9;
+    };
+    let baseCamZ = computeBaseCamZ(width / height);
+    camera.position.set(0, 0.05, baseCamZ);
 
     // Studio lighting tuned to Pulih palette: warm cream key + sage rim + terracotta bounce.
     const ambient = new THREE.AmbientLight(0xfffdf8, 1.35);
@@ -210,8 +210,8 @@ export default function HeroPhone3D({
       bevelEnabled: true,
       bevelThickness: BEVEL,
       bevelSize: BEVEL,
-      bevelSegments: 8,
-      curveSegments: 24,
+      bevelSegments: 4,
+      curveSegments: 14,
     });
     bodyGeo.translate(0, 0, -BODY_D / 2);
     const bodyMat = new THREE.MeshStandardMaterial({
@@ -229,7 +229,7 @@ export default function HeroPhone3D({
       BODY_H - 0.03,
       BODY_R - 0.02,
     );
-    const bezelGeo = new THREE.ShapeGeometry(bezelShape, 24);
+    const bezelGeo = new THREE.ShapeGeometry(bezelShape, 14);
     const bezelMat = new THREE.MeshStandardMaterial({
       color: 0x0b0d0c,
       metalness: 0.15,
@@ -246,7 +246,7 @@ export default function HeroPhone3D({
       BODY_H - 0.06,
       BODY_R - 0.03,
     );
-    const backGeo = new THREE.ShapeGeometry(backShape, 24);
+    const backGeo = new THREE.ShapeGeometry(backShape, 14);
     const backMat = new THREE.MeshStandardMaterial({
       color: 0x184735,
       metalness: 0.18,
@@ -264,8 +264,8 @@ export default function HeroPhone3D({
       bevelEnabled: true,
       bevelThickness: 0.014,
       bevelSize: 0.014,
-      bevelSegments: 4,
-      curveSegments: 16,
+      bevelSegments: 2,
+      curveSegments: 10,
     });
     const camBumpMat = new THREE.MeshStandardMaterial({
       color: 0x123628,
@@ -278,20 +278,20 @@ export default function HeroPhone3D({
     rig.add(camBump);
     disposables.push(camBumpGeo, camBumpMat);
 
-    const lensRingGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.03, 28);
+    const lensRingGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.03, 18);
     lensRingGeo.rotateX(Math.PI / 2);
     const lensRingMat = new THREE.MeshStandardMaterial({
       color: 0x0b0f0d,
       metalness: 0.85,
       roughness: 0.15,
     });
-    const lensGlassGeo = new THREE.CircleGeometry(0.1, 24);
+    const lensGlassGeo = new THREE.CircleGeometry(0.1, 16);
     const lensGlassMat = new THREE.MeshStandardMaterial({
       color: 0x1a382d,
       metalness: 0.9,
       roughness: 0.08,
     });
-    const lensTrimGeo = new THREE.TorusGeometry(0.145, 0.01, 16, 36);
+    const lensTrimGeo = new THREE.TorusGeometry(0.145, 0.01, 10, 22);
     const lensTrimMat = new THREE.MeshStandardMaterial({
       color: 0x8ea89c,
       metalness: 0.9,
@@ -324,12 +324,8 @@ export default function HeroPhone3D({
       lensGlassMat,
     );
 
-    // Authentic Pulih emblem + wordmark centered on rear Forest Green glass
     const backLogoTex = createPulihBackLogoTexture();
-    backLogoTex.anisotropy = Math.min(
-      renderer.capabilities.getMaxAnisotropy(),
-      16,
-    );
+    backLogoTex.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
     const backLogoGeo = new THREE.PlaneGeometry(1.18, 1.18);
     const backLogoMat = new THREE.MeshBasicMaterial({
       map: backLogoTex,
@@ -362,13 +358,61 @@ export default function HeroPhone3D({
     rig.add(volUp, volDown, powerBtn);
     disposables.push(sideBtnMat, volUpGeo, volDownGeo, powerGeo);
 
-    // 5. High-res rounded app screen
+    // 5. High-res rounded 2-frame scroll-triggered app screen (GPU UV slide, zero autoplay)
     const screenShape = createRoundedRectShape(SCREEN_W, SCREEN_H, SCREEN_R);
-    const screenGeo = new THREE.ShapeGeometry(screenShape, 24);
+    const screenGeo = new THREE.ShapeGeometry(screenShape, 14);
     normalizeShapeUVs(screenGeo, SCREEN_W, SCREEN_H);
-    const screenMat = new THREE.MeshBasicMaterial({
-      color: 0xfcf9f2,
+    const screenUniforms = {
+      uTex1: { value: null as THREE.Texture | null },
+      uTex2: { value: null as THREE.Texture | null },
+      uHasTex1: { value: 0 },
+      uHasTex2: { value: 0 },
+      uScroll: { value: 0 },
+    };
+    const screenMat = new THREE.ShaderMaterial({
+      uniforms: screenUniforms,
       toneMapped: false,
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D uTex1;
+        uniform sampler2D uTex2;
+        uniform float uHasTex1;
+        uniform float uHasTex2;
+        uniform float uScroll;
+        varying vec2 vUv;
+
+        void main() {
+          if (uHasTex1 < 0.5) {
+            gl_FragColor = vec4(0.988, 0.976, 0.949, 1.0);
+            return;
+          }
+          const float topBar = 0.916;
+          const float bottomBar = 0.078;
+          const float span = topBar - bottomBar;
+
+          if (vUv.y >= topBar || vUv.y <= bottomBar || uHasTex2 < 0.5 || uScroll <= 0.001) {
+            gl_FragColor = texture2D(uTex1, vUv, -0.55);
+            return;
+          }
+
+          float t = (vUv.y - bottomBar) / span;
+          float p = clamp(uScroll, 0.0, 1.0);
+          float shifted = t - p;
+          if (shifted >= 0.0) {
+            vec2 uv1 = vec2(vUv.x, bottomBar + shifted * span);
+            gl_FragColor = texture2D(uTex1, uv1, -0.55);
+          } else {
+            vec2 uv2 = vec2(vUv.x, bottomBar + (shifted + 1.0) * span);
+            gl_FragColor = texture2D(uTex2, uv2, -0.55);
+          }
+        }
+      `,
     });
     const screenMesh = new THREE.Mesh(screenGeo, screenMat);
     screenMesh.position.z = BODY_D / 2 + BEVEL + 0.006;
@@ -377,7 +421,7 @@ export default function HeroPhone3D({
 
     // Dynamic island pill
     const islandShape = createRoundedRectShape(0.5, 0.12, 0.06);
-    const islandGeo = new THREE.ShapeGeometry(islandShape, 16);
+    const islandGeo = new THREE.ShapeGeometry(islandShape, 10);
     const islandMat = new THREE.MeshBasicMaterial({ color: 0x0b0d0c });
     const islandMesh = new THREE.Mesh(islandGeo, islandMat);
     islandMesh.position.set(
@@ -388,24 +432,8 @@ export default function HeroPhone3D({
     rig.add(islandMesh);
     disposables.push(islandGeo, islandMat);
 
-    // Subtle specular glass overlay (kept ultra-light so screen text stays crisp)
-    const glassGeo = new THREE.ShapeGeometry(screenShape, 24);
-    const glassMat = new THREE.MeshPhysicalMaterial({
-      color: 0xffffff,
-      transparent: true,
-      opacity: 0.025,
-      roughness: 0.05,
-      metalness: 0.08,
-      clearcoat: 1,
-      clearcoatRoughness: 0.06,
-    });
-    const glassMesh = new THREE.Mesh(glassGeo, glassMat);
-    glassMesh.position.z = BODY_D / 2 + BEVEL + 0.014;
-    rig.add(glassMesh);
-    disposables.push(glassGeo, glassMat);
-
-    // 6. Quiet background 3D depth accents (far behind phone, never overlapping text)
-    const sageRingGeo = new THREE.TorusGeometry(0.46, 0.055, 20, 48);
+    // 6. Quiet background 3D depth accents
+    const sageRingGeo = new THREE.TorusGeometry(0.46, 0.055, 14, 32);
     const sageRingMat = new THREE.MeshStandardMaterial({
       color: 0xd6e8dd,
       metalness: 0.1,
@@ -417,7 +445,7 @@ export default function HeroPhone3D({
     scene.add(sageRing);
     disposables.push(sageRingGeo, sageRingMat);
 
-    const terracottaOrbGeo = new THREE.SphereGeometry(0.24, 32, 32);
+    const terracottaOrbGeo = new THREE.SphereGeometry(0.24, 20, 20);
     const terracottaOrbMat = new THREE.MeshStandardMaterial({
       color: 0x8e4a1f,
       metalness: 0.12,
@@ -442,28 +470,133 @@ export default function HeroPhone3D({
     scene.add(shadowMesh);
     disposables.push(shadowTex, shadowGeo, shadowMat);
 
-    // Load real app screen texture
+    // Cinematic in-viewport 3D motion (60fps while visible, hard-stopped with
+    // 0 WebGL draw calls as soon as Hero leaves the viewport or tab is hidden).
     let cancelled = false;
+    let rafId = 0;
+    let returnTimerId: number | undefined;
+    let isInViewport = true;
+    let isTabVisible = !document.hidden;
+    const startedAt = performance.now();
+
+    let isDragging = false;
+    let lastX = 0;
+    let lastY = 0;
+    let dragOffsetX = 0;
+    let dragOffsetY = 0;
+    let returningToRest = false;
+    let hoverX = 0;
+    let hoverY = 0;
+    let scrollRatio = 0;
+    let screenScrollTarget = 0;
+    let screenScrollCurrent = 0;
+
+    rig.rotation.set(BASE_ROT_X, BASE_ROT_Y, BASE_ROT_Z);
+
+    function stopLoop() {
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }
+
+    function renderStep(now: number) {
+      rafId = 0;
+      if (cancelled || !isInViewport || !isTabVisible) return;
+
+      const elapsed = (now - startedAt) * 0.001;
+
+      if (!isDragging && returningToRest) {
+        dragOffsetX *= 0.94;
+        dragOffsetY *= 0.94;
+        if (Math.abs(dragOffsetX) < 0.0008 && Math.abs(dragOffsetY) < 0.0008) {
+          dragOffsetX = 0;
+          dragOffsetY = 0;
+          returningToRest = false;
+        }
+      }
+
+      const idleFloat = Math.sin(elapsed * 1.05) * 0.1;
+      const idleSwayY = Math.sin(elapsed * 0.65) * 0.11;
+      const idleSwayX = Math.cos(elapsed * 0.48) * 0.032;
+
+      const scrollRotY = scrollRatio * 0.85;
+      const scrollRotX = -scrollRatio * 0.16;
+
+      const targetX = BASE_ROT_X + idleSwayX + hoverX + dragOffsetX + scrollRotX;
+      const targetY = BASE_ROT_Y + idleSwayY + hoverY + dragOffsetY + scrollRotY;
+      const targetCamZ = baseCamZ - scrollRatio * 0.65;
+
+      const ease = isDragging ? 0.22 : 0.09;
+      rig.rotation.x += (targetX - rig.rotation.x) * ease;
+      rig.rotation.y += (targetY - rig.rotation.y) * ease;
+      rig.rotation.z =
+        BASE_ROT_Z + Math.sin(elapsed * 0.55) * 0.014 - scrollRatio * 0.04;
+      rig.position.y = idleFloat - scrollRatio * 0.18;
+      camera.position.z += (targetCamZ - camera.position.z) * 0.08;
+
+      sageRing.position.y =
+        1.38 + Math.sin(elapsed * 0.8 + 0.8) * 0.1 + scrollRatio * 0.65;
+      sageRing.rotation.z = 0.2 + elapsed * 0.12 + scrollRatio * 0.7;
+      terracottaOrb.position.y =
+        -1.25 + Math.cos(elapsed * 0.9) * 0.09 - scrollRatio * 0.52;
+
+      const shadowScale = 1 - idleFloat * 0.4;
+      shadowMesh.scale.set(shadowScale, shadowScale, 1);
+
+      screenScrollCurrent += (screenScrollTarget - screenScrollCurrent) * 0.14;
+      if (Math.abs(screenScrollTarget - screenScrollCurrent) < 0.0005) {
+        screenScrollCurrent = screenScrollTarget;
+      }
+      screenUniforms.uScroll.value = screenScrollCurrent;
+
+      renderer.render(scene, camera);
+
+      if (!cancelled && isInViewport && isTabVisible) {
+        rafId = window.requestAnimationFrame(renderStep);
+      }
+    }
+
+    function requestRender() {
+      if (cancelled || !isInViewport || !isTabVisible) return;
+      if (rafId === 0) {
+        rafId = window.requestAnimationFrame(renderStep);
+      }
+    }
+
+    // Load 2 crisp 1440x3072 HD screen frames (static default, scroll-triggered GPU slide).
     const loader = new THREE.TextureLoader();
+    const configureScreenTexture = (texture: THREE.Texture) => {
+      texture.colorSpace = THREE.NoColorSpace;
+      texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      texture.minFilter = THREE.LinearMipmapLinearFilter;
+      texture.magFilter = THREE.LinearFilter;
+      disposables.push(texture);
+    };
+
     loader.load(
-      "/illustrations/app-screen.png?v=5",
+      "/illustrations/app-screen.png?v=8",
       (texture) => {
         if (cancelled) {
           texture.dispose();
           return;
         }
-        texture.colorSpace = THREE.SRGBColorSpace;
-        texture.anisotropy = Math.min(
-          renderer.capabilities.getMaxAnisotropy(),
-          16,
-        );
-        texture.minFilter = THREE.LinearMipmapLinearFilter;
-        texture.magFilter = THREE.LinearFilter;
-        screenMat.map = texture;
-        screenMat.color.setHex(0xffffff);
-        screenMat.needsUpdate = true;
-        disposables.push(texture);
+        configureScreenTexture(texture);
+        screenUniforms.uTex1.value = texture;
+        screenUniforms.uHasTex1.value = 1;
         onReady?.();
+        requestRender();
+
+        loader.load("/illustrations/app-screen-2.jpg?v=2", (tex2) => {
+          if (cancelled) {
+            tex2.dispose();
+            return;
+          }
+          configureScreenTexture(tex2);
+          screenUniforms.uTex2.value = tex2;
+          screenUniforms.uHasTex2.value = 1;
+          requestRender();
+        });
       },
       undefined,
       () => {
@@ -471,33 +604,26 @@ export default function HeroPhone3D({
       },
     );
 
-    // Interaction state: hover tilt + smooth drag-to-orbit with gentle spring return
-    let isDragging = false;
-    let lastX = 0;
-    let lastY = 0;
-    let dragOffsetX = 0;
-    let dragOffsetY = 0;
-    let hoverX = 0;
-    let hoverY = 0;
-    let lastInteractAt = 0;
-
-    rig.rotation.set(BASE_ROT_X, BASE_ROT_Y, BASE_ROT_Z);
-
     function onPointerDown(event: PointerEvent) {
       isDragging = true;
+      returningToRest = false;
+      if (returnTimerId !== undefined) {
+        window.clearTimeout(returnTimerId);
+        returnTimerId = undefined;
+      }
       lastX = event.clientX;
       lastY = event.clientY;
-      lastInteractAt = performance.now();
       setDragging(true);
       try {
         renderer.domElement.setPointerCapture(event.pointerId);
       } catch {
         // Ignore pointer capture errors on synthetic events.
       }
+      requestRender();
     }
 
     function onPointerMove(event: PointerEvent) {
-      const rect = renderer.domElement.getBoundingClientRect();
+      if (!isInViewport) return;
       if (isDragging) {
         const dx = event.clientX - lastX;
         const dy = event.clientY - lastY;
@@ -505,30 +631,39 @@ export default function HeroPhone3D({
         lastY = event.clientY;
         dragOffsetY += dx * 0.011;
         dragOffsetX = Math.max(-0.52, Math.min(0.52, dragOffsetX + dy * 0.008));
-        lastInteractAt = performance.now();
-      } else if (event.pointerType === "mouse" && rect.width > 0 && rect.height > 0) {
-        const nx = (event.clientX - rect.left) / rect.width - 0.5;
-        const ny = (event.clientY - rect.top) / rect.height - 0.5;
-        hoverY = nx * 0.24;
-        hoverX = ny * 0.14;
+        requestRender();
+      } else if (event.pointerType === "mouse") {
+        const rect = renderer.domElement.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          const nx = (event.clientX - rect.left) / rect.width - 0.5;
+          const ny = (event.clientY - rect.top) / rect.height - 0.5;
+          hoverY = nx * 0.22;
+          hoverX = ny * 0.12;
+          requestRender();
+        }
       }
     }
 
     function onPointerUp(event: PointerEvent) {
       if (!isDragging) return;
       isDragging = false;
-      lastInteractAt = performance.now();
       setDragging(false);
       try {
         renderer.domElement.releasePointerCapture(event.pointerId);
       } catch {
         // Ignore release errors.
       }
+      returnTimerId = window.setTimeout(() => {
+        returningToRest = true;
+        requestRender();
+      }, 1800);
     }
 
     function onPointerLeave() {
+      if (hoverX === 0 && hoverY === 0) return;
       hoverX = 0;
       hoverY = 0;
+      requestRender();
     }
 
     renderer.domElement.addEventListener("pointerdown", onPointerDown);
@@ -540,78 +675,83 @@ export default function HeroPhone3D({
     const resizeObserver = new ResizeObserver((entries) => {
       const entry = entries[0];
       if (!entry) return;
-      const w = Math.max(240, Math.round(entry.contentRect.width));
-      const h = Math.max(360, Math.round(entry.contentRect.height));
+      const w = Math.max(100, Math.round(entry.contentRect.width));
+      const h = Math.max(180, Math.round(entry.contentRect.height));
       camera.aspect = w / h;
+      baseCamZ = computeBaseCamZ(camera.aspect);
       camera.updateProjectionMatrix();
+      renderer.setPixelRatio(
+        Math.min(Math.max(window.devicePixelRatio || 1, 2), 2.5),
+      );
       renderer.setSize(w, h, false);
+      requestRender();
     });
     resizeObserver.observe(container);
 
-    let rafId = 0;
-    const startTime = performance.now();
-    const BASE_CAM_Z = 8.9;
-    let scrollRatio = 0;
+    const intersectionObserver =
+      typeof IntersectionObserver !== "undefined"
+        ? new IntersectionObserver(
+            (entries) => {
+              const visibleNow = entries.some((entry) => entry.isIntersecting);
+              isInViewport = visibleNow;
+              if (!visibleNow) {
+                stopLoop();
+              } else {
+                requestRender();
+              }
+            },
+            { threshold: 0.01 },
+          )
+        : undefined;
+    intersectionObserver?.observe(container);
+
+    function onVisibilityChange() {
+      isTabVisible = !document.hidden;
+      if (!isTabVisible) {
+        stopLoop();
+      } else {
+        requestRender();
+      }
+    }
+    document.addEventListener("visibilitychange", onVisibilityChange);
 
     function syncScrollRatio() {
-      if (window.innerWidth < 768) {
-        scrollRatio = 0;
-        return;
+      if (!isInViewport) return;
+      const nextScreenScroll = Math.max(
+        0,
+        Math.min(1, window.scrollY / Math.max(240, window.innerHeight * 0.4)),
+      );
+      const nextRatio =
+        window.innerWidth < 768
+          ? 0
+          : Math.max(
+              0,
+              Math.min(1, window.scrollY / Math.max(420, window.innerHeight * 0.85)),
+            );
+      if (
+        Math.abs(nextRatio - scrollRatio) > 0.002 ||
+        Math.abs(nextScreenScroll - screenScrollTarget) > 0.002
+      ) {
+        scrollRatio = nextRatio;
+        screenScrollTarget = nextScreenScroll;
+        requestRender();
       }
-      const span = Math.max(420, window.innerHeight * 0.85);
-      scrollRatio = Math.max(0, Math.min(1, window.scrollY / span));
     }
 
     syncScrollRatio();
     window.addEventListener("scroll", syncScrollRatio, { passive: true });
     window.addEventListener("resize", syncScrollRatio, { passive: true });
 
-    function animate(now: number) {
-      rafId = window.requestAnimationFrame(animate);
-      const elapsed = (now - startTime) * 0.001;
-
-      // Gently drift back toward showcase angle ~2.4s after user releases drag.
-      if (!isDragging && lastInteractAt > 0 && now - lastInteractAt > 2400) {
-        dragOffsetX *= 0.96;
-        dragOffsetY *= 0.96;
-      }
-
-      const idleFloat = Math.sin(elapsed * 1.05) * 0.09;
-      const idleSwayY = Math.sin(elapsed * 0.55) * 0.06;
-      const idleSwayX = Math.cos(elapsed * 0.45) * 0.025;
-
-      const scrollRotY = scrollRatio * 0.85;
-      const scrollRotX = -scrollRatio * 0.16;
-
-      const targetX = BASE_ROT_X + idleSwayX + hoverX + dragOffsetX + scrollRotX;
-      const targetY = BASE_ROT_Y + idleSwayY + hoverY + dragOffsetY + scrollRotY;
-      const targetCamZ = BASE_CAM_Z - scrollRatio * 0.65;
-
-      rig.rotation.x += (targetX - rig.rotation.x) * 0.09;
-      rig.rotation.y += (targetY - rig.rotation.y) * 0.09;
-      rig.rotation.z = BASE_ROT_Z + Math.sin(elapsed * 0.55) * 0.012 - scrollRatio * 0.04;
-      rig.position.y = idleFloat - scrollRatio * 0.18;
-      camera.position.z += (targetCamZ - camera.position.z) * 0.08;
-
-      sageRing.position.y =
-        1.38 + Math.sin(elapsed * 0.8 + 0.8) * 0.08 + scrollRatio * 0.65;
-      sageRing.rotation.z = 0.2 + elapsed * 0.12 + scrollRatio * 0.7;
-      terracottaOrb.position.y =
-        -1.25 + Math.cos(elapsed * 0.9) * 0.07 - scrollRatio * 0.52;
-
-      const shadowScale = 1 - idleFloat * 0.4;
-      shadowMesh.scale.set(shadowScale, shadowScale, 1);
-
-      renderer.render(scene, camera);
-    }
-
-    rafId = window.requestAnimationFrame(animate);
+    requestRender();
 
     return () => {
       cancelled = true;
-      window.cancelAnimationFrame(rafId);
+      stopLoop();
+      if (returnTimerId !== undefined) window.clearTimeout(returnTimerId);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("scroll", syncScrollRatio);
       window.removeEventListener("resize", syncScrollRatio);
+      intersectionObserver?.disconnect();
       resizeObserver.disconnect();
       renderer.domElement.removeEventListener("pointerdown", onPointerDown);
       renderer.domElement.removeEventListener("pointermove", onPointerMove);

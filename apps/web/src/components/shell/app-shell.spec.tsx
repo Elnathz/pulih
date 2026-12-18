@@ -58,5 +58,12 @@ describe("AppShell heading semantics (Issue #117)", () => {
       .filter((el) => el.getAttribute("aria-current") === "page");
     expect(activeLinks.length).toBeGreaterThan(0);
     expect(activeLinks[0]?.className).toContain("bg-primary");
+
+    const sidebar = screen.getByRole("complementary", {
+      name: "Navigasi samping",
+    });
+    expect(sidebar.className).toContain("md:sticky");
+    expect(sidebar.className).toContain("md:overflow-y-auto");
+    expect(sidebar.className).not.toContain("md:overflow-hidden");
   });
 });

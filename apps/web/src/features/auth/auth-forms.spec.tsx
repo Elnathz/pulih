@@ -4,6 +4,7 @@ import { makeAuthDouble, setSupabaseDouble, supabaseDouble } from "@/test/supaba
 import { routerDouble } from "@/test/setup";
 import { LoginForm } from "./login-form";
 import { RegisterForm } from "./register-form";
+import { resolveDefaultHomeForRoles } from "@/lib/supabase/redirect";
 
 vi.mock("@/lib/supabase/client", () => ({
   getSupabaseBrowserClient: () => supabaseDouble.current,
@@ -58,6 +59,58 @@ describe("LoginForm", () => {
     expect(
       screen.getByRole("button", { name: "Lanjutkan dengan Google" }),
     ).toBeTruthy();
+  });
+
+  it("lands ADMIN and PROFESSIONAL directly in their own workspace from GET /me", async () => {
+    const signInWithPassword = vi.fn().mockResolvedValue({
+      data: {
+        session: { access_token: "token-admin" },
+        user: { id: "admin-1" },
+      },
+      error: null,
+    });
+    setSupabaseDouble(makeAuthDouble({ signInWithPassword }));
+    const fetchImpl = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          data: {
+            id: "p-1",
+            username: "uat_admin_raka",
+            roles: ["USER", "ADMIN"],
+            timezone: "Asia/Jakarta",
+            hideStreak: false,
+            status: "ACTIVE",
+          },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchImpl);
+
+    render(<LoginForm />);
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "uat.admin1@pulih-uat.example.com" },
+    });
+    fireEvent.change(screen.getByLabelText("Kata sandi"), {
+      target: { value: "rahasia123456" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Masuk" }));
+
+    await waitFor(() => {
+      expect(routerDouble.replace).toHaveBeenCalledWith("/admin");
+    });
+
+    expect(resolveDefaultHomeForRoles(["USER", "PROFESSIONAL"])).toBe(
+      "/professional",
+    );
+    expect(resolveDefaultHomeForRoles(["USER", "PARTNER"])).toBe("/partner");
+    expect(resolveDefaultHomeForRoles(["USER", "MODERATOR"])).toBe(
+      "/dashboard",
+    );
+    expect(resolveDefaultHomeForRoles(["USER"])).toBe("/dashboard");
+
+    vi.unstubAllGlobals();
+    setSupabaseDouble(null);
   });
 });
 

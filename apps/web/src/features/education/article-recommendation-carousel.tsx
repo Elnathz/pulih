@@ -86,7 +86,7 @@ export function ArticleRecommendationCarousel({ children }: { children: ReactNod
         id={trackId}
         aria-label="Artikel rekomendasi"
         tabIndex={canScroll ? 0 : undefined}
-        className="grid snap-x snap-mandatory auto-cols-[82%] grid-flow-col gap-4 overflow-x-auto overscroll-x-contain p-1 scroll-px-1 outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring motion-safe:scroll-smooth sm:auto-cols-[46%] lg:auto-cols-[calc((100%_-_2rem)/3)]"
+        className="grid grid-cols-1 gap-3.5 p-1 outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring motion-safe:scroll-smooth sm:grid-flow-col sm:grid-cols-none sm:auto-cols-[46%] sm:snap-x sm:snap-mandatory sm:gap-4 sm:overflow-x-auto sm:overscroll-x-contain sm:scroll-px-1 lg:auto-cols-[calc((100%_-_2rem)/3)]"
       >
         {children}
       </ul>

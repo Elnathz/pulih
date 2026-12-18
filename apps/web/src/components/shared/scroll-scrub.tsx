@@ -17,8 +17,9 @@ interface ScrollExpandStageProps {
 }
 
 /**
- * Scroll-scrubbed architectural stage reveal (scale 0.94 -> 1.0, translateY 44px -> 0)
- * so dark showcase sections expand crisply into view as the user scrolls.
+ * Visibility-gated scroll-scrubbed stage reveal (scale 0.94 -> 1.0,
+ * translateY 36px -> 0). Only updates while near the viewport so offscreen
+ * sections incur zero per-scroll work.
  */
 export function ScrollExpandStage({
   children,
@@ -33,14 +34,15 @@ export function ScrollExpandStage({
     if (!outer || !inner || typeof window === "undefined") return;
 
     let rafId = 0;
+    let inView = true;
 
     const reset = () => {
       inner.style.transform = "";
-      inner.style.willChange = "";
     };
 
     const update = () => {
       rafId = 0;
+      if (!inView) return;
       if (prefersReducedMotion() || window.innerWidth < 768) {
         reset();
         return;
@@ -48,21 +50,31 @@ export function ScrollExpandStage({
 
       const rect = outer.getBoundingClientRect();
       const vh = window.innerHeight || 1;
-      // Progress 0 when top enters bottom of viewport, 1 when top reaches 26% from top.
       const raw = (vh * 0.96 - rect.top) / Math.max(1, vh * 0.72);
       const t = Math.max(0, Math.min(1, raw));
       const eased = 1 - Math.pow(1 - t, 3);
       const scale = 0.94 + eased * 0.06;
-      const translateY = (1 - eased) * 44;
+      const translateY = (1 - eased) * 36;
 
-      inner.style.willChange = "transform";
       inner.style.transform = `translate3d(0, ${Math.round(translateY * 10) / 10}px, 0) scale(${Math.round(scale * 1000) / 1000})`;
     };
 
     const schedule = () => {
-      if (rafId !== 0) return;
+      if (!inView || rafId !== 0) return;
       rafId = window.requestAnimationFrame(update);
     };
+
+    let observer: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== "undefined") {
+      observer = new IntersectionObserver(
+        (entries) => {
+          inView = entries.some((entry) => entry.isIntersecting);
+          if (inView) schedule();
+        },
+        { rootMargin: "120px 0px" },
+      );
+      observer.observe(outer);
+    }
 
     update();
     window.addEventListener("scroll", schedule, { passive: true });
@@ -70,6 +82,7 @@ export function ScrollExpandStage({
 
     return () => {
       if (rafId !== 0) window.cancelAnimationFrame(rafId);
+      observer?.disconnect();
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
       reset();
@@ -77,8 +90,8 @@ export function ScrollExpandStage({
   }, []);
 
   return (
-    <div ref={outerRef} className={cn(className)}>
-      <div ref={innerRef} className="origin-top">
+    <div ref={outerRef} className={className}>
+      <div ref={innerRef} className="origin-center">
         {children}
       </div>
     </div>
@@ -87,37 +100,38 @@ export function ScrollExpandStage({
 
 interface ParallaxImageFrameProps {
   children: React.ReactNode;
-  className?: string;
-  /** Vertical image glide inside frame (px). Defaults to 20. */
+  /** Maximum vertical travel in pixels (symmetric -travel/2 to +travel/2). */
   travel?: number;
+  className?: string;
 }
 
 /**
- * Image-inside-frame scroll parallax (bbf.com editorial signature): the frame
- * stays stationary while the scaled photo glides smoothly inside on scroll.
+ * Visibility-gated subtle vertical parallax inside an overflow-hidden frame.
+ * Stays idle offscreen and disables on mobile/reduced-motion for 60fps scroll.
  */
 export function ParallaxImageFrame({
   children,
+  travel = 24,
   className,
-  travel = 20,
 }: ParallaxImageFrameProps) {
   const frameRef = React.useRef<HTMLDivElement | null>(null);
-  const mediaRef = React.useRef<HTMLDivElement | null>(null);
+  const trackRef = React.useRef<HTMLDivElement | null>(null);
 
   React.useEffect(() => {
     const frame = frameRef.current;
-    const media = mediaRef.current;
-    if (!frame || !media || typeof window === "undefined") return;
+    const track = trackRef.current;
+    if (!frame || !track || typeof window === "undefined") return;
 
     let rafId = 0;
+    let inView = false;
 
     const reset = () => {
-      media.style.transform = "";
-      media.style.willChange = "";
+      track.style.transform = "";
     };
 
     const update = () => {
       rafId = 0;
+      if (!inView) return;
       if (prefersReducedMotion() || window.innerWidth < 768) {
         reset();
         return;
@@ -125,23 +139,31 @@ export function ParallaxImageFrame({
 
       const rect = frame.getBoundingClientRect();
       const vh = window.innerHeight || 1;
-      if (rect.bottom < -vh * 0.25 || rect.top > vh * 1.25) return;
+      const center = rect.top + rect.height / 2;
+      const normalized = Math.max(-1, Math.min(1, (center - vh / 2) / (vh * 0.75)));
+      const offset = Math.round(normalized * (travel / 2) * 10) / 10;
 
-      const center = rect.top + rect.height * 0.5;
-      const normalized = Math.max(
-        -1,
-        Math.min(1, (center - vh * 0.5) / (vh * 0.65)),
-      );
-      const offsetY = Math.round(normalized * travel * 10) / 10;
-
-      media.style.willChange = "transform";
-      media.style.transform = `translate3d(0, ${offsetY}px, 0) scale(1.14)`;
+      track.style.transform = `translate3d(0, ${offset}px, 0) scale(1.08)`;
     };
 
     const schedule = () => {
-      if (rafId !== 0) return;
+      if (!inView || rafId !== 0) return;
       rafId = window.requestAnimationFrame(update);
     };
+
+    let observer: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== "undefined") {
+      observer = new IntersectionObserver(
+        (entries) => {
+          inView = entries.some((entry) => entry.isIntersecting);
+          if (inView) schedule();
+        },
+        { rootMargin: "120px 0px" },
+      );
+      observer.observe(frame);
+    } else {
+      inView = true;
+    }
 
     update();
     window.addEventListener("scroll", schedule, { passive: true });
@@ -149,6 +171,7 @@ export function ParallaxImageFrame({
 
     return () => {
       if (rafId !== 0) window.cancelAnimationFrame(rafId);
+      observer?.disconnect();
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
       reset();
@@ -157,7 +180,7 @@ export function ParallaxImageFrame({
 
   return (
     <div ref={frameRef} className={cn("relative overflow-hidden", className)}>
-      <div ref={mediaRef} className="absolute inset-0">
+      <div ref={trackRef} className="relative h-full w-full">
         {children}
       </div>
     </div>

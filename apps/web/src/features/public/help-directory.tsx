@@ -27,13 +27,13 @@ export function HelpDirectory() {
   const [healingChannel, ...otherChannels] = OFFICIAL_HELP_CHANNELS;
 
   return (
-    <div className="flex flex-col gap-16 sm:gap-20">
-      <section className="hero-stagger-1 flex flex-col gap-4 border-b border-border pb-10 sm:gap-5 sm:pb-12">
+    <div className="flex flex-col gap-8 sm:gap-12">
+      <section className="hero-stagger-1 flex flex-col gap-3.5 border-b border-border pb-7 sm:gap-5 sm:pb-10">
         <SectionLabel>Bantuan resmi dan rujukan</SectionLabel>
-        <h1 className="font-display max-w-3xl text-[2rem] font-bold leading-[1.08] tracking-[-0.025em] text-foreground sm:text-[3.25rem] sm:leading-[1.05] lg:text-[3.5rem]">
+        <h1 className="font-display text-[1.75rem] font-bold leading-[1.12] tracking-[-0.025em] text-foreground sm:text-[3.25rem] sm:leading-[1.05] lg:text-[3.5rem]">
           Bantuan resmi dan rujukan tepercaya saat kamu membutuhkannya.
         </h1>
-        <p className="max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+        <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-lg">
           Ketika kondisi terasa berat atau mendesak, hubungi langsung layanan
           resmi negara yang terbuka tanpa login dan tanpa biaya konsultasi awal.
           Pulih bukan layanan terapi klinis maupun pengganti tenaga medis.
@@ -43,7 +43,7 @@ export function HelpDirectory() {
       <Reveal as="section">
         <div
           aria-labelledby="prioritas-dukungan"
-          className="relative grid items-center gap-8 overflow-hidden rounded-2xl bg-primary p-6 text-primary-foreground shadow-[var(--card-elevated-shadow)] ring-1 ring-primary-foreground/10 [--ring:var(--primary-foreground)] sm:gap-10 sm:p-10 lg:grid-cols-12"
+          className="relative grid items-center gap-6 overflow-hidden rounded-2xl bg-primary p-5 text-primary-foreground shadow-[var(--card-elevated-shadow)] ring-1 ring-primary-foreground/10 [--ring:var(--primary-foreground)] sm:gap-10 sm:p-10 lg:grid-cols-12"
         >
           <VantaFogCanvas intensity={0.72} />
           <div className="relative flex flex-col gap-4 sm:gap-5 lg:col-span-7">
@@ -76,7 +76,7 @@ export function HelpDirectory() {
             <div className="mt-1 flex flex-col gap-2.5">
               <Button
                 asChild
-                className="min-h-11 w-full bg-primary-foreground text-primary hover:bg-primary-foreground/90"
+                className="min-h-11 w-full rounded-xl bg-primary-foreground text-primary hover:bg-primary-foreground/90"
               >
                 <a
                   href={healingChannel.url}
@@ -91,7 +91,7 @@ export function HelpDirectory() {
               <Button
                 asChild
                 variant="outline"
-                className="min-h-11 w-full border-primary-foreground/40 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"
+                className="min-h-11 w-full rounded-xl border-primary-foreground/40 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"
               >
                 <Link href="/jeda">Buka panduan Jeda</Link>
               </Button>
@@ -100,7 +100,7 @@ export function HelpDirectory() {
         </div>
       </Reveal>
 
-      <section aria-labelledby="direktori-nasional" className="flex flex-col gap-8">
+      <section aria-labelledby="direktori-nasional" className="flex flex-col gap-6 sm:gap-8">
         <Reveal className="grid gap-3 lg:grid-cols-12">
           <h2
             id="direktori-nasional"
@@ -114,13 +114,13 @@ export function HelpDirectory() {
           </p>
         </Reveal>
 
-        <ul className="flex flex-col gap-3">
+        <ul className="flex flex-col gap-4">
           {otherChannels.map((channel, index) => (
             <Reveal
               key={channel.id}
               as="li"
               delayMs={index * 70}
-              className="grid gap-4 rounded-xl border border-border/80 bg-card p-5 shadow-[var(--card-shadow)] transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-[var(--card-shadow-hover)] sm:p-6 lg:grid-cols-12 lg:items-center"
+              className="grid gap-4 rounded-2xl border border-border/80 bg-card p-5 shadow-[var(--card-shadow)] transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-[var(--card-shadow-hover)] sm:p-6 lg:grid-cols-12 lg:items-center"
             >
               <div className="flex flex-col gap-1 lg:col-span-4">
                 <p className="text-xs font-medium text-warm-cta">
@@ -143,7 +143,7 @@ export function HelpDirectory() {
                 <Button
                   asChild
                   variant="outline"
-                  className="min-h-11 w-full px-4 sm:w-auto"
+                  className="min-h-11 w-full rounded-xl px-4 sm:w-auto"
                 >
                   <a
                     href={channel.url}
@@ -161,7 +161,7 @@ export function HelpDirectory() {
         </ul>
       </section>
 
-      <section aria-labelledby="langkah-pertama" className="flex flex-col gap-8">
+      <section aria-labelledby="langkah-pertama" className="flex flex-col gap-6 sm:gap-8">
         <Reveal className="flex flex-col gap-3">
           <h2
             id="langkah-pertama"
@@ -175,7 +175,7 @@ export function HelpDirectory() {
           </p>
         </Reveal>
 
-        <ol className="grid gap-8 md:grid-cols-3 md:gap-10">
+        <ol className="grid gap-6 md:grid-cols-3 md:gap-10">
           {PRACTICAL_FIRST_STEPS.map((item, index) => (
             <Reveal
               key={item.step}
@@ -220,7 +220,7 @@ export function HelpDirectory() {
             </p>
           </div>
           <div className="lg:col-span-3 lg:flex lg:justify-end">
-            <Button asChild className="min-h-11 w-full px-5 sm:w-auto">
+            <Button asChild className="min-h-11 w-full rounded-xl px-5 sm:w-auto">
               <Link href="/jeda">Buka panduan Jeda</Link>
             </Button>
           </div>
