@@ -137,7 +137,11 @@ export function StreakSummary({
         <div className="relative hidden justify-center sm:col-span-4 sm:flex sm:justify-end">
           <div
             aria-hidden="true"
-            className="flame-glow pointer-events-none absolute right-6 top-1/2 h-36 w-36 -translate-y-1/2 rounded-full bg-warm-cta/12 blur-2xl lg:h-44 lg:w-44"
+            style={{
+              background:
+                "radial-gradient(circle, color-mix(in srgb, var(--warm-cta) 16%, transparent) 0%, transparent 70%)",
+            }}
+            className="pointer-events-none absolute right-6 top-1/2 h-40 w-40 -translate-y-1/2 rounded-full lg:h-48 lg:w-48"
           />
           <PulihMascotFlame
             lit={flameLit && !hideStreak}

@@ -1,10 +1,14 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { MoveHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
-import HeroPhone3D from "./hero-phone-3d";
+
+const HeroPhone3D = dynamic(() => import("./hero-phone-3d"), {
+  ssr: false,
+});
 
 type HeroStageMode = "pending" | "3d" | "fallback";
 

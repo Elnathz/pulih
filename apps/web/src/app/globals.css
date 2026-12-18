@@ -307,7 +307,6 @@ body {
 .hero-tilt-plane {
   transform-style: preserve-3d;
   transition: transform 320ms var(--ease-pulih);
-  will-change: transform;
 }
 
 .hero-depth-badge {
@@ -320,12 +319,10 @@ body {
 
 .mascot-float {
   animation: mascot-float 4.8s ease-in-out infinite;
-  will-change: transform;
 }
 
 .mascot-shadow {
   animation: mascot-shadow 4.8s ease-in-out infinite;
-  will-change: transform, opacity;
 }
 
 .hero-glow {
@@ -394,19 +391,16 @@ body {
 
 .flame-flicker {
   animation: flame-flicker 3.2s ease-in-out infinite;
-  will-change: transform;
 }
 
 .flame-glow {
   transform-box: fill-box;
   transform-origin: center;
   animation: flame-glow 3.6s ease-in-out infinite;
-  will-change: transform, opacity;
 }
 
 .ember-rise {
   animation: ember-rise 3.4s ease-in-out infinite;
-  will-change: transform, opacity;
 }
 
 @keyframes metric-pop {
@@ -457,7 +451,6 @@ body {
 
 .icon-flame-breathe {
   animation: icon-flame-breathe 3s ease-in-out infinite;
-  will-change: transform;
 }
 
 .bar-grow {
