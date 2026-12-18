@@ -173,6 +173,28 @@ body {
   }
 }
 
+@keyframes mascot-float {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(0.8deg);
+  }
+}
+
+@keyframes mascot-shadow {
+  0%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0.72;
+  }
+  50% {
+    transform: scaleX(0.86);
+    opacity: 0.42;
+  }
+}
+
 @keyframes hero-glow {
   0%,
   100% {
@@ -235,6 +257,14 @@ body {
   animation: hero-rise 560ms var(--ease-pulih) 200ms both;
 }
 
+.hero-subtitle {
+  animation: hero-rise 540ms var(--ease-pulih) 280ms both;
+}
+
+.hero-actions {
+  animation: hero-rise 540ms var(--ease-pulih) 400ms both;
+}
+
 .hero-line-clip {
   display: block;
   overflow: hidden;
@@ -244,12 +274,12 @@ body {
 
 .hero-line-1 {
   display: block;
-  animation: hero-line-reveal 620ms var(--ease-pulih) 40ms both;
+  animation: hero-line-reveal 580ms var(--ease-pulih) 0ms both;
 }
 
 .hero-line-2 {
   display: block;
-  animation: hero-line-reveal 620ms var(--ease-pulih) 160ms both;
+  animation: hero-line-reveal 580ms var(--ease-pulih) 140ms both;
 }
 
 .hero-underline {
@@ -288,6 +318,16 @@ body {
   animation: hero-float 9s ease-in-out infinite;
 }
 
+.mascot-float {
+  animation: mascot-float 4.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.mascot-shadow {
+  animation: mascot-shadow 4.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
 .hero-glow {
   animation: hero-glow 9s ease-in-out infinite;
 }
@@ -298,6 +338,130 @@ body {
 
 .workspace-enter {
   animation: pulih-enter 280ms var(--ease-pulih) both;
+}
+
+@keyframes dash-card-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.dash-card-enter {
+  animation: dash-card-rise 440ms var(--ease-pulih) var(--dash-delay, 0ms) both;
+}
+
+@keyframes flame-flicker {
+  0%,
+  100% {
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+  35% {
+    transform: translateY(-2px) scale(1.03, 1.06) rotate(-1.5deg);
+  }
+  70% {
+    transform: translateY(-1px) scale(0.98, 1.03) rotate(1.5deg);
+  }
+}
+
+@keyframes flame-glow {
+  0%,
+  100% {
+    opacity: 0.78;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+}
+
+@keyframes ember-rise {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(3px) scale(0.9);
+  }
+  50% {
+    opacity: 0.85;
+    transform: translateY(-4px) scale(1.1);
+  }
+}
+
+.flame-flicker {
+  animation: flame-flicker 3.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.flame-glow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: flame-glow 3.6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.ember-rise {
+  animation: ember-rise 3.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes metric-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes day-tile-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes icon-flame-breathe {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    transform: scale(1.09) rotate(-3deg);
+  }
+}
+
+@keyframes bar-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.metric-pop {
+  animation: metric-pop 480ms cubic-bezier(0.22, 1.2, 0.36, 1) var(--pop-delay, 60ms) both;
+}
+
+.day-pop {
+  animation: day-tile-pop 380ms cubic-bezier(0.22, 1.18, 0.36, 1) var(--day-delay, 0ms) both;
+}
+
+.icon-flame-breathe {
+  animation: icon-flame-breathe 3s ease-in-out infinite;
+  will-change: transform;
+}
+
+.bar-grow {
+  animation: bar-grow-x 620ms var(--ease-pulih) 160ms both;
 }
 
 .page-enter {
@@ -395,13 +559,25 @@ details[open] > .faq-answer {
   .hero-stagger-1,
   .hero-stagger-2,
   .hero-stagger-3,
+  .hero-subtitle,
+  .hero-actions,
   .hero-line-1,
   .hero-line-2,
   .hero-underline::after,
   .hero-float,
+  .mascot-float,
+  .mascot-shadow,
+  .flame-flicker,
+  .flame-glow,
+  .ember-rise,
+  .metric-pop,
+  .day-pop,
+  .icon-flame-breathe,
+  .bar-grow,
   .hero-glow,
   .breath-ring,
   .workspace-enter,
+  .dash-card-enter,
   .page-enter,
   .panel-enter,
   [role="tabpanel"]:not([hidden]),

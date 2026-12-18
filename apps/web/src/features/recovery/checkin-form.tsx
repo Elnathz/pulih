@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckCircle2, HeartHandshake, Lock } from "lucide-react";
+import { Check, CheckCircle2, CircleDot, HeartHandshake, Lock, Minus } from "lucide-react";
 import { useForm, useWatch } from "react-hook-form";
 import { UrgeLevelPicker } from "@/components/shared/urge-level-picker";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -178,7 +178,11 @@ export function CheckinForm({
   const isToday = selectedDate === localToday;
 
   return (
-    <Card>
+    <Card
+      id="nyala-checkin-form"
+      style={{ "--dash-delay": "90ms" } as React.CSSProperties}
+      className="dash-card-enter rounded-2xl border-border/65 bg-card shadow-[0_14px_32px_-12px_rgba(24,71,53,0.16),0_4px_12px_-3px_rgba(24,71,53,0.07)] transition-[border-color,box-shadow] duration-200 hover:border-primary/30"
+    >
       <CardHeader className="gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant={existingEntry ? "outline" : "secondary"}>
@@ -193,7 +197,9 @@ export function CheckinForm({
           </span>
         </div>
         <CardTitle className="text-lg">
-          Bagaimana kondisimu pada {formatDateId(selectedDate)}?
+          {isToday
+            ? "Bagaimana kondisimu pada hari ini?"
+            : `Bagaimana kondisimu pada ${formatDateId(selectedDate)}?`}
         </CardTitle>
         <CardDescription>
           Catatan ini hanya untuk refleksi pribadimu. Koreksi tersedia hingga 7
@@ -210,6 +216,8 @@ export function CheckinForm({
             <div className="grid gap-3 sm:grid-cols-3">
               {GAMBLING_STATUS_OPTIONS.map((option) => {
                 const selected = watchedStatus === option.value;
+                const isNo = option.value === "NO";
+                const isYes = option.value === "YES";
                 return (
                   <button
                     key={option.value}
@@ -222,13 +230,41 @@ export function CheckinForm({
                       })
                     }
                     className={cn(
-                      "flex min-h-11 flex-col items-start gap-1 rounded-lg border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                      "flex min-h-11 flex-col items-start gap-2 rounded-xl border p-3.5 text-left transition-[transform,background-color,border-color,box-shadow] duration-150 hover:-translate-y-0.5 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                       selected
-                        ? "border-primary bg-secondary text-foreground"
-                        : "border-border bg-card text-foreground hover:bg-accent",
+                        ? isYes
+                          ? "border-warm-cta bg-card text-foreground ring-1 ring-warm-cta shadow-[0_10px_20px_-12px_rgba(142,74,31,0.35)]"
+                          : isNo
+                            ? "border-primary bg-secondary text-foreground ring-1 ring-primary shadow-[0_10px_20px_-12px_rgba(24,71,53,0.32)]"
+                            : "border-foreground/40 bg-muted text-foreground ring-1 ring-foreground/25 shadow-[0_8px_18px_-12px_rgba(24,71,53,0.2)]"
+                        : "border-border/80 bg-card text-foreground hover:border-primary/35 hover:bg-background",
                     )}
                   >
-                    <span className="text-sm font-medium">{option.label}</span>
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={cn(
+                          "flex size-6 shrink-0 items-center justify-center rounded-full",
+                          isNo
+                            ? selected
+                              ? "bg-primary text-primary-foreground"
+                              : "bg-secondary text-primary"
+                            : isYes
+                              ? selected
+                                ? "bg-warm-cta text-warm-cta-foreground"
+                                : "bg-muted text-warm-cta"
+                              : "bg-muted text-muted-foreground",
+                        )}
+                      >
+                        {isNo ? (
+                          <Check className="h-3.5 w-3.5 stroke-[3]" aria-hidden="true" />
+                        ) : isYes ? (
+                          <CircleDot className="h-3.5 w-3.5" aria-hidden="true" />
+                        ) : (
+                          <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                        )}
+                      </span>
+                      <span className="text-sm font-semibold">{option.label}</span>
+                    </div>
                     <span className="text-xs leading-relaxed text-muted-foreground">
                       {option.description}
                     </span>
@@ -244,28 +280,39 @@ export function CheckinForm({
           </fieldset>
 
           {needsSupportBanner ? (
-            <Alert variant="muted" role="status">
-              <HeartHandshake className="mb-1 h-4 w-4 text-primary" aria-hidden="true" />
-              <AlertTitle>Bantuan tersedia dan pencapaianmu tetap aman</AlertTitle>
-              <AlertDescription className="space-y-3">
-                <span className="block">
+            <div
+              role="status"
+              className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-primary/20 bg-secondary/65 px-3.5 py-2.5 text-xs"
+            >
+              <div className="flex min-w-0 items-center gap-2 text-foreground">
+                <HeartHandshake
+                  className="h-4 w-4 shrink-0 text-primary"
+                  aria-hidden="true"
+                />
+                <span className="leading-snug">
                   {watchedStatus === "YES"
-                    ? "Mencatat kekambuhan secara jujur adalah bagian dari pemulihan. Pencapaian milestone-mu tidak dicabut."
-                    : "Dorongan terasa tinggi saat ini. Kamu bisa memberi jeda singkat atau menghubungi kanal bantuan resmi."}
+                    ? "Pencapaianmu tetap aman. Bantuan tenang tersedia kapan saja."
+                    : "Dorongan terasa tinggi. Ambil jeda singkat atau akses bantuan resmi."}
                 </span>
-                <span className="flex flex-wrap gap-2">
-                  <Button asChild size="sm" variant="default" className="min-h-11">
-                    <Link href="/jeda">Buka Jeda sekarang</Link>
-                  </Button>
-                  <Button asChild size="sm" variant="outline" className="min-h-11">
-                    <Link href="/bantuan">Lihat Rujukan Resmi</Link>
-                  </Button>
-                </span>
-              </AlertDescription>
-            </Alert>
+              </div>
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                <Link
+                  href="/jeda"
+                  className="inline-flex min-h-9 items-center rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  Buka Jeda sekarang
+                </Link>
+                <Link
+                  href="/bantuan"
+                  className="inline-flex min-h-9 items-center rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  Lihat Rujukan Resmi
+                </Link>
+              </div>
+            </div>
           ) : null}
 
-          <div className="border-t border-border pt-5">
+          <div className="border-t border-border/65 pt-5">
             <UrgeLevelPicker
               idPrefix="nyala-urge"
               legend="Intensitas dorongan pada tanggal ini (opsional)"
@@ -281,43 +328,45 @@ export function CheckinForm({
             />
           </div>
 
-          <fieldset className="flex flex-col gap-3 border-t border-border pt-5">
-            <legend className="text-sm font-medium text-foreground">
-              Pemicu yang terasa (opsional, maks. 5)
-            </legend>
-            <div className="grid gap-2.5 sm:grid-cols-2">
-              {CHECKIN_TRIGGER_OPTIONS.map((item) => {
-                const checked = watchedTriggers.includes(item.code);
-                const checkboxId = `nyala-trigger-${item.code}`;
-                return (
-                  <label
-                    key={item.code}
-                    htmlFor={checkboxId}
-                    className={cn(
-                      "flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-sm transition-colors",
-                      checked
-                        ? "border-primary bg-secondary/70 font-medium text-foreground"
-                        : "border-border bg-card text-foreground hover:bg-accent/60",
-                    )}
-                  >
-                    <Checkbox
-                      id={checkboxId}
-                      checked={checked}
-                      onChange={() => toggleTrigger(item.code)}
-                    />
-                    <span>{item.label}</span>
-                  </label>
-                );
-              })}
-            </div>
-            {form.formState.errors.triggers?.message ? (
-              <FieldMessage id="checkin-triggers-error" invalid>
-                {form.formState.errors.triggers.message}
-              </FieldMessage>
-            ) : null}
-          </fieldset>
+          <div className="border-t border-border/65 pt-5">
+            <fieldset className="flex flex-col gap-3">
+              <legend className="mb-1 text-sm font-medium text-foreground">
+                Pemicu yang terasa (opsional, maks. 5)
+              </legend>
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                {CHECKIN_TRIGGER_OPTIONS.map((item) => {
+                  const checked = watchedTriggers.includes(item.code);
+                  const checkboxId = `nyala-trigger-${item.code}`;
+                  return (
+                    <label
+                      key={item.code}
+                      htmlFor={checkboxId}
+                      className={cn(
+                        "flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-2 text-sm transition-[background-color,border-color,box-shadow,transform] duration-150 active:scale-[0.99]",
+                        checked
+                          ? "border-primary bg-secondary font-medium text-foreground shadow-[0_6px_14px_-10px_rgba(24,71,53,0.25)]"
+                          : "border-border/80 bg-background/60 text-foreground hover:border-primary/30 hover:bg-card",
+                      )}
+                    >
+                      <Checkbox
+                        id={checkboxId}
+                        checked={checked}
+                        onChange={() => toggleTrigger(item.code)}
+                      />
+                      <span>{item.label}</span>
+                    </label>
+                  );
+                })}
+              </div>
+              {form.formState.errors.triggers?.message ? (
+                <FieldMessage id="checkin-triggers-error" invalid>
+                  {form.formState.errors.triggers.message}
+                </FieldMessage>
+              ) : null}
+            </fieldset>
+          </div>
 
-          <div className="flex flex-col gap-2 border-t border-border pt-5">
+          <div className="flex flex-col gap-2 border-t border-border/65 pt-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label
                 htmlFor="nyala-note"
@@ -386,7 +435,7 @@ export function CheckinForm({
           <div className="flex flex-wrap items-center justify-end gap-3">
             <Button
               type="submit"
-              className="min-h-11"
+              className="min-h-11 rounded-xl px-5 font-semibold shadow-[var(--control-shadow)]"
               disabled={saveMutation.isPending}
             >
               {saveMutation.isPending
