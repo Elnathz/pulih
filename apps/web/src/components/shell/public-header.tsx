@@ -77,13 +77,13 @@ export function PublicHeader() {
     let rafId = 0;
     const updateProgress = () => {
       rafId = 0;
-      const y = window.scrollY;
-      setScrolled((prev) => (prev ? y > 10 : y > 32));
+      const isScrolled = window.scrollY > 20;
+      setScrolled((prev) => (prev === isScrolled ? prev : isScrolled));
       if (!bar || reducedMotion) return;
       const maxScroll =
         document.documentElement.scrollHeight - window.innerHeight;
       const ratio =
-        maxScroll > 40 ? Math.max(0, Math.min(1, y / maxScroll)) : 0;
+        maxScroll > 40 ? Math.max(0, Math.min(1, window.scrollY / maxScroll)) : 0;
       bar.style.transform = `scaleX(${ratio})`;
     };
 
@@ -103,42 +103,32 @@ export function PublicHeader() {
   }, [pathname]);
 
   return (
-    <header className="pointer-events-none sticky top-0 z-40 flex h-16 items-center px-3 sm:h-[72px] sm:px-6">
-      <div
-        aria-hidden="true"
-        className={cn(
-          "pointer-events-none absolute inset-0 border-b border-border/40 bg-background/85 backdrop-blur-xs transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-          scrolled ? "opacity-0" : "opacity-100",
-        )}
-      />
+    <header
+      className={cn(
+        "sticky top-0 z-40 border-b transition-[background-color,border-color,box-shadow] duration-200",
+        scrolled
+          ? "border-border/80 bg-background/92 shadow-[var(--card-elevated-shadow)] backdrop-blur-md"
+          : "border-transparent bg-background/80 backdrop-blur-xs",
+      )}
+    >
       <a
         href="#konten"
-        className="pointer-events-auto sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-md focus:bg-primary focus:px-4 focus:text-sm focus:font-medium focus:text-primary-foreground focus:outline-2 focus:outline-offset-2 focus:outline-ring"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-md focus:bg-primary focus:px-4 focus:text-sm focus:font-medium focus:text-primary-foreground focus:outline-2 focus:outline-offset-2 focus:outline-ring"
       >
         Langsung ke konten utama
       </a>
-      <div
-        className={cn(
-          "pointer-events-auto relative z-10 mx-auto flex h-13 w-full items-center justify-between gap-2 rounded-full border px-3 transition-[max-width,transform,background-color,border-color,box-shadow,backdrop-filter] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:h-[58px] sm:gap-4 sm:px-5",
-          scrolled
-            ? "max-w-[1040px] translate-y-1.5 border-border/80 bg-card/95 shadow-[0_14px_34px_-12px_rgba(24,71,53,0.22),0_4px_12px_-3px_rgba(24,71,53,0.08)] backdrop-blur-md"
-            : "max-w-[1280px] translate-y-0 border-transparent bg-card/0 shadow-none backdrop-blur-none",
-        )}
-      >
+      <div className="mx-auto flex h-14 max-w-[1280px] items-center justify-between gap-2 px-4 sm:h-[72px] sm:gap-4 sm:px-8">
         <Link
           href="/"
-          className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:gap-2.5"
+          className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:gap-3"
         >
           <PulihMark className="size-7 sm:size-8" />
-          <span className="text-lg font-semibold tracking-tight text-primary sm:text-xl">
+          <span className="text-lg font-semibold tracking-tight text-primary sm:text-2xl">
             Pulih
           </span>
         </Link>
 
-        <nav
-          aria-label="Navigasi publik"
-          className="hidden items-center gap-1.5 lg:flex"
-        >
+        <nav aria-label="Navigasi publik" className="hidden items-center gap-6 lg:flex xl:gap-8">
           {PUBLIC_NAV_ITEMS.map((item) => {
             const active =
               item.href === "/"
@@ -150,10 +140,10 @@ export function PublicHeader() {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "inline-flex min-h-10 items-center whitespace-nowrap rounded-full px-3.5 text-sm transition-[background-color,color] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                  "inline-flex min-h-11 items-center whitespace-nowrap border-b-2 px-0.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                   active
-                    ? "bg-secondary font-semibold text-primary"
-                    : "font-medium text-muted-foreground hover:bg-muted/75 hover:text-foreground",
+                    ? "border-primary font-semibold text-primary"
+                    : "border-transparent font-medium text-muted-foreground hover:text-foreground",
                 )}
               >
                 {item.label}
@@ -283,10 +273,7 @@ export function PublicHeader() {
       <span
         ref={progressRef}
         aria-hidden="true"
-        className={cn(
-          "pointer-events-none absolute inset-x-0 bottom-0 h-[2px] origin-left scale-x-0 bg-primary/75 transition-opacity duration-200 will-change-transform motion-reduce:hidden",
-          scrolled ? "opacity-0" : "opacity-100",
-        )}
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] origin-left scale-x-0 bg-primary/75 will-change-transform motion-reduce:hidden"
       />
     </header>
   );
