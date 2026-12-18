@@ -7087,7 +7087,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description Token pelacakan Guest sekali pakai (wajib bila tanpa Bearer token). */
+                /** @description Token pelacakan yang ditampilkan sekali saat laporan tamu dibuat. Wajib jika tanpa token Bearer. */
                 "X-Report-Token"?: string;
             };
             path: {

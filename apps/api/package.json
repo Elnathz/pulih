@@ -10,6 +10,7 @@
     "postinstall": "prisma generate",
     "dev": "nest start --watch",
     "build": "pnpm --filter @pulih/contracts build && nest build",
+    "docs:generate": "pnpm build && node scripts/generate-contracts.mjs --export-api",
     "contracts:generate": "pnpm build && node scripts/generate-contracts.mjs",
     "contracts:check": "pnpm build && node scripts/generate-contracts.mjs --check",
     "start": "nest start",
